@@ -20194,9 +20194,19 @@ class QiblaQuestTest(unittest.TestCase):
     """The five cities, their answers, and the pins on Harry's map."""
 
     KAABA = (21.4225, 39.8262)
-    WHERE = {"london": (51.5074, -0.1278), "cape_town": (-33.9249, 18.4241),
-             "tashkent": (41.2995, 69.2401), "jakarta": (-6.2088, 106.8456),
-             "istanbul": (41.0082, 28.9784)}
+    #: The atlas, not the map. Real latitude and longitude for every city in the game, used
+    #: both to recompute the answers and to check the pins lie on one projection -- so nothing
+    #: in either test is checked against the thing it is testing.
+    #:
+    #: ELEVEN SINCE 2.62, when the game went from four possible answers to eight. Cape Town
+    #: and Jakarta left: on 45-degree bins they are 0.9 and 2.7 degrees from a different
+    #: answer, which is close enough that a compass app would disagree with the mat.
+    WHERE = {"london": (51.5074, -0.1278), "istanbul": (41.0082, 28.9784),
+             "tashkent": (41.2995, 69.2401), "nairobi": (-1.2921, 36.8219),
+             "khartoum": (15.5007, 32.5599), "toronto": (43.6532, -79.3832),
+             "timbuktu": (16.7735, -3.0074), "moscow": (55.7558, 37.6173),
+             "delhi": (28.6139, 77.2090), "sydney": (-33.8688, 151.2093),
+             "sanaa": (15.3694, 44.1910)}
     POINTS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
 
     def bearing(self, lat1, lon1):
@@ -20324,9 +20334,18 @@ class QiblaQuestTest(unittest.TestCase):
     # Fitted to the map drawn in October 2026 (1672x941). The previous table was a fraction of
     # the prototype's 1200x590 viewBox and became wrong the moment the map was redrawn at a
     # different aspect -- see the note in salaah/qibla_quest.py.
-    AUTHORED = {"london": (0.4425, 0.3145), "cape_town": (0.4945, 0.7912),
-                "tashkent": (0.6368, 0.3715), "jakarta": (0.7421, 0.6366),
-                "istanbul": (0.5240, 0.3731)}
+    #: WHERE THESE ELEVEN CAME FROM, which is now two different places and should be said so.
+    #: London, Istanbul and Tashkent are the prototype's own authored points, unchanged since
+    #: they were measured. The other eight were produced at 2.62 by the linear fit recorded in
+    #: salaah/qibla_quest.py -- and that fit was not taken on trust: run on those same three
+    #: authored points it reproduces them to four decimal places, which is what says it is the
+    #: fit that drew them. The projection test below is the independent check on all eleven.
+    AUTHORED = {"london": (0.4425, 0.3145), "istanbul": (0.5240, 0.3731),
+                "tashkent": (0.6368, 0.3715), "nairobi": (0.5460, 0.6091),
+                "khartoum": (0.5341, 0.5154), "toronto": (0.2206, 0.3583),
+                "timbuktu": (0.4345, 0.5083), "moscow": (0.5482, 0.2908),
+                "delhi": (0.6591, 0.4422), "sydney": (0.8664, 0.7909),
+                "sanaa": (0.5666, 0.5161)}
 
     def test_every_pin_is_the_point_the_map_was_drawn_with(self):
         """WHY THIS AND NOT "is the pin on land".
@@ -20353,7 +20372,7 @@ class QiblaQuestTest(unittest.TestCase):
                     msg=f"{r.city} sits {abs(got - should):.4f} {which} of where the map was "
                         f"drawn with it ({got} against {should:.4f})")
 
-    def test_the_five_pins_all_lie_on_one_projection(self):
+    def test_every_pin_lies_on_one_projection(self):
         """The check the table above cannot be: an independent one.
 
         A table copied out of the module catches a pin that changes, but it cannot say whether
@@ -20362,8 +20381,8 @@ class QiblaQuestTest(unittest.TestCase):
         longitude and, for this drawing, linear in latitude across the band these cities sit in
         (8 px from 54 S to 59 N; salaah/qibla_quest.py has the fit and what ruled out Mercator).
 
-        So one straight line through longitude must account for all five across-positions, and
-        one through latitude for all five down-positions. WHERE is the same table of real
+        So one straight line through longitude must account for every across-position, and one
+        through latitude for every down-position. WHERE is the same table of real
         coordinates the bearing test uses -- the atlas, not the map -- so nothing here is
         checked against itself.
 
@@ -20385,7 +20404,7 @@ class QiblaQuestTest(unittest.TestCase):
             width, height = drawing.size
 
         def worst(known: list, drawn: list, span: int) -> float:
-            """How far the furthest pin is from the straight line through all five, in pixels."""
+            """How far the furthest pin is from the straight line through them all, in pixels."""
             n = len(known)
             mean_k = sum(known) / n
             mean_d = sum(drawn) / n
@@ -20710,13 +20729,24 @@ class JourneyJigsawTest(unittest.TestCase):
             sizes.append((g.columns, g.rows, g.piece_count))
         self.assertEqual(sizes, [(3, 2, 6), (4, 3, 12), (6, 3, 18), (3, 2, 6)])
 
-    def test_all_five_pictures_are_offered_and_it_comes_back_to_the_first(self):
+    def test_every_picture_is_offered_and_it_comes_back_to_the_first(self):
+        """COUNTED OFF THE TABLE, NOT WRITTEN OUT. This said [0,1,2,3,4,0] and was called
+        test_all_FIVE_pictures until 2.62, when Harry drew three more; it then failed saying
+        a sixth picture had appeared, which was true and wanted. Reading the length from the
+        one table means the next picture added needs nothing done here.
+
+        What is actually asked is unchanged: every picture is reachable by pressing the
+        button, and the button comes back round rather than stopping at the end.
+        """
+        from salaah.journey_jigsaw import PICTURES
         g = self.reverse()
+        how_many = len(PICTURES)
+        self.assertGreater(how_many, 1, "there is nothing to cycle through")
         seen = [g.picture]
-        for _ in range(5):
+        for _ in range(how_many):
             g.cycle_picture()
             seen.append(g.picture)
-        self.assertEqual(seen, [0, 1, 2, 3, 4, 0])
+        self.assertEqual(list(range(how_many)) + [0], seen)
 
     def test_changing_the_picture_keeps_the_size_and_changing_the_size_keeps_the_picture(self):
         """The two controls are separate on purpose: a child who has found a size that suits
@@ -20845,11 +20875,16 @@ class JourneyJigsawPicturesTest(unittest.TestCase):
         from salaah.journey_jigsaw import Screen
         return Screen.PICTURES
 
-    def test_five_pictures_are_named_and_all_five_are_installed(self):
+    def test_eight_pictures_are_named_and_all_eight_are_installed(self):
+        """EIGHT SINCE 2.62, where it was five. The number is written out on purpose rather
+        than taken from the list it is checking: asking len(PICTURES) == len(PICTURES) would
+        pass however many quietly went missing. This failed when Harry's three went in, which
+        is the test working, and the honest repair is to change the number rather than to stop
+        counting."""
         root = Path(__file__).resolve().parent.parent / "assets" / "children"
         names = self.pictures()
-        self.assertEqual(len(names), 5)
-        self.assertEqual(len(set(names)), 5, "the same picture is listed twice")
+        self.assertEqual(len(names), 8)
+        self.assertEqual(len(set(names)), 8, "the same picture is listed twice")
         for name in names:
             path = root / name
             self.assertTrue(path.is_file(), f"{name} is not installed")
@@ -24718,16 +24753,27 @@ class ArtworkIsNotTurnedOverTest(unittest.TestCase):
                                      f"{key} is not the sky that was loaded")
 
     def test_neither_game_keeps_a_second_copy_of_its_artwork(self):
-        """Ten pixmaps between them, not twenty. Both arrived holding a dark set beside the
-        light one -- 29 MB for the jigsaw, 19 for the skies -- and the point of taking the
-        inversion out is that there is nothing to hold."""
+        """Thirteen pixmaps between them, not twenty-six. Both arrived holding a dark set
+        beside the light one -- 29 MB for the jigsaw, 19 for the skies -- and the point of
+        taking the inversion out is that there is nothing to hold.
+
+        EIGHT FOR THE JIGSAW SINCE 2.62, where it was five. The count failed when Harry's
+        three pictures went in, and raising it is right; but a count is a weak way to say
+        "no second copy" once the number can move, so the rule it was standing in for is now
+        asserted directly below -- every dark half must be an empty pixmap holding no bytes.
+        That one would have failed at the number five just as loudly.
+        """
         win = self.window("dark")
         win.open_a_game("jigsaw")
         win.open_a_game("game")
         jigsaw = win.games["jigsaw"]
-        self.assertEqual(5, len(jigsaw.images))
+        self.assertEqual(8, len(jigsaw.images))
         self.assertFalse(hasattr(jigsaw, "_inverted"),
                          "the jigsaw is still caching inverted pictures")
+        held = sum(p.width() * p.height() * p.depth() // 8 for p in jigsaw.dark_images)
+        self.assertEqual(0, held,
+                         f"the jigsaw is holding {held / 1e6:.1f} MB of dark copies of "
+                         "pictures that are never turned over")
         day = win.games["game"]
         self.assertEqual(5, len(day.images))
         self.assertFalse(hasattr(day, "dark_images"),
@@ -28700,3 +28746,315 @@ class EveryVisitStartsSomewhereNewTest(unittest.TestCase):
                 self.assertIn("self._shuffle", body,
                               "this game no longer deals its own rounds out at random, so "
                               "opening it now needs to pick something")
+
+
+class AllEightCompassPointsTest(unittest.TestCase):
+    """Qibla Quest on eight answers instead of four. Harry, 28 November 2026: "why don't we
+    have N, S, E & W answers? i want to expand so all compass points are covered."
+
+    The bearings and the map pins are checked in QiblaQuestTest, which already recomputed
+    them from an atlas; this is about the game the eight points make.
+    """
+
+    KAABA = (21.4225, 39.8262)
+
+    @staticmethod
+    def bearing(lat1, lon1, lat2, lon2):
+        import math
+        p1, p2 = math.radians(lat1), math.radians(lat2)
+        dl = math.radians(lon2 - lon1)
+        y = math.sin(dl) * math.cos(p2)
+        x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
+        return (math.degrees(math.atan2(y, x)) + 360) % 360
+
+    def test_every_one_of_the_eight_points_is_an_answer_somewhere(self):
+        """The whole of what was asked for. Four of these were unreachable before, not
+        because anybody chose that but because the five cities all happened to be diagonal."""
+        from salaah.qibla_quest import DIRECTIONS, ROUNDS
+        answers = {r.answer for r in ROUNDS}
+        self.assertEqual(set(DIRECTIONS), answers,
+                         f"these points can never be the answer: {set(DIRECTIONS) - answers}")
+        self.assertEqual(8, len(DIRECTIONS))
+
+    def test_no_city_sits_near_enough_a_boundary_to_be_arguable(self):
+        """THE TEST THAT MADE THIS A REPLACEMENT RATHER THAN AN ADDITION.
+
+        On four answers the bins are 90 degrees wide and everything sat comfortably. On eight
+        they are 45, and the two cities dropped at 2.62 were 0.9 and 2.7 degrees from a
+        different answer -- Cape Town essentially a coin flip between north and north-east. A
+        child or a teacher checking against a compass app would have got a different answer
+        from the mat and been right.
+
+        Five degrees is the floor. London, Istanbul and Tashkent sit between 5.9 and 7.2 and
+        are kept deliberately: nobody looking at a map would call London to Makkah anything
+        but south-east. Anything under five is not a hard question, it is an unfair one.
+        """
+        from salaah.qibla_quest import DIRECTIONS, ROUNDS
+        where = QiblaQuestTest.WHERE
+        for r in ROUNDS:
+            with self.subTest(r.city):
+                lat, lon = where[r.city]
+                deg = self.bearing(lat, lon, *self.KAABA)
+                i = DIRECTIONS.index(r.answer)
+                low = (i * 45 - 22.5) % 360
+                margin = min((deg - low) % 360, (low + 45 - deg) % 360)
+                self.assertGreaterEqual(
+                    margin, 5.0,
+                    f"{r.city} bears {deg:.1f}, only {margin:.1f} degrees from a different "
+                    f"answer than {r.answer}")
+
+    def test_every_pin_lands_on_drawn_land_rather_than_in_the_sea(self):
+        """Cairo and Marrakesh were thrown out by this. Both bin beautifully -- 21 degrees
+        clear each -- and both land in the water, because the map's latitude fit has an 8px
+        residual and they sit within a few pixels of a coast.
+
+        This is NOT the land test the older projection test rejects, and the difference
+        matters: that one was offered as proof a pin was in the RIGHT place, which it cannot
+        be, since a wrong pin can sit squarely on the wrong continent. This only asks that a
+        pin the projection has already vouched for is not floating in the sea.
+        """
+        from PIL import Image
+        from salaah.qibla_quest import ROUNDS
+        where = Path(__file__).resolve().parent.parent / "assets" / "children" / "qibla-quest.png"
+        with Image.open(where) as drawing:
+            picture = drawing.convert("RGB")
+        w, h = picture.size
+        for r in ROUNDS:
+            with self.subTest(r.city):
+                px, py = int(r.point[0] * w), int(r.point[1] * h)
+                here = picture.getpixel((px, py))
+                self.assertFalse(all(band > 235 for band in here),
+                                 f"{r.city}'s pin is on white sea at {px},{py}")
+
+    def test_four_are_offered_and_the_answer_is_always_one_of_them(self):
+        """Harry: "there is no need to show all of them on answer screen, show 4, the answer
+        has to be among the 4." Four random picks out of eight would leave the answer off the
+        screen more than half the time, which is not a hard round but a broken one."""
+        from salaah.qibla_quest import QiblaQuest, SHOWN
+        self.assertEqual(4, SHOWN)
+        for _ in range(300):
+            game = QiblaQuest()
+            while True:
+                self.assertEqual(SHOWN, len(game.choices))
+                self.assertEqual(SHOWN, len(set(game.choices)),
+                                 f"the same answer twice: {game.choices}")
+                self.assertIn(game.round.answer, game.choices,
+                              f"{game.round.city}'s answer is not on the screen")
+                game.answer(game.correct)
+                game.go_on()
+                if game.done:
+                    break
+
+    def test_the_wrong_answers_change_from_game_to_game(self):
+        """Otherwise a city becomes the same four squares every time, and the game is learned
+        as a picture rather than as a direction."""
+        from salaah.qibla_quest import QiblaQuest
+        seen = set()
+        for _ in range(200):
+            game = QiblaQuest()
+            while True:
+                if game.round.city == "london":
+                    seen.add(frozenset(game.choices))
+                game.answer(game.correct)
+                game.go_on()
+                if game.done:
+                    break
+        self.assertGreater(len(seen), 3,
+                           f"london was offered only {len(seen)} different sets of answers")
+
+    def test_the_game_is_still_five_rounds_long(self):
+        """The city list more than doubled and nobody asked for a longer game. The extra
+        cities are variety between games, not length within one."""
+        from salaah.qibla_quest import QiblaQuest, ROUNDS, ROUNDS_PER_GAME
+        self.assertGreater(len(ROUNDS), ROUNDS_PER_GAME,
+                           "there is no pool to draw from")
+        for _ in range(40):
+            game = QiblaQuest()
+            self.assertEqual(ROUNDS_PER_GAME, game.rounds)
+            played = 0
+            while True:
+                played += 1
+                game.answer(game.correct)
+                game.go_on()
+                if game.done:
+                    break
+            self.assertEqual(ROUNDS_PER_GAME, played,
+                             "the game did not stop where it said it would")
+
+    def test_a_game_never_asks_the_same_city_twice(self):
+        from salaah.qibla_quest import QiblaQuest
+        for _ in range(100):
+            game = QiblaQuest()
+            cities = []
+            while True:
+                cities.append(game.round.city)
+                game.answer(game.correct)
+                game.go_on()
+                if game.done:
+                    break
+            self.assertEqual(len(cities), len(set(cities)), f"a city repeated: {cities}")
+
+    def test_the_mat_has_a_drawing_for_every_point_in_every_theme(self):
+        """Harry sent three sets of eight. A missing file shows as a box with a word and no
+        compass, which looks like a fault rather than a style."""
+        from salaah.qibla_quest import DIRECTIONS
+        base = ASSETS / "children" / "compass"
+        for theme in ("light", "dark", "colour"):
+            for point in DIRECTIONS:
+                with self.subTest(f"{theme}/{point}"):
+                    self.assertTrue((base / theme / f"{point}.png").is_file(),
+                                    f"no compass drawing for {point} on the {theme} theme")
+
+    def test_the_boxes_are_a_two_by_two_grid(self):
+        """Four stacked in a column was a ladder of thin letterboxes down a 1920-tall panel,
+        with no room in any of them for a picture -- which is where "looking a little too
+        simple" came from."""
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.side.resize(1080, 1920)
+        w.side.show()
+        w.tick()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        w.open_a_game("qiblaquest")
+        settle()
+        boxes = w.games["qiblaquest"].boxes
+        self.assertEqual(4, len(boxes))
+        lefts = sorted({b.x() for b in boxes})
+        tops = sorted({b.y() for b in boxes})
+        self.assertEqual(2, len(lefts), f"the boxes are in {len(lefts)} columns, not two")
+        self.assertEqual(2, len(tops), f"the boxes are in {len(tops)} rows, not two")
+        for b in boxes:
+            self.assertGreater(b.height(), b.width() * 0.6,
+                               "the boxes are letterboxes again, with no room for a compass")
+
+    def test_each_box_draws_the_compass_for_the_answer_it_is_offering(self):
+        """Not just any compass: the one for its own direction. Getting the lookup off by one
+        would show four plausible pictures with the wrong words under them, which is worse
+        than showing none."""
+        from salaah.qibla_quest import DIRECTIONS
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="dark", recitation=False, place="Bury"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.side.resize(1080, 1920)
+        w.side.show()
+        w.tick()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        w.open_a_game("qiblaquest")
+        settle()
+        screen = w.games["qiblaquest"]
+        for i, box in enumerate(screen.boxes):
+            with self.subTest(i):
+                self.assertEqual(screen.game.choices[i], box.point)
+                self.assertFalse(box.compass().isNull(),
+                                 f"no drawing loaded for {box.point}")
+        # and the drawing really is the one on disk for this theme
+        from salaah.qt import QtGui
+        want = QtGui.QPixmap(str(ASSETS / "children" / "compass" / "dark"
+                                 / f"{screen.boxes[0].point}.png"))
+        self.assertEqual(want.toImage(), screen.boxes[0].compass().toImage(),
+                         "the box is showing a different drawing from the one on disk")
+
+    def test_the_word_stays_under_the_compass(self):
+        """His drawings have the Latin letter for the point built into the needle. On an Urdu
+        or Chinese mat an icon alone would be the only Latin thing on the screen, naming the
+        answer in a script the rest of the page is not in."""
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="ur"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.side.resize(1080, 1920)
+        w.side.show()
+        w.tick()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        w.open_a_game("qiblaquest")
+        settle()
+        for box in w.games["qiblaquest"].boxes:
+            with self.subTest(box.point):
+                self.assertTrue(box.text().strip(), "the box has a compass but no word")
+                self.assertFalse(box.text().strip().isascii(),
+                                 f"{box.text()!r} is not the Urdu word for {box.point}")
+                # PAINTED, NOT JUST SET. Asking box.text() only asks what the box was told;
+                # it answers the same whether or not paintEvent draws it, and it sat happily
+                # through a sabotage that deleted the drawText call outright. Grabbing the
+                # box with the word and without it, and requiring the two to differ, asks
+                # what a child would actually see.
+                said = box.grab().toImage()
+                was = box.text()
+                box.setText("")
+                silent = box.grab().toImage()
+                box.setText(was)
+                self.assertNotEqual(said, silent,
+                                    "the word is set on the box but never drawn on it")
+
+    def test_every_compass_drawing_is_see_through_outside_the_circle(self):
+        """The first rasterising of these kept the backdrop rect Harry's SVGs open with, so
+        all twenty-four were opaque squares -- white in the light set, black in the other two.
+
+        Nothing showed while a box was resting, because the square was the same colour as the
+        box behind it. It showed the moment a box changed colour: a right answer fills soft
+        grey, and the icon landed on that fill as a hard-edged square inside a rounded box.
+        This asks the files themselves, so a future re-rasterising that flattens them again
+        fails here rather than on a child's screen.
+        """
+        from salaah.qibla_quest import DIRECTIONS
+        base = ASSETS / "children" / "compass"
+        for theme in ("light", "dark", "colour"):
+            for point in DIRECTIONS:
+                with self.subTest(f"{theme}/{point}"):
+                    shot = QtGui.QImage(str(base / theme / f"{point}.png"))
+                    self.assertFalse(shot.isNull(), "no drawing to look at")
+                    self.assertTrue(shot.hasAlphaChannel(),
+                                    f"{theme}/{point}.png has no alpha channel at all")
+                    corner = QtGui.QColor(shot.pixel(2, 2))
+                    self.assertEqual(
+                        0, QtGui.QColor(shot.pixelColor(2, 2)).alpha(),
+                        f"{theme}/{point}.png is opaque in the corner ({corner.name()}), so it "
+                        "will paint a square over whatever colour the box is")
+
+    def test_the_box_colour_shows_through_round_the_compass(self):
+        """The painted half of the rule above, because a see-through PNG proves nothing if the
+        box draws it onto something opaque first.
+
+        Measured rather than eyeballed: the box is grabbed resting and again as the right
+        answer, and the two are compared pixel for pixel. With a see-through drawing the new
+        fill shows everywhere the ink is not -- about 65% of the box changes. With the opaque
+        version it cannot change inside the drawing's square at all, and the figure falls to
+        about 34%. Half is the line, and it sits in open country between the two.
+        """
+        from salaah.qibla_quest import DirectionBox
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.side.resize(1080, 1920)
+        w.side.show()
+        w.tick()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        w.open_a_game("qiblaquest")
+        settle()
+        box = w.games["qiblaquest"].boxes[0]
+        box.set_state(DirectionBox.IDLE)
+        settle()
+        resting = box.grab().toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
+        box.set_state(DirectionBox.RIGHT)
+        settle()
+        right = box.grab().toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
+        moved = sum(1 for y in range(resting.height()) for x in range(resting.width())
+                    if resting.pixel(x, y) != right.pixel(x, y))
+        share = moved / (resting.width() * resting.height())
+        self.assertGreater(
+            share, 0.5,
+            f"only {share:.0%} of the box changes colour when it becomes the right answer; "
+            "the drawing is painting an opaque square over the fill")
+

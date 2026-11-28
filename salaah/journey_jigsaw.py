@@ -14,11 +14,31 @@ from .theme import palette
 from .winning import announce_if_won
 
 
+#: ONE ROW PER PICTURE, AND ONE TABLE. The file in assets/children, and the key its name is
+#: looked up under. Before 2.62 the same list lived in three places -- a tuple of filenames on
+#: the Screen, a PICTURE_COUNT of 5 on the Rules, and a tuple of name keys in retell() that
+#: had to be in the same order -- so adding a picture meant remembering all three, and the
+#: comment on the old list already said "a list is a thing to forget to update". Adding three
+#: at once is exactly when that would have been found out the hard way.
+#:
+#: The order is the order cycle_picture walks them in.
+PICTURES = (
+    ("kaaba-jigsaw.png", "journey_jigsaw.kaaba"),
+    ("journey-jigsaw.png", "journey_jigsaw.journey"),
+    ("ramadan-iftar-jigsaw.png", "journey_jigsaw.ramadan_iftar"),
+    ("eid-prayer-jigsaw.png", "journey_jigsaw.eid_prayer"),
+    ("quran-rehal-jigsaw.png", "journey_jigsaw.quran_rehal"),
+    ("mosque-fountain-jigsaw.png", "journey_jigsaw.mosque_fountain"),
+    ("quran-arches-jigsaw.png", "journey_jigsaw.quran_arches"),
+    ("iftar-courtyard-jigsaw.png", "journey_jigsaw.iftar_courtyard"),
+)
+
+
 class Rules:
     """Pure, deterministic-testable rules for all three difficulty grids."""
 
     GRIDS = ((3, 2), (4, 3), (6, 3))
-    PICTURE_COUNT = 5
+    PICTURE_COUNT = len(PICTURES)
 
     def __init__(self, shuffle=None):
         self._shuffle = shuffle if shuffle is not None else random.shuffle
@@ -107,11 +127,9 @@ class Screen(QtWidgets.QWidget):
     changed = Signal()
     won = Signal()
 
-    #: The five pictures, in the order cycle_picture walks them, as they are named in
-    #: assets/children. Written once: the loader and playable() both read this list, and
-    #: before they did they each held their own copy of the same five names.
-    PICTURES = ("kaaba-jigsaw.png", "journey-jigsaw.png", "ramadan-iftar-jigsaw.png",
-                "eid-prayer-jigsaw.png", "quran-rehal-jigsaw.png")
+    #: Just the filenames, read off the one table above. The loader and playable() both
+    #: use this; see PICTURES for why it is not written out again here.
+    PICTURES = tuple(name for name, _key in PICTURES)
 
     def __init__(self, window, shuffle=None):
         super().__init__()
@@ -130,8 +148,15 @@ class Screen(QtWidgets.QWidget):
         # the inversion done in a blit instead, the way the mat has done it since 1.76.
         #
         # Then the inversion itself was dropped. These pictures must not be turned over at all;
-        # _image says why. What is left is the plain thing: five files, loaded once, drawn as
+        # _image says why. What is left is the plain thing: eight files, loaded once, drawn as
         # they are.
+        #
+        # EIGHT AND NOT FIVE SINCE 2.62, and the cost was measured rather than guessed: the
+        # five at 1600x900 hold 34 MB and Harry's three at 1920x1080 add 26 MB, so a mat that
+        # has opened the jigsaw once holds 60 MB of pictures for as long as it is up. That is
+        # affordable on 1.8 GB and it is not nothing -- it is the reason build_a_game is lazy,
+        # so a mat that never opens the jigsaw never pays it, and the reason all eight are
+        # palette PNGs. The next few are free; a hundred would not be.
         base = window.assets / "children"
         self.images = tuple(QtGui.QPixmap(str(base / name)) for name in self.PICTURES)
         # WHICH OF THEM ARE IN COLOUR, asked of the pictures rather than written down, because
@@ -301,11 +326,9 @@ class Screen(QtWidgets.QWidget):
         levels = (self.win.t("journey_jigsaw.beginner"),
                   self.win.t("journey_jigsaw.medium"),
                   self.win.t("journey_jigsaw.expert"))
-        pictures = (self.win.t("journey_jigsaw.kaaba"),
-                    self.win.t("journey_jigsaw.journey"),
-                    self.win.t("journey_jigsaw.ramadan_iftar"),
-                    self.win.t("journey_jigsaw.eid_prayer"),
-                    self.win.t("journey_jigsaw.quran_rehal"))
+        # Read off the one table, so a picture added there is named here without anybody
+        # having to remember this line exists.
+        pictures = tuple(self.win.t(key) for _name, key in PICTURES)
         level = levels[self.game.difficulty]
         picture_name = pictures[self.game.picture]
         # Both of these are the value on its own, with no label in front: see the note in

@@ -68,14 +68,71 @@ class Round:
 # The answers do NOT depend on the map.  They are great-circle bearings to 21.4225 N, 39.8262 E
 # binned to eight points: London 119.0, Cape Town 23.4, Tashkent 240.3, Jakarta 295.2, Istanbul
 # 151.6.  All five agree with the quadrant below, and tests/test_ui.py recomputes them.
+# ELEVEN CITIES AND EIGHT ANSWERS SINCE 2.62. Harry, 28 November 2026: "in qibla quest, why
+# don't we have N, S, E & W answers? i want to expand so all compass points are covered, this
+# will mean obtaining new origin points, expand all across globe."
+#
+# THE BINNING WAS ALREADY EIGHT-POINT. Nobody ever chose to leave out north, south, east and
+# west: the five cities this game shipped with simply all happened to have diagonal bearings
+# to Makkah, so only four answers were ever needed. The limitation was the city list.
+#
+# AND GOING TO EIGHT POINTS BROKE TWO OF THEM, which is why this is a replacement and not an
+# addition. On four answers the bins are 90 degrees wide and everything sat comfortably. On
+# eight they are 45, and measured against the new boundaries:
+#
+#     Cape Town  23.4 deg -> ne, and 0.9 deg from being "n"
+#     Jakarta   295.2 deg -> nw, and 2.7 deg from being "w"
+#
+# A child or a teacher checking Cape Town against a compass app would get a different answer
+# from the mat and be right. Both are gone. London (6.5 clear), Istanbul (5.9) and Tashkent
+# (7.2) are tight but defensible -- nobody looking at a map would call London->Makkah anything
+# but south-east -- and they stay because they are familiar.
+#
+# HOW THE NEW POINTS WERE DERIVED, and how they were checked, because this file has had them
+# wrong twice before. The fit recorded above was applied to each city's real coordinates:
+#
+#     x = 4.6825 * longitude + 740.5      y = -5.2510 * latitude + 566.4      on 1672x941
+#
+# That fit was not taken on trust either: run on London, Istanbul and Tashkent it reproduces
+# the three fractions already in this file to four decimal places, which is what says it is
+# the same fit that produced them.
+#
+# Then every pin was drawn on the map and looked at, and tested against the artwork: a pin is
+# only kept if the pixels under it are drawn land rather than white sea. CAIRO AND MARRAKESH
+# WERE THROWN OUT BY THAT TEST. Both bin beautifully -- 21 degrees clear each -- and both land
+# in the water, because the latitude fit has an 8px residual and they sit within a few pixels
+# of a coast. Timbuktu replaced Marrakesh: inland, nothing near it, and a better place for a
+# child to hear about anyway. Cairo was not replaced because London and Istanbul already carry
+# south-east.
+#
+# Bearings are great-circle to 21.4225 N, 39.8262 E, and tests/test_ui.py recomputes every one
+# of them rather than trusting this comment.
 ROUNDS = (
+    Round("nairobi", "n", (0.5460, 0.6091)),
+    Round("khartoum", "ne", (0.5341, 0.5154)),
+    Round("toronto", "ne", (0.2206, 0.3583)),
+    Round("timbuktu", "e", (0.4345, 0.5083)),
     Round("london", "se", (0.4425, 0.3145)),
-    Round("cape_town", "ne", (0.4945, 0.7912)),
-    Round("tashkent", "sw", (0.6368, 0.3715)),
-    Round("jakarta", "nw", (0.7421, 0.6366)),
     Round("istanbul", "se", (0.5240, 0.3731)),
+    Round("moscow", "s", (0.5482, 0.2908)),
+    Round("tashkent", "sw", (0.6368, 0.3715)),
+    Round("delhi", "w", (0.6591, 0.4422)),
+    Round("sydney", "w", (0.8664, 0.7909)),
+    Round("sanaa", "nw", (0.5666, 0.5161)),
 )
-DIRECTIONS = ("ne", "se", "sw", "nw")
+DIRECTIONS = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
+
+#: How many of the eight are offered in a round. Harry: "there is no need to show all of them
+#: on answer screen, show 4, the answer has to be among the 4. a grid of 2x2."
+#:
+#: Four is also what keeps the game winnable. Eight boxes on the 7in would be a one-in-eight
+#: guess and a wall of small targets for a child's finger; four in a square is the same odds
+#: the game has always had, with eight possible answers behind it instead of four.
+SHOWN = 4
+
+#: How many cities one game asks about. Five since the game was written, and still five now
+#: that there are eleven to draw them from.
+ROUNDS_PER_GAME = 5
 #: AGAIN WENT WITH THE RING AT 2.58. It was what the model's press() returned when a press on
 #: the finished screen started the game over; nothing returns it now, because touching the
 #: finished screen goes straight to the screen's own start_again(). Removed rather than left
@@ -84,7 +141,7 @@ ANSWERED, NOTHING = "answered", "nothing"
 
 
 class QiblaQuest:
-    """Rules for the five-round direction quiz.
+    """Rules for the five-round direction quiz, drawn from eleven cities.
 
     THE CITIES COME IN A SHUFFLED ORDER.  Asked in a fixed order the five answers were a fixed
     sequence -- south-east, north-east, south-west, north-west, south-east -- and one
@@ -100,13 +157,32 @@ class QiblaQuest:
     def restart(self) -> None:
         self.order = list(range(len(ROUNDS)))
         self._shuffle(self.order)
+        # FIVE OF THE ELEVEN, not all eleven. The city list more than doubled at 2.62 and
+        # nobody asked for the game to take twice as long: a child sat in front of eleven
+        # questions is a child who stops before the end. The extra cities are there to make
+        # one game differ from the next, which is variety rather than length -- the same
+        # thing the jigsaw's eight pictures do for a five-piece board.
+        del self.order[ROUNDS_PER_GAME:]
         self.at = 0
         self.score = 0
         self.done = False
         self.deal()
 
     def deal(self) -> None:
-        picks = list(DIRECTIONS)
+        """Four of the eight, with the right one always among them.
+
+        THE ANSWER IS PUT IN FIRST AND THE REST DRAWN ROUND IT, rather than drawing four and
+        hoping. Four random picks out of eight would leave the answer off the screen rather
+        more than half the time, and a round with no right answer is not a hard round, it is
+        a broken one.
+
+        The three wrong ones are drawn from the other seven, so which distractors a city gets
+        changes from game to game: the same question cannot be learned as the same square.
+        """
+        answer = self.round.answer
+        others = [d for d in DIRECTIONS if d != answer]
+        self._shuffle(others)
+        picks = [answer] + others[:SHOWN - 1]
         self._shuffle(picks)
         self.choices = tuple(picks)
         self.active = 0
@@ -119,7 +195,10 @@ class QiblaQuest:
 
     @property
     def rounds(self) -> int:
-        return len(ROUNDS)
+        # THE ORDER DEALT, NOT THE CITY LIST. These were the same number until 2.62, when
+        # eleven cities started feeding a five-round game; asking ROUNDS here would have the
+        # mat count "1 of 11" through a game that stops at five.
+        return len(self.order)
 
     @property
     def correct(self) -> int:
@@ -161,7 +240,7 @@ class QiblaQuest:
     def go_on(self) -> None:
         if not self.locked:
             return
-        if self.at + 1 >= len(ROUNDS):
+        if self.at + 1 >= len(self.order):
             self.done = True
             self.locked = False
             self.chosen = None
@@ -184,6 +263,10 @@ class DirectionBox(QtWidgets.QAbstractButton):
         #: cannot rescue it the way it rescues a QPushButton -- the scale has to be right here.
         self.on_side = on_side
         self.state = self.IDLE
+        #: Which of the eight this box is offering, for picking Harry's drawing. Empty until
+        #: a round deals one, and empty again on the finished screen, where the boxes are
+        #: blank -- compass() returns nothing for an empty point and the box draws plain.
+        self.point = ""
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
@@ -227,7 +310,64 @@ class DirectionBox(QtWidgets.QAbstractButton):
         font.setWeight(QtGui.QFont.Weight.Bold)
         p.setFont(font)
         p.setPen(QtGui.QColor(ink))
-        p.drawText(self.rect(), int(Qt.AlignmentFlag.AlignCenter), self.text())
+
+        # HARRY'S COMPASS, ABOVE THE WORD. 28 November 2026: "the side screen is looking a
+        # little too simple... show 4... a grid of 2x2."
+        #
+        # THE WORD STAYS, and that is a decision rather than an oversight. His drawings have
+        # the Latin letter for the point built into the needle -- N, S, E, W -- so on an Urdu
+        # or Chinese mat an icon on its own would be the only Latin thing on the screen,
+        # naming the answer in a script the rest of the page is not in. With the word under
+        # it, the letter inside the drawing is part of the picture and the word does the
+        # naming, in whichever of ten languages the mat is set to.
+        face = self.compass()
+        words = QtCore.QRect(self.rect())
+        if not face.isNull():
+            inset = self.px(14)
+            room = self.rect().adjusted(inset, inset, -inset, -inset)
+            tall = max(1, round(font.pixelSize() * 1.5))
+            side = max(1, min(room.width(), room.height() - tall))
+            drawn = face.scaled(side, side, Qt.AspectRatioMode.KeepAspectRatio,
+                                Qt.TransformationMode.SmoothTransformation)
+            # THE DRAWING SITS AT THE TOP AND THE WORD TAKES THE REST, and it is deliberate
+            # that this does not centre the two as a group. That change was written at 2.62
+            # and taken out again the same afternoon, which is worth a note so nobody spends
+            # the afternoon twice.
+            #
+            # It went in because a render showed a dead band under the word about a quarter
+            # of the box deep. The render was wrong: it resized this screen's companion to
+            # 1080x1920 by hand on a window built with NO side screen, so win.side_px fell
+            # back to the main screen's scale, every label came out a different size and the
+            # boxes inherited 773px of height where the mat gives them 600. Measured on the
+            # two shapes the mat actually builds -- 490x600 with a side screen, 640x480
+            # without -- the slack below the group is 4px and 0px. Centring moves the drawing
+            # by two pixels and nothing, and no test of it can fail.
+            p.drawPixmap(room.center().x() - drawn.width() // 2, room.top(), drawn)
+            words = QtCore.QRect(room.left(), room.top() + drawn.height(),
+                                 room.width(), room.bottom() - room.top() - drawn.height())
+        p.drawText(words, int(Qt.AlignmentFlag.AlignCenter), self.text())
+
+    #: The drawings, kept once per theme rather than reloaded on every repaint. A jigsaw-sized
+    #: mistake: these are 512px and a box repaints on every press and every theme change.
+    _faces: dict = {}
+
+    def compass(self):
+        """Harry's drawing for whichever direction this box is offering, in the page's theme.
+
+        Returns a null pixmap when there is nothing to show -- a box with no direction set
+        yet, or a mat whose assets predate these -- and the box then draws as it always did,
+        which is what keeps an old asset tree from turning the game into empty squares.
+        """
+        point = getattr(self, "point", "")
+        if not point:
+            return QtGui.QPixmap()
+        theme = getattr(self.win.settings, "theme", "light")
+        folder = theme if theme in ("light", "dark", "colour") else "light"
+        key = (folder, point)
+        if key not in self._faces:
+            where = self.win.assets / "children" / "compass" / folder / f"{point}.png"
+            self._faces[key] = QtGui.QPixmap(str(where)) if where.is_file() else QtGui.QPixmap()
+        return self._faces[key]
 
 
 class MapPanel(QtWidgets.QFrame):
@@ -393,12 +533,22 @@ class QiblaQuestScreen(QtWidgets.QWidget):
         self.question.setWordWrap(True)
         layout.addWidget(self.question)
 
+        # TWO BY TWO, as Harry asked: "a grid of 2x2". Four boxes stacked in a column was a
+        # ladder of thin letterboxes down a 1920-tall panel, which is where "looking a little
+        # too simple" came from -- there was no room in any of them for a picture. Square
+        # cells give his compasses somewhere to be drawn.
+        answers = QtWidgets.QGridLayout()
+        answers.setSpacing(self.win.side_px(14))
         self.boxes: list[DirectionBox] = []
-        for i in range(len(DIRECTIONS)):
+        for i in range(SHOWN):
             box = DirectionBox(self.win, on_side=True)
             box.clicked.connect(lambda _=False, n=i: self.touched(n))
-            layout.addWidget(box, 1)
+            answers.addWidget(box, i // 2, i % 2)
             self.boxes.append(box)
+        for n in range(2):
+            answers.setRowStretch(n, 1)
+            answers.setColumnStretch(n, 1)
+        layout.addLayout(answers, 1)
 
         self.said = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
         self.said.setObjectName("gameStatus")
@@ -517,8 +667,10 @@ class QiblaQuestScreen(QtWidgets.QWidget):
         for i, box in enumerate(self.boxes):
             if game.done:
                 box.setText("")
+                box.point = ""
                 box.set_state(DirectionBox.IDLE)
                 continue
+            box.point = game.choices[i]
             box.setText(self.win.t(f"qiblaquest.direction.{game.choices[i]}"))
             if not game.locked:
                 # NO ACTIVE STATE BEFORE ANYBODY HAS TOUCHED ANYTHING, since 2.58. This marked
