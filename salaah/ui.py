@@ -254,9 +254,34 @@ class Hourglass(QtWidgets.QWidget):
     #: time drawing an hourglass instead of reading its wifi.
     EVERY = 80
 
-    #: How much sand a turn of unknown length moves per call, when nothing has told us how
-    #: big the job is -- unpacking, or a release whose manifest carries no byte count.
-    BLIND_STEP = 0.004
+    #: How much sand a part of unknown length moves per call, as a share of whatever is left
+    #: of that part. A share rather than a step, so it always moves and never arrives: a step
+    #: would either run out of part or need a wrap, and the wrap is what this used to do.
+    BLIND_SHARE = 0.02
+
+    #: WHERE EACH PART OF AN UPDATE SITS IN THE ONE FALL OF SAND, as fractions of the glass.
+    #:
+    #: Harry, 28 November 2026: "when installing the hourglass reappears full... can they all
+    #: 3 be consistent". They were not three hourglasses behaving differently. They were one
+    #: glass whose number was being reset by `(run + step) % 1.0` -- fine for a job with no
+    #: end in sight, and the download ends at exactly 1.0, so the wrap rolled it straight
+    #: back to full at the handover.
+    #:
+    #: Consistency is now structural rather than agreed: the glass is filled once when the
+    #: update starts, drains once, and is put away. Every part only moves it forward, and
+    #: within its own span, so no part can send it back to where another part had got to.
+    #:
+    #: THE SHARES ARE MEASURED, NOT PICKED. Unpacking the real 137MB release takes 0.7s here
+    #: and writes 158MB across 2,154 files; on a Pi's SD card, call it ten seconds. The
+    #: checksum reads the same 137MB once, so two or three. Against a download of the same
+    #: release: 110s on 10Mbps wifi, 44s on 25, 22s on 50 -- so the download is between
+    #: two-thirds and nine-tenths of the whole wait depending on the house. 85/4/11 sits in
+    #: that range. Getting it wrong makes the sand fall unevenly; it cannot make it go back.
+    PARTS = {
+        "downloading": (0.00, 0.85),
+        "checking":    (0.85, 0.89),
+        "unpacking":   (0.89, 1.00),
+    }
 
     def __init__(self, size: int):
         super().__init__()
@@ -264,19 +289,40 @@ class Hourglass(QtWidgets.QWidget):
         self.run = 0.0              # 0 full at the top, 1 all fallen through
         self.painted = 0.0
         self.known = False          # whether `run` is a real fraction or just motion
+        self.part = (0.0, 1.0)      # the span of the glass the part now running owns
+
+    def fill(self) -> None:
+        """Back to full, at the start of one update and nowhere else."""
+        self.run = 0.0
+        self.known = False
+        self.part = (0.0, 1.0)
+        self.update()
+
+    def working_on(self, name: str) -> None:
+        """Move to a named part of the job. An unknown name leaves the glass where it is --
+        an updater that grows a fourth step must not be able to jolt the sand."""
+        span = self.PARTS.get(name)
+        if span is None:
+            return
+        self.part = span
+        # Never backwards, even if a part is announced late or out of order.
+        self.run = max(self.run, span[0])
 
     def showing(self, got: int = 0, total: int = 0) -> None:
-        """Called as the work goes on. With a total, the sand is the true fraction; without
-        one it simply keeps falling, so the glass still moves while a zip is unpacked.
+        """Called as the work goes on. With a total, the sand is the true fraction of THIS
+        part of the job; without one it creeps across the part and never leaves it.
 
         Must be cheap and must never raise: an hourglass is not allowed to be the reason an
         update fails.
         """
+        low, high = self.part
         if total > 0:
             self.known = True
-            self.run = min(1.0, max(0.0, got / total))
+            here = low + (high - low) * min(1.0, max(0.0, got / total))
         else:
-            self.run = (self.run + self.BLIND_STEP) % 1.0
+            here = self.run + (high - self.run) * self.BLIND_SHARE
+        # THE SAND ONLY EVER FALLS. This is the whole fix, and it is one word: max.
+        self.run = min(1.0, max(self.run, here))
         now = time.monotonic()
         if now - self.painted < self.EVERY / 1000:
             return
@@ -436,11 +482,14 @@ class HoldToBeSure(QtWidgets.QPushButton):
 #: how long it waits before setting off. Harry, 27 November 2026: "can it auto scroll to the
 #: bottom slowly and stop."
 #:
-#: 34 px/s is about a line of this page a second -- film-credit speed, which is the thing this
-#: most resembles and the one people have the most practice reading. The pause is so the top
-#: of the page can be read standing still before anything moves; without it the first thing
-#: the page does is slide away from under the heading.
-CREDITS_CRAWL = 34.0
+#: 34 px/s was about a line of this page a second -- film-credit speed, which is the thing
+#: this most resembles and the one people have the most practice reading. Harry, 28 November
+#: 2026: "make it twice as fast." So 68, which is two lines a second: brisker than film
+#: credits and still slower than a person scrolling by hand. The pause is so the top of the
+#: page can be read standing still before anything moves; without it the first thing the page
+#: does is slide away from under the heading, and it is left where it was -- doubling the
+#: speed was asked for, cutting the pause was not.
+CREDITS_CRAWL = 34.0 * 2
 CREDITS_WAIT = 1500
 
 
@@ -6791,11 +6840,18 @@ class MainWindow(QtWidgets.QWidget):
         # stops if they stop.
         glass = self.notice.hourglass if self.notice is not None else None
         if glass is not None:
+            # FILLED ONCE, HERE, AND NOWHERE ELSE. One update is one fall of sand: the glass
+            # is turned over at the top of this method and put away at the bottom of it, and
+            # every part in between can only move it forward. Before 2.63 each part set the
+            # number for itself and the handover from download to unpack rolled it back to
+            # full, which read as the update starting over.
+            glass.fill()
             glass.show()
         try:
             size = int(getattr(release, "bytes", 0) or 0)
             install(release, self.root, stage=self.update_stage,
-                    tick=(lambda got: glass.showing(got, size)) if glass is not None else None)
+                    tick=((lambda got, whole=0: glass.showing(got, whole or size))
+                          if glass is not None else None))
         except Refused as why:
             # Nothing has been changed: install() only swaps once everything has checked out.
             self.put_the_glass_away()
@@ -6818,10 +6874,25 @@ class MainWindow(QtWidgets.QWidget):
     #: What install() calls its stages, and what the mat says while each one runs. A stage
     #: with no entry here says nothing rather than raising: an updater that grew a fourth step
     #: should not be able to take the mat down from inside a message.
+    #:
+    #: "checking" and "unpacking" are deliberately absent. They are real parts of the work and
+    #: they move the hourglass, but the screen goes on saying "Installing update…" through
+    #: both: two more sentences in nine languages, for thirteen seconds of work, none of them
+    #: read by anybody qualified. What a person needs to know is whether the mat is still
+    #: talking to the internet or has got what it came for, and that is what the two messages
+    #: already say.
     UPDATE_STAGES = {"downloading": "update.downloading", "installing": "update.installing"}
 
-    def update_stage(self, stage: str, release) -> None:
-        """Called by install() as it moves from one stage to the next."""
+    def update_stage(self, stage: str, release, whole: int = 0) -> None:
+        """Called by install() as it moves from one part of the job to the next.
+
+        [whole] is how much work that part holds -- bytes, mostly -- and is passed straight
+        to the glass so the sand it draws is a true fraction of THAT part rather than of the
+        update. The glass keeps the spans; this only names the part.
+        """
+        glass = getattr(getattr(self, "notice", None), "hourglass", None)
+        if glass is not None and not sip_deleted(glass):
+            glass.working_on(stage)
         key = self.UPDATE_STAGES.get(stage)
         if key:
             self.say(self.t(key, number=release.version))

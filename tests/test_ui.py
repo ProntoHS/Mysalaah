@@ -1,6 +1,7 @@
 """Drives the real screens without a display and saves screenshots to /tmp/salaah-shots."""
 import json
 import os
+import shutil
 import re
 import sys
 import tempfile
@@ -21,7 +22,7 @@ from salaah.qt import API, QtCore, QtGui, QtWidgets, Qt  # noqa: E402
 from salaah.render import MIN_ARABIC_PX  # noqa: E402
 from salaah.settings import Settings  # noqa: E402
 from salaah.knowledge import TILES as KNOWLEDGE_TILES  # noqa: E402
-from salaah.ui import MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
+from salaah.ui import Hourglass, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
 
 # No test goes on the internet. The verse recitation fetches from everyayah.com, and a test
 # that quietly dials out is slow, flaky, rude to somebody else's CDN, and -- when it prefetches
@@ -28184,17 +28185,52 @@ class TheCreditsPageTakesItselfToTheBottomTest(unittest.TestCase):
 
     def test_it_crawls_rather_than_jumps(self):
         """At the real speed, checked as a number rather than by waiting half a minute for it.
-        Film-credit pace: about a line of this page a second. Fast enough to reach the foot of
-        it without being asked twice, slow enough to read on the way."""
+
+        TWICE FILM-CREDIT PACE SINCE 2.63. Harry, 28 November 2026: "the auto scroll during
+        where the words come from page. make it twice as fast." It was 34 px/s -- about a
+        line of this page a second -- and the band here was 20 to 60, so the change broke
+        this test, which is the test working. The band has moved with the decision rather
+        than been widened to cover both: 55 to 85 is "roughly two lines a second", and going
+        back to 34 fails here just as loudly as it would have before.
+        """
         from salaah import ui
-        self.assertTrue(20.0 <= ui.CREDITS_CRAWL <= 60.0,
-                        f"{ui.CREDITS_CRAWL} px/s is not a reading pace")
+        self.assertTrue(55.0 <= ui.CREDITS_CRAWL <= 85.0,
+                        f"{ui.CREDITS_CRAWL} px/s is not two lines a second")
         _w, _scroll, bar = self.opened(speed=ui.CREDITS_CRAWL, pause=10)
         self.wait(1100)
         went = bar.value()
         self.assertGreater(went, 10, "it has not moved in a second; that is not a crawl")
         self.assertLess(went, bar.maximum(),
                         "it reached the bottom within a second, which is a jump")
+
+    def test_the_page_actually_moves_at_the_speed_it_is_given(self):
+        """The number above is only worth having if the page obeys it.
+
+        Nothing checked that. The crawl could have ignored its own speed -- stepped a fixed
+        pixel a tick, say, which is the obvious loop and the one the class was written to
+        avoid -- and every test in here would still have passed, because they all ask whether
+        it moved and whether it stopped, never how fast.
+
+        Driven by calling crawl() rather than by waiting: each call is a known 30ms of page,
+        so this is arithmetic rather than a race with the test runner's scheduler.
+        """
+        from salaah.ui import TakesItselfToTheBottom
+        for speed in (34.0, 68.0):
+            with self.subTest(speed=speed):
+                w, _scroll, bar = self.opened(speed=speed, pause=10)
+                self.wait(60)
+                crawl = w.sources_page.crawl
+                self.assertIsInstance(crawl, TakesItselfToTheBottom)
+                crawl.where = 0.0
+                bar.setValue(0)
+                ticks = 50                      # 50 * 30ms = 1.5 seconds of page
+                for _ in range(ticks):
+                    crawl.crawl()
+                want = speed * ticks * crawl.TICK / 1000.0
+                self.assertLess(
+                    abs(bar.value() - want), want * 0.1,
+                    f"asked for {speed} px/s, moved {bar.value()}px in "
+                    f"{ticks * crawl.TICK / 1000.0}s where {want:.0f}px was due")
 
 
 class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
@@ -28225,6 +28261,156 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
         w.open_a_game("mosque")
         settle()
         return w, w.games["mosque"]
+
+    def with_three_times(self):
+        w, screen = self.opened()
+        g = screen.game
+        w.settings.maze_records = {g.level["name"]: {"maze": g.fingerprint,
+                                                     "times": [41.6, 58.2, 93.4]}}
+        screen._show_the_clock()
+        settle()
+        return w, screen
+
+    def test_the_mat_has_a_trophy_for_every_rank_in_every_theme(self):
+        """Nine drawings: three ranks, three themes. A mat that is missing one shows a time
+        with nothing beside it, which is survivable, but it should not get out of here."""
+        from salaah.mosque_maze import Rules
+        base = ASSETS / "children" / "trophy"
+        for theme in ("light", "dark", "colour"):
+            for rank in range(1, Rules.KEEPS + 1):
+                with self.subTest(f"{theme}/{rank}"):
+                    where = base / theme / f"{rank}.png"
+                    self.assertTrue(where.is_file(), f"no drawing at {where}")
+                    shot = QtGui.QImage(str(where))
+                    self.assertFalse(shot.isNull(), f"{where} is not a picture")
+
+    def test_every_trophy_is_see_through_outside_the_cup(self):
+        """THE SAME FAULT THE COMPASS SET ARRIVED WITH, and the reason this is here before
+        anybody has seen it go wrong.
+
+        Harry's SVGs all open with a full-canvas <rect> backdrop. Rasterised as they come,
+        the PNGs are opaque squares -- which is invisible while the thing behind them is the
+        same colour, and obvious the moment it is not. On the compass that was a white block
+        inside a green box. Here the board's paper is plain, so a black square behind each
+        cup on the light theme would be unmissable; this asks the files rather than waiting
+        to find out.
+        """
+        from salaah.mosque_maze import Rules
+        base = ASSETS / "children" / "trophy"
+        for theme in ("light", "dark", "colour"):
+            for rank in range(1, Rules.KEEPS + 1):
+                with self.subTest(f"{theme}/{rank}"):
+                    shot = QtGui.QImage(str(base / theme / f"{rank}.png"))
+                    self.assertTrue(shot.hasAlphaChannel(),
+                                    f"{theme}/{rank}.png has no alpha channel at all")
+                    self.assertEqual(
+                        0, QtGui.QColor(shot.pixelColor(2, 2)).alpha(),
+                        f"{theme}/{rank}.png is opaque in the corner, so it will paint a "
+                        "square over the board behind it")
+
+    def test_nothing_on_the_panel_overlaps_anything_else(self):
+        """THIS ONE CAUGHT A REAL FAULT and is the reason it is written as geometry rather
+        than as a render.
+
+        At 2.63 the three best times moved out of the clock label into rows of their own, and
+        the label kept the minimum height it had been given when it held four lines. The panel
+        was then over-committed by about fifteen pixels, Qt squeezed, and the clock's box ran
+        23px into the board's. Nothing LOOKED wrong -- the boxes overlapped, their contents
+        did not -- so a render would have passed it, and did.
+        """
+        w, screen = self.with_three_times()
+        boxes = []
+        for name in ("title", "clock", "board", "catalogue", "status"):
+            widget = getattr(screen, name, None)
+            if widget is not None and widget.isVisible():
+                boxes.append((name, widget.geometry()))
+        for (an, a), (bn, b) in zip(boxes, boxes[1:]):
+            self.assertLessEqual(
+                a.y() + a.height(), b.y(),
+                f"{an} ends at {a.y() + a.height()} and {bn} starts at {b.y()}: the panel is "
+                f"over-committed and Qt is squeezing it")
+
+    def test_each_best_time_has_its_rank_beside_it(self):
+        """Harry, 28 November 2026: "there should be a 1,2,3 next to them... place them to
+        the left of the times"."""
+        w, screen = self.with_three_times()
+        shown = [(cup, said) for cup, said in screen.board_rows if said.isVisible()]
+        self.assertEqual(3, len(shown), "three times, three rows")
+        self.assertEqual(["0:41.6", "0:58.2", "1:33.4"], [s.text() for _c, s in shown],
+                         "the board is not the three best times, shortest first")
+        for rank, (cup, _said) in enumerate(shown, start=1):
+            with self.subTest(rank=rank):
+                self.assertTrue(cup.isVisible(), f"no trophy beside the number {rank} time")
+                self.assertFalse(cup.pixmap().isNull(), "the trophy is an empty pixmap")
+                self.assertLess(cup.geometry().right(), _said.geometry().left() + 1,
+                                "the trophy is not to the LEFT of the time")
+
+    def test_the_trophy_is_bigger_than_the_time_it_stands_beside(self):
+        """Harry: "icon should be slightly bigger than the time it is being displayed next
+        to."
+
+        Measured against the LETTERING, not against the row: the cup is sized off the type
+        so it keeps its relationship to the digits when the spacing changes. Against the ink
+        it comes out about 1.2 times the digits' height. The bounds are either side of that
+        -- bigger than the digits, and not so much bigger that it has stopped being an icon
+        beside a time and become a picture with a caption.
+        """
+        w, screen = self.with_three_times()
+        cup, said = screen.board_rows[0]
+        drawn = cup.pixmap()
+        self.assertFalse(drawn.isNull())
+        ink = drawn.toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
+        rows = [y for y in range(ink.height())
+                if any(QtGui.QColor(ink.pixel(x, y)).alpha() > 0
+                       for x in range(ink.width()))]
+        tall = rows[-1] - rows[0] + 1
+        digits = QtGui.QFontMetrics(said.font()).capHeight()
+        self.assertGreater(tall, digits,
+                           f"the cup is {tall}px and the digits are {digits}px: it is not "
+                           "bigger than the time it stands beside")
+        self.assertLess(tall, digits * 2.0,
+                        f"the cup is {tall}px against {digits}px of digits: that is not "
+                        "'slightly bigger', it is a picture with a caption")
+
+    def test_the_board_is_not_rebuilt_on_every_tick_of_a_running_clock(self):
+        """The reason the board is widgets and not rich text.
+
+        _show_the_clock runs ten times a second while a run is going. Rebuilding three rows
+        of pixmaps and stylesheets at that rate -- which is what an <img> in the old rich-text
+        board would have meant, re-read off the SD card -- would have the speed run's clock
+        competing with the speed run for the same thread.
+        """
+        w, screen = self.with_three_times()
+        built = []
+        real = screen._fill_the_board
+        screen._fill_the_board = lambda *a, **k: (built.append(1), real(*a, **k))[1]
+        for _ in range(30):
+            screen._show_the_clock()
+        self.assertEqual([], built,
+                         f"the board was rebuilt {len(built)} times by 30 ticks that changed "
+                         "nothing")
+        w.settings.maze_records[screen.game.level["name"]]["times"] = [30.0, 41.6, 58.2]
+        screen._show_the_clock()
+        self.assertEqual(1, len(built),
+                         "the board did not rebuild when the times actually changed")
+
+    def test_a_mat_whose_assets_predate_the_trophies_still_shows_its_times(self):
+        """An older asset tree must give a plain board, not a column of gaps where a drawing
+        should be."""
+        w, screen = self.with_three_times()
+        type(screen)._cups = {}
+        self.addCleanup(lambda: setattr(type(screen), "_cups", {}))
+        real = screen.cup
+        screen.cup = lambda *_a, **_k: QtGui.QPixmap()
+        screen.shown_board = None
+        screen._show_the_clock()
+        settle()
+        shown = [said for _cup, said in screen.board_rows if said.isVisible()]
+        self.assertEqual(["0:41.6", "0:58.2", "1:33.4"], [s.text() for s in shown],
+                         "losing the trophies lost the times with them")
+        self.assertFalse(any(cup.isVisible() for cup, _s in screen.board_rows),
+                         "an empty trophy is still taking up room on the board")
+        screen.cup = real
 
     @staticmethod
     def walk_it(screen, each=0.5):
@@ -28302,23 +28488,51 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
         self.assertEqual(1, len(kept["hedge"]["times"]))
         saved = kept["hedge"]["times"][0]
         from salaah.mosque_maze import as_clock
-        self.assertIn(as_clock(saved), screen.clock.text(),
+        # THE BOARD LEFT THE CLOCK LABEL AT 2.63. Until then the times were rich text inside
+        # screen.clock and this asked that label for them; they are now rows of their own, so
+        # this asks the rows. The rule has not moved an inch -- a finished run goes on the
+        # board and is still there at the start of the next one -- and it is checked on the
+        # widgets a child actually sees rather than on markup that no longer exists.
+        self.assertIn(as_clock(saved), self.board_says(screen),
                       "the time is not shown on the panel it was just set on")
         screen.start_again()
         settle()
-        self.assertIn(as_clock(saved), screen.clock.text(),
+        self.assertIn(as_clock(saved), self.board_says(screen),
                       "the board is empty again at the start of the next run")
+
+    @staticmethod
+    def board_says(screen):
+        return [said.text() for _cup, said in screen.board_rows if said.isVisible()]
 
     def test_the_run_just_set_is_marked_without_a_word_being_written(self):
         """"Record" and "New record!" would be two sentences in nine languages that nobody
-        qualified has read. The mosque's own green says it instead."""
+        qualified has read. The mosque's own green says it instead.
+
+        Reads the rows rather than the old rich text, for the reason given above -- and now
+        reads the drawn PIXELS rather than a colour name in a stylesheet string, which is a
+        stronger question than the one it used to ask: a stylesheet that is set and never
+        applied would have satisfied the old version of this test.
+        """
         from salaah import theme
         _w, screen = self.opened()
         self.assertTrue(self.walk_it(screen))
-        self.assertIn(theme.palette().green, screen.clock.text(),
-                      "nothing marks the run that was just set")
-        self.assertFalse(any(c.isalpha() for c in re.sub(r"<[^>]*>", "", screen.clock.text())),
-                         "there are words on the clock, so there is something to translate")
+        green = QtGui.QColor(theme.palette().green)
+        fresh = [said for _cup, said in screen.board_rows if said.isVisible()]
+        self.assertTrue(fresh, "there is no board at all")
+        shot = fresh[0].grab().toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
+        close = 0
+        for y in range(shot.height()):
+            for x in range(shot.width()):
+                c = QtGui.QColor(shot.pixel(x, y))
+                if (abs(c.red() - green.red()) < 24 and abs(c.green() - green.green()) < 24
+                        and abs(c.blue() - green.blue()) < 24):
+                    close += 1
+        self.assertGreater(close, 50,
+                           "the run that was just set is not drawn in the mosque's green")
+        for _cup, said in screen.board_rows:
+            self.assertFalse(any(c.isalpha() for c in said.text()),
+                             "there are words on the board, so there is something to "
+                             "translate")
 
     def test_each_scenery_shows_its_own_board(self):
         w, screen = self.opened()
@@ -28515,6 +28729,153 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         settle()
         self.addCleanup(lambda: shut(w))
         return w
+
+    def trace_an_install(self):
+        """Run a real install over a fake server and return [(part, sand)] for every turn of
+        the glass — the whole download, checksum and unpack, in order."""
+        import io, os, tempfile, zipfile
+        from pathlib import Path
+        from salaah import update as U
+
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: shutil.rmtree(work, ignore_errors=True))
+        root = work / "root"
+        (root / "salaah").mkdir(parents=True)
+        (root / "salaah" / "__init__.py").write_text("__version__ = '0.1'\n")
+        blob = work / "release.zip"
+        with zipfile.ZipFile(blob, "w", zipfile.ZIP_DEFLATED) as z:
+            # Wildly uneven sizes on purpose: the unpack reports bytes, not files, and a
+            # by-files fraction would crawl then sprint. Both still only ever go forward.
+            for i in range(40):
+                z.writestr(f"salaah/small_{i}.py", "x = 1\n")
+            for i in range(4):
+                z.writestr(f"assets/audio/big_{i}.ogg", os.urandom(200_000))
+            z.writestr("salaah/__init__.py", "__version__ = '0.2'\n")
+        raw = blob.read_bytes()
+
+        class Answer(io.BytesIO):
+            headers = {"Content-Length": str(len(raw))}
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+
+        release = U.Release(version="0.2", url="https://example.invalid/x.zip",
+                            sha256=U.digest(blob), bytes=len(raw), notes="")
+        glass = Hourglass(69)
+        glass.fill()
+        self.assertEqual(0.0, glass.run, "a filled glass is full")
+        here = {"part": "(before anything)"}
+        seen = []
+
+        def stage(name, _release, whole=0):
+            glass.working_on(name)
+            here["part"] = name
+            seen.append((name, glass.run))
+
+        def tick(got, whole=0):
+            glass.showing(got, whole)
+            seen.append((here["part"], glass.run))
+
+        U.install(release, root, opener=lambda *a, **k: Answer(raw),
+                  stage=stage, tick=tick)
+        self.assertEqual("__version__ = '0.2'\n",
+                         (root / "salaah" / "__init__.py").read_text(),
+                         "the install did not actually happen, so the trace means nothing")
+        return seen
+
+    def test_the_sand_never_rises_across_a_whole_update(self):
+        """Harry, 28 November 2026: "when installing the hourglass reappears full... can they
+        all 3 be consistent".
+
+        It was one glass, not three, and one operator: `(run + step) % 1.0`, which is right
+        for a job with no end in sight and wrong the moment a job before it ends at exactly
+        1.0. The download finished full-empty, the first unpack tick wrapped it to 0.004, and
+        the glass was full again.
+
+        This drives a real install over a fake opener -- the actual download, checksum and
+        unpack -- and asserts the one thing that was broken: the number the glass draws never
+        decreases, from the moment it is filled to the moment it is put away. It is deliberately
+        NOT a test that each part lands on 0.85 or 0.89; those shares are a judgement about
+        where time goes and are meant to be tunable without a test objecting.
+        """
+        seen = self.trace_an_install()
+        parts = [name for name, _run in seen]
+        walked = [p for i, p in enumerate(parts) if i == 0 or parts[i - 1] != p]
+        self.assertEqual(["downloading", "installing", "checking", "unpacking"], walked,
+                         "the update no longer walks the parts it says it does")
+        drawn = [run for _name, run in seen]
+        backwards = [(a, b) for a, b in zip(drawn, drawn[1:]) if b < a]
+        self.assertEqual(
+            [], backwards,
+            f"the sand went back up {len(backwards)} time(s), first at "
+            f"{backwards[0] if backwards else ''}: this is the 2.62 fault returning")
+        self.assertGreater(len(drawn), 20, "the glass was barely turned at all")
+        self.assertAlmostEqual(1.0, drawn[-1], places=4,
+                               msg="the update finished without emptying the glass")
+
+    def test_the_checksum_turns_the_glass_rather_than_freezing_it(self):
+        """The gap nobody had complained about yet.
+
+        Between the download and the unpack the mat reads the whole 137MB release back off
+        the SD card to check its sha256 — two or three seconds on a Pi, on the UI thread,
+        with nothing moving. A still screen in the MIDDLE of a moving one is worse than one
+        that never moved: it looks like the moment it died.
+
+        THIS ASKS A WHOLE INSTALL, not digest() on its own, and the difference is the entire
+        point of the test. The first version called digest(tick=...) directly, which proves
+        that digest CAN tick and says nothing about whether anything asks it to. Deleting
+        the tick from the one call site in unpack() left that version passing — the same
+        fault as the 2.60 speed-run bug, where the test watched memory and the code wrote to
+        disk. It now watches the glass, through install(), where a child would see it.
+        """
+        parts = self.trace_an_install()
+        moved = [run for part, run in parts if part == "checking"]
+        self.assertTrue(moved, "nothing turned the glass while the download was being checked")
+        self.assertGreater(
+            max(moved) - min(moved), 0.0,
+            "the glass stood still for the whole checksum: that is the frozen screen this "
+            "was built to avoid, hidden in the middle of a moving one")
+
+    def test_an_unknown_part_cannot_jolt_the_sand(self):
+        """An updater that grows a fourth step must not be able to move the glass by naming
+        a part this version has never heard of — the same reasoning as UPDATE_STAGES, where
+        an unknown stage says nothing rather than raising."""
+        glass = Hourglass(69)
+        glass.fill()
+        glass.working_on("downloading")
+        glass.showing(50, 100)
+        here = glass.run
+        glass.working_on("polishing")
+        self.assertEqual(here, glass.run, "an unknown part moved the sand")
+        # AND IT MUST NOT HAVE WIDENED THE SPAN EITHER, which is the way this actually goes
+        # wrong. A part that falls back to the whole glass does not move the sand when it is
+        # named -- so a test that only looks at that moment sees nothing -- but the very next
+        # tick then maps into 0..1 instead of into the part, and the sand leaps to the end.
+        glass.showing(1, 1)
+        self.assertLessEqual(
+            glass.run, Hourglass.PARTS["downloading"][1] + 1e-9,
+            "after an unknown part, one tick threw the sand past the part it was in")
+
+    def test_a_part_that_cannot_say_how_big_it_is_stays_inside_its_own_span(self):
+        """The blind case: no total, so the sand creeps. It must keep moving, must never
+        leave the part it is in, and must never wrap — the wrap is what broke 2.62."""
+        glass = Hourglass(69)
+        glass.fill()
+        # A PART IN THE MIDDLE, deliberately. Tried first on "unpacking", which ends at 1.0
+        # -- where leaving your own part and being clamped at the end of the glass are the
+        # same number, so a step that overran could not be told from one that did not. On
+        # "checking" the span ends at 0.89 and an overrun shows.
+        glass.working_on("checking")
+        low, high = Hourglass.PARTS["checking"]
+        self.assertLess(high, 1.0, "this test needs a part that is not the last one")
+        was = glass.run
+        for _ in range(5000):
+            glass.showing()
+            self.assertGreaterEqual(glass.run, was, "the sand went back up")
+            self.assertLessEqual(glass.run, high, "the sand left its own part of the job")
+            was = glass.run
+        self.assertGreater(glass.run, low, "the sand never moved at all")
 
     def test_it_sits_in_the_top_right_of_the_box_and_is_hidden_until_wanted(self):
         w = self.window()

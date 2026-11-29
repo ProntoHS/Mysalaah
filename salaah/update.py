@@ -216,6 +216,10 @@ def fetch_once(url: str, into: Path | None, most: int, opener, tick=None) -> byt
                 raise Refused("the update file is far larger than it should be")
             return data
         got = 0
+        try:
+            expected = int(answer.headers.get("Content-Length") or 0)
+        except (AttributeError, TypeError, ValueError):
+            expected = 0
         # "wb" truncates, so a retry starts the file again rather than appending to the
         # wreckage of the attempt before it.
         with open(into, "wb") as out:
@@ -236,7 +240,12 @@ def fetch_once(url: str, into: Path | None, most: int, opener, tick=None) -> byt
                 # reason an update fails.
                 if tick is not None:
                     try:
-                        tick(got)
+                        # AND HOW BIG THE JOB IS, as of 2.63, so that what the screen draws
+                        # is a true fraction rather than motion. Content-Length when the
+                        # server sends one, 0 when it does not -- the caller has the byte
+                        # count from the signed manifest and uses it as the fallback, so a
+                        # server that declines to say costs nothing.
+                        tick(got, expected)
                     except Exception:           # noqa: BLE001 - see above
                         tick = None             # it broke once; do not call it again
         return into
@@ -249,11 +258,27 @@ def check(url: str = "", opener=None, key: str = "") -> Release:
     return read_manifest(raw, key)
 
 
-def digest(path: Path) -> str:
+def digest(path: Path, tick=None) -> str:
+    """The file's sha256, turning [tick] as it reads.
+
+    THE TICK IS NOT DECORATION HERE. This reads 137MB off an SD card and hashes it, which is
+    two or three seconds on a Pi with the UI thread held -- and until 2.63 nothing moved for
+    any of it. It sat exactly between the download, which moved, and the unpack, which moved:
+    a still screen in the middle of a moving one, which is worse than a still screen
+    throughout because it looks like the moment it died.
+    """
     sha = hashlib.sha256()
+    size = path.stat().st_size if path.is_file() else 0
+    done = 0
     with open(path, "rb") as f:
         for lump in iter(lambda: f.read(CHUNK), b""):
             sha.update(lump)
+            done += len(lump)
+            if tick is not None:
+                try:
+                    tick(done, size)
+                except Exception:               # noqa: BLE001 - never fail over a drawing
+                    tick = None
     return sha.hexdigest()
 
 
@@ -337,11 +362,26 @@ class Installer:
     # watching their mat can lose the update by touching it.
     SETTLES = 10.0
 
-    def __init__(self, root: Path, tick=None):
+    def __init__(self, root: Path, tick=None, stage=None):
         self.root = Path(root)
-        #: Called as each file is unpacked, so the screen can show that something is still
-        #: happening. Optional, and never allowed to break an install -- see unpack.
+        #: Called with (done, whole) as the work goes on, so the screen can show how far in
+        #: it is. Optional, and never allowed to break an install -- see unpack.
         self.tick = tick
+        #: Called with (name, release, whole) as each part of the install begins, so the
+        #: screen knows which part the numbers coming out of `tick` belong to. The parts
+        #: here are "checking" and "unpacking"; install() announces "downloading" and
+        #: "installing" before it gets this far.
+        self.stage = stage
+
+    def announce(self, name: str, release, whole: int = 0) -> None:
+        """Tell the caller a part has begun. Never allowed to break an install, for the same
+        reason tick is not: a screen is not a reason to fail an update."""
+        if self.stage is None:
+            return
+        try:
+            self.stage(name, release, whole)
+        except Exception:                       # noqa: BLE001
+            self.stage = None
 
     @property
     def state_file(self) -> Path:
@@ -362,14 +402,28 @@ class Installer:
 
     def unpack(self, zip_path: Path, release: Release) -> Path:
         """Checks the download and unpacks it beside the running version. Nothing is moved yet."""
-        if digest(zip_path) != release.sha256:
+        # A STAGE WITH NO MESSAGE, and that is deliberate rather than an omission. The screen
+        # keeps saying "Installing update…" through the check -- a fourth sentence would be
+        # nine more translations nobody qualified has read, for two seconds of work -- but
+        # the glass needs to know it has moved on, because the check reports its own fraction
+        # and would otherwise run the sand back to where the download left it.
+        self.announce("checking", release, zip_path.stat().st_size)
+        if digest(zip_path, tick=self.tick) != release.sha256:
             raise Refused("the download does not match what was promised; it may be damaged")
         staged = Path(tempfile.mkdtemp(prefix="salaah-new-", dir=str(self.root)))
         try:
             with zipfile.ZipFile(zip_path) as zipped:
                 members = safe_members(zipped)
+                # BY BYTES AND NOT BY FILE COUNT. The release is 2,154 members ranging from a
+                # 4KB json to a 4MB recitation, so "files done out of files" would crawl
+                # through the audio and sprint through the packs. The uncompressed sizes are
+                # in the zip's own directory, already read, and they cost nothing to total.
+                whole = sum(getattr(item, "file_size", 0) for item in members)
+                self.announce("unpacking", release, whole)
+                done = 0
                 for item in members:
                     zipped.extract(item, staged)
+                    done += getattr(item, "file_size", 0)
                     # The same sign of life the download gives. Unpacking 137MB on a Pi's SD
                     # card is not quick either, and a screen that moved all through the
                     # download and then froze for the unpack would look worse than one that
@@ -377,7 +431,7 @@ class Installer:
                     # to trust it.
                     if self.tick is not None:
                         try:
-                            self.tick(0)   # no total here: the glass just keeps falling
+                            self.tick(done, whole)
                         except Exception:       # noqa: BLE001
                             self.tick = None
             for name in REPLACES:
@@ -454,15 +508,18 @@ def install(release: Release, root: Path, opener=None, stage=None, tick=None) ->
     announced after its work has finished is a message nobody ever sees.
     """
     from . import __version__
-    announce = stage or (lambda *_: None)
+    announce = stage or (lambda *_a, **_k: None)
     hold = Path(tempfile.mkdtemp(prefix="salaah-dl-"))
     try:
-        announce("downloading", release)
+        # HOW BIG, as well as WHICH. The screen draws one hourglass across the whole update
+        # and each part of it has to say how much work it holds, or the sand has nothing to
+        # be a fraction of. The manifest's byte count is what this one knows.
+        announce("downloading", release, int(getattr(release, "bytes", 0) or 0))
         zip_path = fetch(release.url, into=hold / "release.zip", opener=opener,
                          missing="this version was announced but its file is not there",
                          tick=tick)
-        announce("installing", release)
-        installer = Installer(root, tick=tick)
+        announce("installing", release, 0)
+        installer = Installer(root, tick=tick, stage=stage)
         staged = installer.unpack(Path(zip_path), release)
         installer.swap(staged, release, __version__)
     finally:

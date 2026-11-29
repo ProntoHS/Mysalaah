@@ -16,6 +16,23 @@ from .theme import palette
 from .winning import announce_if_won
 
 
+#: The speed-run board, in the panel's own pixels before side_px scales it.
+#:
+#: Harry, 28 November 2026: "make main timer size slightly bigger. and also the high scores
+#: text slightly bigger, space them out vertically, we have the space, and place appropriate
+#: icon on its left, icon should be slightly bigger than the time it is being displayed next
+#: to."
+#:
+#: SLIGHTLY, so these are steps rather than jumps: the figure 132 to 150, the board 44 to 60.
+#: The cup is 1.3 times the board's type, which is "slightly bigger than the time" measured
+#: against the lettering rather than against the box it sits in -- a cup sized off the row
+#: height would grow and shrink with the spacing, which is not what was asked for.
+BOARD_CLOCK = 150
+BOARD_TIME = 60
+BOARD_CUP = round(BOARD_TIME * 1.3)
+BOARD_GAP = 26
+
+
 class Rules:
     """Pure routing, collection and gate rules over the three artwork masks.
 
@@ -774,8 +791,52 @@ class Screen(QtWidgets.QWidget):
         self.clock.setObjectName("mazeClock")
         self.clock.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
                                  QtWidgets.QSizePolicy.Policy.Expanding)
-        self.clock.setMinimumHeight(self.win.side_px(250))
+        # 250 UNTIL 2.63, WHEN THE TIMES MOVED OUT OF THIS LABEL. It held the figure and the
+        # three best times under it, so it had to be tall enough for four lines. It now holds
+        # one line, and leaving the old minimum in place over-committed the panel by about
+        # fifteen pixels -- Qt squeezed, and the clock's box ran 23px into the board's. Caught
+        # by printing the geometries rather than by looking, because an overlap of two boxes
+        # whose contents do not overlap is invisible in a render.
+        self.clock.setMinimumHeight(self.win.side_px(170))
         layout.addWidget(self.clock, 1)
+
+        # THE BOARD IS WIDGETS AND NOT RICH TEXT, as of 2.63, and the reason is the tick.
+        #
+        # It was one QLabel holding "<div>0:41.6</div>" and a second div of times joined with
+        # <br>. Harry then asked for a trophy beside each time, and the obvious way to do that
+        # is an <img> in the same markup -- which would have had Qt re-read three PNGs off the
+        # SD card and re-parse the whole document TEN TIMES A SECOND, because _show_the_clock
+        # is on a 100ms timer while a run is going. That is the clock of a speed run competing
+        # with the speed run for the same thread.
+        #
+        # So the big figure keeps the label to itself, the board below it is three rows of two
+        # widgets, and the pixmaps are loaded once per theme. The tick now touches one piece of
+        # text and nothing else; the rows are rebuilt only when the times actually change.
+        self.board_rows: list[tuple] = []
+        self.shown_board: tuple | None = None
+        self.board = QtWidgets.QWidget()
+        self.board.setObjectName("mazeBoard")
+        grid = QtWidgets.QGridLayout(self.board)
+        grid.setContentsMargins(0, 0, 0, 0)
+        # SPACED OUT. Harry, 28 November 2026: "space them out vertically, we have the space."
+        # There were about 470 blank pixels under the board on a finished run, measured off a
+        # render of the panel the mat builds, so this is spending room that was going begging
+        # rather than squeezing the catalogue.
+        grid.setVerticalSpacing(self.win.side_px(BOARD_GAP))
+        grid.setHorizontalSpacing(self.win.side_px(18))
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(3, 1)
+        for rank in range(Rules.KEEPS):
+            cup = QtWidgets.QLabel()
+            cup.setObjectName("mazeCup")
+            cup.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            said = QtWidgets.QLabel()
+            said.setObjectName("mazeBoardTime")
+            said.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+            grid.addWidget(cup, rank, 1)
+            grid.addWidget(said, rank, 2)
+            self.board_rows.append((cup, said))
+        layout.addWidget(self.board)
 
         # Under the little maze and above the words: what has been picked up so far. It sits
         # in the gap the panel already had -- there were about 180 blank pixels here.
@@ -889,23 +950,73 @@ class Screen(QtWidgets.QWidget):
         """
         if not hasattr(self, "clock"):
             return
-        now = as_clock(self.game.elapsed)
+        self.clock.setText(as_clock(self.game.elapsed))
         times = board(getattr(getattr(self.win, "settings", None), "maze_records", {}) or {},
                       self.game.level["name"], self.game.fingerprint)
+        fresh = -1.0
+        if self.game.finished and self._landed and not self.game.spoiled:
+            fresh = self.game.elapsed
+        # ONLY WHEN SOMETHING HAS ACTUALLY CHANGED. This runs ten times a second while a run
+        # is going, and the board changes about once a run: rebuilding three rows of pixmaps
+        # and stylesheets at 10Hz would be the game's own clock stealing the game's thread.
+        # The theme is in the key because follow_theme comes through here too and the cups
+        # are drawn per theme.
+        state = (tuple(times), round(fresh, 2), getattr(self.win.settings, "theme", "light"))
+        if state == self.shown_board:
+            return
+        self.shown_board = state
+        self._fill_the_board(times, fresh)
+
+    def _fill_the_board(self, times, fresh: float) -> None:
+        """The three best times, each behind its cup. Empty rows are hidden, not blanked.
+
+        NO WORDS IN HERE, which is the same decision the figure above was made under.
+        "Record", "Time to beat" and "New record!" would be three sentences in nine languages
+        that nobody qualified has read. A cup with a 1 on it and a list shortest-first say the
+        same thing in every language, and the run just set is drawn in the mosque's own green
+        -- colour carrying a meaning so that no sentence has to.
+        """
         c = palette()
-        lines = []
-        for seconds in times:
-            said = as_clock(seconds)
-            fresh = (self.game.finished and self._landed and not self.game.spoiled
-                     and abs(seconds - self.game.elapsed) < 0.05)
-            colour = c.green if fresh else c.ink
-            lines.append(f'<span style="color:{colour}">{said}</span>')
-        under = ""
-        if lines:
-            small = self.win.side_px(44)
-            under = (f'<div style="font-size:{small}px; line-height:135%">'
-                     + "<br>".join(lines) + "</div>")
-        self.clock.setText(f'<div>{now}</div>{under}')
+        theme = getattr(self.win.settings, "theme", "light")
+        size = self.win.side_px(BOARD_CUP)
+        for rank, (cup, said) in enumerate(self.board_rows):
+            if rank >= len(times):
+                cup.hide()
+                said.hide()
+                continue
+            seconds = times[rank]
+            just_now = fresh >= 0 and abs(seconds - fresh) < 0.05
+            face = self.cup(rank + 1, theme)
+            if face.isNull():
+                # A mat whose assets predate the cups shows the times exactly as it always
+                # did, rather than a column of empty gaps where a drawing should be.
+                cup.clear()
+                cup.hide()
+            else:
+                cup.setPixmap(face.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                                          Qt.TransformationMode.SmoothTransformation))
+                cup.show()
+            said.setText(as_clock(seconds))
+            said.setStyleSheet(f"color: {c.green if just_now else c.ink};")
+            said.show()
+
+    #: The cups, kept once per theme rather than reloaded on every repaint -- the same
+    #: arrangement, and for the same reason, as DirectionBox._faces in qibla_quest.
+    _cups: dict = {}
+
+    def cup(self, rank: int, theme: str):
+        """Harry's trophy for first, second or third, in the page's theme.
+
+        Returns a null pixmap when there is nothing to show, which is what keeps an older
+        asset tree from turning the board into a column of gaps.
+        """
+        folder = theme if theme in ("light", "dark", "colour") else "light"
+        key = (folder, rank)
+        if key not in self._cups:
+            where = self.win.assets / "children" / "trophy" / folder / f"{rank}.png"
+            self._cups[key] = (QtGui.QPixmap(str(where)) if where.is_file()
+                               else QtGui.QPixmap())
+        return self._cups[key]
 
     def retell(self) -> None:
         title = self.win.t("mosque_maze.title")
@@ -977,10 +1088,14 @@ class Screen(QtWidgets.QWidget):
             f"QLabel#gameStatus {{ font-size: {body}px; }}"
             # THE CLOCK IS THE BIGGEST THING ON THIS PANEL, and deliberately so: it is read
             # from a mat on the floor, at a glance, by somebody who is in the middle of
-            # running. The board of best times under it is a third of the size -- it is for
-            # looking at between runs, not during one.
-            f"QLabel#mazeClock {{ font-size: {self.win.side_px(132)}px; font-weight: bold; "
-            f"color: {c.ink}; }}"
+            # running. The board of best times under it is smaller -- it is for looking at
+            # between runs, not during one -- but not as much smaller as it was: 132 and 44
+            # until 2.63, now 150 and 60. See BOARD_CLOCK.
+            f"QLabel#mazeClock {{ font-size: {self.win.side_px(BOARD_CLOCK)}px; "
+            f"font-weight: bold; color: {c.ink}; }}"
+            f"QWidget#mazeBoard {{ background: {c.paper}; }}"
+            f"QLabel#mazeBoardTime {{ font-size: {self.win.side_px(BOARD_TIME)}px; "
+            f"font-weight: bold; }}"
             f"QPushButton#gameButton {{ font-size: {label}px; font-weight: bold; }}"
         )
         self.retell()

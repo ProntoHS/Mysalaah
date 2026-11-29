@@ -1770,7 +1770,12 @@ class UpdateSaysWhichStageItIsOnTest(unittest.TestCase):
             return Path(into) if into else Path("x.zip")
 
         class Pretend:
-            def __init__(self, root, tick=None): pass
+            # SIGNATURES WIDENED AT 2.63: tick is (done, whole) and stage is
+            # (name, release, whole), so the one hourglass can show a true fraction
+            # of each part of the job instead of wandering. A stub left on the old
+            # shape does not fail loudly -- update.py catches whatever a watcher
+            # throws and quietly stops calling it -- so it comes out as zero reports.
+            def __init__(self, root, tick=None, stage=None): pass
             def unpack(self, zip_path, release):
                 happened.append("unpacked")
                 return Path("staged")
@@ -1781,7 +1786,7 @@ class UpdateSaysWhichStageItIsOnTest(unittest.TestCase):
         updater.fetch, updater.Installer = fetch, Pretend
         try:
             updater.install(release, Path("/nowhere"),
-                            stage=lambda name, rel: happened.append(f"said {name}"))
+                            stage=lambda name, rel, whole=0: happened.append(f"said {name}"))
         finally:
             updater.fetch, updater.Installer = was_fetch, was_installer
 
@@ -1801,7 +1806,7 @@ class UpdateSaysWhichStageItIsOnTest(unittest.TestCase):
                                         sha256="0" * 64, notes="")
 
         class Pretend:
-            def __init__(self, root, tick=None): pass
+            def __init__(self, root, tick=None, stage=None): pass
             def unpack(self, zip_path, release): return Path("staged")
             def swap(self, staged, release, running): done.append("swapped")
 
@@ -9148,7 +9153,8 @@ class TheDownloadSaysItIsStillGoingTest(unittest.TestCase):
         body = b"x" * (update.CHUNK * 3 + 17)
         with tempfile.TemporaryDirectory() as folder:
             update.fetch("http://example/x", into=Path(folder) / "f.zip",
-                         opener=self.served(body), tick=got.append)
+                         opener=self.served(body),
+                         tick=lambda done, whole=0: got.append(done))
         self.assertGreaterEqual(len(got), 3, f"only {len(got)} reports for four lumps")
         self.assertEqual(sorted(got), got, "the running total went backwards")
         self.assertEqual(len(body), got[-1], "the last report was not the whole file")
@@ -9160,7 +9166,8 @@ class TheDownloadSaysItIsStillGoingTest(unittest.TestCase):
         got = []
         with tempfile.TemporaryDirectory() as folder:
             update.fetch("http://example/x", into=Path(folder) / "f.zip",
-                         opener=self.served(b"y" * (update.CHUNK * 2)), tick=got.append)
+                         opener=self.served(b"y" * (update.CHUNK * 2)),
+                         tick=lambda done, whole=0: got.append(done))
         self.assertEqual(update.CHUNK, got[0], "the first report was not one lump")
 
     def test_a_download_with_nobody_watching_still_works(self):
@@ -9177,7 +9184,7 @@ class TheDownloadSaysItIsStillGoingTest(unittest.TestCase):
         from salaah import update
         tries = []
 
-        def explode(_got):
+        def explode(_got, _whole=0):
             tries.append(1)
             raise RuntimeError("the hourglass fell over")
 
@@ -9208,6 +9215,60 @@ class TheDownloadSaysItIsStillGoingTest(unittest.TestCase):
             import hashlib
             said = hashlib.sha256(zip_path.read_bytes()).hexdigest()
             (root / "app").mkdir()          # unpack stages inside the root, which must exist
-            Installer(root / "app", tick=lambda _n: seen.append(1)).unpack(
+            Installer(root / "app", tick=lambda _n, _w=0: seen.append(1)).unpack(
                 zip_path, Release(version="9.9", url="u", sha256=said))
         self.assertGreaterEqual(len(seen), 5, f"only {len(seen)} reports for five files")
+
+    def test_the_unpack_counts_bytes_rather_than_files(self):
+        """New at 2.63, and the reason is what the release actually looks like.
+
+        It is 2,154 members ranging from a 4KB pack to a 4MB recitation. "Files done out of
+        files" would crawl through the audio and sprint through the packs -- an hourglass
+        that is a true fraction of the wrong thing. The uncompressed sizes are in the zip's
+        own directory, already read to get the member list, and cost nothing to total.
+
+        Checked by building a zip with one member a hundred times the size of the others and
+        asking where the halfway report lands: by files it would be the third of five, by
+        bytes it is inside the big one.
+        """
+        import zipfile
+        from salaah.update import Installer, Release
+        seen = []
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            zip_path = root / "r.zip"
+            with zipfile.ZipFile(zip_path, "w") as z:
+                for n in range(4):
+                    z.writestr(f"salaah/small{n}.py", "x = 1\n")
+                z.writestr("assets/big.json", "{}" + " " * 200_000)
+            import hashlib
+            said = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+            (root / "app").mkdir()
+            # SEGMENTED BY STAGE, because the checksum and the unpack report through the
+            # same tick: unpack() checks the zip's sha256 first, ticking with the zip's own
+            # size, and only then unpacks, ticking with the uncompressed total. Reading them
+            # as one stream was this test's first mistake -- it saw two different totals and
+            # called the code wrong when the code was right.
+            part = {"name": "(none)"}
+            Installer(root / "app",
+                      tick=lambda done, whole=0: seen.append((part["name"], done, whole)),
+                      stage=lambda name, _r, whole=0: part.__setitem__("name", name)).unpack(
+                zip_path, Release(version="9.9", url="u", sha256=said))
+
+        self.assertEqual(["checking", "unpacking"],
+                         sorted({name for name, _d, _w in seen}),
+                         "unpack no longer announces the two parts of what it does")
+        seen = [(d, w) for name, d, w in seen if name == "unpacking"]
+        wholes = {whole for _done, whole in seen}
+        self.assertEqual(1, len(wholes), f"the total kept changing: {sorted(wholes)}")
+        whole = wholes.pop()
+        self.assertGreater(whole, 200_000,
+                           f"the total is {whole}: that is a count of files, not of bytes")
+        done = [d for d, _w in seen]
+        self.assertEqual(done, sorted(done), "the count went backwards")
+        self.assertEqual(whole, done[-1],
+                         "the unpack finished without reporting all of the bytes")
+        small = [d for d in done if d < 1000]
+        self.assertLessEqual(
+            len(small), 4,
+            "most of the report is spent on the four tiny files, so this is counting files")
