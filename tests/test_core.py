@@ -8876,6 +8876,131 @@ class TheSpeedRunClockTest(unittest.TestCase):
     none at all here and the numbers are exact rather than nearly right.
     """
 
+    def test_initials_are_cleaned_before_they_are_trusted(self):
+        """Letters only, upper case, three at most, and "" for anything that is not.
+
+        EVERYTHING COMING OFF THE DISK GOES THROUGH HERE TOO. settings.json is a plain file on
+        a mat whose SSH password is still the default; whatever is in it is drawn on the side
+        screen as it stands. A name field is the first thing in that file that a person types,
+        so it is the first thing to be careful with.
+        """
+        from salaah.mosque_maze import clean_initials
+        for raw, want in (("has", "HAS"), ("HAS", "HAS"), ("h a s", "HAS"),
+                          ("HASSAN", "HAS"), ("H4S", "HS"), ("", ""), ("123", ""),
+                          ("<b>x", "BX"), ("  ", ""), ("H-A-S", "HAS")):
+            with self.subTest(raw=raw):
+                self.assertEqual(want, clean_initials(raw))
+        for junk in (None, 7, [], {}):
+            with self.subTest(junk=junk):
+                self.assertEqual("", clean_initials(junk))
+
+    def test_the_blocked_list_holds_no_readable_words(self):
+        """Harry, 29 November 2026: "also concerned about SEX & other crude words being
+        entered, thoughts."
+
+        The list is hashes, not words, and this is what keeps it that way. The repository is
+        public and has his name on it; a list of slurs sitting in a prayer-mat project is not
+        something to put there. Three letters is 17,576 combinations so anybody who wants them
+        back can have them in a second -- this is not secrecy, it is not writing them down.
+        """
+        import re
+        from salaah.mosque_maze import NOT_ON_THE_BOARD
+        self.assertGreater(len(NOT_ON_THE_BOARD), 40, "the list has been gutted")
+        for entry in NOT_ON_THE_BOARD:
+            self.assertRegex(entry, r"^[0-9a-f]{12}$",
+                             f"{entry!r} is not a hash, so a word has been written down")
+
+    def test_the_obvious_ones_are_refused_and_ordinary_initials_are_not(self):
+        """The filter is not the defence -- it is English-heavy and this family speaks Urdu,
+        so something will get through, and `forget_one` is the real backstop. It should still
+        catch the first thing a child tries, and must not catch a child."""
+        from salaah.mosque_maze import allowed
+        for no in ("SEX", "sex", "ASS", "FUK", "TIT"):
+            with self.subTest(no=no):
+                self.assertFalse(allowed(no), f"{no} would go on the board")
+        for yes in ("HAS", "AMI", "ZZZ", "ABC", "MUM", "DAD", "ALI", "AYA", "IBR"):
+            with self.subTest(yes=yes):
+                self.assertTrue(allowed(yes), f"{yes} is somebody's initials and was refused")
+        for short in ("", "H", "HA", "H4"):
+            with self.subTest(short=short):
+                self.assertFalse(allowed(short), "an unfinished name is not ready to accept")
+
+    def test_a_new_record_does_not_take_somebody_elses_initials(self):
+        """The one that would actually have shipped wrong.
+
+        A new time pushes into the MIDDLE of the board and shunts everything below it down a
+        place. Sorting the times while leaving the names where they sat would hand the new run
+        the initials of whoever used to hold that position, and knock the slowest name onto a
+        time that was never theirs. The pair is sorted, not the two lists.
+        """
+        from salaah.mosque_maze import remember, board, initials, name_the_run
+        records = {}
+        remember(records, "hedge", "abc", 90.0, 3)
+        name_the_run(records, "hedge", "abc", 90.0, "AAA")
+        remember(records, "hedge", "abc", 50.0, 3)
+        name_the_run(records, "hedge", "abc", 50.0, "BBB")
+        self.assertEqual([50.0, 90.0], board(records, "hedge", "abc"))
+        self.assertEqual(["BBB", "AAA"], initials(records, "hedge", "abc"))
+        # now one that lands between them
+        self.assertTrue(remember(records, "hedge", "abc", 70.0, 3))
+        self.assertEqual([50.0, 70.0, 90.0], board(records, "hedge", "abc"))
+        self.assertEqual(["BBB", "", "AAA"], initials(records, "hedge", "abc"),
+                         "the names did not move with their own times")
+        name_the_run(records, "hedge", "abc", 70.0, "CCC")
+        self.assertEqual(["BBB", "CCC", "AAA"], initials(records, "hedge", "abc"))
+
+    def test_the_time_is_kept_even_if_nobody_says_who_they_are(self):
+        """The record is the achievement; the initials are a label on it. A child who walks
+        away from the box, or a mat that loses power while it is open, keeps the time."""
+        from salaah.mosque_maze import remember, board, initials
+        records = {}
+        self.assertTrue(remember(records, "hedge", "abc", 41.6, 3))
+        self.assertEqual([41.6], board(records, "hedge", "abc"))
+        self.assertEqual([""], initials(records, "hedge", "abc"))
+
+    def test_records_set_before_initials_existed_still_load(self):
+        """Harry has three times on the mat right now, saved by 2.63, which wrote no names.
+        They must come up with blank initials rather than disappearing."""
+        from salaah.mosque_maze import board, initials
+        old = {"hedge": {"maze": "abc", "times": [41.6, 58.2, 93.4]}}
+        self.assertEqual([41.6, 58.2, 93.4], board(old, "hedge", "abc"))
+        self.assertEqual(["", "", ""], initials(old, "hedge", "abc"))
+        half = {"hedge": {"maze": "abc", "times": [41.6, 58.2], "names": ["HAS"]}}
+        self.assertEqual(["HAS", ""], initials(half, "hedge", "abc"),
+                         "a short names list dropped a time off the board")
+        junk = {"hedge": {"maze": "abc", "times": [41.6], "names": "HAS"}}
+        self.assertEqual([""], initials(junk, "hedge", "abc"))
+
+    def test_the_times_stay_readable_to_a_mat_that_is_rolled_back(self):
+        """`board` already reasons about rollback for a regenerated maze, and a name field is
+        not worth breaking that for. The times are still a plain list of numbers under
+        "times", so a mat taken back to 2.63 finds its records where it left them."""
+        from salaah.mosque_maze import remember, name_the_run
+        records = {}
+        remember(records, "hedge", "abc", 41.6, 3)
+        name_the_run(records, "hedge", "abc", 41.6, "HAS")
+        kept = records["hedge"]
+        self.assertEqual([41.6], kept["times"])
+        self.assertTrue(all(isinstance(t, float) for t in kept["times"]),
+                        "2.63 reads these as numbers and would choke")
+        self.assertEqual(["HAS"], kept["names"])
+
+    def test_initials_cannot_be_written_over_a_time_that_is_not_yours(self):
+        """name_the_run fills the slot for the time that was just set, and only if it is still
+        unnamed. The box is open while the game is still there to be pressed."""
+        from salaah.mosque_maze import remember, name_the_run, initials
+        records = {}
+        remember(records, "hedge", "abc", 41.6, 3)
+        remember(records, "hedge", "abc", 58.2, 3)
+        self.assertTrue(name_the_run(records, "hedge", "abc", 41.6, "HAS"))
+        self.assertFalse(name_the_run(records, "hedge", "abc", 41.6, "BAD"),
+                         "a second answer overwrote initials that were already set")
+        self.assertFalse(name_the_run(records, "hedge", "abc", 99.9, "BAD"),
+                         "initials landed on a time that is not on the board")
+        self.assertFalse(name_the_run(records, "hedge", "abc", 58.2, "SEX"),
+                         "a blocked word was written straight into the records")
+        self.assertEqual(["HAS", ""], initials(records, "hedge", "abc"))
+
     def game(self, ticks=None):
         from salaah.mosque_maze import Rules
         clock = iter(ticks) if ticks else None

@@ -22,7 +22,7 @@ from salaah.qt import API, QtCore, QtGui, QtWidgets, Qt  # noqa: E402
 from salaah.render import MIN_ARABIC_PX  # noqa: E402
 from salaah.settings import Settings  # noqa: E402
 from salaah.knowledge import TILES as KNOWLEDGE_TILES  # noqa: E402
-from salaah.ui import Hourglass, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
+from salaah.ui import AskWhoDidIt, Hourglass, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
 
 # No test goes on the internet. The verse recitation fetches from everyayah.com, and a test
 # that quietly dials out is slow, flaky, rude to somebody else's CDN, and -- when it prefetches
@@ -28271,6 +28271,85 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
         settle()
         return w, screen
 
+    def with_names(self):
+        w, screen = self.opened()
+        g = screen.game
+        w.settings.maze_records = {g.level["name"]: {"maze": g.fingerprint,
+                                                     "times": [41.6, 58.2, 93.4],
+                                                     "names": ["HAS", "AMI", ""]}}
+        screen.shown_board = None
+        screen._show_the_clock()
+        settle()
+        return w, screen
+
+    def test_the_initials_sit_to_the_right_of_the_time(self):
+        """Harry, 29 November 2026: "Display characters to the right of the time on side
+        display"."""
+        w, screen = self.with_names()
+        rows = [(c, s, k) for c, s, k in screen.board_rows if s.isVisible()]
+        self.assertEqual(["HAS", "AMI", ""], [k.text() for _c, _s, k in rows])
+        for cup, said, who in rows:
+            self.assertLess(said.geometry().right(), who.geometry().left() + 1,
+                            "the initials are not to the RIGHT of the time")
+            self.assertLess(cup.geometry().right(), said.geometry().left() + 1,
+                            "the cup is no longer to the left of the time")
+
+    def test_a_record_with_nobody_against_it_shows_the_time_alone(self):
+        """Not a placeholder, not a dash. Harry's three records were set before this existed
+        and they are still records."""
+        w, screen = self.with_names()
+        _cup, said, who = screen.board_rows[2]
+        self.assertTrue(said.isVisible())
+        self.assertEqual("1:33.4", said.text())
+        self.assertEqual("", who.text(), "an unnamed record grew a placeholder")
+
+    def test_resetting_the_high_scores_takes_the_initials_with_them(self):
+        """Harry: "reset high scores will reset it all"."""
+        w, screen = self.with_names()
+        self.assertEqual(["HAS", "AMI", ""],
+                         [k.text() for _c, _s, k in screen.board_rows])
+        w.wipe_the_high_scores()
+        settle()
+        self.assertEqual({}, w.settings.maze_records)
+        self.assertFalse(any(k.isVisible() for _c, _s, k in screen.board_rows),
+                         "initials are still on the board after a reset")
+
+    def test_a_long_press_rubs_out_one_record_and_leaves_the_others(self):
+        """THE REAL ANSWER TO THE CRUDE-WORDS PROBLEM, and the reason the filter does not have
+        to be perfect. NOT_ON_THE_BOARD is English-heavy and this family speaks Urdu, so
+        something gets through eventually. Wiping the whole board to be rid of one word costs
+        the other two records, which punishes the wrong person."""
+        from salaah.mosque_maze import board, initials
+        w, screen = self.with_names()
+        g = screen.game
+        screen.forget_one(1)
+        settle()
+        self.assertEqual([41.6, 93.4],
+                         board(w.settings.maze_records, g.level["name"], g.fingerprint))
+        self.assertEqual(["HAS", ""],
+                         initials(w.settings.maze_records, g.level["name"], g.fingerprint))
+        self.assertEqual(["0:41.6", "1:33.4"],
+                         [s.text() for _c, s, _k in screen.board_rows if s.isVisible()],
+                         "the board did not redraw after one record was rubbed out")
+
+    def test_a_short_press_on_a_record_does_not_rub_it_out(self):
+        """A child walks on this panel. The hold is the same two seconds the settings reset
+        uses, and measured against the clock rather than trusted to the timer -- the same
+        correction HoldToBeSure carries, because the app's update runs on this thread and a
+        single-shot timer firing is not proof that two seconds of finger went by."""
+        import time as clock
+        from salaah.mosque_maze import board
+        w, screen = self.with_names()
+        g = screen.game
+        _cup, said, _who = screen.board_rows[0]
+        screen._held_rank = 0
+        screen._hold_from = clock.monotonic()      # pressed just now, not two seconds ago
+        screen._held_long_enough()
+        settle()
+        self.assertEqual([41.6, 58.2, 93.4],
+                         board(w.settings.maze_records, g.level["name"], g.fingerprint),
+                         "a press that was not a hold rubbed out a record")
+
     def test_the_mat_has_a_trophy_for_every_rank_in_every_theme(self):
         """Nine drawings: three ranks, three themes. A mat that is missing one shows a time
         with nothing beside it, which is survivable, but it should not get out of here."""
@@ -28334,7 +28413,7 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
         """Harry, 28 November 2026: "there should be a 1,2,3 next to them... place them to
         the left of the times"."""
         w, screen = self.with_three_times()
-        shown = [(cup, said) for cup, said in screen.board_rows if said.isVisible()]
+        shown = [(cup, said) for cup, said, _who in screen.board_rows if said.isVisible()]
         self.assertEqual(3, len(shown), "three times, three rows")
         self.assertEqual(["0:41.6", "0:58.2", "1:33.4"], [s.text() for _c, s in shown],
                          "the board is not the three best times, shortest first")
@@ -28356,7 +28435,7 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
         beside a time and become a picture with a caption.
         """
         w, screen = self.with_three_times()
-        cup, said = screen.board_rows[0]
+        cup, said, _who = screen.board_rows[0]
         drawn = cup.pixmap()
         self.assertFalse(drawn.isNull())
         ink = drawn.toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
@@ -28405,10 +28484,10 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
         screen.shown_board = None
         screen._show_the_clock()
         settle()
-        shown = [said for _cup, said in screen.board_rows if said.isVisible()]
+        shown = [said for _cup, said, _who in screen.board_rows if said.isVisible()]
         self.assertEqual(["0:41.6", "0:58.2", "1:33.4"], [s.text() for s in shown],
                          "losing the trophies lost the times with them")
-        self.assertFalse(any(cup.isVisible() for cup, _s in screen.board_rows),
+        self.assertFalse(any(cup.isVisible() for cup, _s, _w in screen.board_rows),
                          "an empty trophy is still taking up room on the board")
         screen.cup = real
 
@@ -28502,7 +28581,7 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
 
     @staticmethod
     def board_says(screen):
-        return [said.text() for _cup, said in screen.board_rows if said.isVisible()]
+        return [said.text() for _cup, said, _who in screen.board_rows if said.isVisible()]
 
     def test_the_run_just_set_is_marked_without_a_word_being_written(self):
         """"Record" and "New record!" would be two sentences in nine languages that nobody
@@ -28517,7 +28596,7 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
         _w, screen = self.opened()
         self.assertTrue(self.walk_it(screen))
         green = QtGui.QColor(theme.palette().green)
-        fresh = [said for _cup, said in screen.board_rows if said.isVisible()]
+        fresh = [said for _cup, said, _who in screen.board_rows if said.isVisible()]
         self.assertTrue(fresh, "there is no board at all")
         shot = fresh[0].grab().toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
         close = 0
@@ -28529,7 +28608,7 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
                     close += 1
         self.assertGreater(close, 50,
                            "the run that was just set is not drawn in the mosque's green")
-        for _cup, said in screen.board_rows:
+        for _cup, said, _who in screen.board_rows:
             self.assertFalse(any(c.isalpha() for c in said.text()),
                              "there are words on the board, so there is something to "
                              "translate")
@@ -28783,6 +28862,95 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
                          (root / "salaah" / "__init__.py").read_text(),
                          "the install did not actually happen, so the trace means nothing")
         return seen
+
+    def test_the_three_letter_box_adds_nothing_to_translate(self):
+        """Nine packs, none of them read by anybody qualified, and this project has been
+        paying that tax all the way through. The heading is the TIME -- a clock reads the same
+        in every language, which is the argument as_clock already makes for the figure on the
+        panel -- and the two buttons reuse strings that have been in all nine packs for
+        months."""
+        from salaah.mosque_maze import LETTERS, INITIALS, allowed
+        w = self.window()
+        box = AskWhoDidIt(w, w.px, "0:41.6", LETTERS, INITIALS, allowed)
+        self.addCleanup(box.deleteLater)
+        box.offer(w.t("player.done"), w.t("wifi.cancel"))
+        labels = [b.text() for b in box.findChildren(QtWidgets.QPushButton)
+                  if b.objectName() != "letter"]
+        self.assertIn(w.t("player.done"), labels)
+        self.assertIn(w.t("wifi.cancel"), labels)
+        import json
+        pack = json.loads((ASSETS / "content" / "packs" / "en" / "pack.json")
+                          .read_text(encoding="utf-8"))["ui"]
+        fresh = [k for k in pack
+                 if k.startswith(("maze.who", "maze.initials", "speedrun.", "record."))]
+        self.assertEqual([], fresh, f"new strings have crept in for this box: {fresh}")
+
+    def test_the_done_key_is_dead_for_a_word_the_board_will_not_take(self):
+        """Harry, 29 November 2026: "also concerned about SEX & other crude words being
+        entered".
+
+        AND IT SAYS NOTHING WHILE IT REFUSES. A message would be a scolding and an invitation
+        at once: it turns the field from somewhere to put your initials into a lock to pick,
+        which is the thing to avoid with a child rather than the first word. The key simply
+        does not go.
+
+        Checked on the drawn pixels as well as on isEnabled, because the first version of this
+        was styled through the dialog's stylesheet and stayed brick-red while disabled -- a
+        dead key that still looks pressable is the one thing this must not be.
+        """
+        from salaah.mosque_maze import LETTERS, INITIALS, allowed
+        w = self.window()
+        box = AskWhoDidIt(w, w.px, "0:41.6", LETTERS, INITIALS, allowed)
+        self.addCleanup(box.deleteLater)
+        box.offer(w.t("player.done"), w.t("wifi.cancel"))
+        box.show()
+        settle()
+
+        def looks_like():
+            shot = box.grab().toImage()
+            b = box.done_button
+            return QtGui.QColor(shot.pixelColor(b.mapTo(box, b.rect().center()))).name()
+
+        for c in "HAS":
+            box.typed(c)
+        settle()
+        self.assertTrue(box.done_button.isEnabled(), "ordinary initials were refused")
+        alive = looks_like()
+        self.assertEqual("HAS", box.who())
+
+        for _ in range(INITIALS):
+            box.rub_out()
+        for c in "SEX":
+            box.typed(c)
+        settle()
+        self.assertFalse(box.done_button.isEnabled(), "a blocked word could be accepted")
+        self.assertEqual("", box.who(), "a blocked word came back out of the box")
+        self.assertNotEqual(alive, looks_like(),
+                            "the Done key looks exactly the same when it cannot be pressed")
+        words = " ".join(l.text() for l in box.findChildren(QtWidgets.QLabel)
+                         if l.isVisible())
+        self.assertNotIn("SEX", words.replace(" ", "")[3:],
+                         "the box is telling the child off about it")
+
+    def test_a_mistyped_letter_can_be_taken_back(self):
+        """"just alpha characters, nothing else" is what was asked for, and with no way back
+        a mis-tapped letter cannot be fixed: a child's only way out is to accept initials that
+        are not theirs on a record that is kept for ever. One arrow, and Harry was told rather
+        than asked."""
+        from salaah.mosque_maze import LETTERS, INITIALS, allowed
+        w = self.window()
+        box = AskWhoDidIt(w, w.px, "0:41.6", LETTERS, INITIALS, allowed)
+        self.addCleanup(box.deleteLater)
+        box.offer(w.t("player.done"), w.t("wifi.cancel"))
+        self.assertFalse(box.back.isEnabled(), "there is nothing to take back yet")
+        for c in "HAX":
+            box.typed(c)
+        self.assertTrue(box.back.isEnabled())
+        box.rub_out()
+        box.typed("S")
+        self.assertEqual("HAS", box.who())
+        box.typed("X")
+        self.assertEqual("HAS", box.who(), "a fourth letter got in")
 
     def test_the_sand_never_rises_across_a_whole_update(self):
         """Harry, 28 November 2026: "when installing the hourglass reappears full... can they

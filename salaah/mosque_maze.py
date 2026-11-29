@@ -32,6 +32,14 @@ BOARD_TIME = 60
 BOARD_CUP = round(BOARD_TIME * 1.3)
 BOARD_GAP = 26
 
+#: The three letters beside a time, a size down from it: see the stylesheet for why.
+BOARD_WHO = round(BOARD_TIME * 0.75)
+
+#: How long a finger must stay on a row to rub it out. The same two seconds as the settings
+#: reset, and for the same reason -- it cannot be undone, and this panel is at a child's foot
+#: level on a mat they are walking on.
+FORGET_HOLD = 2000
+
 
 class Rules:
     """Pure routing, collection and gate rules over the three artwork masks.
@@ -557,6 +565,139 @@ def board(records: dict, scene: str, maze: str) -> list[float]:
     return sorted(clean)
 
 
+#: How many letters go beside a time, and which ones are allowed.
+#:
+#: Harry, 29 November 2026: "could we incorporate a 3 digit name that can be recorded if a
+#: record is broken, like HAS... a pop up box should appear with just alpha characters,
+#: nothing else, simple."
+INITIALS = 3
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+#: Three-letter combinations the OK key will not accept, stored as the first twelve hex
+#: characters of sha256("salaah-initials:" + the letters).
+#:
+#: WHY HASHES. Harry, 29 November 2026: "also concerned about SEX & other crude words being
+#: entered, thoughts." The repository is public and has his name on it, and a list of slurs
+#: and crude words sitting in a prayer-mat project is not something to put there. Three
+#: letters is 17,576 combinations, so anybody who wants these back can have them in under a
+#: second: THIS IS NOT SECURITY and nothing here pretends otherwise. It keeps the words out
+#: of the repository, which is the actual concern.
+#:
+#: WHY THIS IS NOT THE DEFENCE. It is English-heavy, and this family speaks Urdu; there are
+#: crude three-letter strings in Urdu and Hindi transliteration that a list like this will
+#: always be missing some of. Told to Harry rather than glossed over, because a filter
+#: presented as complete is worse than no filter: it buys confidence it cannot honour. The
+#: real backstop is that a long press clears one entry, so a word that gets through costs two
+#: taps rather than the whole board.
+#:
+#: AND IT SAYS NOTHING WHEN IT BITES. The OK key simply stays dim -- no message, no telling
+#: off. A message would be both a scolding and an invitation: it would turn the field from
+#: somewhere to put your initials into a lock to pick, which is the thing to avoid with a
+#: child, rather than the first word.
+NOT_ON_THE_BOARD = frozenset((
+    "00e2531e14c4", "01680a92ce27", "05bd9859fb10", "07ec91d19e6a", "09997e3ccc32",
+    "0f883ed73201", "1204842a0989", "12d287700327", "1618de8709ba", "165792e0240f",
+    "18c93568682b", "1f3f84f5c143", "1f7509fd57b9", "1f9c6af544eb", "2006812fcc92",
+    "22ebaf394cf1", "24ddcab91017", "25af76819b6b", "2d61f3fbcf66", "2d71b7cda0c2",
+    "2f15e255bf3c", "36b2c0e93279", "39815eeab179", "3c95a9038820", "3d97d6df618a",
+    "43c6ca30ce73", "480984be753b", "486c285e5b42", "48b0d849bc54", "4c7796ca7828",
+    "4d73b9bdb1f3", "4ff262cf9f6d", "5036663e92c5", "549bae3b9c12", "5763d9fd47e3",
+    "5975d43bff31", "5a7dc94321ea", "60f9479d7a3a", "64962ee90ea0", "6762b5b7621e",
+    "68f749c34cbf", "6f37ea70cd3e", "74b5c4ee5f85", "7577ee75ffee", "7d64b7df1f1d",
+    "802f49bc7a19", "80a074f8f5e3", "81b99ea83c79", "847aae44fc01", "84ce66a00a1a",
+    "86f5bef0ceff", "874e4d8113f6", "89514f2a9ac3", "8b995055c526", "8d03c3fa8487",
+    "8eb8e524b701", "93b21af7c7ce", "9a5c778d9fc9", "9c05906be7e1", "9c2375eb6f98",
+    "9d6349f2ea03", "9e93eda3db58", "9f1f39eb9491", "a4c939448afa", "ac4daeb96db7",
+    "b1fd50dff028", "b7f9a91cd996", "bb755b55a0e6", "bfd36fc65019", "c1ef2a765383",
+    "c24c0fbf8cbf", "cb57dc6d1d2b", "cdbdd6fcc296", "d2eab1110327", "d590656e1b32",
+    "d943788229b1", "de244ae28598", "e2f09ea62383", "e5076abc85de", "e5cf124e3728",
+    "f1579c223105", "f2da2e3aa835",
+))
+
+
+def allowed(who: str) -> bool:
+    """Whether these letters may go on the board. See NOT_ON_THE_BOARD.
+
+    Anything shorter than the full three is simply not finished yet, so it is not allowed
+    either -- which is also what keeps the OK key dim until there is something to accept.
+    """
+    name = clean_initials(who)
+    if len(name) != INITIALS:
+        return False
+    stamp = hashlib.sha256(("salaah-initials:" + name).encode("utf-8")).hexdigest()[:12]
+    return stamp not in NOT_ON_THE_BOARD
+
+
+def initials(records: dict, scene: str, maze: str) -> list[str]:
+    """Who set each of the times `board` returns, in the same order. "" where nobody is named.
+
+    WRITTEN BESIDE `times` RATHER THAN INSTEAD OF IT, which is the whole reason this is a
+    second list and not a list of pairs. Harry has three records on the mat right now, set
+    before this existed; they load here with blank initials instead of vanishing. And a mat
+    that takes 2.64 and is then rolled back to 2.63 still finds a plain `times` list where it
+    expects one, so the times come back with it -- the same reasoning `board` already applies
+    to a regenerated maze, and not worth breaking for a name field.
+
+    Padded rather than zipped: a records file that has been hand-edited, or half-written by a
+    power cut, can have the two lists out of step, and a short `names` must not be able to
+    drop a time off the board.
+    """
+    times = board(records, scene, maze)
+    if not times:
+        return []
+    kept = records.get(scene)
+    said = kept.get("names") if isinstance(kept, dict) else None
+    if not isinstance(said, list):
+        said = []
+    out = []
+    for rank in range(len(times)):
+        who = said[rank] if rank < len(said) else ""
+        out.append(clean_initials(who) if isinstance(who, str) else "")
+    return out
+
+
+def clean_initials(who: str) -> str:
+    """Upper case, letters only, at most three. Anything else becomes "".
+
+    Everything that reaches the board comes through here, including what is read back off the
+    disk: settings.json is a plain file on a mat whose SSH password is still the default, and
+    a line of script in there would be drawn on the screen as-is otherwise.
+    """
+    if not isinstance(who, str):
+        return ""
+    return "".join(c for c in who.upper() if c in LETTERS)[:INITIALS]
+
+
+def name_the_run(records: dict, scene: str, maze: str, seconds: float, who: str) -> bool:
+    """Put initials against an already-saved time. True if they landed somewhere.
+
+    SEPARATE FROM `remember` ON PURPOSE. The run is saved the moment it finishes; the box
+    asking who did it comes afterwards. A child who walks away without typing anything, or a
+    mat that loses power while the box is open, must still have the time -- the record is the
+    achievement and the initials are a label on it.
+    """
+    # CHECKED HERE AND NOT ONLY ON THE BUTTON. The box dims its Done key for a blocked word,
+    # which is what a child meets -- but that is a drawing, and this is the thing that writes
+    # to the file. A guard that lives only on the widget is a guard that a second caller,
+    # a test, or a future screen walks straight past. Caught by a test that asked this
+    # function directly rather than going through the box.
+    name = clean_initials(who)
+    if not allowed(name):
+        return False
+    times = board(records, scene, maze)
+    kept = records.get(scene)
+    if not times or not isinstance(kept, dict):
+        return False
+    said = list(initials(records, scene, maze))
+    for rank, when in enumerate(times):
+        if abs(when - float(seconds)) < 0.05 and not said[rank]:
+            said[rank] = name
+            kept["names"] = said
+            return True
+    return False
+
+
 def remember(records: dict, scene: str, maze: str, seconds: float, keeps: int) -> bool:
     """Put a finished run on the board if it belongs there. True if it got on.
 
@@ -567,9 +708,17 @@ def remember(records: dict, scene: str, maze: str, seconds: float, keeps: int) -
     if not (seconds and seconds > 0):
         return False
     times = board(records, scene, maze)
-    standing = sorted(times + [float(seconds)])[:keeps]
-    got_on = float(seconds) in standing
-    records[scene] = {"maze": maze, "times": standing}
+    said = initials(records, scene, maze)
+    # THE NAMES MOVE WITH THEIR OWN TIMES. A new record pushes into the middle of the board
+    # and shunts everything below it down a place, so sorting the times and leaving the names
+    # where they were would hand the new run somebody else's initials and knock the slowest
+    # name onto a time that is not theirs. Sorted as pairs, which cannot come apart; the new
+    # run goes in unnamed and name_the_run fills it in when the box is answered.
+    pairs = sorted(list(zip(times, said)) + [(float(seconds), "")])[:keeps]
+    got_on = any(abs(when - float(seconds)) < 1e-9 and not who for when, who in pairs)
+    records[scene] = {"maze": maze,
+                      "times": [when for when, _who in pairs],
+                      "names": [who for _when, who in pairs]}
     return got_on
 
 
@@ -814,6 +963,9 @@ class Screen(QtWidgets.QWidget):
         # text and nothing else; the rows are rebuilt only when the times actually change.
         self.board_rows: list[tuple] = []
         self.shown_board: tuple | None = None
+        self._held_rank: int | None = None
+        self._hold_from = 0.0
+        self._hold_clock: QtCore.QTimer | None = None
         self.board = QtWidgets.QWidget()
         self.board.setObjectName("mazeBoard")
         grid = QtWidgets.QGridLayout(self.board)
@@ -825,7 +977,7 @@ class Screen(QtWidgets.QWidget):
         grid.setVerticalSpacing(self.win.side_px(BOARD_GAP))
         grid.setHorizontalSpacing(self.win.side_px(18))
         grid.setColumnStretch(0, 1)
-        grid.setColumnStretch(3, 1)
+        grid.setColumnStretch(4, 1)
         for rank in range(Rules.KEEPS):
             cup = QtWidgets.QLabel()
             cup.setObjectName("mazeCup")
@@ -833,9 +985,19 @@ class Screen(QtWidgets.QWidget):
             said = QtWidgets.QLabel()
             said.setObjectName("mazeBoardTime")
             said.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+            who = QtWidgets.QLabel()
+            who.setObjectName("mazeBoardWho")
+            who.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             grid.addWidget(cup, rank, 1)
             grid.addWidget(said, rank, 2)
-            self.board_rows.append((cup, said))
+            grid.addWidget(who, rank, 3)
+            # A LONG PRESS ON A ROW RUBS IT OUT. Two seconds, the same hold the settings
+            # reset uses, because this is the same kind of decision: it cannot be undone and
+            # a child's finger lands on this panel by accident. See forget_one.
+            for part in (cup, said, who):
+                part.installEventFilter(self)
+                part.setProperty("rank", rank)
+            self.board_rows.append((cup, said, who))
         layout.addWidget(self.board)
 
         # Under the little maze and above the words: what has been picked up so far. It sits
@@ -923,6 +1085,11 @@ class Screen(QtWidgets.QWidget):
             return
         self._landed = remember(records, self.game.level["name"], self.game.fingerprint,
                                 self.game.elapsed, self.game.KEEPS)
+        if self._landed:
+            # AFTER THE SAVE, NEVER BEFORE IT. The record is the achievement and the initials
+            # are a label on it: a child who walks away from the box, or a mat that loses
+            # power while it is open, still has the time. See name_the_run.
+            self._ask_who_did_it(self.game.elapsed)
         # persist(), NOT save_settings. `save_settings` is a BOOLEAN on the window -- True on
         # a real mat, False for every window the suite builds -- and persist() is the method
         # that writes the file, checking that flag on the way. 2.59 shipped with
@@ -951,8 +1118,9 @@ class Screen(QtWidgets.QWidget):
         if not hasattr(self, "clock"):
             return
         self.clock.setText(as_clock(self.game.elapsed))
-        times = board(getattr(getattr(self.win, "settings", None), "maze_records", {}) or {},
-                      self.game.level["name"], self.game.fingerprint)
+        records = getattr(getattr(self.win, "settings", None), "maze_records", {}) or {}
+        times = board(records, self.game.level["name"], self.game.fingerprint)
+        named = initials(records, self.game.level["name"], self.game.fingerprint)
         fresh = -1.0
         if self.game.finished and self._landed and not self.game.spoiled:
             fresh = self.game.elapsed
@@ -961,13 +1129,119 @@ class Screen(QtWidgets.QWidget):
         # and stylesheets at 10Hz would be the game's own clock stealing the game's thread.
         # The theme is in the key because follow_theme comes through here too and the cups
         # are drawn per theme.
-        state = (tuple(times), round(fresh, 2), getattr(self.win.settings, "theme", "light"))
+        # The names are in the key as well as the times: a record that has just been given
+        # its initials has the same three times as a moment ago, and without them in here the
+        # board would not redraw and the name would not appear until something else changed.
+        state = (tuple(times), tuple(named), round(fresh, 2),
+                 getattr(self.win.settings, "theme", "light"))
         if state == self.shown_board:
             return
         self.shown_board = state
-        self._fill_the_board(times, fresh)
+        self._fill_the_board(times, fresh, named)
 
-    def _fill_the_board(self, times, fresh: float) -> None:
+    def _ask_who_did_it(self, seconds: float) -> None:
+        """The three-letter box, for a run that has just got on the board.
+
+        Everything here is defensive about the window: the suite builds screens with stub
+        windows that have no notice of their own, and a box that cannot be shown must not be
+        able to lose a record that is already saved.
+        """
+        maker = getattr(self.win, "ask_who_did_it", None)
+        if not callable(maker):
+            return
+        scene, maze = self.game.level["name"], self.game.fingerprint
+        maker(as_clock(seconds),
+              lambda who: self._that_was_me(scene, maze, seconds, who))
+
+    def _that_was_me(self, scene: str, maze: str, seconds: float, who: str) -> None:
+        """What comes back from the box, which may be nothing.
+
+        The scenery and the maze are the ones the run was SET on, carried in rather than read
+        off self.game: the box is open while the game is still there to be touched, and a
+        child who presses New Game or the scene button behind it would otherwise have their
+        initials written onto whichever board is in front of them now.
+        """
+        if not who:
+            return
+        settings = getattr(self.win, "settings", None)
+        records = getattr(settings, "maze_records", None)
+        if records is None:
+            return
+        if name_the_run(records, scene, maze, seconds, who):
+            persist = getattr(self.win, "persist", None)
+            if callable(persist):
+                persist()
+            self.shown_board = None          # the board has a name on it now
+            self._show_the_clock()
+
+    def eventFilter(self, watched, event):           # noqa: N802 - Qt's spelling
+        """A two-second press on a board row rubs that row out. See forget_one.
+
+        Done with a filter on the labels rather than by making them buttons: they are a grid
+        of three plain labels per row, and turning them into buttons would bring a button's
+        look, its focus and its press-highlight onto a panel that is meant to read as a
+        scoreboard rather than as something to press.
+        """
+        kind = event.type()
+        if kind == QtCore.QEvent.Type.MouseButtonPress:
+            rank = watched.property("rank")
+            if rank is not None:
+                self._held_rank = int(rank)
+                self._hold_from = time.monotonic()
+                if self._hold_clock is None:
+                    self._hold_clock = QtCore.QTimer(self)
+                    self._hold_clock.setSingleShot(True)
+                    self._hold_clock.timeout.connect(self._held_long_enough)
+                self._hold_clock.start(FORGET_HOLD)
+        elif kind in (QtCore.QEvent.Type.MouseButtonRelease, QtCore.QEvent.Type.Leave):
+            if self._hold_clock is not None:
+                self._hold_clock.stop()
+            self._held_rank = None
+        return super().eventFilter(watched, event)
+
+    def _held_long_enough(self) -> None:
+        """Measured against the clock, not trusted to the timer.
+
+        The same correction HoldToBeSure carries: a single-shot timer that fires is not proof
+        that two seconds of finger went by, because a timer can be delayed and the app's
+        update runs on this thread. If the press was shorter than FORGET_HOLD, it is not a
+        hold.
+        """
+        if self._held_rank is None:
+            return
+        if (time.monotonic() - self._hold_from) * 1000.0 < FORGET_HOLD - 50:
+            return
+        rank, self._held_rank = self._held_rank, None
+        self.forget_one(rank)
+
+    def forget_one(self, rank: int) -> None:
+        """Rub out a single entry, time and initials together.
+
+        THE REAL ANSWER TO THE CRUDE-WORDS PROBLEM, and the filter is only the first line of
+        it. NOT_ON_THE_BOARD is English-heavy and this family speaks Urdu; something will get
+        through eventually. Wiping the whole board to be rid of one word costs the other two
+        records, which is a punishment for the wrong person. A long press on the offending row
+        takes that row and leaves the rest.
+        """
+        settings = getattr(self.win, "settings", None)
+        records = getattr(settings, "maze_records", None)
+        if records is None:
+            return
+        scene, maze = self.game.level["name"], self.game.fingerprint
+        times = board(records, scene, maze)
+        said = initials(records, scene, maze)
+        if not (0 <= rank < len(times)):
+            return
+        del times[rank]
+        del said[rank]
+        records[scene] = {"maze": maze, "times": times, "names": said}
+        persist = getattr(self.win, "persist", None)
+        if callable(persist):
+            persist()
+        self.shown_board = None
+        self._show_the_clock()
+
+    def _fill_the_board(self, times, fresh: float, named=()) -> None:
         """The three best times, each behind its cup. Empty rows are hidden, not blanked.
 
         NO WORDS IN HERE, which is the same decision the figure above was made under.
@@ -979,10 +1253,11 @@ class Screen(QtWidgets.QWidget):
         c = palette()
         theme = getattr(self.win.settings, "theme", "light")
         size = self.win.side_px(BOARD_CUP)
-        for rank, (cup, said) in enumerate(self.board_rows):
+        for rank, (cup, said, who) in enumerate(self.board_rows):
             if rank >= len(times):
                 cup.hide()
                 said.hide()
+                who.hide()
                 continue
             seconds = times[rank]
             just_now = fresh >= 0 and abs(seconds - fresh) < 0.05
@@ -999,6 +1274,9 @@ class Screen(QtWidgets.QWidget):
             said.setText(as_clock(seconds))
             said.setStyleSheet(f"color: {c.green if just_now else c.ink};")
             said.show()
+            who.setText(named[rank] if rank < len(named) else "")
+            who.setStyleSheet(f"color: {c.green if just_now else c.ink};")
+            who.show()
 
     #: The cups, kept once per theme rather than reloaded on every repaint -- the same
     #: arrangement, and for the same reason, as DirectionBox._faces in qibla_quest.
@@ -1096,6 +1374,12 @@ class Screen(QtWidgets.QWidget):
             f"QWidget#mazeBoard {{ background: {c.paper}; }}"
             f"QLabel#mazeBoardTime {{ font-size: {self.win.side_px(BOARD_TIME)}px; "
             f"font-weight: bold; }}"
+            # THE INITIALS SIT TO THE RIGHT OF THE TIME, as asked, and a size down from it.
+            # The time is the achievement and the name is the label: at the same weight the
+            # three letters compete with the figure they belong to, and a board of three rows
+            # reads as six things rather than three.
+            f"QLabel#mazeBoardWho {{ font-size: {self.win.side_px(BOARD_WHO)}px; "
+            f"font-weight: bold; letter-spacing: {self.win.side_px(3)}px; }}"
             f"QPushButton#gameButton {{ font-size: {label}px; font-weight: bold; }}"
         )
         self.retell()

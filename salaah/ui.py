@@ -1208,6 +1208,144 @@ class Notice(QtWidgets.QDialog):
         QtWidgets.QApplication.processEvents()
 
 
+class AskWhoDidIt(Notice):
+    """Three letters, A to Z, for a record that has just been set.
+
+    Harry, 29 November 2026: "could we incorporate a 3 digit name that can be recorded if a
+    record is broken, like HAS... a pop up box should appear with just alpha characters,
+    nothing else, simple... only reason for logging characters, gives family competitive fun &
+    achievement."
+
+    NOT ONE NEW STRING TO TRANSLATE, which is the whole reason it is shaped like this. The
+    heading is the TIME that was just set -- a clock reads the same in every language, which
+    is the argument as_clock already makes for the figure on the panel -- and the two buttons
+    reuse `player.done` and `wifi.cancel`, both of which have been in all nine packs for
+    months. A box asking "Who did it?" would have been a tenth sentence nobody qualified has
+    read, for a field whose answer is three letters.
+
+    THE BACK ARROW IS MINE, NOT HIS. "just alpha characters, nothing else" is what was asked
+    for, and with no way back a mis-tapped letter cannot be fixed: a child's only way out is
+    to accept initials that are not theirs, on a record that is kept for ever. One arrow is
+    the smallest thing that makes the field honest, and Harry was told rather than asked.
+    """
+
+    #: The grid. Seven across happens to be 26 letters in four rows with two cells spare --
+    #: one for the arrow and one left empty rather than padded with something to press.
+    ACROSS = 7
+
+    def __init__(self, parent, px, title: str, letters: str, how_many: int, allowed):
+        super().__init__(parent, px, title)
+        self.letters = letters
+        self.how_many = how_many
+        self.allowed = allowed
+        self.said = ""
+        self.keys: list[QtWidgets.QPushButton] = []
+
+        # Only the disabled look belongs to the dialog -- it is about Done, which is Notice's
+        # own button.
+        self.setStyleSheet(self.styleSheet() + """
+            QDialog#notice QPushButton:disabled { background:#3A3A3A; color:#8A8A8A; }
+        """)
+
+        body = QtWidgets.QWidget()
+        # THE KEYPAD DRESSES ITSELF, rather than adding its rules to the dialog's sheet.
+        # Tried that first and the keys came out brick: Notice styles every QPushButton under
+        # it, and a more specific rule appended to the same sheet did not take. Rather than
+        # keep bidding against the dialog's cascade, the keypad owns its own stylesheet --
+        # which is scoped to its own children, cannot be outbid, and does not need to know
+        # what the dialog does with buttons. The transparent background is here too: a plain
+        # QWidget inside a styled dialog paints its palette, which on this one is a white
+        # slab across the middle of a black box.
+        body.setStyleSheet(f"""
+            QWidget {{ background:transparent; }}
+            QLabel#initialsSaid {{ color:#FFFFFF; font-size:{px(72)}px; font-weight:bold; }}
+            QPushButton {{ background:transparent; color:#FFFFFF;
+                           border:{px(2)}px solid #FFFFFF; border-radius:{px(8)}px;
+                           font-size:{px(34)}px; font-weight:bold;
+                           padding:{px(10)}px 0px; min-width:{px(62)}px; }}
+            QPushButton:pressed {{ background:#333333; }}
+            QPushButton:disabled {{ color:#6A6A6A; border-color:#6A6A6A; }}
+        """)
+        wrap = QtWidgets.QVBoxLayout(body)
+        wrap.setContentsMargins(0, 0, 0, 0)
+        wrap.setSpacing(px(18))
+
+        self.slots = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
+        self.slots.setObjectName("initialsSaid")
+        wrap.addWidget(self.slots)
+
+        grid = QtWidgets.QGridLayout()
+        grid.setSpacing(px(10))
+        for n, letter in enumerate(letters):
+            key = no_focus(QtWidgets.QPushButton(letter))
+            key.setObjectName("letter")
+            key.clicked.connect(lambda _=False, c=letter: self.typed(c))
+            grid.addWidget(key, n // self.ACROSS, n % self.ACROSS)
+            self.keys.append(key)
+        self.back = no_focus(QtWidgets.QPushButton("⌫"))     # the erase-left character
+        self.back.setObjectName("letter")
+        self.back.clicked.connect(self.rub_out)
+        grid.addWidget(self.back, len(letters) // self.ACROSS, len(letters) % self.ACROSS)
+        wrap.addLayout(grid)
+
+        # Notice's own layout ends with a spacer and then the button row, so the keys go in
+        # two places from the end: after the message, above the buttons.
+        lay = self.layout()
+        lay.insertWidget(max(0, lay.count() - 2), body)
+        self.body = body
+        self.show_what_is_typed()
+
+    def typed(self, letter: str) -> None:
+        if len(self.said) < self.how_many:
+            self.said += letter
+            self.show_what_is_typed()
+
+    def rub_out(self) -> None:
+        self.said = self.said[:-1]
+        self.show_what_is_typed()
+
+    def show_what_is_typed(self) -> None:
+        """The slots, and whether Done may be pressed.
+
+        An underscore for an empty slot rather than a blank, so that a child can see there are
+        three of them before they have typed anything.
+        """
+        # Spaced with the characters rather than with letter-spacing, which Qt stylesheets
+        # do not have. Three of them want to read as three slots, not as a word.
+        shown = list(self.said) + ["_"] * (self.how_many - len(self.said))
+        self.slots.setText("\u2009\u2009".join(shown))
+        self.back.setEnabled(bool(self.said))
+        for key in self.keys:
+            key.setEnabled(len(self.said) < self.how_many)
+        if self.done_button is not None:
+            # DIM, AND IT SAYS NOTHING. See NOT_ON_THE_BOARD in mosque_maze: a message here
+            # would be a scolding and an invitation at once. The key simply does not go.
+            #
+            # DRESSED ON THE WIDGET ITSELF, not through a :disabled rule on the dialog. The
+            # rule was written first and the button stayed brick -- Notice styles every
+            # QPushButton under it, and the appended rule did not take. A disabled button
+            # that still looks pressable is the one thing this must not be: the whole design
+            # rests on the key looking dead rather than on a message telling a child off.
+            may = bool(self.allowed(self.said))
+            self.done_button.setEnabled(may)
+            self.done_button.setStyleSheet(
+                "" if may else "background:#3A3A3A; color:#8A8A8A;")
+
+    done_button = None
+
+    def offer(self, done_label: str, cancel_label: str) -> None:
+        self.text.hide()
+        self.notes.hide()
+        self.clear_buttons()
+        self.add_button(cancel_label, self.reject, quiet=True)
+        self.done_button = self.add_button(done_label, self.accept)
+        self.show_what_is_typed()
+        self.settle()
+
+    def who(self) -> str:
+        return self.said if self.allowed(self.said) else ""
+
+
 class BigButton(QtWidgets.QPushButton):
     """A large touch target with a main line and an optional smaller second line."""
 
@@ -5100,6 +5238,31 @@ class MainWindow(QtWidgets.QWidget):
         if button is None or sip_deleted(button):
             return
         button.setVisible(bool(getattr(self.settings, "maze_records", None)))
+
+    def ask_who_did_it(self, heading: str, then) -> None:
+        """Show the three-letter box for a record just set, and call [then] with what was
+        typed -- "" if it was cancelled or closed.
+
+        OPENED, NOT exec()'d, and that is a correctness point rather than a style one. This is
+        reached from the maze's finish, which runs inside a 100ms QTimer callback. exec()
+        starts a NESTED event loop, so that same timer goes on firing while the box is up and
+        the game's clock re-enters the code that opened it. It hung the suite outright the
+        first time, which was the cheap version of finding out.
+
+        The heading is the TIME, which needs no translating; the two buttons reuse strings
+        that have been in all nine packs for months. See AskWhoDidIt.
+        """
+        from .mosque_maze import LETTERS, INITIALS, allowed
+        box = AskWhoDidIt(self, self.px, heading, LETTERS, INITIALS, allowed)
+        box.offer(self.t("player.done"), self.t("wifi.cancel"))
+
+        def answered(said: int) -> None:
+            who = box.who() if said else ""
+            box.deleteLater()
+            then(who)
+
+        box.finished.connect(answered)
+        box.open()
 
     def wipe_the_high_scores(self) -> None:
         """Clear every speed-run board, and write that down.
