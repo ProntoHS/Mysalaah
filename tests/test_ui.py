@@ -20314,6 +20314,85 @@ class QiblaQuestTest(unittest.TestCase):
         self.assertTrue(screen.game.locked, "touching the answer did nothing")
         self.assertEqual(1, screen.game.score, "a right answer did not score")
 
+    # ------------------------------------------------------- the finished screen, 2.65
+    #
+    # Harry, 2 December 2026, on the four empty boxes left standing when the game ends:
+    # "i will go with your recommendation."
+    #
+    # TWO RULES, and the second exists because the first on its own made the screen WORSE.
+    # Hiding the boxes and stopping there left about 700 px of nothing between the score and
+    # "Press to play again" -- a game that has finished still reading as a screen that has
+    # not loaded. So the second test measures the room rather than the flags, and it is the
+    # one that would have caught the first attempt.
+
+    def played_out(self, w):
+        """Finish a game down the screen's own path -- touch the right answer, advance --
+        rather than by poking the model and calling retell(). A finished screen reached a
+        different way is not the screen a child sees."""
+        screen = w.games["qiblaquest"]
+        while not screen.game.done:
+            screen.touched(screen.game.correct)
+            screen.go_on()
+        settle()
+        return screen
+
+    def test_the_finished_screen_has_no_boxes_on_it(self):
+        """HIDDEN, not merely blanked. Four large rounded rectangles with nothing in them is
+        what 2.61 and 2.64 both showed, and emptying their text does not take the rectangles
+        away -- the box paints its own border whatever it is holding."""
+        w = self.quest_window()
+        w.open_a_game("qiblaquest")
+        settle()
+        screen = self.played_out(w)
+        showing = [i for i, b in enumerate(screen.boxes) if b.isVisible()]
+        self.assertEqual([], showing,
+                         f"the finished screen is still showing boxes {showing}")
+        for name in ("where", "city"):
+            with self.subTest(name):
+                self.assertFalse(getattr(screen, name).isVisible(),
+                                 f"{name} carries no text on the finished screen and is still "
+                                 "holding its share of the panel")
+
+    def test_the_finished_screen_gives_the_room_to_the_message(self):
+        """The half that bites. Hiding the boxes releases their pixels, but a QGridLayout whose
+        rows carry a stretch goes on claiming the space however many of its children are
+        hidden, so the panel came out blank from the score to the buttons. Measured here as the
+        gap between the bottom of the message and the top of the line under it: 699 px before
+        the fix, 18 px after. 60 px is well clear of both and leaves room for the layout's own
+        spacing to change."""
+        w = self.quest_window()
+        w.open_a_game("qiblaquest")
+        settle()
+        tall = w.games["qiblaquest"].companion.height()
+        screen = self.played_out(w)
+        under = screen.said.y() - (screen.question.y() + screen.question.height())
+        self.assertLessEqual(under, 60,
+                             f"{under}px of nothing between the score and the line under it")
+        self.assertGreater(screen.question.height(), tall // 2,
+                           "the message did not take the room the boxes gave up: it is "
+                           f"{screen.question.height()}px on a {tall}px panel")
+
+    def test_a_game_in_progress_still_shows_its_four_boxes(self):
+        """The other side of it, and the one a later tidy-up is most likely to break: whatever
+        the finished screen hides must come back for the next game. start_again() is the path
+        back, so this plays one out and then asks for another."""
+        w = self.quest_window()
+        w.open_a_game("qiblaquest")
+        settle()
+        screen = self.played_out(w)
+        screen.start_again()
+        settle()
+        hidden = [i for i, b in enumerate(screen.boxes) if not b.isVisible()]
+        self.assertEqual([], hidden, f"boxes {hidden} never came back for the new game")
+        for name in ("where", "city"):
+            with self.subTest(name):
+                label = getattr(screen, name)
+                self.assertTrue(label.isVisible(), f"{name} never came back")
+                self.assertTrue(label.text(), f"{name} came back empty")
+        self.assertLess(screen.question.height(), tall_enough := screen.companion.height() // 2,
+                        f"the question is still holding {screen.question.height()}px of a "
+                        f"{tall_enough * 2}px panel, so the boxes are squeezed")
+
     def test_every_answer_is_the_bearing_worked_out_again_from_the_coordinates(self):
         """Not read back off the table. The initial great-circle bearing to the Kaaba is
         computed here from each city's latitude and longitude and binned to eight points."""
@@ -28718,6 +28797,58 @@ class ResettingTheHighScoresTest(unittest.TestCase):
                          "a mat with no scores is offering to reset them")
         self.assertTrue(self.window(self.RECORDS).reset_scores_button.isVisible(),
                         "a mat with scores is not offering to reset them")
+
+    def test_the_button_comes_back_when_the_scores_do(self):
+        """Harry, 2 December 2026: "i pressed & held reset high scores button and it did
+        reset. but now its no longer there? i have scores but the button has disappeared to
+        reset them again."
+
+        MY BUG, SHIPPED AT 2.60, and the shape of it is the interesting part. The button hides
+        when there is nothing to reset, and the only two things that ever asked it to look
+        again were the page being BUILT and a wipe having just happened. So the wipe hid it
+        correctly, and then nothing on the mat told it that records had come back -- not a new
+        record, not an initials entry, not the per-row delete added at 2.64. It stayed hidden
+        until the mat was restarted.
+
+        This walks Harry's exact sequence: scores, hold, gone, set another, open Settings.
+        The old code failed the last line. It passed every test in this class, because every
+        one of them built a window and looked once -- the state they were each testing was
+        true at build time, and the bug only exists on the SECOND visit to the page.
+        """
+        from salaah.mosque_maze import remember
+        from salaah import ui
+        w = self.window(self.RECORDS)
+        w.open_settings()
+        settle()
+        self.assertTrue(w.reset_scores_button.isVisible(), "scores, but no way to reset them")
+
+        button = w.reset_scores_button
+        self.hold(button, ui.HOLD_TO_BE_SURE + 300)
+        self.let_go(button)
+        self.assertEqual({}, w.settings.maze_records, "the hold did not reset the scores")
+        self.assertFalse(button.isVisible(), "nothing to reset, but still offering to")
+
+        # a new record, set the way the mat sets one
+        remember(w.settings.maze_records, "hedge", "a", 41.6, 3)
+        w.open_settings()
+        settle()
+        self.assertTrue(button.isVisible(),
+                        "there are scores again and no way to reset them: the button only "
+                        "ever looked once, when the page was built")
+
+    def test_a_board_rubbed_out_row_by_row_leaves_nothing_to_reset(self):
+        """The other half of the same question, and these two came apart at 2.64.
+
+        Rubbing out the last row of a board leaves {"maze": ..., "times": [], "names": []}
+        behind -- a records dict with something in it and no record in sight. Asking bool() of
+        that says True, so the button would offer to reset a board that is already empty.
+        """
+        w = self.window(self.RECORDS)
+        w.settings.maze_records = {"hedge": {"maze": "a", "times": [], "names": []}}
+        w.open_settings()
+        settle()
+        self.assertFalse(w.reset_scores_button.isVisible(),
+                         "offering to reset a board with no times on it")
 
     def test_a_tap_does_nothing_at_all(self):
         """THE POINT OF THE HOLD. This stands in for an "are you sure" box, which would have

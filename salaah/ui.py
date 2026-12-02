@@ -5233,11 +5233,21 @@ class MainWindow(QtWidgets.QWidget):
         return bearing_to_kaaba(self.settings.latitude, self.settings.longitude)
 
     def refresh_reset(self) -> None:
-        """Show the reset button only when there is something it could reset."""
+        """Show the reset button only when there is something it could reset.
+
+        ASKS WHETHER THERE ARE ANY TIMES, not whether the records dict has anything in it.
+        Those came apart at 2.64: rubbing out the last row of a board leaves {"maze": ...,
+        "times": [], "names": []} behind, which is a dict with something in it and no record
+        in sight. bool() on that is True, so the button would have offered to reset a board
+        that was already empty.
+        """
         button = getattr(self, "reset_scores_button", None)
         if button is None or sip_deleted(button):
             return
-        button.setVisible(bool(getattr(self.settings, "maze_records", None)))
+        kept = getattr(self.settings, "maze_records", None) or {}
+        anything = any(isinstance(one, dict) and one.get("times")
+                       for one in kept.values() if one)
+        button.setVisible(bool(anything))
 
     def ask_who_did_it(self, heading: str, then) -> None:
         """Show the three-letter box for a record just set, and call [then] with what was
@@ -6249,6 +6259,20 @@ class MainWindow(QtWidgets.QWidget):
         self.refresh_attached()
         self.ask_the_radio()
         self.ask_the_speaker()
+        # EVERY TIME THE PAGE OPENS, not once when it was built. Harry, 2 December 2026: "i
+        # pressed & held reset high scores button and it did reset. but now its no longer
+        # there? i have scores but the button has disappeared to reset them again."
+        #
+        # My bug, shipped at 2.60. The button hides itself when there is nothing to reset,
+        # and refresh_reset was called in exactly two places: once as the page was built, and
+        # again straight after a wipe. So a wipe hid it correctly and then NOTHING told it
+        # that scores had come back -- not a new record, not an initials entry, not the
+        # per-row delete 2.64 added. It stayed hidden until the mat was restarted.
+        #
+        # Asking here rather than from each of those places is the fix that cannot rot: the
+        # page cannot be looked at without the question being asked, so a future way of
+        # gaining or losing a record needs no new call.
+        self.refresh_reset()
         self.stack.setCurrentWidget(self.settings_screen)
 
     # -- the Wi-Fi circle in Settings ------------------------------------------------------

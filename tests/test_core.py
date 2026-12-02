@@ -1399,18 +1399,61 @@ class FanTest(unittest.TestCase):
             made.check()
         self.assertEqual([], calls, f"{len(calls)} pinctrl calls with nothing changing")
 
-    def test_with_no_thermometer_it_fails_quiet_and_not_loud(self):
-        """Deliberate, and the reasoning is in the class: a hot Pi protects itself by slowing
-        down, so the backstop is about staying out of throttling rather than out of harm.
-        Failing the other way would pin a fan on all night in a child's bedroom because a file
-        would not read."""
+    def test_with_no_thermometer_it_asks_for_air(self):
+        """REVERSED AT 2.65, and the argument it reverses was a real one, so both sides are
+        written down here rather than one of them quietly disappearing.
+
+        It used to assert the opposite -- an unreadable thermometer meant no opinion, and the
+        fan went where the app asked. The reasoning was: a hot Pi protects itself by slowing
+        down, so this backstop is about staying out of throttling rather than out of harm, and
+        failing the other way would pin a fan on all night in a child's bedroom because a file
+        would not read. That cost is real and it has not gone away.
+
+        What changed is the weighing, at the hardware workstream's recommendation and Harry's
+        decision on 2 December 2026: a sensor that cannot be read is not evidence that the mat
+        is cool. The two wrong answers are not equally bad -- a fan running when it need not
+        costs noise, and a fan stopped when it was needed costs throttling -- and an unreadable
+        thermal zone on a working Pi is itself a fault, which ought to be noisy rather than
+        silent. It now also says so in the log, at most once every ten minutes.
+        """
         made, calls, where = self.fan(celsius=40)
         made.set(True)
         where.unlink()
         made.set(False)
-        self.assertEqual("dl", self.last(calls), "an unreadable thermometer held the fan on")
-        self.assertFalse(made.because_it_is_hot)
-        self.assertIsNone(made.degrees())
+        self.assertEqual("dh", self.last(calls),
+                         "an unreadable thermometer let the fan stop")
+        self.assertTrue(made.blind, "it did not notice the thermometer had gone")
+
+    def test_it_says_the_thermometer_has_gone_without_saying_it_forever(self):
+        """The check runs every fifteen seconds for as long as the mat is powered. A broken
+        sensor saying so four times a minute would bury everything else in the log, which is
+        the same fault as saying nothing in a different costume."""
+        made, calls, where = self.fan(celsius=40)
+        where.unlink()
+        said = []
+        made.grumble = lambda what: said.append(what)
+        for _ in range(40):
+            made.check()
+        self.assertEqual(40, len(said), "the complaint is not reaching the rate limiter")
+
+        fresh, _calls, gone = self.fan(celsius=40)
+        gone.unlink()
+        lines = []
+        import builtins
+        was = builtins.print
+        builtins.print = lambda *a, **k: lines.append(" ".join(str(x) for x in a))
+        try:
+            for _ in range(40):
+                fresh.check()
+        finally:
+            builtins.print = was
+        self.assertEqual(1, len(lines),
+                         f"{len(lines)} log lines from 40 checks of a dead thermometer")
+        self.assertIn("thermometer", lines[0])
+        self.assertTrue(made.because_it_is_hot,
+                        "the backstop is not asking for air with no reading")
+        self.assertIsNone(made.degrees(),
+                          "a missing file should read as no temperature, not as a number")
 
     def test_a_broken_thermometer_does_not_raise(self):
         """Whatever is in that file, this runs on the path between the button and sleep."""

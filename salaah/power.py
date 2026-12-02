@@ -42,17 +42,34 @@ imported by the tests, on machines with no GPIO at all.
 from __future__ import annotations
 
 import subprocess
+import sys
 import threading
+import time
 from typing import Callable
 
 #: BCM numbering, which is what gpiozero speaks. GPIO 17 is physical pin 11; the ground beside
 #: it is physical pin 9. Harry wired and tested this pair before it was written down here.
 PIN = 17
 
-#: GPIO 3 is physical pin 5, and it is the ONLY pin that can start a halted Pi: the bootloader
-#: watches it and that is hardcoded, so no other pin will do. Harry tested it on his Pi 4B --
-#: halt, short pin 5 to a ground, and it boots -- which mattered, because the Pi 4 bootloader
-#: did not always support this and a Pi 400 reportedly does not.
+#: GPIO 3 is physical pin 5, and it is the only pin ON THE HEADER that can start a halted Pi.
+#: Harry tested it on his Pi 4B -- halt, short pin 5 to a ground, and it boots -- which
+#: mattered, because the Pi 4 bootloader did not always support this and a Pi 400 reportedly
+#: does not.
+#:
+#: CORRECTED 2 December 2026. This said "the ONLY pin that can start a halted Pi... hardcoded,
+#: so no other pin will do", and that was overstated. The hardware workstream pointed at the
+#: bootloader documentation: with WAKE_ON_GPIO=1 the firmware wakes on GPIO 3 **or GLOBAL_EN**.
+#: GLOBAL_EN is not on the 40-pin header -- which is why the original claim held in practice on
+#: this mat and why it is worth being exact anyway, because on a CM4 GLOBAL_EN IS a pin you can
+#: route, and that is the whole basis of the carrier board doing the starting instead of this.
+#:
+#: Two bootloader settings decide whether any of it works, and they live in the EEPROM rather
+#: than in config.txt -- read them with `rpi-eeprom-config`, not by grepping /boot/firmware:
+#:   WAKE_ON_GPIO       1 for this pin to wake a halted board at all.
+#:   POWER_OFF_ON_HALT  powers more of the board down on halt; worth checking what it does to
+#:                      the above rather than assuming the two are independent.
+#: Neither has been read off Harry's mat yet, so what the mat is actually set to is unknown
+#: here.
 WAKE_PIN = 3
 
 #: BOTH pins are watched, and the app acts on whichever one fires. The switch is moving from
@@ -449,13 +466,23 @@ class Fan(StatusLed):
     finishing a download -- so [set] and [check] both drive the pin on what the app wants OR
     what the thermometer says, whichever asks for more air.
 
-    IT FAILS QUIET, NOT LOUD. With no thermometer to read, the backstop simply is not there and
-    the fan does what the app asked. That is the right way round here because of what is
-    actually at stake: a Pi that gets hot protects itself by SLOWING DOWN -- Raspberry Pi's own
-    thermal testing describes throttling in terms of clock speed and nothing else -- so the
-    backstop is about keeping the mat out of throttling, not about keeping it from harm. The
-    alternative, failing loud, would pin a fan on all night in a child's bedroom because a file
-    would not read, and that is a worse answer to a smaller problem.
+    IT FAILS LOUD SINCE 2.65, AND IT USED TO FAIL QUIET. With no thermometer to read, the fan
+    now runs. Until 2.65 the backstop simply went away and the fan did what the app asked, and
+    the argument written here for that was: a Pi that gets hot protects itself by SLOWING DOWN
+    -- Raspberry Pi's own thermal testing describes throttling in terms of clock speed and
+    nothing else -- so the backstop is about keeping the mat out of throttling rather than out
+    of harm, and failing loud would pin a fan on all night in a child's bedroom because a file
+    would not read.
+
+    THE ARGUMENT IS KEPT BECAUSE IT IS NOT WRONG, only outweighed. Harry chose the other way on
+    2 December 2026 ("make the fan change") with the cost stated: a sensor that fails overnight
+    now means a fan that runs overnight. What tips it is that the two wrong answers are not the
+    same size -- an unnecessary fan is noise, and an unnoticed hot SoC beside a child's bed is
+    not -- and that nobody is watching this mat's logs, so a quiet failure is a silent one.
+
+    If the noise ever matters more than the margin, the awake-only variant is one line: hold
+    the fan on while blind AND awake, and let it stop with the mat. That keeps the backstop
+    where the heat is and gives the night back.
     """
 
     WHAT = "fan"
@@ -477,6 +504,11 @@ class Fan(StatusLed):
                  run=subprocess.run, thermometer: str | None = None):
         super().__init__(pin=pin, command=command, run=run)
         self.thermometer = thermometer or self.THERMOMETER
+        #: Whether the thermometer is currently unreadable. Kept so that the mat says so once
+        #: when it goes, and once again when it comes back, rather than only ever complaining.
+        self.blind = False
+        #: When the last complaint was made, for COMPLAIN_EVERY. None means "not yet".
+        self.said_at: float | None = None
         #: What the app last asked for, kept apart from what the pin is actually doing, because
         #: the backstop can hold the fan on after the app has asked for it to stop.
         self.wanted = False
@@ -495,19 +527,64 @@ class Fan(StatusLed):
         except Exception:
             return None
 
+    #: How often an unreadable thermometer is allowed to say so, in seconds. The check runs
+    #: every fifteen, and a broken sensor would otherwise fill the log with one line a quarter
+    #: minute for as long as the mat is powered -- which buries everything else that matters.
+    COMPLAIN_EVERY = 600.0
+
     def too_hot(self) -> bool:
         """Whether the thermometer wants the fan on, with the hysteresis applied.
 
         Reads the CURRENT state to pick the threshold, which is what makes it hysteresis rather
         than two numbers: once the fan is running it keeps running until 55, and once it has
         stopped it stays stopped until 60.
+
+        AN UNREADABLE THERMOMETER NOW ASKS FOR AIR. Until 2.65 it returned False -- no reading,
+        no opinion -- and the docstring above this class called that failing quiet. That was
+        the right call while nothing was watching the fan and a fan was not allowed to be the
+        reason a sleep failed. The hardware workstream asked for the other behaviour on 2
+        December 2026 and is right: a sensor that cannot be read is not evidence that the mat
+        is cool, and the two wrong answers are not equally bad. Running a fan that was not
+        needed costs noise; not running one that was costs throttling at best.
+
+        IT STILL CANNOT FAIL. The read is already wrapped and returns None rather than raising,
+        and this only changes which way None is read.
         """
         now = self.degrees()
         if now is None:
-            self.because_it_is_hot = False
-            return False
+            self.blind = True
+            self.grumble("cannot read the thermometer at "
+                         f"{self.thermometer}; running the fan to be safe")
+            self.because_it_is_hot = True
+            return True
+        if self.blind:
+            # AND SAY SO WHEN IT COMES BACK. A log that records only the failure leaves whoever
+            # reads it unable to tell a sensor that is still gone from one that recovered an
+            # hour after the last complaint -- and with COMPLAIN_EVERY at ten minutes, those
+            # two look identical. said_at is cleared too, so a sensor that comes and goes says
+            # so each time rather than being silenced by its own last complaint.
+            self.blind = False
+            self.said_at = None
+            self.say(f"thermometer readable again at {now:.1f}C")
         self.because_it_is_hot = now >= (self.COOL if self.because_it_is_hot else self.HOT)
         return self.because_it_is_hot
+
+    def say(self, what: str) -> None:
+        """To the log, and NEVER RAISE. Everything else in this class is wrapped so that a fan
+        can no more stop a sleep than a light can; a line of logging must not be the one thing
+        that can, least of all in the branch that is already handling a failure."""
+        try:
+            print(f"fan: {what}", file=sys.stderr)
+        except Exception:                       # noqa: BLE001 - a log is not worth a crash
+            pass
+
+    def grumble(self, what: str) -> None:
+        """Say it at most once every COMPLAIN_EVERY seconds. See say() for the never-raise."""
+        now = time.monotonic()
+        if self.said_at is not None and now - self.said_at < self.COMPLAIN_EVERY:
+            return
+        self.said_at = now
+        self.say(what)
 
     def set(self, on: bool) -> bool:
         """What the app asks for -- the mat waking or sleeping. The thermometer may overrule a

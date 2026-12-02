@@ -549,6 +549,9 @@ class QiblaQuestScreen(QtWidgets.QWidget):
             answers.setRowStretch(n, 1)
             answers.setColumnStretch(n, 1)
         layout.addLayout(answers, 1)
+        #: Kept so the finished screen can take the room back -- see show_boxes.
+        self.answers = answers
+        self.panel = layout
 
         self.said = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
         self.said.setObjectName("gameStatus")
@@ -666,10 +669,18 @@ class QiblaQuestScreen(QtWidgets.QWidget):
         game = self.game
         for i, box in enumerate(self.boxes):
             if game.done:
+                # HIDDEN AT 2.65, NOT JUST EMPTIED. Blanking the text and the drawing left four
+                # large rounded rectangles filling the panel under "You found 5 out of 5
+                # directions", which reads as a screen that has not finished loading rather
+                # than a game that has finished. Pre-existing and not a 2.62 regression: 2.61
+                # did the same thing with four empty bars, found by rendering that version from
+                # the proven tree rather than by assuming the newer code was at fault.
                 box.setText("")
                 box.point = ""
                 box.set_state(DirectionBox.IDLE)
+                box.hide()
                 continue
+            box.show()
             box.point = game.choices[i]
             box.setText(self.win.t(f"qiblaquest.direction.{game.choices[i]}"))
             if not game.locked:
@@ -690,6 +701,31 @@ class QiblaQuestScreen(QtWidgets.QWidget):
                 box.set_state(DirectionBox.WRONG)
             else:
                 box.set_state(DirectionBox.IDLE)
+
+        # AND THE SPACE GOES BACK TO THE MESSAGE. Hiding the boxes alone left the panel blank
+        # from the score to the buttons -- about 1,400 pixels of nothing, which reads as a
+        # screen that failed to load rather than a game that finished. Rendered and looked at
+        # before and after, because the first attempt at this fix was worse than the fault.
+        #
+        # The grid keeps its stretch even with every child hidden, so the room has to be handed
+        # over explicitly rather than merely emptied. BOTH halves are needed and the second was
+        # found by measuring, not by reading: with only setStretchFactor the finished screen
+        # still left a 699px hole between the score and "Press to play again", because a
+        # QGridLayout whose ROWS carry a stretch reports itself as wanting to expand however
+        # many of its children are hidden. Measured at 1080x1920 with a real side screen -- the
+        # companion-resized-by-hand harness lies about this panel and has done before.
+        for n in range(2):
+            self.answers.setRowStretch(n, 0 if game.done else 1)
+        self.panel.setStretchFactor(self.answers, 0 if game.done else 1)
+        # AND THE TWO LABELS THAT CARRY NOTHING. retell() blanks `where` and `city` on the
+        # finished screen; blank is not the same as gone, and they were holding 132px of the
+        # room above the score. Same fault as the boxes, same fix.
+        self.where.setVisible(not game.done)
+        self.city.setVisible(not game.done)
+        self.question.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Preferred,
+            QtWidgets.QSizePolicy.Policy.Expanding if game.done
+            else QtWidgets.QSizePolicy.Policy.Preferred)
 
     def follow_theme(self) -> None:
         c = palette()
