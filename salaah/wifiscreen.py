@@ -121,9 +121,25 @@ class WifiScreen(QtWidgets.QWidget):
 
     def build_list(self) -> QtWidgets.QWidget:
         page = QtWidgets.QWidget()
+        # THE PAGE HAS NO MARGIN OF ITS OWN SINCE 2.69, AND THE BODY CARRIES IT INSTEAD.
+        #
+        # Harry, 3 December 2026, with 2.68 on the mat: "the new back buttons are the correct
+        # size but they need to be in the exact same position as the update button, it jumps
+        # up a little." Measured: Update sat at y=1199, x=1919 -- hard into the corner -- and
+        # Back at y=1185, x=1899. Fourteen up and twenty in, which is exactly this page's old
+        # bottom and right margin. 2.68 matched the button's METRICS to the Update button and
+        # left it sitting inside a margin that page has and the Settings page has not.
+        #
+        # So the margin moves off the page and onto the body above the footer, and the footer
+        # keeps only its left inset. The button is then in the same place rather than in a
+        # place that happens to measure the same, which is the difference that was asked for.
         lay = QtWidgets.QVBoxLayout(page)
-        lay.setContentsMargins(self.win.px(20), self.win.px(14), self.win.px(20), self.win.px(14))
-        lay.setSpacing(self.win.px(10))
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        body = QtWidgets.QVBoxLayout()
+        body.setContentsMargins(self.win.px(20), self.win.px(14), self.win.px(20), 0)
+        body.setSpacing(self.win.px(10))
+        lay.addLayout(body, 1)
 
         top = QtWidgets.QHBoxLayout()
         self.heading = QtWidgets.QLabel(self.win.t("wifi.title"))
@@ -133,12 +149,12 @@ class WifiScreen(QtWidgets.QWidget):
         self.where = QtWidgets.QLabel("")
         self.where.setObjectName("sub")
         top.addWidget(self.where)
-        lay.addLayout(top)
+        body.addLayout(top)
 
         self.saying = QtWidgets.QLabel("")
         self.saying.setObjectName("settingHead")
         self.saying.setWordWrap(True)
-        lay.addWidget(self.saying)
+        body.addWidget(self.saying)
 
         self.scroll = QtWidgets.QScrollArea()
         self.scroll.setObjectName("listScroll")
@@ -149,9 +165,21 @@ class WifiScreen(QtWidgets.QWidget):
         self.rows = QtWidgets.QVBoxLayout(inner)
         self.rows.setSpacing(self.win.px(10))
         self.scroll.setWidget(inner)
-        lay.addWidget(self.scroll, 1)
+        body.addWidget(self.scroll, 1)
 
         feet = QtWidgets.QHBoxLayout()
+        # 48 ON THE LEADING EDGE, WHICH IS THE SETTINGS PAGE'S, AND IT IS FOR URDU AND ARABIC.
+        # In a left-to-right language this margin never touches the Back button -- that one
+        # sits after a stretch, hard against the trailing edge, where both pages now give up
+        # their margin. MIRRORED, the two swap: Back goes to the leading edge and lands inside
+        # whatever margin is there. Settings has 48 and this page had 20, so the button that
+        # matched perfectly in English sat 28 pixels off in Urdu. Matching the number here
+        # makes the rectangle the same in all ten languages rather than in six of them.
+        #
+        # The cost, which is real and small: "Scan again" moves 28 pixels in from the edge in
+        # the left-to-right languages, to keep company with a Back button it has to share a
+        # row with.
+        feet.setContentsMargins(self.win.px(48), self.win.px(14), 0, 0)
         self.again = QtWidgets.QPushButton(self.win.t("wifi.again"))
         self.again.setObjectName("pill")
         self.again.setFocusPolicy(Qt.FocusPolicy.NoFocus)

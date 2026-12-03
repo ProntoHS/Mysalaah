@@ -112,9 +112,18 @@ class BluetoothScreen(QtWidgets.QWidget):
         self.then_refresh = False
         self.setObjectName("btScreen")
 
+        # NO MARGIN ON THE SCREEN, AND THE BODY CARRIES IT -- the same change as the Wi-Fi
+        # screen's, and for the same reason. Harry, 3 December 2026: the Back button "jumps
+        # up a little" against the Update button it is matched to. It was sitting inside this
+        # screen's own 20/14 margin, which the Settings page does not have, so matching the
+        # button's metrics in 2.68 got the size right and left it in the wrong place.
         lay = QtWidgets.QVBoxLayout(self)
-        lay.setContentsMargins(self.win.px(20), self.win.px(14), self.win.px(20), self.win.px(14))
-        lay.setSpacing(self.win.px(10))
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        body = QtWidgets.QVBoxLayout()
+        body.setContentsMargins(self.win.px(20), self.win.px(14), self.win.px(20), 0)
+        body.setSpacing(self.win.px(10))
+        lay.addLayout(body, 1)
 
         top = QtWidgets.QHBoxLayout()
         self.heading = QtWidgets.QLabel(self.win.t("bt.title"))
@@ -124,12 +133,12 @@ class BluetoothScreen(QtWidgets.QWidget):
         self.where = QtWidgets.QLabel("")
         self.where.setObjectName("sub")
         top.addWidget(self.where)
-        lay.addLayout(top)
+        body.addLayout(top)
 
         self.saying = QtWidgets.QLabel("")
         self.saying.setObjectName("settingHead")
         self.saying.setWordWrap(True)
-        lay.addWidget(self.saying)
+        body.addWidget(self.saying)
 
         self.scroll = QtWidgets.QScrollArea()
         self.scroll.setObjectName("listScroll")
@@ -140,9 +149,21 @@ class BluetoothScreen(QtWidgets.QWidget):
         self.rows = QtWidgets.QVBoxLayout(inner)
         self.rows.setSpacing(self.win.px(10))
         self.scroll.setWidget(inner)
-        lay.addWidget(self.scroll, 1)
+        body.addWidget(self.scroll, 1)
 
         feet = QtWidgets.QHBoxLayout()
+        # 48 ON THE LEADING EDGE, WHICH IS THE SETTINGS PAGE'S, AND IT IS FOR URDU AND ARABIC.
+        # In a left-to-right language this margin never touches the Back button -- that one
+        # sits after a stretch, hard against the trailing edge, where both pages now give up
+        # their margin. MIRRORED, the two swap: Back goes to the leading edge and lands inside
+        # whatever margin is there. Settings has 48 and this page had 20, so the button that
+        # matched perfectly in English sat 28 pixels off in Urdu. Matching the number here
+        # makes the rectangle the same in all ten languages rather than in six of them.
+        #
+        # The cost, which is real and small: "Scan again" moves 28 pixels in from the edge in
+        # the left-to-right languages, to keep company with a Back button it has to share a
+        # row with.
+        feet.setContentsMargins(self.win.px(48), self.win.px(14), 0, 0)
         self.again = QtWidgets.QPushButton(self.win.t("bt.again"))
         self.again.setObjectName("pill")
         self.again.setFocusPolicy(Qt.FocusPolicy.NoFocus)

@@ -3608,8 +3608,24 @@ class MainWindow(QtWidgets.QWidget):
         # banner's own coordinates, and the banner clips it, so it CANNOT be drawn across the
         # rule -- there is no banner below the rule to draw on. The old fault is now
         # impossible rather than corrected, which is the difference worth having.
+        # EITHER STRIP, AND THE SECOND NAME IS A FAULT HARRY FOUND ON THE MAT. The app has
+        # two top strips: make_banner builds one called "banner" for the front door and the
+        # Qur'an, and the prayer screen builds a TopBar of its own called "bar". This walk
+        # knew only the first, so on a prayer step it found nothing to live in and returned.
+        #
+        # Which was invisible until 2.68, when let_the_volume_be_seen started OPENING this
+        # from the ring's top and bottom buttons. Harry, 3 December 2026: "during the prayer
+        # steps ... the volume buttons are inactive". They were not -- the volume really was
+        # moving, measured here at 60 -> 65 -> 70 -- but nothing opened to show it, and a
+        # control you cannot see move is a control that does not work.
+        #
+        # The lesson is in the name of the thing I missed: I built that feature and checked
+        # it on the screen where the strip is called "banner", which is not the screen it
+        # matters most on. STRIPS below is named so the next one added has somewhere obvious
+        # to be declared.
+        STRIPS = ("banner", "bar")
         banner = under.parentWidget()
-        while banner is not None and banner.objectName() != "banner":
+        while banner is not None and banner.objectName() not in STRIPS:
             banner = banner.parentWidget()
         if banner is None:                       # no strip to live in; nothing sensible to do
             return
@@ -5931,6 +5947,33 @@ class MainWindow(QtWidgets.QWidget):
     def on_tap(self, action: str) -> None:
         self.move(action)
 
+    def sound_to_hold(self):
+        """The player the middle button should hold, or None if there is nothing to hold.
+
+        Two players can be sounding outside a prayer, and they are told apart by which screen
+        is in front rather than by asking both: the radio is the radio screen's, and the
+        recitation is the Qur'an's. A station playing while somebody reads the Qur'an would
+        otherwise mean one press stopping the wrong thing.
+
+        ALREADY HELD COUNTS, because the press that lets it go has to find it too. A player
+        that is merely finished does not -- there is nothing there to pause, and a press on a
+        quiet screen should do what it has always done.
+        """
+        radio = getattr(self, "radio_screen", None)
+        if radio is not None and self.showing(radio):
+            player = getattr(radio, "player", None)
+            if player is not None and (player.playing or player.held):
+                return player
+            return None
+        said = getattr(self, "recitation", None)
+        if said is not None and (said.playing or said.held):
+            return said
+        return None
+
+    def showing(self, widget) -> bool:
+        """Whether a widget is the one actually in front, through however many stacks."""
+        return widget is not None and widget.isVisible() and not sip_deleted(widget)
+
     def on_button(self, action: str) -> None:
         # Asleep, a press on the ring wakes the mat and does nothing else. It used to restart
         # the idle clock and fall through to move(), which returns at once on a sleeping mat --
@@ -5954,6 +5997,20 @@ class MainWindow(QtWidgets.QWidget):
         if action in (LOUDER, QUIETER):
             self.nudge_volume(VOLUME_STEP if action == LOUDER else -VOLUME_STEP)
             return
+        # THE MIDDLE BUTTON HOLDS THE SOUND, outside a prayer. Harry, 3 December 2026: "during
+        # playback of quran or radio, the middle button does nothing, which is right but can i
+        # make it stop/pause the quran and radio, pressing again will resume it."
+        #
+        # Outside a prayer, and that guard is the whole of why this sits here rather than
+        # further down. During a prayer the middle button advances the step -- "the middle
+        # button progresses steps which is great" -- and the recitation playing then belongs
+        # to the step, not to the listener. self.playing is the prayer, so a prayer keeps the
+        # button and everything else hands it over.
+        if not self.playing:
+            held = self.sound_to_hold()
+            if held is not None:
+                held.carry_on() if held.held else held.hold()
+                return
         if self.qibla_open:
             self.compass_screen.skip()             # a press always goes straight on
             return
@@ -6015,7 +6072,32 @@ class MainWindow(QtWidgets.QWidget):
         gives the input device a name and BlueZ gives the same device the same name. If no
         speaker is known -- nothing connected, or Settings not opened yet -- nothing is taken
         out, so the worst case is the old behaviour rather than a ring that has gone missing.
+
+        A BOUND MAT SUBTRACTS NOTHING, SINCE 2.69, AND THIS IS A FAULT HARRY FOUND ON THE MAT.
+        His ring was working -- driving the volume in real time -- while Settings read "Not
+        connected", and it only went wrong once the Bluetooth check had run.
+
+        The subtraction was eating the ring. `speaker_name` is set from the first connected
+        device BlueZ offers as audio, and THE D01 PRO RING ADVERTISES HANDSFREE, so BlueZ
+        offers the ring. 2.67 noticed half of this and fixed the half you can see -- the
+        Audio / Headphones row takes its name from the PipeWire sink, which is why his read
+        "XinYi" correctly in the same photograph -- but left `speaker_name` taking the BlueZ
+        name. So the mat struck its own ring off its own ring list and drew a red dot beside
+        a ring that was working. A half-fix is how this kind of thing survives: the visible
+        half looked right and nothing was left to notice the other.
+
+        The subtraction is also UNNECESSARY on a bound mat now. Since 2.68 a mat that knows
+        its ring holds nothing else at all -- that is the whole narrowing rule in buttons.py
+        -- so every name in this list is already the ring's, and there is nothing a speaker
+        could have put there. Removing the step beats correcting which name it removes,
+        because it takes the whole class of fault out rather than this instance of it.
+
+        The fallback stays for a mat that has not learned a ring yet, where the narrowing does
+        not apply and a speaker's media keys really can be in the list.
         """
+        if (getattr(self, "settings", None) is not None
+                and (self.settings.ring or "").strip()):
+            return list(self.device_names)
         speaker = (getattr(self, "speaker_name", "") or "").strip()
         # Compared whole, not as a substring. An empty speaker name then matches nothing and
         # the list comes back untouched, which is what "no speaker known yet" has to do -- so
@@ -6146,6 +6228,33 @@ class MainWindow(QtWidgets.QWidget):
         self.tick()
         self.open_settings()
 
+    def match_the_update_button(self, button) -> None:
+        """Make a Back button the same RECTANGLE as the Update button, not merely the same size.
+
+        Harry, 3 December 2026: "make the back button the same rectangle when you flip
+        screens." 2.68 matched the metrics -- type size, padding, corner, floor -- in the
+        stylesheet, and the two still came out 214 and 196 wide, because one says UPDATE and
+        the other says Back and a button is as wide as its word.
+
+        MEASURED OFF THE REAL BUTTON, NOT PINNED TO A NUMBER, for the same reason the height
+        was: 214 is the width of "UPDATE" in English at this scale and nothing else. In
+        Russian it is OBNOVIT, in Urdu something else again, and a number written down here
+        would be right in one language and wrong in nine. Asking the button it is matched to
+        is right in all ten and follows it if it ever changes.
+
+        Done on every opening rather than once at build time, so a language changed in
+        Settings is picked up the next time the screen is reached. If the Settings page has
+        not been built yet there is nothing to measure, and the button keeps its own width --
+        the old behaviour, which is a button that is the right size and slightly narrow,
+        rather than a crash.
+        """
+        other = getattr(self, "update_button", None)
+        if other is None or sip_deleted(other):
+            return
+        want = max(other.sizeHint().width(), other.width())
+        if want > 0:
+            button.setMinimumWidth(want)
+
     def open_wifi(self) -> None:
         """Go to the Wi-Fi screen. Not while praying: the big screen is busy and the touch is
         almost certainly a stray knee."""
@@ -6169,6 +6278,12 @@ class MainWindow(QtWidgets.QWidget):
             self.wifi_page = page
             self.stack.addWidget(page)
         self.stack.setCurrentWidget(self.wifi_page)
+        # AFTER the page is shown, not before. Qt applies the application stylesheet when a
+        # widget is first polished, and that pass recomputes the button's minimum from the
+        # sheet's own min-width -- throwing away a setMinimumWidth made a moment earlier.
+        # Measured: called before this line the first opening came out 196 and every opening
+        # after it 214, which is the sort of fault that looks like a race and is not.
+        self.match_the_update_button(self.wifi_screen.leave)
 
     def open_bluetooth(self) -> None:
         """Go to the Bluetooth screen. Not while praying: the big screen is busy and the touch
@@ -6194,6 +6309,7 @@ class MainWindow(QtWidgets.QWidget):
             self.bt_page = page
             self.stack.addWidget(page)
         self.stack.setCurrentWidget(self.bt_page)
+        self.match_the_update_button(self.bt_screen.leave)   # after the polish; see open_wifi
 
     def open_sources(self) -> None:
         """Who the words on this mat belong to, in full.

@@ -46,6 +46,10 @@ def a_process_that_ends() -> list:
 #: it there would pass by doing nothing, which is worse than not running.
 HAS_PROC = Path("/proc").is_dir()
 
+#: Same meaning as the core suite's pair, repeated here because the two files share nothing.
+ON_LINUX = sys.platform.startswith("linux")
+NOT_LINUX_UI = "this is the mat's own font environment, which only Linux has"
+
 
 # No test goes on the internet. The verse recitation fetches from everyayah.com, and a test
 # that quietly dials out is slow, flaky, rude to somebody else's CDN, and -- when it prefetches
@@ -60,6 +64,44 @@ urllib.request.urlopen = _offline
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 SHOTS = Path("/tmp/salaah-shots") / API
 APP = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+
+# --- measuring drawn text, and where that means anything -------------------------------------
+#
+# A good part of this suite measures PIXELS: that a word fits its box, that a page does not
+# need scrolling, that two boxes are the same height. Every one of those numbers depends on the
+# face the text is drawn in -- and THE APP SHIPS NO LATIN FACE. assets/fonts carries Amiri,
+# Scheherazade and subset Noto for Arabic, Bengali, Devanagari and Chinese, and render.py says
+# so plainly: it "falls back to whatever the system has" for everything else, taking
+# QApplication's default.
+#
+# So these thresholds were CALIBRATED against one machine's fonts, and they only mean anything
+# on a machine that draws the same way. From 2.69 Harry runs this suite on Windows, where the
+# default resolves to something else entirely, and forty of these failed -- not because
+# anything was wrong, but because Segoe UI is not the face the numbers were taken in. Forty red
+# lines that mean nothing teach a person to read past a FAILED, which is worse than not running
+# the tests at all.
+#
+# AND THE HONEST PART, WHICH IS UNCOMFORTABLE: this is not the mat's font either. It is this
+# container's. These tests catch a CHANGE WE MAKE that moves text, which is real and is most of
+# their value, and they do not prove what the mat draws. Nothing here has ever proved that.
+# Saying it in the place where someone will read it rather than leaving it implied.
+def measuring_font() -> str:
+    """The family Qt really draws ordinary text in here, after substitution."""
+    return QtGui.QFontInfo(QtWidgets.QApplication.font()).family()
+
+
+#: The face the pixel thresholds below were measured against. If this container's fonts ever
+#: change, ONE test fails loudly (see TheFontTheseSizesAssumeTest) rather than forty quietly
+#: skipping -- a skip that hides forty tests is the one thing worse than a noisy failure.
+CALIBRATED_AGAINST = "Inter"
+
+MEASURES_DRAWN_TEXT = unittest.skipIf(
+    measuring_font() != CALIBRATED_AGAINST,
+    f"these sizes were measured with {CALIBRATED_AGAINST} and this machine draws with "
+    f"{measuring_font()}; the app ships no Latin face and borrows the system's")
+
+
 CONTENT = load(ASSETS)
 CONTENT_ARABIC = CONTENT.arabic
 
@@ -948,6 +990,7 @@ class UiTest(unittest.TestCase):
                         w.mosque.mapTo(w.home, w.mosque.rect().center()).y(),
                         "the banner is above the mosque")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_two_boxes_on_the_prayer_strip_are_the_same_height_as_each_other(self):
         """REPLACES test_menu_button_and_prayer_name_are_the_same_height, which measured the
         prayer name against the Menu button that is gone.
@@ -2034,6 +2077,7 @@ class SettingsFootTest(unittest.TestCase):
                 ways_in = w.home.findChildren(GearButton)
                 self.assertTrue(ways_in, "no cog on the main screen: Settings is unreachable")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_mats_own_screen_needs_no_scrolling(self):
         w = self.window(lang="en")
         w.resize(1920, 1200)
@@ -2042,6 +2086,7 @@ class SettingsFootTest(unittest.TestCase):
         self.assertEqual(0, w.settings_scroll.verticalScrollBar().maximum(),
                          "everything should fit on the 16 inch screen without a scrollbar")
 
+    @MEASURES_DRAWN_TEXT
     def test_a_common_monitor_needs_no_scrolling_either(self):
         """1920x1080 used to be 80px short and scrolled; the rows taken out of Settings since
         have bought that back."""
@@ -3053,6 +3098,7 @@ class BannerAndDoneScreenTest(unittest.TestCase):
                 tally[name] = tally.get(name, 0) + 1
         return max(tally, key=tally.get), tally
 
+    @MEASURES_DRAWN_TEXT
     def test_the_rakat_is_a_box_like_the_others_in_the_banner(self):
         from salaah import theme
         for mode, chip in (("light", "#000000"), ("dark", "#262626")):
@@ -5165,6 +5211,7 @@ class EveryInterfaceLanguageTest(unittest.TestCase):
                 got = set(re.findall(r"\{(\w+)\}", said))
                 self.assertEqual(wanted, got, f"{lang} {key}: wanted {wanted}, got {got}")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_menus_are_drawn_in_a_face_that_has_the_letters(self):
         for lang in sorted(full_packs(available_packs(ASSETS))):
             w = self.window(lang)
@@ -8957,6 +9004,72 @@ class VolumeEverywhereTest(unittest.TestCase):
         self.assertEqual(50, self.open_slider(w).value(),
                          "a second press did not move the slider that was already open")
 
+    def test_the_slider_opens_during_a_prayer_as_well_as_on_the_way_to_one(self):
+        """`[mat]` Harry, 3 December 2026, on 2.68: "during the prayer steps, the middle
+        button progresses steps which is great but the volume buttons are inactive".
+
+        THEY WERE NOT INACTIVE. The volume really was moving -- measured here at 60 to 65 to
+        70 -- and nothing opened to show it, which from a prayer mat is the same thing as a
+        control that does not work.
+
+        WHAT THE TEST ABOVE MISSES, AND WHY THIS ONE EXISTS. That one calls go_to_prayers(),
+        which is the screen LISTING the prayers; its strip is the one make_banner builds, and
+        it is called "banner". The screen that RUNS a prayer builds a TopBar of its own called
+        "bar", and open_the_volume walked up looking for "banner" alone -- so it found nothing
+        to live in and returned without a word. One feature, two strips, and I checked it on
+        the strip that was easier to reach rather than the one it was asked for.
+
+        So this starts a real prayer. The assertion is the same; the screen is the one Harry
+        was standing in front of.
+        """
+        from salaah.buttons import LOUDER
+        w = self.window(volume=60)
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        self.assertFalse(self.slider_showing(w), "the slider was already open")
+        w.on_button(LOUDER)
+        settle()
+        self.assertEqual(65, w.settings.volume, "the press did not reach the volume at all")
+        self.assertTrue(self.slider_showing(w),
+                        "the volume moved during a prayer with nothing on screen to show it")
+
+    def test_every_strip_that_carries_a_key_can_actually_open_the_slider(self):
+        """The rule behind the fix above, asked of behaviour rather than of the source.
+
+        open_the_volume hangs the popup inside the strip its key sits in, and it only knows
+        the strips it has been told about. When the prayer screen's strip was not one of them
+        the slider simply did not open there, and nothing failed -- the method returns quietly
+        when it finds no strip, which is right for a screen with no strip and silent for a
+        screen whose strip it does not recognise.
+
+        So this presses EVERY visible key the app has, on every screen that has one, and
+        requires a slider out of each. A new strip added without being named will fail here
+        rather than ship as a volume button that does nothing.
+        """
+        w = self.window(volume=60)
+        tried = 0
+        for reach in (lambda: None,
+                      lambda: w.open_corner("knowledge"),
+                      lambda: w.go_to_prayers(),
+                      lambda: w.start("dhuhr", w.school.prayers["dhuhr"][0])):
+            reach()
+            settle()
+            for key in [k for k in self.keys_on(w) if k.isVisible()]:
+                if self.slider_showing(w):
+                    w.volume_popup.close()
+                    settle()
+                w.open_the_volume(key)
+                settle()
+                strip = key.parentWidget()
+                while strip is not None and not strip.objectName():
+                    strip = strip.parentWidget()
+                self.assertTrue(
+                    self.slider_showing(w),
+                    f"a volume key on the {strip.objectName()!r} strip opens no slider; "
+                    "open_the_volume does not know that strip")
+                tried += 1
+        self.assertGreaterEqual(tried, 2, "only one strip was reached, so this proves little")
+
     @staticmethod
     def slider_showing(w) -> bool:
         from salaah.ui import sip_deleted
@@ -10438,6 +10551,7 @@ class TouchableSliderTest(unittest.TestCase):
             wide = listing.scroll.verticalScrollBar().width()
             self.assertEqual(want, wide, f"the {name} slider is {wide}px, not {want}")
 
+    @MEASURES_DRAWN_TEXT
     def test_settings_does_not_draw_a_slider_at_the_sizes_the_mat_runs_at(self):
         """The measurement the reversal above rests on, kept so it cannot quietly stop being
         true. If a later change makes Settings scroll on the mat, the width it scrolls at
@@ -13055,6 +13169,7 @@ class TheMatCanBeToldItIsAnywhereTest(unittest.TestCase):
                                  "the circle beside Location is the wrong colour")
                 shut(w)
 
+    @MEASURES_DRAWN_TEXT
     def test_the_keyboard_is_not_crushed_by_a_list_of_towns(self):
         """The whole suite passed while this screen was visibly broken.
 
@@ -13490,6 +13605,11 @@ class WifiCircleTest(unittest.TestCase):
         self.assertEqual(MINT, w.wifi_dot.color.name().upper(), "the circle kept a stale answer")
 
 
+#: The ring's address in these fixtures. Named rather than repeated so that changing it is
+#: one edit and cannot leave a prefix test pointing at the old one.
+RING_MAC = "AA:BB:CC:00:00:02"
+
+
 class BluetoothScreenTest(unittest.TestCase):
     """The Bluetooth screen and the circle beside its row in Settings.
 
@@ -13502,10 +13622,10 @@ class BluetoothScreenTest(unittest.TestCase):
     test_core, which these share their shape with.
     """
 
-    SHOW = ("Controller 2C:CF:67:F0:AA:5F (public)\n\tName: mysalaah\n\tPowered: yes\n"
+    SHOW = ("Controller AA:BB:CC:00:00:01 (public)\n\tName: mysalaah\n\tPowered: yes\n"
             "\tPairable: yes\n"
             "\tUUID: Audio Source              (0000110a-0000-1000-8000-00805f9b34fb)\n")
-    RING = ("Device F4:6E:48:77:80:60 (public)\n\tName: ATG-SJL\n\tClass: 0x00000540\n"
+    RING = ("Device AA:BB:CC:00:00:02 (public)\n\tName: ATG-SJL\n\tClass: 0x00000540\n"
             "\tIcon: input-keyboard\n\tPaired: yes\n\tTrusted: yes\n\tConnected: yes\n")
     SPEAKER = ("Device 11:22:33:44:55:66 (public)\n\tName: XinYi\n\tClass: 0x00240414\n"
                "\tIcon: audio-card\n\tPaired: yes\n\tTrusted: yes\n\tConnected: {live}\n"
@@ -13516,8 +13636,8 @@ class BluetoothScreenTest(unittest.TestCase):
             "[CHG] Device 11:22:33:44:55:66 Class: 0x00240414\n"
             "[NEW] Device AA:BB:CC:DD:EE:FF AA-BB-CC-DD-EE-FF\n"
             "[CHG] Device AA:BB:CC:DD:EE:FF RSSI: -88\n"
-            "[NEW] Device F4:6E:48:77:80:60 ATG-SJL\n"
-            "[CHG] Device F4:6E:48:77:80:60 RSSI: -40\n")
+            "[NEW] Device AA:BB:CC:00:00:02 ATG-SJL\n"
+            "[CHG] Device AA:BB:CC:00:00:02 RSSI: -40\n")
     WPCTL = ("Audio\n ├─ Sinks:\n"
              " │      56. Built-in Audio Digital Stereo (HDMI) [vol: 0.95]\n"
              " │  *   79. XinYi                               [vol: 0.40]\n │  \n")
@@ -13540,7 +13660,7 @@ class BluetoothScreenTest(unittest.TestCase):
         from salaah.bluetooth import Sound
         asked = []
         live = "yes" if speaker_on else "no"
-        connected = "Device F4:6E:48:77:80:60 ATG-SJL\n" + (
+        connected = "Device AA:BB:CC:00:00:02 ATG-SJL\n" + (
             "Device 11:22:33:44:55:66 XinYi\n" if speaker_on else "")
 
         def runner(args, timeout=None):
@@ -13556,10 +13676,15 @@ class BluetoothScreenTest(unittest.TestCase):
                 return 0, self.SCAN, ""
             if "devices" in args:
                 return 0, (connected if len(args) > 1 else
-                           "Device F4:6E:48:77:80:60 ATG-SJL\n"
+                           "Device AA:BB:CC:00:00:02 ATG-SJL\n"
                            "Device 11:22:33:44:55:66 XinYi\n"), ""
             if "info" in args:
-                return 0, (self.RING if args[1].startswith("F4")
+                # Matched on the WHOLE address, not a prefix. It used to test the first two
+                # characters, which tied this fake to the particular address a capture from
+                # Harry's mat happened to have -- so swapping in a placeholder at 2.69 quietly
+                # turned the ring into a speaker and broke six tests in this class, without
+                # a word about addresses anywhere in the failures.
+                return 0, (self.RING if args[1] == RING_MAC
                            else self.SPEAKER.format(live=live)), ""
             if "connect" in args:
                 return connect
@@ -13579,12 +13704,66 @@ class BluetoothScreenTest(unittest.TestCase):
         self.wait(screen)
         return screen
 
-    def wait(self, screen):
+    def wait(self, screen, ms=4000):
+        """Drain the event loop until the screen has finished reading Bluetooth.
+
+        `[windows]` SIX TESTS IN THIS CLASS FAIL ON HARRY'S MACHINE AND NOT HERE, and which
+        six changes between runs of identical code -- in one run of 2.68
+        test_tapping_a_speaker_connects_it failed and test_a_speaker_that_was_found_gets_a_row
+        passed; in the next, nothing changed, exactly the reverse. All six fail the same way:
+        device_rows() is empty, which is what this screen shows while the worker reading
+        Bluetooth has not answered.
+
+        The six rounds below were here before and they STAY, unchanged and first, because a
+        drain this class already relies on is not something to remove on a hunch about a
+        fault that happens somewhere else.
+
+        (I first recorded here that replacing them had broken six tests. It had not. Those
+        six were already broken, by a placeholder address swapped in minutes earlier against
+        a fake that matched on the first two characters of the MAC -- see RING_MAC above. I
+        had changed two things and blamed the wrong one. Left in the file because reading
+        the evidence wrongly is easier than it sounds, and the correction is worth more than
+        a tidy docstring.)
+
+        What is new is only MORE patience, and only while there is something to be patient
+        about: if a worker is still running after the six rounds, it is given up to `ms`
+        more. On a machine that was already fast enough this changes nothing at all.
+
+        `waited_for` records what happened, so the next Windows run reports whether a worker
+        was ever created rather than leaving us to theorise again. THE CAUSE IS STILL NOT
+        CONFIRMED -- it cannot be from here, where the fault does not happen.
+        """
         for _ in range(6):
             settle()
             if screen.errand is not None:
                 screen.errand.wait(5000)
             settle()
+
+        self.waited_for = "finished within the usual six rounds"
+        end = time.monotonic() + ms / 1000
+        while time.monotonic() < end:
+            errand = getattr(screen, "errand", None)
+            if errand is None or not errand.isRunning():
+                break
+            self.waited_for = "needed longer than six rounds"
+            errand.wait(100)
+            settle()
+            time.sleep(0.005)
+        else:
+            self.waited_for = f"a worker was still running after {ms / 1000:.1f}s"
+        settle()
+
+        # SAID OUT LOUD, or it is not a diagnostic. The first version of this set
+        # `waited_for` and nothing ever read it back -- four writes, no reads -- so a Windows
+        # run would have produced exactly the bare failures it was meant to explain. Caught
+        # by looking rather than by assuming the note would surface itself.
+        #
+        # Printed only when the usual six rounds were not enough, so a healthy run stays
+        # quiet and anything in the log is worth reading. It goes to stderr, which is where
+        # the run log is captured from.
+        if not self.waited_for.startswith("finished"):
+            print(f"[bluetooth] {self.id().split('.')[-1]}: {self.waited_for}",
+                  file=sys.stderr)
 
     def circle(self, w, **kw):
         from salaah.bluetooth import Sound
@@ -13788,6 +13967,7 @@ class BluetoothScreenTest(unittest.TestCase):
             for key in ("bt.connected", "bt.connecting", "bt.disconnecting", "bt.sound_goes"):
                 self.assertIn("{name}", pack.ui.get(key, ""), f"{lang}: {key}")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_row_fits_a_common_monitor_in_every_language(self):
         """Settings was 80px short of a 1920x1080 screen before the rows taken out in 1.81
         bought it back, and this spends some of that. Checked in every language because the
@@ -13833,7 +14013,7 @@ class BluetoothScreenTest(unittest.TestCase):
         row.click()
         self.wait(screen)
         meddling = [a for a in screen.sound.asked
-                    if "F4:6E:48:77:80:60" in a and a[0] not in ("info", "devices")]
+                    if "AA:BB:CC:00:00:02" in a and a[0] not in ("info", "devices")]
         self.assertEqual([], meddling, f"it reached for the ring: {meddling}")
 
 
@@ -13852,9 +14032,9 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
     bus as the ring and both names were joined into one sentence under the ring's heading.
     """
 
-    def window(self, lang="en", theme="dark"):
+    def window(self, lang="en", theme="dark", ring=""):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme=theme, place="Bury", lang=lang),
+                       Settings(theme=theme, place="Bury", lang=lang, ring=ring),
                        scale=1.0, save_settings=False, aspect=None, side=True)
         w.resize(1920, 1080)
         w.show()
@@ -14070,6 +14250,59 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         self.assertEqual(w.t("bt.this_one"), w.devices_label.text())
         self.assertEqual(2, len(w.ring_names()), "something was filtered with no speaker known")
 
+    def test_a_bound_mat_does_not_strike_its_own_ring_off_its_own_list(self):
+        """`[mat]` 3 December 2026, 2.68 on the mat: the ring was WORKING -- driving the
+        volume in real time, and confirmed grabbed by the app -- while Settings read "Not
+        connected" with a red circle beside it.
+
+        What ate it was this class's own subtraction. `speaker_name` is set from the first
+        connected device BlueZ offers as audio, and THE D01 PRO RING ADVERTISES HANDSFREE, so
+        BlueZ offers the ring; the mat then struck the ring off its own ring list.
+
+        2.67 fixed the half of this you can see -- the Audio row takes its name from the
+        PipeWire sink, which is why the same photograph read "XinYi" correctly -- and left the
+        half nothing was watching. So this asserts BOTH rows from one state: a half-fix passes
+        a test that only looks at the visible half, which is exactly how it got here.
+
+        The order matters and is the fault: before the Bluetooth check the row was right.
+        """
+        w = self.window(ring="aa:bb:cc:11:22:33")
+        w.open_settings()
+        settle()
+        w.on_devices(["D01 Pro"])
+        settle()
+        self.assertEqual(w.t("bt.this_one"), w.devices_label.text(),
+                         "the ring is not reported even before a speaker is known")
+
+        # The mat as it really answers: the sink says XinYi, BlueZ offers the ring as audio.
+        ring_as_audio = self.speaker(name="D01 Pro")
+        w.show_bt_state((ring_as_audio, "XinYi"))
+        settle()
+        self.assertEqual("XinYi", w.bt_value.text(),
+                         "the audio row stopped naming the sink")
+        self.assertEqual(w.t("bt.this_one"), w.devices_label.text(),
+                         "the Bluetooth check struck the ring off the ring's own row")
+        from salaah.ui import MINT
+        self.assertEqual(MINT, w.ring_dot.color.name().upper(),
+                         "red beside a ring the mat is holding")
+
+    def test_an_unbound_mat_still_keeps_the_speaker_out_of_the_ring_row(self):
+        """The fallback, kept rather than swept away with the fault above.
+
+        A mat whose ring is an AB Shutter3 never binds -- it reports no position axis, so
+        buttons.py never narrows and a speaker's media keys really are in the list. There the
+        subtraction is doing a job, and this is the test that stops the fix above being
+        widened into every mat.
+        """
+        w = self.window(ring="")
+        w.open_settings()
+        settle()
+        w.show_bt_state(self.speaker("XinYi"))
+        w.on_devices(["XinYi", "AB Shutter3"])
+        settle()
+        self.assertEqual(["AB Shutter3"], w.ring_names(),
+                         "the speaker is counted as a ring on a mat that has not bound one")
+
     # -- the two columns -----------------------------------------------------------------------
 
     def test_the_values_line_up_in_a_column_of_their_own(self):
@@ -14181,33 +14414,50 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
                 self.assertIs(getattr(w, page), w.stack.currentWidget(),
                               f"{box.text()} did not open {page}")
 
-    def test_the_way_out_of_wifi_and_audio_is_the_size_of_the_update_button(self):
-        """Harry, 3 December 2026: "in the wifi, audio page, make Back button the same size
-        as the update button."
+    def test_the_way_out_of_wifi_and_audio_is_the_update_buttons_rectangle(self):
+        """Harry, 3 December 2026: "in the wifi, audio page, make Back button the same size as
+        the update button" -- and then, with 2.68 on the mat, "they need to be in the exact
+        same position as the update button, it jumps up a little", and "make the back button
+        the same rectangle when you flip screens".
 
-        MEASURED AGAINST THE REAL UPDATE BUTTON, not against the numbers in the stylesheet.
-        A test that repeated 110 would agree with itself if somebody changed Update and left
-        these behind, which is the whole thing being asked for -- the two should match each
-        other, not match a remembered figure.
+        THIS TEST USED TO SAY WIDTH DID NOT MATTER, AND IT WAS WRONG. Its own words at 2.68:
+        "Height only. The widths differ because Back is a shorter word than the Update label,
+        and a test demanding equal widths would be demanding equal text." That is true of what
+        a button ASKS for and beside the point of what was wanted -- which is that flipping
+        between the two screens must not move the button. Recorded rather than quietly
+        rewritten: the reasoning was sound and answered a question nobody had asked.
 
-        Height only. The widths differ because "Back" is a shorter word than the Update
-        label, and a test demanding equal widths would be demanding equal text.
+        So this measures the whole rectangle, in the window's own coordinates: size and all
+        four edges.
+
+        STILL MEASURED AGAINST THE REAL UPDATE BUTTON rather than against numbers. 214x136 at
+        1706,1063 is English at this scale and nothing else -- Russian, Urdu and Chinese all
+        label that button differently -- so the figures are read off the button being matched,
+        and several languages are walked to prove the match is not an English coincidence.
         """
-        w = self.window()
-        w.open_settings()
-        settle()
-        tall = w.update_button.height()
-        self.assertGreater(tall, 0, "the Update button has no size, so this proves nothing")
-        for name, go, page in (("Wi-Fi", w.open_wifi, "wifi_page"),
-                               ("Audio", w.open_bluetooth, "bt_page")):
-            with self.subTest(name):
-                go()
+        for lang in ("en", "ru", "ur", "zh"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                w.open_settings()
                 settle()
-                out = [b for b in getattr(w, page).findChildren(QtWidgets.QPushButton)
-                       if b.objectName() == "wayOut"]
-                self.assertEqual(1, len(out), f"{name} has no way out styled to match")
-                self.assertEqual(tall, out[0].height(),
-                                 f"{name}'s Back is {out[0].height()} against Update's {tall}")
+                want = self.corners(w, w.update_button)
+                self.assertGreater(want[2], 0, "the Update button has no size")
+                for name, go, page in (("Wi-Fi", w.open_wifi, "wifi_page"),
+                                       ("Audio", w.open_bluetooth, "bt_page")):
+                    go()
+                    settle()
+                    out = [b for b in getattr(w, page).findChildren(QtWidgets.QPushButton)
+                           if b.objectName() == "wayOut"]
+                    self.assertEqual(1, len(out), f"{name} has no way out styled to match")
+                    self.assertEqual(want, self.corners(w, out[0]),
+                                     f"{lang}: {name}'s Back is not the Update button's "
+                                     "rectangle -- it would move as you flip between them")
+
+    @staticmethod
+    def corners(w, button):
+        """Where a button is and how big, in the window's coordinates: (left, top, w, h)."""
+        at = button.mapTo(w, QtCore.QPoint(0, 0))
+        return at.x(), at.y(), button.width(), button.height()
 
     def test_the_radios_menu_button_was_not_dragged_along_with_them(self):
         """The reason the two got a style of their own rather than #backButton being changed:
@@ -14319,6 +14569,7 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         self.assertTrue(all(s < here for s in elsewhere),
                         f"the Wi-Fi screen's pills grew too: {elsewhere} against {here}")
 
+    @MEASURES_DRAWN_TEXT
     def test_it_still_fits_a_common_monitor_in_every_language(self):
         """The measurement the type sizes were chosen against, and the one that will object if
         anybody raises them again. Chinese is the language that decides it -- CJK glyphs carry
@@ -14398,6 +14649,7 @@ class CalledWordsTest(unittest.TestCase):
         self.addCleanup(lambda: (b.close(), b.deleteLater(), settle()))
         return b
 
+    @MEASURES_DRAWN_TEXT
     def test_the_words_are_worth_reading_from_across_a_room(self):
         for wide, tall, floor in ((1024, 600, 24), (1280, 720, 28), (1920, 1080, 40)):
             with self.subTest(f"{wide}x{tall}"):
@@ -15108,6 +15360,7 @@ class ThumbButtonsTest(unittest.TestCase):
                 self.assertGreater(button.height(), plain * 1.5,
                                    f"{button.height()}px against a plain back button's {plain}px")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_update_button_is_a_block_in_every_language(self):
         """The height is only half of it: "Check for updates" was three times wider than it was
         tall, which is a strip rather than something to aim a thumb at. Measured as the ratio in
@@ -15142,8 +15395,10 @@ class ThumbButtonsTest(unittest.TestCase):
         one of the plain ones until Harry asked, on 3 December 2026, for "the wifi, audio
         page" to match the Update button beside them in Settings -- so it wears `wayOut`,
         which is measured against the real Update button in
-        WhatTheMatIsAttachedToTest.test_the_way_out_of_wifi_and_audio_is_the_size_of_the
-        _update_button rather than against a number written down.
+        WhatTheMatIsAttachedToTest.test_the_way_out_of_wifi_and_audio_is_the_update_buttons
+        _rectangle rather than against a number written down. At 2.69 that match became the
+        whole rectangle -- position as well as size -- because matching the size alone left
+        it fourteen pixels high of the button it was matched to.
 
         Three sizes is not elegant. It is honest: each was asked for separately, for screens
         that sit beside different things. What this test still guards is the thing that
@@ -15162,6 +15417,156 @@ class ThumbButtonsTest(unittest.TestCase):
         self.assertEqual("bigBack", w.soon_back_button.objectName())
         # And the plain one is still the small size beside the big one.
         self.assertLess(plain.height(), w.soon_back_button.height() * 0.7)
+
+
+class TheFontTheseSizesAssumeTest(unittest.TestCase):
+    """The one test that fails LOUDLY when the measuring font changes.
+
+    Twenty tests in this file are skipped when the machine draws in a face other than the one
+    their numbers were taken in. That is right for Harry's Windows box, where they would
+    otherwise raise forty complaints about Segoe UI, and it is DANGEROUS here: a container
+    rebuild that quietly changed the default font would skip all twenty and look like a clean
+    run with a larger skip count, which nobody reads.
+
+    So this says it out loud instead. On Linux -- the mat, and the container these numbers
+    were measured in -- the measuring font must be the calibrated one, and a change is a
+    failure naming both faces, not a silent gap in the checking.
+
+    If it ever fails: the thresholds need re-measuring against the new face, and
+    CALIBRATED_AGAINST needs to say so. Do not simply move the constant to whatever turned
+    up -- that makes every size in this file a number nobody has checked.
+    """
+
+    @unittest.skipUnless(ON_LINUX, NOT_LINUX_UI)
+    def test_this_machine_still_draws_in_the_face_the_sizes_were_measured_in(self):
+        self.assertEqual(
+            CALIBRATED_AGAINST, measuring_font(),
+            f"the pixel sizes in this file were measured with {CALIBRATED_AGAINST} and this "
+            f"machine now draws with {measuring_font()}. Twenty tests have just stopped "
+            "running. Re-measure them before changing CALIBRATED_AGAINST")
+
+    def test_the_app_really_does_borrow_this_face_rather_than_ship_one(self):
+        """Why the guard is keyed to the system font at all, asserted rather than assumed:
+        the app loads faces for Arabic, Bengali, Devanagari and Chinese and none for Latin."""
+        shipped = {f.name.lower() for f in (ASSETS / "fonts").glob("*.ttf")}
+        self.assertTrue(shipped, "no fonts are shipped at all, which is a different problem")
+        latin = [n for n in shipped
+                 if not any(s in n for s in ("arab", "amiri", "scheherazade", "bengali",
+                                             "devanagari", "sc-", "naskh"))]
+        self.assertEqual([], latin,
+                         f"a Latin face is shipped after all ({latin}); the measurements "
+                         "need not depend on the system font any more")
+
+
+class TheMiddleButtonHoldsWhatIsPlayingTest(unittest.TestCase):
+    """Which screen the middle press belongs to, and what it does there.
+
+    Harry, 3 December 2026: "during playback of quran or radio, the middle button does
+    nothing, which is right but can i make it stop/pause the quran and radio, pressing again
+    will resume it." And, in the same breath, about the screen it must NOT take: "during the
+    prayer steps, the middle button progresses steps which is great".
+
+    So the press is claimed by the sound only outside a prayer. That one guard is the whole
+    risk in this change -- a mat that paused the recitation instead of advancing the step
+    would have broken the thing the ring exists for -- and it is the first test here.
+    """
+
+    def window(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "dark", "place": "Bury", "lang": "en",
+                                   "volume": 60, "recitation": True, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def a_recitation_on(self, w):
+        from salaah import audio
+        audio.PLAYERS["held-ui"] = lambda f, s, d, v: a_process_that_lasts(30)
+        self.addCleanup(lambda: audio.PLAYERS.pop("held-ui", None))
+        w.recitation.player = "held-ui"
+        self.assertTrue(w.recitation.play(ASSETS / "audio" / "fatiha.mp3",
+                                          audio.Span(0.0, 5.0)),
+                        "nothing is playing, so this proves nothing")
+
+    def test_a_prayer_keeps_the_middle_button(self):
+        """The guard. During a prayer the recitation belongs to the step, not to a listener,
+        and the press has to go on advancing it."""
+        from salaah.buttons import NEXT
+        w = self.window()
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        self.a_recitation_on(w)
+        self.assertTrue(w.playing, "no prayer is running, so this guards nothing")
+        w.last_click = None
+        w.on_button(NEXT)
+        settle()
+        self.assertFalse(w.recitation.held,
+                         "the middle button paused the recitation during a prayer instead "
+                         "of advancing the step")
+        self.assertEqual(1, w.session.position, "the step did not advance")
+
+    def test_outside_a_prayer_the_middle_button_holds_the_recitation_and_lets_it_go(self):
+        from salaah.buttons import NEXT
+        w = self.window()
+        self.a_recitation_on(w)
+        self.assertFalse(w.playing, "a prayer is running, which is a different test")
+        w.on_button(NEXT)
+        settle()
+        self.assertTrue(w.recitation.held, "the first press did not hold the recitation")
+        w.on_button(NEXT)
+        settle()
+        self.assertFalse(w.recitation.held, "the second press did not let it go again")
+
+    def test_on_the_radio_screen_the_press_holds_the_station(self):
+        """And the station it comes back to is the one it left, rather than none."""
+        from salaah import audio
+        from salaah.buttons import NEXT
+        audio.STREAMERS["held-ui"] = lambda u, v: a_process_that_lasts(30)
+        self.addCleanup(lambda: audio.STREAMERS.pop("held-ui", None))
+        w = self.window()
+        w.open_corner("radio")
+        settle()
+        radio = w.radio_screen
+        radio.player.player = "held-ui"
+        self.assertTrue(radio.player.play("https://example.invalid/s"))
+        w.on_button(NEXT)
+        settle()
+        self.assertTrue(radio.player.held, "the press did not hold the station")
+        self.assertFalse(radio.player.playing, "a live stream was suspended, not stopped")
+        w.on_button(NEXT)
+        settle()
+        self.assertTrue(radio.player.playing, "the station was not rejoined")
+        self.assertEqual("https://example.invalid/s", radio.player.url,
+                         "it came back on a different station")
+
+    def test_a_quiet_screen_is_left_alone(self):
+        """Nothing playing means the press does what it always did. Without this the new
+        branch could swallow presses on every screen in the app."""
+        from salaah.buttons import NEXT
+        w = self.window()
+        self.assertIsNone(w.sound_to_hold(),
+                          "the mat thinks something is playing on a silent front door")
+        w.on_button(NEXT)
+        settle()
+        self.assertIsNone(w.sound_to_hold())
+
+    def test_the_radio_screen_does_not_hand_the_press_to_the_recitation(self):
+        """Both can be sounding at once, and the screen in front decides. Without this a
+        press meant for the station would have stopped a verse playing behind it."""
+        from salaah import audio
+        w = self.window()
+        audio.STREAMERS["held-ui"] = lambda u, v: a_process_that_lasts(30)
+        self.addCleanup(lambda: audio.STREAMERS.pop("held-ui", None))
+        self.a_recitation_on(w)
+        w.open_corner("radio")
+        settle()
+        w.radio_screen.player.player = "held-ui"
+        self.assertTrue(w.radio_screen.player.play("https://example.invalid/s"))
+        self.assertIs(w.sound_to_hold(), w.radio_screen.player,
+                      "the radio screen offered the recitation to the middle button")
 
 
 class TheFrontDoorIsOneFilmTest(unittest.TestCase):
@@ -16894,6 +17299,7 @@ class TheVolumeControlOnTheStripTest(unittest.TestCase):
                          "the knob and the line differ by an odd number, so half of it is not "
                          "a whole pixel and the knob sits a pixel off the line")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_strip_still_fits_in_every_language_the_mat_speaks(self):
         """THE ONE THAT MATTERS, and the one 2.50 exists because of.
 
@@ -17054,6 +17460,7 @@ class LocalPlacesTest(unittest.TestCase):
         self.assertEqual("", w.local_screen.where_from.text())
         self.assertFalse(w.local_screen.where_from.isVisibleTo(w.local_screen))
 
+    @MEASURES_DRAWN_TEXT
     def test_five_places_do_not_need_scrolling(self):
         """Harry asked whether the slider could go. It goes by itself: at five cards there is
         nothing to scroll, so Qt draws no slider. Measured on the real cards rather than
@@ -18931,6 +19338,7 @@ class WhichArchIsWhichPrayerTest(unittest.TestCase):
             out.append(self.squash(rows > 128))
         return out
 
+    @MEASURES_DRAWN_TEXT
     def test_the_word_in_each_arch_is_the_pack_s_word_for_that_prayer(self):
         """The one check here a machine can make, and it is the one that would have caught the
         fault: compare the SHAPE of the word Harry drew with the shape of the word the pack
@@ -19132,6 +19540,7 @@ class LetteringOnTheDomeTest(unittest.TestCase):
         bits.setsize(sheet.sizeInBytes())
         return np.frombuffer(bits, np.uint8).reshape(tall, sheet.bytesPerLine())[:, :wide] > 128
 
+    @MEASURES_DRAWN_TEXT
     def test_every_word_lands_wholly_on_the_dome(self):
         """Two things, because one without the other leaves half the dome open to it: no part
         of the word over the SKY, and the ground under it pale rather than the patterned band
@@ -20504,6 +20913,7 @@ class UpdateButtonInTheCornerTest(unittest.TestCase):
         self.assertGreater(version.mapTo(page, QtCore.QPoint(0, 0)).x(), w.px(30),
                            "the version is jammed against the left-hand edge")
 
+    @MEASURES_DRAWN_TEXT
     def test_settings_still_does_not_scroll_on_a_1080_screen(self):
         """The button grew into the room the page had spare. There were 28 pixels of it, and
         a block this size spends most of them -- which is why the foot's own margin went."""
@@ -20514,6 +20924,7 @@ class UpdateButtonInTheCornerTest(unittest.TestCase):
                 self.assertEqual(0, bar.maximum(),
                                  f"a {tall}px screen scrolls by {bar.maximum()}px")
 
+    @MEASURES_DRAWN_TEXT
     def test_settings_does_not_scroll_in_ANY_language(self):
         """The test above checks one language, and that is how 2.21 nearly shipped a
         scrolling settings page.
@@ -28384,6 +28795,7 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
                          "the recitation switched off should look the same as silence; to a "
                          "child in front of it the two are the same fact")
 
+    @MEASURES_DRAWN_TEXT
     def test_a_long_place_name_now_fits_in_every_language(self):
         """What the whole change is for, asked the way Harry asked it.
 
@@ -28947,6 +29359,7 @@ class TheSpeedRunOnTheSevenInchTest(unittest.TestCase):
                 self.assertLess(cup.geometry().right(), _said.geometry().left() + 1,
                                 "the trophy is not to the LEFT of the time")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_trophy_is_bigger_than_the_time_it_stands_beside(self):
         """Harry: "icon should be slightly bigger than the time it is being displayed next
         to."
@@ -29344,6 +29757,7 @@ class ResettingTheHighScoresTest(unittest.TestCase):
                         f"halfway through a 400ms hold it reads {button.filled:.2f}; "
                         "the fill is following the tick rather than the clock")
 
+    @MEASURES_DRAWN_TEXT
     def test_the_settings_page_still_fits_in_every_language_with_it_showing(self):
         """THE GUARD THE OTHER LAYOUT TESTS CANNOT BE. Every one of them builds a window with
         no records, so the button is hidden and they have never seen this page. Adding a row

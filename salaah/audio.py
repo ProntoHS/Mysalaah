@@ -247,6 +247,7 @@ class Recitation:
         self._audio: Path | None = None
         self._times_left = 0              # repeats still to come after this one
         self._resting_since: float | None = None
+        self._held = False                # suspended by the ring's middle button
 
     @property
     def available(self) -> bool:
@@ -260,6 +261,50 @@ class Recitation:
     def busy(self) -> bool:
         """Playing, or between two sayings of a repeated phrase."""
         return self.playing or (self._span is not None and self._times_left > 0)
+
+    @property
+    def held(self) -> bool:
+        """Stopped where it stands by the ring, as opposed to finished or never started."""
+        return self._held and self.playing
+
+    def hold(self) -> bool:
+        """Freeze the player where it is, so the next press carries on from the same word.
+
+        Harry, 3 December 2026: "can i make it stop/pause the quran and radio, pressing again
+        will resume it."
+
+        SIGSTOP AND SIGCONT, which is the only way to pause a player this app drives. It
+        shells out to ffplay, mpg123, cvlc or similar and reads nothing back from them; there
+        is no channel to ask one to pause on. Suspending the process is cruder and does
+        exactly what is wanted here -- the sound stops dead, the file position does not move,
+        and continuing resumes mid-word.
+
+        It is honest for a FILE and would not be for a live stream, which is why Stream below
+        does something different: a suspended stream either falls behind the broadcast or
+        comes back to silence. Same button, two mechanisms, because the two things being
+        played are not the same kind of thing.
+        """
+        if not self.playing or self._held:
+            return False
+        try:
+            self._process.send_signal(signal.SIGSTOP)
+        except (OSError, AttributeError):
+            return False
+        self._held = True
+        return True
+
+    def carry_on(self) -> bool:
+        """Let a held player go again, from exactly where it stopped."""
+        if not self._held:
+            return False
+        self._held = False
+        if self._process is None or self._process.poll() is not None:
+            return False
+        try:
+            self._process.send_signal(signal.SIGCONT)
+        except (OSError, AttributeError):
+            return False
+        return True
 
     def set_volume(self, volume: int) -> None:
         """The volume is handed to the player as it starts, so a change part way through a
@@ -293,6 +338,16 @@ class Recitation:
         return True
 
     def stop(self) -> None:
+        # LET IT GO BEFORE ASKING IT TO STOP. A suspended process does not act on SIGTERM
+        # until it is running again, so terminating a held player would wait the full half
+        # second and then kill it -- half a second of a child standing in front of a mat
+        # that has not responded, every time the screen is left while the sound is paused.
+        if self._held and self._process is not None and self._process.poll() is None:
+            try:
+                self._process.send_signal(signal.SIGCONT)
+            except OSError:
+                pass
+        self._held = False
         if self._process is not None and self._process.poll() is None:
             self._process.terminate()
             try:
@@ -511,6 +566,7 @@ class Stream:
         self._process: subprocess.Popen | None = None
         self._started: float | None = None
         self.url = ""
+        self._was = ""                    # the station to rejoin when a hold is let go
 
     @property
     def available(self) -> bool:
@@ -541,6 +597,37 @@ class Stream:
         self.url = str(url).strip()
         return True
 
+    @property
+    def held(self) -> bool:
+        """Stopped by the ring, with a station to go back to."""
+        return bool(self._was) and not self.playing
+
+    def hold(self) -> bool:
+        """Stop the station, remembering which one it was.
+
+        NOT SUSPENDED, WHICH IS WHAT THE RECITATION DOES, and the difference is the point.
+        A live stream cannot be paused: freeze the player and it either falls behind the
+        broadcast by however long you waited or wakes to a buffer of silence. So the station
+        is stopped properly and rejoined LIVE when the button is pressed again.
+
+        Harry was told this before it was built and agreed -- "radio will stop and resume,
+        expected, thats fine" -- which is why it is written here rather than hidden behind a
+        word that promises more than it does.
+        """
+        if not self.playing:
+            return False
+        station = self.url
+        self.stop()
+        self._was = station
+        return bool(station)
+
+    def carry_on(self) -> bool:
+        """Rejoin the station that was stopped. Live, not where it left off."""
+        if not self._was:
+            return False
+        station, self._was = self._was, ""
+        return self.play(station)
+
     def settling(self) -> bool:
         """Still within the moment where "not playing" might just mean "not started yet"."""
         return (self._started is not None
@@ -565,3 +652,6 @@ class Stream:
         self._process = None
         self._started = None
         self.url = ""
+        # A deliberate stop is not a hold: there is nothing to rejoin afterwards. hold()
+        # calls this and then puts the station back, which is the only way _was is ever set.
+        self._was = ""

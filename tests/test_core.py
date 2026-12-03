@@ -965,7 +965,7 @@ class GestureRingDevicesTest(unittest.TestCase):
         # a second, different ring turns up -- a tablet, or somebody else's
         found["/dev/input/event15"] = PretendDevice(
             "Someone Else's Ring", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
-            uniq="ff:ee:dd:99:88:77")
+            uniq="aa:bb:cc:99:88:77")
         b._scan()
         self.assertEqual(["/dev/input/event11"], sorted(b._gestures),
                          "the mat took a ring it was not bound to")
@@ -977,7 +977,7 @@ class GestureRingDevicesTest(unittest.TestCase):
         kept = []
         found = {"/dev/input/event15": PretendDevice(
             "Someone Else's Ring", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
-            uniq="ff:ee:dd:99:88:77")}
+            uniq="aa:bb:cc:99:88:77")}
         b, _, _ = self.buttons(found)
         b.ring, b.remember = "aa:bb:cc:11:22:33", kept.append
         b._scan()
@@ -1036,7 +1036,7 @@ class GestureRingDevicesTest(unittest.TestCase):
         """
         from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
         speaker = PretendDevice("XinYi Consumer Control", caps={EV_KEY: [114, 115]},
-                                uniq="ff:ee:dd:99:88:77")
+                                uniq="aa:bb:cc:99:88:77")
         found = {"/dev/input/event13": speaker}
         b, _, _ = self.buttons(found)
         b.ring = "aa:bb:cc:11:22:33"
@@ -1074,7 +1074,7 @@ class GestureRingDevicesTest(unittest.TestCase):
         from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
         for label, uniq in (("no address at all", ""),
                             ("an address of spaces", "   "),
-                            ("somebody else's ring", "ff:ee:dd:99:88:77")):
+                            ("somebody else's ring", "aa:bb:cc:99:88:77")):
             with self.subTest(label):
                 nameless = PretendDevice("Something", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
                                          uniq=uniq)
@@ -5503,8 +5503,17 @@ class BluetoothTest(unittest.TestCase):
     through a runner that can be swapped, so real bluetoothctl is never needed.
     """
 
-    # straight from the mat, trimmed to the lines that are read
-    REAL_SHOW = ("Controller 2C:CF:67:F0:AA:5F (public)\n"
+    # Straight from the mat, trimmed to the lines that are read -- with the ADDRESSES
+    # REPLACED BY PLACEHOLDERS, which is not tidiness. This repository is public, and a
+    # Bluetooth address ties it to a particular piece of hardware in a particular child's
+    # bedroom. It is not a secret -- anything in radio range can see it -- but publishing it
+    # is a choice, and there is nothing here that a real one does better than a fake one.
+    # The shape is what these tests parse; the digits are decoration.
+    #
+    # Harry agreed to this on 3 December 2026, after the release screen flagged the two that
+    # had been sitting here since 2.4x. Paste a fresh capture in and
+    # NoRealAddressesInThePublicRepoTest will catch it.
+    REAL_SHOW = ("Controller AA:BB:CC:00:00:01 (public)\n"
                  "\tName: mysalaah\n"
                  "\tAlias: mysalaah\n"
                  "\tPowered: yes\n"
@@ -5517,7 +5526,7 @@ class BluetoothTest(unittest.TestCase):
                  "\tRoles: peripheral\n")
 
     # the ring: the one device the mat knew about before any of this
-    RING = ("Device F4:6E:48:77:80:60 (public)\n"
+    RING = ("Device AA:BB:CC:00:00:02 (public)\n"
             "\tName: ATG-SJL\n"
             "\tAlias: ATG-SJL\n"
             "\tClass: 0x00000540\n"
@@ -5559,16 +5568,16 @@ class BluetoothTest(unittest.TestCase):
         " │  *   12. A Camera Somewhere                  [vol: 1.00]\n")
 
     SCAN = ("Discovery started\n"
-            "[CHG] Controller 2C:CF:67:F0:AA:5F Discovering: yes\n"
+            "[CHG] Controller AA:BB:CC:00:00:01 Discovering: yes\n"
             "[NEW] Device 11:22:33:44:55:66 XinYi\n"
             "[CHG] Device 11:22:33:44:55:66 RSSI: -47\n"
             "[CHG] Device 11:22:33:44:55:66 Class: 0x00240414\n"
             "[CHG] Device 11:22:33:44:55:66 Icon: audio-card\n"
             "[NEW] Device AA:BB:CC:DD:EE:FF AA-BB-CC-DD-EE-FF\n"
             "[CHG] Device AA:BB:CC:DD:EE:FF RSSI: -88\n"
-            "[NEW] Device 77:88:99:AA:BB:CC Harry's Phone\n"
-            "[CHG] Device 77:88:99:AA:BB:CC Class: 0x005a020c\n"
-            "[CHG] Device 77:88:99:AA:BB:CC RSSI: -55\n")
+            "[NEW] Device AA:BB:CC:77:88:99 Harry's Phone\n"
+            "[CHG] Device AA:BB:CC:77:88:99 Class: 0x005a020c\n"
+            "[CHG] Device AA:BB:CC:77:88:99 RSSI: -55\n")
 
     def sound(self, replies, wpctl=""):
         """A Sound whose bluetoothctl is a lookup table, and a note of what was asked."""
@@ -5591,10 +5600,10 @@ class BluetoothTest(unittest.TestCase):
         return self.sound([
             (["show"], (0, self.REAL_SHOW, "")),
             (["devices", "Connected"],
-             (0, "Device F4:6E:48:77:80:60 ATG-SJL\nDevice 11:22:33:44:55:66 XinYi\n", "")),
+             (0, "Device AA:BB:CC:00:00:02 ATG-SJL\nDevice 11:22:33:44:55:66 XinYi\n", "")),
             (["devices"],
-             (0, "Device F4:6E:48:77:80:60 ATG-SJL\nDevice 11:22:33:44:55:66 XinYi\n", "")),
-            (["info", "F4:6E:48:77:80:60"], (0, self.RING, "")),
+             (0, "Device AA:BB:CC:00:00:02 ATG-SJL\nDevice 11:22:33:44:55:66 XinYi\n", "")),
+            (["info", "AA:BB:CC:00:00:02"], (0, self.RING, "")),
             (["info", "11:22:33:44:55:66"], (0, self.SPEAKER, "")),
         ], wpctl=self.REAL_WPCTL)
 
@@ -5606,9 +5615,9 @@ class BluetoothTest(unittest.TestCase):
         in the building."""
         only_ring = self.sound([
             (["show"], (0, self.REAL_SHOW, "")),
-            (["devices", "Connected"], (0, "Device F4:6E:48:77:80:60 ATG-SJL\n", "")),
-            (["devices"], (0, "Device F4:6E:48:77:80:60 ATG-SJL\n", "")),
-            (["info", "F4:6E:48:77:80:60"], (0, self.RING, "")),
+            (["devices", "Connected"], (0, "Device AA:BB:CC:00:00:02 ATG-SJL\n", "")),
+            (["devices"], (0, "Device AA:BB:CC:00:00:02 ATG-SJL\n", "")),
+            (["info", "AA:BB:CC:00:00:02"], (0, self.RING, "")),
         ])
         self.assertIsNone(only_ring.speaking(), "the ring turned the circle green")
 
@@ -5619,7 +5628,7 @@ class BluetoothTest(unittest.TestCase):
 
     def test_the_ring_reads_as_not_audio_and_the_speaker_reads_as_audio(self):
         from salaah.bluetooth import read_info
-        self.assertIs(False, read_info("F4:6E:48:77:80:60", self.RING).audio)
+        self.assertIs(False, read_info("AA:BB:CC:00:00:02", self.RING).audio)
         self.assertIs(True, read_info("11:22:33:44:55:66", self.SPEAKER).audio)
 
     def test_nothing_connected_is_a_different_answer_from_no_adapter(self):
@@ -5663,7 +5672,7 @@ class BluetoothTest(unittest.TestCase):
         """Class 0x005a020c is a phone. It can be in the list; it must not be marked as the
         thing that makes a noise, or the row sorting puts it above the speaker."""
         from salaah.bluetooth import read_scan
-        self.assertIs(False, read_scan(self.SCAN)["77:88:99:AA:BB:CC"].audio)
+        self.assertIs(False, read_scan(self.SCAN)["AA:BB:CC:77:88:99"].audio)
 
     def test_a_thing_with_no_name_but_its_own_address_is_marked_nameless(self):
         from salaah.bluetooth import read_scan
@@ -5799,7 +5808,7 @@ class BluetoothTest(unittest.TestCase):
         meddling = [a for a in s.asked
                     if a[0] in ("disconnect", "remove", "untrust", "power", "block")]
         self.assertEqual([], meddling, f"it touched something it should not: {meddling}")
-        self.assertFalse(any("F4:6E:48:77:80:60" in a for a in s.asked),
+        self.assertFalse(any("AA:BB:CC:00:00:02" in a for a in s.asked),
                          "it named the ring")
 
     # -- where the sound goes ----------------------------------------------------------------
@@ -8765,6 +8774,182 @@ class StreamPlayerTest(unittest.TestCase):
             self.assertFalse(s.play("https://example.invalid/s"), "turned right down")
         finally:
             audio.STREAMERS.pop("alive", None)
+
+
+class TheMiddleButtonHoldsTheSoundTest(unittest.TestCase):
+    """Pausing what is playing, and the two different things that means.
+
+    Harry, 3 December 2026: "during playback of quran or radio, the middle button does
+    nothing, which is right but can i make it stop/pause the quran and radio, pressing again
+    will resume it."
+
+    TWO MECHANISMS FOR ONE BUTTON, and the tests are separate because the promises are. A
+    FILE can be suspended and continued mid-word, so Recitation does that. A LIVE STREAM
+    cannot: freeze the player and it either falls behind the broadcast by however long you
+    waited or wakes to a buffer of silence. So Stream stops properly and rejoins live, which
+    Harry was told before it was built -- "radio will stop and resume, expected, thats fine".
+
+    Driven against a real process rather than a mock, because what is being tested IS the
+    signal: a mock would agree that SIGSTOP was sent without anything having been stopped.
+    """
+
+    def a_player(self, kind="recitation"):
+        from salaah import audio
+        if kind == "recitation":
+            audio.PLAYERS["held-test"] = lambda f, s, d, v: a_process_that_lasts(30)
+            self.addCleanup(lambda: audio.PLAYERS.pop("held-test", None))
+            player = audio.Recitation(player="held-test")
+            self.addCleanup(player.stop)
+            started = player.play(ASSETS / "audio" / "fatiha.mp3", audio.Span(0.0, 5.0))
+        else:
+            audio.STREAMERS["held-test"] = lambda u, v: a_process_that_lasts(30)
+            self.addCleanup(lambda: audio.STREAMERS.pop("held-test", None))
+            player = audio.Stream(player="held-test")
+            self.addCleanup(player.stop)
+            started = player.play("https://example.invalid/s")
+        self.assertTrue(started, f"the {kind} did not start, so this proves nothing")
+        return player
+
+    def test_a_recitation_really_stops_making_progress_while_it_is_held(self):
+        """THE PLAYER ACTUALLY STOPS, proved by watching it stop rather than by asking it.
+
+        The first version of this test asserted `held` and `playing` and passed with SIGSTOP
+        taken out of the code entirely -- because `playing` only asks whether the process has
+        exited, and a suspended process has not. It agreed with the flag I had just set and
+        said nothing about the sound. That is the same mistake that let 2.66 ship a ring fix
+        which did nothing, so it is not repeated here.
+
+        So the stand-in WORKS VISIBLY: it appends to a file as fast as it can. Suspended, the
+        file stops growing; continued, it grows again. Nothing about that can pass while the
+        signal is missing.
+        """
+        import tempfile, time
+        from salaah import audio
+        trail = Path(tempfile.mkdtemp(prefix="held-")) / "ticks"
+        audio.PLAYERS["held-test"] = lambda f, s, d, v: [
+            sys.executable, "-c",
+            "import sys, time\n"
+            "f = open(sys.argv[1], 'a')\n"
+            "while True:\n"
+            "    f.write('.'); f.flush(); time.sleep(0.002)",
+            str(trail)]
+        self.addCleanup(lambda: audio.PLAYERS.pop("held-test", None))
+        said = audio.Recitation(player="held-test")
+        self.addCleanup(said.stop)
+        self.assertTrue(said.play(ASSETS / "audio" / "fatiha.mp3", audio.Span(0.0, 5.0)))
+
+        def ticks() -> int:
+            return trail.stat().st_size if trail.exists() else 0
+
+        time.sleep(0.15)
+        self.assertGreater(ticks(), 0, "the stand-in never ran, so this proves nothing")
+
+        self.assertFalse(said.held, "it was already held before anything was pressed")
+        self.assertTrue(said.hold())
+        self.assertTrue(said.held)
+        self.assertTrue(said.playing, "the process was ended rather than suspended")
+        time.sleep(0.05)                 # let anything already in flight land
+        frozen = ticks()
+        time.sleep(0.25)
+        self.assertEqual(frozen, ticks(),
+                         "the player carried on working while it was supposed to be held")
+
+        self.assertTrue(said.carry_on())
+        self.assertFalse(said.held)
+        time.sleep(0.15)
+        self.assertGreater(ticks(), frozen, "letting go did not start it again")
+
+    def test_holding_twice_and_letting_go_twice_are_both_refused(self):
+        """A ring is worn on a finger and gets pressed twice by accident."""
+        said = self.a_player("recitation")
+        self.assertTrue(said.hold())
+        self.assertFalse(said.hold(), "a second hold said it had done something")
+        self.assertTrue(said.carry_on())
+        self.assertFalse(said.carry_on(), "a second release said it had done something")
+
+    def test_nothing_playing_cannot_be_held(self):
+        from salaah import audio
+        said = audio.Recitation(player=None)
+        self.assertFalse(said.hold())
+        self.assertFalse(said.held)
+        self.assertFalse(said.carry_on())
+
+    def test_a_held_recitation_can_still_be_stopped_without_waiting(self):
+        """THE FAULT THIS EXISTS FOR. A suspended process does not act on SIGTERM until it is
+        running again, so stopping a held player would block for the full half-second wait
+        and then kill it -- half a second of a mat not responding, every time a screen is
+        left with the sound paused. stop() lets it go first."""
+        import time
+        said = self.a_player("recitation")
+        self.assertTrue(said.hold())
+        began = time.monotonic()
+        said.stop()
+        took = time.monotonic() - began
+        self.assertFalse(said.playing)
+        self.assertFalse(said.held, "stopping left it thinking it was still held")
+        self.assertLess(took, 0.4, f"stopping a held player took {took:.2f}s")
+
+    def test_a_station_is_stopped_and_rejoined_rather_than_suspended(self):
+        """The honest difference, asserted rather than described: the process really does end,
+        and the station is remembered so the next press can go back to it."""
+        radio = self.a_player("radio")
+        self.assertTrue(radio.hold())
+        self.assertTrue(radio.held)
+        self.assertFalse(radio.playing, "the stream was suspended rather than stopped")
+        self.assertTrue(radio.carry_on())
+        self.assertTrue(radio.playing)
+        self.assertEqual("https://example.invalid/s", radio.url,
+                         "it came back on a different station, or none")
+
+    def test_stopping_a_station_on_purpose_leaves_nothing_to_rejoin(self):
+        """A deliberate stop is not a pause. Without this, pressing stop and then the ring
+        would start the radio again, which is the opposite of what either press asked for."""
+        radio = self.a_player("radio")
+        radio.stop()
+        self.assertFalse(radio.held)
+        self.assertFalse(radio.carry_on(), "a stopped station came back from the dead")
+
+
+class NoRealAddressesInThePublicRepoTest(unittest.TestCase):
+    """No real Bluetooth address anywhere in the tree. This repository is public.
+
+    The fixtures in this file and its UI twin are captures from Harry's own mat, and until
+    2.69 two real addresses rode along in them: the mat's own adapter and the ring. Neither
+    is a secret -- a Bluetooth address is visible to anything in radio range -- but it ties
+    a public repository to particular hardware in a child's bedroom, and nothing in these
+    tests works better for the digits being genuine.
+
+    The fix was a one-line swap. THIS is the part that lasts: the next capture pasted in
+    from a mat will arrive with real addresses in it, because that is what captures contain,
+    and the person pasting it will be thinking about the bug they are chasing.
+
+    Placeholders are recognised by their first three groups being plainly invented. The
+    check is deliberately crude -- a prefix allow-list rather than a vendor lookup -- because
+    a rule that needs a database is a rule that stops being run.
+    """
+
+    #: Known-invented prefixes. aa:bb:cc is the one to use for anything new.
+    MADE_UP = ("aa:bb:cc", "11:22:33", "00:00:00")
+
+    LOOKS_LIKE_ONE = re.compile(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b")
+
+    def test_every_address_in_the_tree_is_an_invented_one(self):
+        here = Path(__file__).resolve().parent.parent
+        caught = []
+        for path in sorted(here.rglob("*.py")) + sorted(here.rglob("*.json")):
+            if "__pycache__" in path.parts or ".git" in path.parts:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):             # pragma: no cover
+                continue
+            for found in set(self.LOOKS_LIKE_ONE.findall(text)):
+                if not found.lower().startswith(self.MADE_UP):
+                    caught.append(f"{path.relative_to(here)}: {found}")
+        self.assertEqual([], sorted(caught),
+                         "a real-looking Bluetooth address is in a public repository. "
+                         f"Replace it with one starting {self.MADE_UP[0]}, keeping the "
+                         "shape the parser reads")
 
 
 class StaleBytecodeTest(unittest.TestCase):
