@@ -100,7 +100,11 @@ def main(argv: list[str] | None = None) -> int:
 
     buttons = None
     if not args.no_buttons:
-        buttons = BluetoothButtons(win.bridge.action.emit, win.bridge.devices.emit)
+        # THE RING IT ANSWERS TO, and how it writes down a new one. The reader runs on its own
+        # thread, so it must not touch the settings object directly: remember() hands the
+        # address to the window, which saves it the way everything else is saved.
+        buttons = BluetoothButtons(win.bridge.action.emit, win.bridge.devices.emit,
+                                   ring=settings.ring, remember=win.bridge.ring.emit)
         buttons.start()
         if not buttons.available:
             print("python3-evdev not installed: Bluetooth buttons work only as normal key presses", file=sys.stderr)

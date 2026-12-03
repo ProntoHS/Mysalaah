@@ -24,6 +24,29 @@ from salaah.settings import Settings  # noqa: E402
 from salaah.knowledge import TILES as KNOWLEDGE_TILES  # noqa: E402
 from salaah.ui import AskWhoDidIt, Hourglass, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
 
+# --- standing in for a process, portably ------------------------------------------------------
+#
+# `sleep` and `true` are Unix programs, and from 2.68 this suite is also run on Windows, where
+# a stand-in that does not exist turns four honest tests into four failures about the wrong
+# thing. The interpreter running the test is on every machine that can run the test at all.
+# The same two helpers are in test_core.py; they are six lines and will not change.
+def a_process_that_lasts(seconds: float) -> list:
+    """A stand-in for an audio player that stays up while it plays."""
+    return [sys.executable, "-c", "import sys, time; time.sleep(float(sys.argv[1]))",
+            f"{seconds:.2f}"]
+
+
+def a_process_that_ends() -> list:
+    """The other stand-in: a player handed something it cannot use, which dies at once."""
+    return [sys.executable, "-c", ""]
+
+
+#: /proc is how a leftover player is identified, and the mat has it. A machine without one is
+#: not a weaker mat, it is a machine where that code deliberately does nothing -- so a test of
+#: it there would pass by doing nothing, which is worse than not running.
+HAS_PROC = Path("/proc").is_dir()
+
+
 # No test goes on the internet. The verse recitation fetches from everyayah.com, and a test
 # that quietly dials out is slow, flaky, rude to somebody else's CDN, and -- when it prefetches
 # past the files a test laid down -- waits twenty seconds per verse for a connection that is
@@ -1068,9 +1091,9 @@ class UiTest(unittest.TestCase):
         self.assertEqual(MINT, w.dot.color.name().upper().replace("#", "#"), "green when connected")
         w.open_settings()
         APP.processEvents()
-        self.assertEqual(w.t("button.connected"), w.devices_label.text())
+        self.assertEqual(w.t("bt.this_one"), w.devices_label.text())
         w.on_devices([])
-        self.assertEqual(w.t("button.disconnected"), w.devices_label.text())
+        self.assertEqual(w.t("wifi.offline"), w.devices_label.text())
         self.assertEqual(BRICK, w.dot.color.name().upper().replace("#", "#"), "red when not")
 
     def test_the_middle_of_the_prayer_bar_is_the_translation_switch(self):
@@ -3251,7 +3274,7 @@ class RadioTest(unittest.TestCase):
         sound card on the machine this suite runs on, and a station to play it from would be
         a test that fails when somebody else's server has a bad night."""
         from salaah import audio
-        audio.STREAMERS["test"] = lambda u, v: ["sleep", "30"]
+        audio.STREAMERS["test"] = lambda u, v: a_process_that_lasts(30)
         self.addCleanup(lambda: audio.STREAMERS.pop("test", None))
         # And put the sleep down afterwards. One test leaves the radio deliberately playing,
         # which otherwise walks out of the suite as a stray process.
@@ -3417,7 +3440,7 @@ class RadioTest(unittest.TestCase):
         simply not answer tonight, and the screen has to say that rather than sit silent with
         a row lit up."""
         from salaah import audio
-        audio.STREAMERS["dies"] = lambda u, v: ["true"]      # starts, and is gone at once
+        audio.STREAMERS["dies"] = lambda u, v: a_process_that_ends()   # starts, gone at once
         self.addCleanup(lambda: audio.STREAMERS.pop("dies", None))
         w = self.window()
         screen = self.screen(w)
@@ -6872,6 +6895,8 @@ class CallToPrayerTest(unittest.TestCase):
                 self.assertFalse(kept.exists(),
                                  "a mat told not to save wrote to the disk anyway")
 
+    @unittest.skipUnless(HAS_PROC, "a leftover player is identified through /proc, and "
+                                   "without one this code does nothing by design")
     def test_a_call_left_playing_by_a_dead_app_is_stopped_by_the_next_one(self):
         """The other half of the doubling, and the half the stop button could never fix.
 
@@ -9755,7 +9780,7 @@ class SettingsScreenTest(unittest.TestCase):
         self.assertEqual(MINT, w.ring_dot.color.name().upper(), "green once it is connected")
         # The value says WHETHER since 2.67, not which -- see devices_text. The circle and the
         # words have to agree, which is what this test is really about.
-        self.assertEqual(w.t("button.connected"), w.devices_label.text())
+        self.assertEqual(w.t("bt.this_one"), w.devices_label.text())
         w.on_devices([])
         settle()
         self.assertEqual(BRICK, w.ring_dot.color.name().upper(), "red again when it goes")
@@ -13877,13 +13902,13 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         w = self.filled_in(self.window(),
                            ring=("D01 Pro Stylus", "D01 Pro Consumer Control"))
         said = w.devices_label.text()
-        self.assertEqual(w.t("button.connected"), said)
+        self.assertEqual(w.t("bt.this_one"), said)
         for name in ("D01", "Stylus", "Consumer", "XinYi"):
             self.assertNotIn(name, said, f"the ring row is still printing {name!r}")
 
     def test_the_ring_row_says_so_when_there_is_no_ring(self):
         w = self.filled_in(self.window(), ring=())
-        self.assertEqual(w.t("button.disconnected"), w.devices_label.text())
+        self.assertEqual(w.t("wifi.offline"), w.devices_label.text())
 
     def test_the_audio_row_names_where_the_sound_is_actually_going(self):
         """`speaking()` returns the first CONNECTED device that looks like audio, and the D01
@@ -13985,11 +14010,11 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         would go on saying a ring is connected.
         """
         w = self.filled_in(self.window(), ring=("MySalaah Ring", "XinYi"), speaker="XinYi")
-        self.assertEqual(w.t("button.connected"), w.devices_label.text())
+        self.assertEqual(w.t("bt.this_one"), w.devices_label.text())
         self.assertEqual("XinYi", w.bt_value.text(), "the speaker should be on its own line")
         w.on_devices(["XinYi"])
         settle()
-        self.assertEqual(w.t("button.disconnected"), w.devices_label.text(),
+        self.assertEqual(w.t("wifi.offline"), w.devices_label.text(),
                          "with the ring gone and only the speaker left, the ring line still "
                          "claims a ring")
 
@@ -14003,7 +14028,7 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         """The case that catches a filter that merely hides the name: with the speaker taken
         out there is no ring, and the line has to say so rather than go blank or keep a comma."""
         w = self.filled_in(self.window(), ring=("XinYi",), speaker="XinYi")
-        self.assertEqual(w.t("button.disconnected"), w.devices_label.text())
+        self.assertEqual(w.t("wifi.offline"), w.devices_label.text())
 
     def test_the_rings_circle_is_red_when_only_the_speaker_is_connected(self):
         from salaah.ui import BRICK, MINT
@@ -14042,7 +14067,7 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         # Nothing is taken out, so the line still reports a ring. Checked through the dot as
         # well, because with the names gone the text alone cannot tell "kept both" from
         # "kept one" -- and keeping none is the failure this guards against.
-        self.assertEqual(w.t("button.connected"), w.devices_label.text())
+        self.assertEqual(w.t("bt.this_one"), w.devices_label.text())
         self.assertEqual(2, len(w.ring_names()), "something was filtered with no speaker known")
 
     # -- the two columns -----------------------------------------------------------------------
@@ -14074,7 +14099,7 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         # The ring line is the odd one out and deliberately so: it says WHETHER, the other
         # three say WHICH. See devices_text -- the ring is the mat's own fitting and there is
         # nothing to choose, while the speaker, the network and the place are all the owner's.
-        self.assertEqual(w.t("button.connected"), w.devices_label.text())
+        self.assertEqual(w.t("bt.this_one"), w.devices_label.text())
         self.assertEqual("XinYi", w.bt_value.text())
         self.assertEqual("NOVA_26DU_A2", w.wifi_value.text())
         self.assertEqual("Bury", w.place_label.text())
@@ -14143,11 +14168,10 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         # And the label really is the thing on that row, so row 3 is the Location line.
         self.assertIs(w.place_button, w.attached.itemAtPosition(3, 1).widget())
 
-    def test_every_label_opens_the_screen_that_sets_it(self):
-        """All four look pressable, so all four are. The ring and Bluetooth share a screen --
-        the ring IS a Bluetooth device, and that is where it would be reconnected."""
+    def test_every_label_that_sets_something_opens_the_screen_that_sets_it(self):
+        """Three of the four. The ring is the exception since 2.68 -- see below."""
         w = self.window()
-        for box, page in ((w.ring_button, "bt_page"), (w.bt_button, "bt_page"),
+        for box, page in ((w.bt_button, "bt_page"),
                           (w.wifi_button, "wifi_page"), (w.place_button, "place_page")):
             with self.subTest(box.text()):
                 w.open_settings()
@@ -14156,6 +14180,81 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
                 settle()
                 self.assertIs(getattr(w, page), w.stack.currentWidget(),
                               f"{box.text()} did not open {page}")
+
+    def test_the_way_out_of_wifi_and_audio_is_the_size_of_the_update_button(self):
+        """Harry, 3 December 2026: "in the wifi, audio page, make Back button the same size
+        as the update button."
+
+        MEASURED AGAINST THE REAL UPDATE BUTTON, not against the numbers in the stylesheet.
+        A test that repeated 110 would agree with itself if somebody changed Update and left
+        these behind, which is the whole thing being asked for -- the two should match each
+        other, not match a remembered figure.
+
+        Height only. The widths differ because "Back" is a shorter word than the Update
+        label, and a test demanding equal widths would be demanding equal text.
+        """
+        w = self.window()
+        w.open_settings()
+        settle()
+        tall = w.update_button.height()
+        self.assertGreater(tall, 0, "the Update button has no size, so this proves nothing")
+        for name, go, page in (("Wi-Fi", w.open_wifi, "wifi_page"),
+                               ("Audio", w.open_bluetooth, "bt_page")):
+            with self.subTest(name):
+                go()
+                settle()
+                out = [b for b in getattr(w, page).findChildren(QtWidgets.QPushButton)
+                       if b.objectName() == "wayOut"]
+                self.assertEqual(1, len(out), f"{name} has no way out styled to match")
+                self.assertEqual(tall, out[0].height(),
+                                 f"{name}'s Back is {out[0].height()} against Update's {tall}")
+
+    def test_the_radios_menu_button_was_not_dragged_along_with_them(self):
+        """The reason the two got a style of their own rather than #backButton being changed:
+        that one is also worn by the Menu button on the radio screen, which sits in a crowded
+        header and was not part of the request."""
+        w = self.window()
+        w.open_settings()
+        settle()
+        tall = w.update_button.height()
+        # Every plain back button anywhere in the window, which is the set that must NOT have
+        # been dragged along. Found by style name rather than by opening each screen, so a
+        # new screen wearing it is covered the day it is written.
+        menus = [b for b in w.findChildren(QtWidgets.QPushButton)
+                 if b.objectName() == "backButton"]
+        if not menus:
+            self.skipTest("nothing is wearing the plain back style, so there is nothing to "
+                          "protect -- if that is permanent, this test and the style can go")
+        for b in menus:
+            self.assertLess(b.sizeHint().height(), tall,
+                            "the radio's Menu button grew to Update size along with the "
+                            "Wi-Fi and Audio ones")
+
+    def test_the_ring_row_does_nothing_when_pressed(self):
+        """Harry, 3 December 2026: "the mysalaah button should not be clickable, as the ring
+        is encoded to bt address, the user should not be able to change anything."
+
+        Since 2.68 the mat is bound to one ring and refuses every other, so a button opening
+        a screen full of choices would be offering a decision it will not honour.
+        """
+        w = self.window()
+        w.open_settings()
+        settle()
+        was = w.stack.currentWidget()
+        self.assertFalse(w.ring_button.isEnabled(), "the ring row still answers")
+        w.ring_button.click()
+        settle()
+        self.assertIs(was, w.stack.currentWidget(), "pressing the ring row went somewhere")
+
+    def test_the_bluetooth_screen_is_still_reachable_without_it(self):
+        """The reason taking the ring row away is safe rather than a trap: the Audio row
+        opens the same screen, which is where a speaker would be paired anyway."""
+        w = self.window()
+        w.open_settings()
+        settle()
+        w.bt_button.click()
+        settle()
+        self.assertIs(w.bt_page, w.stack.currentWidget())
 
     # -- what went, and the room it bought ------------------------------------------------------
 
@@ -15035,14 +15134,29 @@ class ThumbButtonsTest(unittest.TestCase):
                                             f"than it is tall")
 
     def test_the_ordinary_back_buttons_are_left_as_they_were(self):
-        """The bigger size is its own object name rather than a change to every Back button in
-        the app. The reader's bar and the keyboard screens are laid out around the small one."""
+        """A bigger Back is always its own object name rather than a change to every Back
+        button in the app. The reader's bar and the keyboard screens are laid out around the
+        small one and would be crowded by a larger one.
+
+        THERE ARE THREE SIZES NOW, and the Wi-Fi screen moved at 2.68. It was listed here as
+        one of the plain ones until Harry asked, on 3 December 2026, for "the wifi, audio
+        page" to match the Update button beside them in Settings -- so it wears `wayOut`,
+        which is measured against the real Update button in
+        WhatTheMatIsAttachedToTest.test_the_way_out_of_wifi_and_audio_is_the_size_of_the
+        _update_button rather than against a number written down.
+
+        Three sizes is not elegant. It is honest: each was asked for separately, for screens
+        that sit beside different things. What this test still guards is the thing that
+        matters -- that none of them spread to the screens that were never part of any
+        request.
+        """
         w = self.window()
         plain = self.plain_back(w)
         self.assertEqual("backButton", plain.objectName())
         w.open_wifi()
         settle()
-        self.assertEqual("backButton", w.wifi_screen.leave.objectName())
+        self.assertEqual("wayOut", w.wifi_screen.leave.objectName(),
+                         "the Wi-Fi screen's way out is no longer the one matched to Update")
         w.open_corner("hadith")
         settle()
         self.assertEqual("bigBack", w.soon_back_button.objectName())

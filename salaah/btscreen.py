@@ -150,7 +150,7 @@ class BluetoothScreen(QtWidgets.QWidget):
         feet.addWidget(self.again)
         feet.addStretch(1)
         self.leave = QtWidgets.QPushButton(self.win.t("corner.back"))
-        self.leave.setObjectName("backButton")
+        self.leave.setObjectName("wayOut")   # matched to the Update button; see the style
         self.leave.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         feet.addWidget(self.leave)
         lay.addLayout(feet)

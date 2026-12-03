@@ -36,6 +36,125 @@ def clamp_volume(value: int) -> int:
     return max(MIN_VOLUME, min(MAX_VOLUME, int(value)))
 
 
+class Output:
+    """Where the mat's volume lives since 2.68: the OUTPUT, not each player's arguments.
+
+    WHY IT MOVED. Every player here took its level as a command-line argument, baked in when
+    the process started. That is fine for a verse, which lasts seconds, and wrong for the
+    radio, which does not stop: Harry turned the radio from 80 down to 25 and heard nothing
+    change until he stopped the station and started it again. His conclusion was the right one
+    and wider than the bug he found -- "when someone is listening to the quran or doing pray
+    steps, in fact all audio should respond in real time, not just the radio".
+
+    One `wpctl set-volume` on the default sink does that for everything at once, including
+    whatever is already sounding. `[mat]` Tested on the mat on 3 December 2026 with the radio
+    playing: the level changed while it played.
+
+    IT IS ALSO THE SAFER HALF OF THE CHOICE, which is not obvious. The other way to do this is
+    per-stream, setting the volume on the player's own node once it appears -- but a node does
+    not exist until the stream starts, so the player would have to be launched at full volume
+    and turned down a moment later. A blast of full volume beside a sleeping child is not a
+    risk worth taking to avoid some arithmetic. A sink level is already in place before
+    anything plays.
+
+    WHAT IT COSTS, all three stated to Harry before it was built and accepted by him:
+      - the speaker's own volume moves with the mat's, because they are now one control;
+      - the level outlives the app, because it lives in the output;
+      - every player must launch at FULL, or the level would be applied twice and 80 would
+        really be 64. That is what launch_volume below is for.
+
+    AND IT FAILS BACK. A mat with no wpctl -- or one where the call fails -- keeps the old
+    behaviour exactly: the players take the level in their arguments and the radio goes back
+    to needing a restart. Worse than this, better than silence, and it is the behaviour every
+    release up to 2.67 had.
+    """
+
+    TOOL = "wpctl"
+    SINK = "@DEFAULT_AUDIO_SINK@"
+    #: Long enough for a Bluetooth sink to answer, short enough that a volume press cannot
+    #: feel like a hang. The mat's own wpctl calls elsewhere use ten.
+    PATIENCE = 5
+
+    def __init__(self, run=None):
+        self._run = run or self._really_run
+        #: None until the first attempt; then True or False as of the LAST attempt. Not for
+        #: the life of the app -- see again().
+        self.carrying: bool | None = None
+        #: The level last put on the output successfully, which is the one again() re-asserts.
+        #: Held here rather than read back from a player, so there is one answer to "how loud
+        #: is this mat" and no way for a stale copy to be pushed back onto the output.
+        self.level: int = MAX_VOLUME
+
+    @staticmethod
+    def _really_run(command: list[str], timeout: int):
+        import subprocess
+        return subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+
+    def here(self) -> bool:
+        return shutil.which(self.TOOL) is not None
+
+    def set(self, volume: int) -> bool:
+        """Put the level on the output. True if it took.
+
+        The level is sent as a fraction, which is what wpctl wants, and the mat's own scale is
+        0-100. Any failure answers False and leaves `carrying` false, so the players go back
+        to carrying it themselves rather than the mat going quiet.
+        """
+        if not self.here():
+            self.carrying = False
+            return False
+        want = clamp_volume(volume) / MAX_VOLUME
+        try:
+            done = self._run([self.TOOL, "set-volume", self.SINK, f"{want:.2f}"],
+                             self.PATIENCE)
+        except Exception:                   # noqa: BLE001 - a volume is not worth a crash
+            self.carrying = False
+            return False
+        self.carrying = getattr(done, "returncode", 1) == 0
+        if self.carrying:
+            self.level = clamp_volume(volume)
+        return bool(self.carrying)
+
+    def again(self) -> bool:
+        """Put the level on again, and say whether it took. Asked before every launch.
+
+        WHY EVERY LAUNCH, at the cost of one command per verse. The players run at FULL while
+        the output is carrying the level, so an output that works at startup and stops later
+        would mean the next verse playing at 100% with nothing turning it down -- in a
+        bedroom, at Fajr. Checking once at startup catches a mat with no wpctl; it does not
+        catch a wpctl that worked and then did not. Harry was asked whether the extra command
+        was worth it and said it was.
+
+        IT ALSO RE-APPLIES THE LEVEL, which is the second reason and nearly as good. The sink
+        changes under the mat whenever a speaker connects or drops, and a new sink arrives
+        with its own volume rather than the mat's. Re-asserting before each launch means the
+        first thing played through a newly connected speaker is at the level the mat is set
+        to, without anything having to watch for the change.
+        """
+        return self.set(self.level)
+
+
+#: The mat's one output, set up by the window at startup. None means nothing has looked yet,
+#: which is the state every test starts in and the state a bare import should stay in.
+THE_OUTPUT: Output | None = None
+
+
+def launch_volume(volume: int) -> int:
+    """What to put in a player's arguments.
+
+    FULL when the output is carrying the level, because applying it in both places would
+    multiply them together. The player's own level otherwise, which is what every release
+    before 2.68 did everywhere.
+
+    ASKED FRESH EVERY TIME rather than read from a flag set at startup. See Output.again for
+    why that is worth a command per verse: the answer can change while the mat is running,
+    and the way it changes is the dangerous direction.
+    """
+    if THE_OUTPUT is not None and THE_OUTPUT.again():
+        return MAX_VOLUME
+    return clamp_volume(volume)
+
+
 # player -> how to say "play FILE from START for LENGTH seconds at volume V, without a window"
 PLAYERS = {
     "ffplay": lambda f, s, d, v: ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet",
@@ -158,7 +277,8 @@ class Recitation:
         return self._start(span)
 
     def _start(self, span: Span) -> bool:
-        command = PLAYERS[self.player](self._audio, span.start, span.end - span.start, self.volume)
+        command = PLAYERS[self.player](self._audio, span.start, span.end - span.start,
+                                       launch_volume(self.volume))
         try:
             self._process = subprocess.Popen(command, stdout=subprocess.DEVNULL,
                                              stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
@@ -273,7 +393,7 @@ class Call:
             return False
         if self.volume <= MIN_VOLUME:
             return False
-        command = PLAYERS[self.player](Path(audio), 0.0, WHOLE, self.volume)
+        command = PLAYERS[self.player](Path(audio), 0.0, WHOLE, launch_volume(self.volume))
         try:
             self._process = subprocess.Popen(command, stdout=subprocess.DEVNULL,
                                              stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
@@ -411,7 +531,7 @@ class Stream:
             return False
         try:
             self._process = subprocess.Popen(
-                STREAMERS[self.player](str(url).strip(), self.volume),
+                STREAMERS[self.player](str(url).strip(), launch_volume(self.volume)),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 stdin=subprocess.DEVNULL)
         except OSError:

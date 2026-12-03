@@ -80,6 +80,23 @@ class Settings:
                               # the Arabic alone meant setting the whole mat to Arabic only,
                               # which took the menus with it.
     volume: int = 80  # 0-100: how loud the recitation is, set by the bar on the prayer screen
+    #: THE RING THIS MAT ANSWERS TO, as the Bluetooth address the kernel reports in `uniq`.
+    #: Empty on a new mat; written once, the first time a ring is seen, and honoured from
+    #: then on.
+    #:
+    #: Harry asked for this on 3 December 2026 in those words -- "i want to actually bind it,
+    #: wont accept anything else" -- after being told plainly that the app had never been
+    #: bound to an address and picked whichever Bluetooth device reported a position axis.
+    #: He is right that it should be: his mat sits in a house with other Bluetooth things in
+    #: it, and a prayer mat that could be driven by a stranger's tablet is not what anybody
+    #: wants in a child's bedroom.
+    #:
+    #: THE WAY OUT IS THIS LINE. The row in Settings is deliberately not clickable, so a ring
+    #: that is lost or broken leaves a mat bound to an address that will never answer. Empty
+    #: this field in settings.json and the mat learns the next ring it meets. That is an
+    #: owner's act over SSH rather than something a child can reach, which is the point, and
+    #: it is written into the publishing notes so it is not folklore.
+    ring: str = ""
     # "quran_lang" went the same way as "translation" in 1.58. It was the meaning shown beside
     # the Qur'an, set by a row of buttons on the reading bar, and it was the third place the mat
     # asked a question it now asks once. `lang` decides it, and lang == "ar" means the Arabic

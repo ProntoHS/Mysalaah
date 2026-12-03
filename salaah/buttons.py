@@ -247,9 +247,15 @@ class BluetoothButtons:
     RESCAN = 2.0
 
     def __init__(self, on_action: Callable[[str], None], on_devices: Callable[[list[str]], None],
-                 hold: float = 1.0):
+                 hold: float = 1.0, ring: str = "", remember: Callable[[str], None] | None = None):
         self.on_action = on_action
         self.on_devices = on_devices
+        #: THE RING THIS MAT ANSWERS TO, as a Bluetooth address, or "" for a mat that has not
+        #: met one yet. See _is_ours. [remember] is how a newly learnt address gets written
+        #: down; None means a caller that does not want it kept, which is every test that is
+        #: not about the binding.
+        self.ring = (ring or "").strip().lower()
+        self.remember = remember
         self.filter = PressFilter(hold)
         self._stop = threading.Event()
         self._devices = {}
@@ -262,9 +268,17 @@ class BluetoothButtons:
         #: The paths whose grab has failed and been complained about, so the complaint is
         #: made once rather than every rescan.
         self._ungrabbed: set[str] = set()
-        #: Whether a device with a position axis has been seen at all since the app started.
-        #: Remembered rather than asked fresh -- see the note in _scan.
-        self._ever_a_ring = False
+        #: Whether this mat has a real ring at all -- see the note in _scan for why it is
+        #: remembered rather than asked fresh.
+        #:
+        #: TRUE FROM THE FIRST SCAN ON A MAT THAT IS ALREADY BOUND, which it was not until
+        #: the hardware workstream wrote "keep XinYi media keys available throughout" and the
+        #: case was tried. A bound mat booting with the ring asleep -- a battery ring at six
+        #: in the morning, which is the normal case rather than the odd one -- had seen no
+        #: ring yet, so it fell back to taking every Bluetooth key device and swallowed the
+        #: owner's speaker buttons until the ring woke up. An address written in the settings
+        #: IS the knowledge that this mat has a ring; there is no need to see it again.
+        self._ever_a_ring = bool(self.ring)
         self._thread: threading.Thread | None = None
         self.available = True
         try:
@@ -299,6 +313,9 @@ class BluetoothButtons:
             # absolute position is played by gestures; everything else keeps the key path the
             # selfie ring and the AB Shutter3 have always used, untouched.
             if axes_of(caps) & set(POSITION_AXES):
+                if not self._is_ours(dev):
+                    dev.close()
+                    continue
                 self._gestures[path] = Gesture()
             self._devices[path] = dev
             changed = True
@@ -335,10 +352,44 @@ class BluetoothButtons:
         # for the life of the process with nothing said, and an ungrabbed ring is not a ring
         # that merely does not work -- it is a pointing device pressing whatever is on the
         # mat, which the owner watched happen on 2 December 2026.
+        # AND WHAT IS REPORTED NOW DEPENDS ON THE GRAB, so a retry that finally succeeds has
+        # to be news as well. Until 2.68 this said `if changed`, meaning changed DEVICES -- a
+        # ring sitting there ungrabbed and then captured on the fourth scan would have gone
+        # on reading "Not connected" with nothing to shake it. The hardware workstream asked
+        # for the row to update on success; this is where that happens.
+        held = set(self._grabbed)
         for path, dev in self._devices.items():
             self._hold(path, dev)
-        if changed:
+        if changed or held != self._grabbed:
             self._report()
+
+    def _is_ours(self, dev) -> bool:
+        """Whether this ring is THE ring. Learns the first one; refuses every other after.
+
+        Harry, 3 December 2026: "i want to actually bind it, wont accept anything else." Until
+        2.68 nothing here read an address at all -- a device was a ring if it reported a
+        position axis, full stop -- so a Bluetooth tablet or a neighbour's gadget could have
+        driven his son's prayer mat. He had believed it was already bound, which is the gap
+        this closes.
+
+        A RING WITH NO ADDRESS IS NEVER LEARNT FROM. `uniq` comes back empty on some devices,
+        and writing "" down as the mat's ring would bind it to everything rather than to one
+        thing -- the exact opposite of what was asked for. An unnamed device is simply used
+        without being remembered, which leaves the mat in the state it was already in.
+        """
+        mine = (getattr(dev, "uniq", "") or "").strip().lower()
+        if self.ring:
+            return mine == self.ring
+        if not mine:
+            return True             # usable, but there is nothing here worth binding to
+        self.ring = mine
+        if self.remember is not None:
+            try:
+                self.remember(mine)
+            except Exception:       # noqa: BLE001 - failing to write it down is not fatal
+                self._say(f"could not write down the ring {mine}; it will be learnt again")
+        self._say(f"this mat now answers to the ring at {mine}")
+        return True
 
     def _hold(self, path: str, dev) -> None:
         """Grab the device if it is not already grabbed. Says so when it fails, and again
@@ -368,7 +419,25 @@ class BluetoothButtons:
             pass
 
     def _report(self) -> None:
-        names = sorted({d.name for d in self._devices.values()})
+        """Say which buttons the mat actually has. GRABBED ONES ONLY, since 2.68.
+
+        A device the mat holds open but could not take for itself is not a button it has. Its
+        presses go to whatever is in front on the screen instead, and for a ring -- which is a
+        pointing device -- they move the pointer. `[mat]` The owner watched that happen on 2
+        December. Counting it as working made the Settings row say "Connected" for a ring
+        whose buttons did nothing, which is the most misleading answer available.
+
+        Harry chose this shape over a third state on 3 December 2026, from three options with
+        the costs set out. It means the row answers the question that is actually being asked
+        -- can I use my ring? -- rather than the one about Bluetooth, and it needed no new
+        words in ten languages to say it.
+
+        The honest limit, written down because choosing it was a trade: a ring that is paired
+        but uncapturable reads the same as a ring that is flat or out of range. The log tells
+        those apart; the row does not.
+        """
+        names = sorted({dev.name for path, dev in self._devices.items()
+                        if path in self._grabbed})
         self.on_devices(names)
 
     def _let_go(self, path: str) -> None:

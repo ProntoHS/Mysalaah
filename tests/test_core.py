@@ -42,6 +42,71 @@ def full_packs(packs: dict) -> dict:
     """The packs the mat is written in: everything but the partial Arabic one."""
     return {lang: pack for lang, pack in packs.items() if lang != ARABIC_ONLY}
 
+
+# --- running this suite somewhere that is not a mat ------------------------------------------
+#
+# From 2.68 Harry runs both suites himself, on Windows, against a PyQt that bundles the mat's
+# exact Qt. That found thirty-four results in this file which say nothing about the code: a
+# dozen tests run `bash`, four need a symlink, nine import SciPy, two want a timezone database
+# and two stand a Unix command in for an audio player. On Windows every one of them FAILS, and
+# a suite that always says FAILED is a suite nobody can read a regression out of.
+#
+# So each of those is either made portable, where the test does not care (the audio stand-ins,
+# the path spelling), or SKIPPED with its reason said out loud. A skip is not a loosening: on
+# the mat, and in the container these were written in, all of them still run. What must not
+# happen is an environment gap that reads as a pass, so the count of skips is published in the
+# release notes and a change in it is itself a signal.
+ON_LINUX = sys.platform.startswith("linux")
+NOT_LINUX = "this is mat behaviour: a Linux shell, an executable bit, or a symlink"
+
+
+def a_process_that_lasts(seconds: float) -> list:
+    """A stand-in for an audio player that stays up while it plays.
+
+    `sleep` would do on the mat and does not exist on Windows. The interpreter running the
+    test is on every machine that can run the test at all, so the stand-in is portable and
+    the thing being tested -- what the player wrapper does with a process that lives -- is
+    unchanged.
+    """
+    return [sys.executable, "-c", "import sys, time; time.sleep(float(sys.argv[1]))",
+            f"{seconds:.2f}"]
+
+
+def a_process_that_ends() -> list:
+    """The other stand-in: a player handed something it cannot use, which dies at once.
+    `true` on the mat, and no such program on Windows."""
+    return [sys.executable, "-c", ""]
+
+
+def no_timezone_database() -> str:
+    """Why a timezone test would be skipped here, or "" when the database is present.
+
+    Linux keeps the zone files in /usr/share/zoneinfo. Windows has none, and Python falls
+    back to the `tzdata` package, which is not installed by default. Without it EVERY zone
+    looks unresolvable -- which would turn one honest failure, a mat carrying a zone that is
+    not real, into three hundred of them, and turn the clock check into a test that cannot
+    complain about anything. So the database is PROVED first, on a zone that has existed as
+    long as zone files have, and only its absence is skipped. A mat always has it.
+    """
+    from zoneinfo import ZoneInfo
+    try:
+        ZoneInfo("Europe/London")
+    except Exception:
+        return "no timezone database on this machine -- pip install tzdata"
+    return ""
+
+
+def no_scipy() -> str:
+    """SciPy is a build-time dependency -- the tile cutter and the arch drawings use it -- and
+    is deliberately not on the mat. These tests measure the ink in drawings that were already
+    built, so the absence is a gap in the checking, not a fault, and it is said as one.
+    Same wording as the guard this file's UI twin has carried since 2.41."""
+    try:
+        import scipy  # noqa: F401
+    except ImportError:                                       # pragma: no cover
+        return "measuring ink needs SciPy, which is a build-time thing -- pip install scipy"
+    return ""
+
 # Several of these load fonts or build a widget, which needs an application to exist first --
 # loading a font without one segfaults. It used to work by luck: some other test class happened
 # to make one earlier, and unittest runs classes in alphabetical order, so adding a class whose
@@ -389,7 +454,7 @@ class AudioTest(unittest.TestCase):
         import time
         from salaah import audio
         from salaah.audio import Recitation, Span
-        audio.PLAYERS["test"] = lambda f, s, d, v: ["sleep", f"{d:.2f}"]
+        audio.PLAYERS["test"] = lambda f, s, d, v: a_process_that_lasts(d)
         old_rest, audio.REST = audio.REST, 0.1
         try:
             r = Recitation(player="test")
@@ -877,6 +942,176 @@ class GestureRingDevicesTest(unittest.TestCase):
         self.assertEqual(["/dev/input/event11"], sorted(b._devices),
                          "the ring did not come back")
 
+    def test_the_mat_learns_one_ring_and_then_refuses_every_other(self):
+        """Harry, 3 December 2026: "i want to actually bind it, wont accept anything else."
+
+        Until 2.68 nothing here read an address at all -- a device was a ring if it reported
+        a position axis -- so a Bluetooth tablet, or a gadget in the next room, could have
+        driven his son's prayer mat. He had believed it was already bound, and the gap
+        between what he believed and what the code did is what this closes.
+        """
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        kept = []
+        mine = PretendDevice("D01 Pro Stylus", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
+                             uniq="aa:bb:cc:11:22:33")
+        found = {"/dev/input/event11": mine}
+        b, _, _ = self.buttons(found)
+        b.remember = kept.append
+        b._scan()
+        self.assertEqual("aa:bb:cc:11:22:33", b.ring, "the first ring was not written down")
+        self.assertEqual(["aa:bb:cc:11:22:33"], kept, "it was not saved for the next start")
+        self.assertEqual(["/dev/input/event11"], sorted(b._gestures))
+
+        # a second, different ring turns up -- a tablet, or somebody else's
+        found["/dev/input/event15"] = PretendDevice(
+            "Someone Else's Ring", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
+            uniq="ff:ee:dd:99:88:77")
+        b._scan()
+        self.assertEqual(["/dev/input/event11"], sorted(b._gestures),
+                         "the mat took a ring it was not bound to")
+        self.assertEqual(["aa:bb:cc:11:22:33"], kept, "it rebound itself to the newcomer")
+
+    def test_a_mat_that_already_knows_its_ring_never_learns_another(self):
+        """The ordinary start: the address comes out of settings.json and nothing is learnt."""
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        kept = []
+        found = {"/dev/input/event15": PretendDevice(
+            "Someone Else's Ring", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
+            uniq="ff:ee:dd:99:88:77")}
+        b, _, _ = self.buttons(found)
+        b.ring, b.remember = "aa:bb:cc:11:22:33", kept.append
+        b._scan()
+        self.assertEqual({}, b._gestures, "a stranger's ring was accepted")
+        self.assertEqual([], kept, "the binding was overwritten")
+        self.assertEqual({}, b._devices, "the stranger was held open anyway")
+
+    def test_a_ring_it_cannot_capture_is_not_reported_as_a_button_it_has(self):
+        """Harry's decision of 3 December 2026, from three options with their costs set out.
+
+        A device the mat holds open but could not take for itself is not a button it has: its
+        presses go to whatever is in front on the screen, and for a ring -- a pointing device
+        -- they move the pointer. `[mat]` The owner watched that happen on 2 December. Before
+        this, the Settings row read "Connected" for a ring whose buttons did nothing, which is
+        the most misleading answer available.
+
+        The row now answers the question actually being asked -- can I use my ring? -- and it
+        took no new words in ten languages to say it.
+        """
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        ring = PretendDevice("D01 Pro", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
+                             uniq="aa:bb:cc:11:22:33", grabbable=False)
+        b, _, told = self.buttons({"/dev/input/event11": ring})
+        b._scan()
+        self.assertEqual([[]], told,
+                         "a ring the mat could not capture was reported as a working button")
+
+        # the retry on a later scan finally takes it -- and that has to be news, or the row
+        # would go on saying the ring is absent with nothing to shake it
+        ring.grabbable = True
+        b._scan()
+        self.assertEqual([[], ["D01 Pro"]], told,
+                         "the row was not told when the retry succeeded")
+
+    def test_a_ring_that_goes_away_is_reported_gone(self):
+        """The other end of the same signal."""
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        found = {"/dev/input/event11": PretendDevice(
+            "D01 Pro", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]}, uniq="aa:bb:cc:11:22:33")}
+        b, _, told = self.buttons(found)
+        b._scan()
+        self.assertEqual([["D01 Pro"]], told)
+        b._drop("/dev/input/event11")
+        self.assertEqual([["D01 Pro"], []], told, "the row was not told the ring had gone")
+
+    def test_a_bound_mat_leaves_the_speaker_alone_even_before_the_ring_wakes(self):
+        """Asked for by the hardware workstream, 3 December 2026: "Keep XinYi media keys
+        available throughout." Throughout turned out to include a case neither of us had
+        tried.
+
+        A bound mat that boots with the ring ASLEEP -- a battery ring at six in the morning,
+        which is the ordinary case rather than the odd one -- had seen no ring yet, so it fell
+        back to taking every Bluetooth key device and swallowed the owner's speaker buttons
+        until the ring woke. An address in the settings is already the knowledge that this mat
+        has a ring; it does not need to see one to know.
+        """
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        speaker = PretendDevice("XinYi Consumer Control", caps={EV_KEY: [114, 115]},
+                                uniq="ff:ee:dd:99:88:77")
+        found = {"/dev/input/event13": speaker}
+        b, _, _ = self.buttons(found)
+        b.ring = "aa:bb:cc:11:22:33"
+        b._ever_a_ring = bool(b.ring)        # as __init__ does it on a bound mat
+        b._scan()
+        self.assertEqual([], sorted(b._devices),
+                         "the speaker's keys were taken while the bound ring slept")
+        self.assertEqual(0, speaker.grabs, "the speaker was grabbed before being let go")
+
+        found["/dev/input/event11"] = PretendDevice(   # the child presses it; it wakes
+            "D01 Pro", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]}, uniq="aa:bb:cc:11:22:33")
+        b._scan()
+        self.assertEqual(["/dev/input/event11"], sorted(b._gestures),
+                         "the bound ring was not picked up when it woke")
+
+    def test_a_mat_with_no_binding_yet_still_falls_back_to_key_remotes(self):
+        """The other side: a mat that has never met a gesture ring keeps the only buttons it
+        has. The fallback is narrowed by knowing about a ring, not by the new rule itself."""
+        from salaah.buttons import EV_KEY
+        found = {"/dev/input/event9": PretendDevice("AB Shutter3", caps={EV_KEY: [114, 115]})}
+        b, _, _ = self.buttons(found)
+        self.assertFalse(b._ever_a_ring, "an unbound mat started as though it had a ring")
+        b._scan()
+        self.assertEqual(["/dev/input/event9"], sorted(b._devices),
+                         "a mat with no ring lost the buttons it had")
+
+    def test_a_bound_mat_refuses_a_ring_that_reports_no_address_at_all(self):
+        """Asked for by the hardware workstream: "With a saved binding, accept actions only
+        from that address. Reject empty or different identities BEFORE grabbing."
+
+        The behaviour was already right and was not tested, which is the same thing as not
+        being guaranteed. Checked before the grab as well as after: a refused device is closed
+        on the spot and never reaches the code that takes it for the app alone.
+        """
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        for label, uniq in (("no address at all", ""),
+                            ("an address of spaces", "   "),
+                            ("somebody else's ring", "ff:ee:dd:99:88:77")):
+            with self.subTest(label):
+                nameless = PretendDevice("Something", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
+                                         uniq=uniq)
+                b, _, _ = self.buttons({"/dev/input/event11": nameless})
+                b.ring = "aa:bb:cc:11:22:33"
+                b._ever_a_ring = True
+                b._scan()
+                self.assertEqual({}, b._gestures, f"a bound mat accepted {label}")
+                self.assertEqual(0, nameless.grabs, f"{label} was grabbed before being judged")
+                self.assertTrue(nameless.closed, f"{label} was left open")
+
+    def test_a_ring_that_reports_no_address_is_used_but_never_bound_to(self):
+        """`uniq` comes back empty on some devices. Writing "" down as the mat's ring would
+        bind it to EVERYTHING rather than to one thing -- the exact opposite of what was
+        asked for -- so such a ring is used and not remembered."""
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        kept = []
+        found = {"/dev/input/event11": PretendDevice(
+            "No Name Ring", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]}, uniq="")}
+        b, _, _ = self.buttons(found)
+        b.remember = kept.append
+        b._scan()
+        self.assertEqual(["/dev/input/event11"], sorted(b._gestures), "it refused a usable ring")
+        self.assertEqual("", b.ring, "it bound the mat to an empty address")
+        self.assertEqual([], kept)
+
+    def test_the_address_is_matched_whatever_case_it_arrives_in(self):
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        found = {"/dev/input/event11": PretendDevice(
+            "D01 Pro", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]},
+            uniq="AA:BB:CC:11:22:33")}
+        b, _, _ = self.buttons(found)
+        b.ring = "aa:bb:cc:11:22:33"
+        b._scan()
+        self.assertEqual(["/dev/input/event11"], sorted(b._gestures),
+                         "the same ring in capitals was treated as a stranger")
+
     def test_a_mat_whose_only_ring_has_no_axes_keeps_it(self):
         """The other side of "only the D01". A mat whose ring is an AB Shutter3 or a selfie
         ring has nothing with a position axis on it at all, and narrowing the field there
@@ -958,6 +1193,153 @@ class GestureRingDevicesTest(unittest.TestCase):
         b._drop("/dev/input/event11")
         self.assertEqual({}, b._gestures, "the gesture outlived the device")
         self.assertEqual(set(), b._grabbed)
+
+
+class TheVolumeLivesOnTheOutputTest(unittest.TestCase):
+    """Harry, 3 December 2026, after finding the radio ignored the slider until it was
+    restarted: "when someone is listening to the quran or doing pray steps, in fact all audio
+    should respond in real time, not just the radio."
+
+    `[mat]` Tested on the mat with the radio playing: one wpctl set-volume on the default sink
+    changed the level while it played.
+    """
+
+    def setUp(self):
+        from salaah import audio
+        self.audio = audio
+        self.was, audio.THE_OUTPUT = audio.THE_OUTPUT, None
+        self.addCleanup(lambda: setattr(audio, "THE_OUTPUT", self.was))
+
+    def output(self, works=True, here=True):
+        """An Output wired to a stand-in wpctl that records what it was asked."""
+        said = []
+
+        def run(command, timeout):
+            said.append(command)
+            return SimpleNamespace(returncode=0 if works else 1)
+
+        out = self.audio.Output(run=run)
+        out.here = lambda: here
+        return out, said
+
+    def test_the_level_goes_to_the_default_sink_as_a_fraction(self):
+        out, said = self.output()
+        self.assertTrue(out.set(25))
+        self.assertEqual([["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.25"]], said)
+        out.set(100)
+        self.assertEqual(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "1.00"], said[-1])
+        out.set(0)
+        self.assertEqual(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.00"], said[-1])
+
+    def test_while_the_output_carries_it_the_players_launch_at_full(self):
+        """Or the level would be applied twice and 80 would really be 64."""
+        out, _ = self.output()
+        out.set(80)
+        self.audio.THE_OUTPUT = out
+        self.assertEqual(100, self.audio.launch_volume(80))
+        self.assertEqual(100, self.audio.launch_volume(25))
+
+    def test_a_mat_with_no_wpctl_keeps_the_behaviour_it_has_always_had(self):
+        """The fallback, and the one that matters most: a mat where this does not work must
+        go on making a noise. Every release up to 2.67 put the level in the player's own
+        arguments, and that is exactly what happens here."""
+        out, said = self.output(here=False)
+        self.assertFalse(out.set(25))
+        self.assertEqual([], said, "it tried to run a tool that is not installed")
+        self.audio.THE_OUTPUT = out
+        self.assertEqual(25, self.audio.launch_volume(25),
+                         "the player was told to play at full with nothing turning it down")
+
+    def test_a_wpctl_that_fails_also_falls_back(self):
+        out, _ = self.output(works=False)
+        self.assertFalse(out.set(25))
+        self.audio.THE_OUTPUT = out
+        self.assertEqual(25, self.audio.launch_volume(25))
+
+    def test_a_wpctl_that_throws_falls_back_rather_than_taking_the_mat_down(self):
+        def explode(command, timeout):
+            raise OSError("no such thing")
+        out = self.audio.Output(run=explode)
+        out.here = lambda: True
+        self.assertFalse(out.set(25))
+        self.audio.THE_OUTPUT = out
+        self.assertEqual(25, self.audio.launch_volume(25))
+
+    def test_an_output_that_stops_working_mid_session_does_not_blast_the_next_verse(self):
+        """THE REASON EVERY LAUNCH RE-CHECKS, and the direction that matters.
+
+        Players run at FULL while the output carries the level. If the output works at
+        startup and stops later, a flag set once at startup would still say "carrying" and
+        the next verse would play at 100% with nothing turning it down -- in a bedroom, at
+        Fajr. Harry was asked whether one extra command per verse was worth avoiding that and
+        said it was.
+        """
+        works = [True]
+        said = []
+
+        def run(command, timeout):
+            said.append(command)
+            return SimpleNamespace(returncode=0 if works[0] else 1)
+
+        out = self.audio.Output(run=run)
+        out.here = lambda: True
+        self.audio.THE_OUTPUT = out
+        out.set(30)
+        self.assertEqual(100, self.audio.launch_volume(30), "it is not carrying the level")
+        works[0] = False
+        self.assertEqual(30, self.audio.launch_volume(30),
+                         "the output stopped working and the next verse would have played "
+                         "at full volume")
+
+    def test_every_launch_puts_the_level_on_again_so_a_new_speaker_gets_it(self):
+        """The second reason, nearly as good as the first. The sink changes under the mat
+        whenever a speaker connects, and a new sink arrives with its own volume rather than
+        the mat's."""
+        said = []
+
+        def run(command, timeout):
+            said.append(command)
+            return SimpleNamespace(returncode=0)
+
+        out = self.audio.Output(run=run)
+        out.here = lambda: True
+        self.audio.THE_OUTPUT = out
+        out.set(35)
+        said.clear()
+        self.audio.launch_volume(35)
+        self.assertEqual([["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.35"]], said,
+                         "the level was not put on again before the launch")
+
+    def test_it_re_asserts_its_own_level_not_whatever_the_player_was_holding(self):
+        """One answer to "how loud is this mat". A player's copy of the level can be stale --
+        the radio sets its own from the settings when it starts a station -- and pushing a
+        stale copy back onto the output would undo a change the owner just made."""
+        said = []
+
+        def run(command, timeout):
+            said.append(command)
+            return SimpleNamespace(returncode=0)
+
+        out = self.audio.Output(run=run)
+        out.here = lambda: True
+        self.audio.THE_OUTPUT = out
+        out.set(20)                       # the owner has just turned it down to 20
+        said.clear()
+        self.audio.launch_volume(90)      # a player still holding the old 90 launches
+        self.assertEqual([["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.20"]], said,
+                         "a player's stale level was pushed back onto the output")
+
+    def test_a_level_that_failed_to_take_is_not_remembered_as_the_mats_level(self):
+        out, _ = self.output(works=False)
+        out.set(10)
+        self.assertNotEqual(10, out.level,
+                            "a level the output rejected was recorded as the mat's")
+
+    def test_nothing_has_looked_yet_means_the_players_carry_it(self):
+        """The state a bare import is in, and the state every test that does not care starts
+        in. It must behave like the old releases rather than like full volume."""
+        self.assertIsNone(self.audio.THE_OUTPUT)
+        self.assertEqual(40, self.audio.launch_volume(40))
 
 
 class GestureRingTest(unittest.TestCase):
@@ -2494,8 +2876,12 @@ class UpdateTest(unittest.TestCase):
 
         The guard is plain shell precisely so that it still works when the installed version
         does not, which means no amount of Python testing covers it. The only way to know what
-        it does is to run it.
+        it does is to run it -- with bash, and with an executable bit, neither of which a
+        Windows machine has. Every test in this class that reaches the guard comes through
+        here, so the skip is said once, here.
         """
+        if not ON_LINUX:
+            self.skipTest("the guard is plain shell with an executable bit; " + NOT_LINUX)
         import os
         import shutil
         import tempfile
@@ -4193,6 +4579,9 @@ class TheTownsOfTheWorldTest(unittest.TestCase):
 
     def test_every_timezone_is_one_python_knows(self):
         """The whole point of carrying them is the clock check, which needs them to resolve."""
+        missing = no_timezone_database()
+        if missing:
+            self.skipTest(missing)
         from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
         bad = []
         for zone in sorted({row[4] for row in self.cities.rows}):
@@ -4335,6 +4724,12 @@ class TheTownsOfTheWorldTest(unittest.TestCase):
     def test_the_clock_check_notices_a_mat_in_the_wrong_timezone(self):
         """The failure this exists to catch: a timetable eleven hours wrong, every day,
         with nothing on the screen looking broken."""
+        missing = no_timezone_database()
+        if missing:
+            # Without the zone files clock_disagrees cannot resolve ANY zone, and an
+            # unresolvable zone is deliberately not a complaint -- so this test would be
+            # asserting that something it has disabled still works.
+            self.skipTest(missing)
         from salaah.places import clock_disagrees
         import datetime
         here = datetime.datetime.now().astimezone().tzname()
@@ -5600,9 +5995,14 @@ class EscapeHatchTest(unittest.TestCase):
 
     def test_the_hatch_lives_on_the_boot_partition(self):
         """It has to be somewhere a Windows or Mac laptop can write to with the card in a
-        reader. That is the FAT partition, and on Bookworm it is /boot/firmware."""
+        reader. That is the FAT partition, and on Bookworm it is /boot/firmware.
+
+        Compared as a posix path, not as str(): a Path prints with the separator of the
+        machine printing it, so on Windows this read \\boot\\firmware\\salaah-wifi.txt and
+        failed over the spelling while the location it is asserting was perfectly correct.
+        """
         from salaah.network import HATCH
-        self.assertEqual("/boot/firmware/salaah-wifi.txt", str(HATCH))
+        self.assertEqual("/boot/firmware/salaah-wifi.txt", HATCH.as_posix())
 
 
 class PostcodeTest(unittest.TestCase):
@@ -6724,7 +7124,16 @@ class ItSaysWhyItWouldNotStartTest(unittest.TestCase):
     """
 
     def mat(self, broken: str = "") -> Path:
-        """A folder laid out like the mat's: salaah/, assets/, and run.sh's job done by hand."""
+        """A folder laid out like the mat's: salaah/, assets/, and run.sh's job done by hand.
+
+        The assets are linked rather than copied, and Windows refuses to make a symlink
+        without administrator rights or Developer Mode. Copying twenty-four megabytes four
+        times instead would make the suite slower for everybody to buy a check that only
+        means anything on Linux anyway, so this is skipped rather than worked around.
+        """
+        if not ON_LINUX:
+            self.skipTest("the mat is simulated with a symlink, which Windows will not make "
+                          "without administrator rights")
         import shutil, tempfile
         root = Path(tempfile.mkdtemp(prefix="matsim-"))
         self.addCleanup(shutil.rmtree, root, True)
@@ -7640,6 +8049,9 @@ class PrayerPagesMatchTheSchoolTest(unittest.TestCase):
         Measured over the clock box -- where the name is written, and where it was written in
         the drawings these replaced. Across all five it comes to nought.
         """
+        missing = no_scipy()
+        if missing:
+            self.skipTest(missing)
         from PIL import Image
         import numpy as np
         from scipy import ndimage
@@ -7783,6 +8195,9 @@ def no_lettering_inside_an_arch(case, folder, described):
     it. Filling the dark part of the box instead -- which is what this did until 2.41 -- closes
     a ring of mortar round every brick in the box's corners and calls each brick a word.
     """
+    missing = no_scipy()
+    if missing:
+        case.skipTest(missing)
     from PIL import Image
     import numpy as np
     from scipy import ndimage
@@ -7832,6 +8247,9 @@ class MainPageIsDrawnLikeTheOthersTest(unittest.TestCase):
     def test_every_arch_has_a_name_drawn_in_it(self):
         """Five blank arches is what a half-built drawing looks like, and the app would write
         nothing over them because it has been told the drawing has its own."""
+        missing = no_scipy()
+        if missing:
+            self.skipTest(missing)
         from PIL import Image
         import numpy as np
         from scipy import ndimage
@@ -8196,15 +8614,26 @@ class AutostartSurvivesACopyTest(unittest.TestCase):
             said[key] = value
         return said
 
-    def test_the_entry_names_the_interpreter(self):
-        """Not that it mentions bash for its own sake: that the first word of Exec is a
-        program which exists, rather than the script, which may arrive unexecutable."""
+    def test_the_entry_is_pointed_at_a_program_and_at_run_sh(self):
+        """Not that it mentions bash for its own sake: that the first word of Exec is an
+        absolute path to a program rather than the script, which may arrive unexecutable.
+
+        Split in two so that the half which is only about what the file SAYS runs anywhere:
+        whether /bin/bash is really on the machine is a separate question, below, and one
+        only a Linux machine can answer.
+        """
         started = self.entry()["Exec"]
         first = started.split()[0]
         self.assertTrue(first.startswith("/"), f"Exec starts with {first!r}, not a program")
-        self.assertTrue(Path(first).is_file(), f"{first} is not there to run anything")
         self.assertIn("run.sh", started, "the entry no longer starts the app")
 
+    @unittest.skipUnless(ON_LINUX, NOT_LINUX)
+    def test_the_entry_names_the_interpreter(self):
+        """And that the program it names is really there, on a machine where it would be."""
+        first = self.entry()["Exec"].split()[0]
+        self.assertTrue(Path(first).is_file(), f"{first} is not there to run anything")
+
+    @unittest.skipUnless(ON_LINUX, NOT_LINUX)
     def test_it_starts_the_app_with_the_bit_taken_off(self):
         """The failure itself, reproduced: strip the bit and start it the way the desktop
         entry does."""
@@ -8227,6 +8656,7 @@ class AutostartSurvivesACopyTest(unittest.TestCase):
         self.assertNotIn("Permission denied", done.stdout + done.stderr,
                          "autostart depends on run.sh keeping its executable bit")
 
+    @unittest.skipUnless(ON_LINUX, NOT_LINUX)
     def test_running_it_directly_is_what_used_to_fail(self):
         """The other half, so the test above is known to be testing something. Run directly,
         a script without the bit IS refused -- which is why the entry must not do that."""
@@ -8300,8 +8730,8 @@ class StreamPlayerTest(unittest.TestCase):
         import time
         from salaah import audio
         from salaah.audio import Stream
-        audio.STREAMERS["alive"] = lambda u, v: ["sleep", "30"]
-        audio.STREAMERS["dead"] = lambda u, v: ["true"]
+        audio.STREAMERS["alive"] = lambda u, v: a_process_that_lasts(30)
+        audio.STREAMERS["dead"] = lambda u, v: a_process_that_ends()
         try:
             live = Stream(player="alive")
             live.SETTLE = 0.3
@@ -8325,7 +8755,7 @@ class StreamPlayerTest(unittest.TestCase):
     def test_it_will_not_play_nothing(self):
         from salaah import audio
         from salaah.audio import Stream
-        audio.STREAMERS["alive"] = lambda u, v: ["sleep", "5"]
+        audio.STREAMERS["alive"] = lambda u, v: a_process_that_lasts(5)
         try:
             s = Stream(player="alive")
             for empty in ("", "   ", None):
@@ -8752,6 +9182,9 @@ class TheColouredFilmsTest(unittest.TestCase):
         the suite had ever checked that against the picture -- it was taken on the build tool's
         word -- and the coloured globe is the first time a second film has had to honour it.
         """
+        missing = no_scipy()
+        if missing:
+            self.skipTest(missing)
         from PIL import Image, ImageSequence
         import numpy as np
         from salaah.globe import Globe, KAABA

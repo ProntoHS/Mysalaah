@@ -12,6 +12,7 @@ from pathlib import Path
 from . import __version__
 from .buttons import BACK, LOUDER, NEXT, QUIETER, VOLUME_STEP
 from .backlight import Backlight
+from . import audio
 from .audio import Call, Recitation, Timings, clamp_volume
 from .audio import Span
 from .content import PRAYERS, Content, LanguagePack, StepRef, UnitEntry
@@ -756,6 +757,10 @@ class Bridge(QtCore.QObject):
     devices = Signal(list)
     power = Signal()
     hold = Signal()          # the same switch, held down: the shutdown question
+    #: A ring's address, the first time one is seen, so the mat can write down which ring it
+    #: answers to. Carried across the same way as everything else here, because the reader
+    #: thread must not touch the settings.
+    ring = Signal(str)
 
 
 class ImageCache:
@@ -1821,6 +1826,12 @@ class MainWindow(QtWidgets.QWidget):
         self.session: PrayerSession | None = None
         self.text_pages: list[TextPage] = []
         self.last_click: float | None = None
+        # THE OUTPUT BEFORE THE PLAYERS, and the order matters. launch_volume asks the output
+        # whether it is carrying the level, so the first attempt has to have happened before
+        # anything is launched -- otherwise the first verse of the session plays at full.
+        self.the_output = audio.Output()
+        audio.THE_OUTPUT = self.the_output
+        self.the_output.set(settings.volume if settings.recitation else 0)
         self.recitation = Recitation(volume=settings.volume)
         self.timings: dict[str, Timings] = load_timings(content.root)
         self.dhikr_follow = QtCore.QTimer(self)      # the beads screen's recordings
@@ -1843,6 +1854,7 @@ class MainWindow(QtWidgets.QWidget):
         self.bridge = Bridge()
         self.bridge.action.connect(self.on_button)
         self.bridge.devices.connect(self.on_devices)
+        self.bridge.ring.connect(self.remember_the_ring)
         self.bridge.power.connect(self.toggle_sleep)
         self.bridge.hold.connect(self.ask_to_shut_down)
         self.asleep = False
@@ -2982,6 +2994,22 @@ class MainWindow(QtWidgets.QWidget):
                                       border-radius:{px(8)}px; font-size:{px(28)}px;
                                       font-weight:bold; padding:{px(12)}px {px(30)}px; }}
             QPushButton#backButton:pressed {{ background:#8E342C; }}
+            /* The way OUT of the Wi-Fi and Bluetooth screens, matched to the Update button
+               on the Settings page it came from. Harry, 3 December 2026: "in the wifi, audio
+               page, make Back button the same size as the update button."
+
+               ITS OWN NAME RATHER THAN CHANGING #backButton, because that style is also worn
+               by the "Menu" button on the radio screen, which sits in a crowded header and
+               was not asked about. Three sizes of Back in one app is not elegant and it is
+               honest: these two are the pair that face an Update button, and the others were
+               not part of the request. Measured against #updateButton below -- same type
+               size, same padding, same corner, same 110 floor. */
+            QPushButton#wayOut {{ background:{BRICK}; color:white; border:none;
+                                  font-size:{px(32)}px; font-weight:bold;
+                                  padding:{px(13)}px {px(43)}px;
+                                  border-radius:{px(10)}px;
+                                  min-height:{px(110)}px; min-width:{px(110)}px; }}
+            QPushButton#wayOut:pressed {{ background:#8E342C; }}
             /* A station on the radio list. A row rather than a tile: these are names with a
                line under them saying what they carry, so the screen scrolls like the surah
                list rather than trying to be a grid. Checked is the one playing -- the same
@@ -4126,7 +4154,9 @@ class MainWindow(QtWidgets.QWidget):
         # of du'a, usually -- and being thrown out to the front door to try the next one is a
         # long way round.
         back = no_focus(QtWidgets.QPushButton(self.t("corner.back")))
-        back.setObjectName("backButton")
+        # One name, not two. It set "backButton" and then "bigBack" on the next line, so the
+        # first did nothing at all -- found while reading this for the 2.68 sizing and tidied
+        # rather than left to confuse the next person.
         back.setObjectName("bigBack")
         back.clicked.connect(self.leave_the_empty_screen)
         self.soon_back_button = back
@@ -6487,8 +6517,19 @@ class MainWindow(QtWidgets.QWidget):
         the thing in a child's hand, and the two were drifting apart -- the same ring reported
         itself as one interface one evening and two the next.
         """
-        return self.t("button.connected" if self.ring_names()
-                      else "button.disconnected")
+        # "Connected" and "Not connected" since 2.68, at Harry's asking, and both are strings
+        # the mat already has in all ten languages -- the Bluetooth list uses the first and
+        # the Wi-Fi screen the second, so nothing new has been invented here.
+        #
+        # NOT "Disconnected", which was the other candidate and is quietly wrong: it means a
+        # thing that WAS connected and dropped, and a mat that has never met a ring has not
+        # lost one. "Not connected" covers both.
+        #
+        # Worth knowing if this ever reads oddly: in French, Spanish and Urdu these words can
+        # change their ending to agree with what they describe, and these two were translated
+        # for a Bluetooth device and a network. They have not been looked at by anyone who
+        # speaks those languages.
+        return self.t("bt.this_one" if self.ring_names() else "wifi.offline")
 
     def refresh_attached(self) -> None:
         """Rewrite the values in the two-column block from what the mat currently has.
@@ -6864,7 +6905,20 @@ class MainWindow(QtWidgets.QWidget):
         self.ring_dot = Dot(self.px(SET_DOT))
         self.ring_button = no_focus(QtWidgets.QPushButton(self.t("settings.buttons")))
         self.ring_button.setObjectName("pill")
-        self.ring_button.clicked.connect(self.open_bluetooth)
+        # IT DOES NOTHING WHEN PRESSED, SINCE 2.68. Harry: "the mysalaah button should not be
+        # clickable, as the ring is encoded to bt address, the user should not be able to
+        # change anything." There is nothing to choose any more -- the mat is bound to one
+        # ring and refuses the rest -- so a button that opened a screen full of choices would
+        # be offering a decision it will not honour.
+        #
+        # Nobody is stranded by this: the Audio / Headphones row below opens the same
+        # Bluetooth screen, which is where a speaker would be paired anyway.
+        #
+        # Left LOOKING like the others on purpose. The four rows are one block and making
+        # this one a plain label would break the column the values line up in, which cost
+        # three fixes to get right at 1.83. It simply does not answer.
+        self.ring_button.setEnabled(False)
+        self.ring_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.attached.addWidget(self.ring_dot, 0, 0, Qt.AlignmentFlag.AlignVCenter)
         self.attached.addWidget(self.ring_button, 0, 1, Qt.AlignmentFlag.AlignVCenter)
         self.devices_label = QtWidgets.QLabel(self.devices_text())
@@ -7659,6 +7713,20 @@ class MainWindow(QtWidgets.QWidget):
             self.stop_audio()
         self.show_volume()
 
+    def remember_the_ring(self, address: str) -> None:
+        """Write down the ring this mat answers to, the first time one is seen.
+
+        ONCE, AND NEVER OVER THE TOP OF ONE. If a ring is already written down, this is a
+        stale signal from a reader that started before the setting was loaded, and honouring
+        it would quietly rebind the mat to whatever turned up -- which is the whole thing
+        Harry asked to prevent.
+        """
+        address = (address or "").strip().lower()
+        if not address or self.settings.ring:
+            return
+        self.settings.ring = address
+        self.persist()
+
     def nudge_volume(self, by: int) -> None:
         """Move the volume by [by] points, from the ring's top and bottom buttons.
 
@@ -7712,6 +7780,11 @@ class MainWindow(QtWidgets.QWidget):
         if volume > 0:
             self.settings.volume = volume          # silence keeps the old level to come back to
             self.recitation.set_volume(volume)
+            # AND THE OUTPUT ITSELF, which is what makes it take effect on sound that is
+            # ALREADY PLAYING -- the radio above all, which does not stop. See audio.Output.
+            # A mat with no wpctl answers False here and the players carry the level in their
+            # arguments as they always did.
+            self.the_output.set(volume)
         else:
             self.stop_audio()
         self.persist()
