@@ -1068,9 +1068,9 @@ class UiTest(unittest.TestCase):
         self.assertEqual(MINT, w.dot.color.name().upper().replace("#", "#"), "green when connected")
         w.open_settings()
         APP.processEvents()
-        self.assertIn("BLE M3", w.devices_label.text())
+        self.assertEqual(w.t("button.connected"), w.devices_label.text())
         w.on_devices([])
-        self.assertEqual("None connected", w.devices_label.text())
+        self.assertEqual(w.t("button.disconnected"), w.devices_label.text())
         self.assertEqual(BRICK, w.dot.color.name().upper().replace("#", "#"), "red when not")
 
     def test_the_middle_of_the_prayer_bar_is_the_translation_switch(self):
@@ -8905,6 +8905,46 @@ class VolumeEverywhereTest(unittest.TestCase):
         self.assertEqual(before, w.games["qiblaquest"].game.at,
                          "turning the volume up also played a move in the game")
 
+    def test_the_slider_opens_so_the_press_can_be_watched_from_across_the_room(self):
+        """Harry, 3 December 2026, on 2.66: "i think if it was working the volume on the
+        screen should go up/down visually the same like you do when you use touch, so from
+        afar you can press the volume button and the see the slider move up / down."
+
+        2.66 moved every slider already on screen and redrew the arcs on the speaker key, and
+        on a prayer step with the slider away that is a few pixels in a corner. The press has
+        to OPEN the thing it is moving.
+        """
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window(volume=50)
+        w.go_to_prayers()
+        settle()
+        self.assertFalse(self.slider_showing(w), "the slider was already open, so this proves "
+                                                 "nothing")
+        w.on_button(LOUDER)
+        settle()
+        self.assertTrue(self.slider_showing(w),
+                        "pressing the ring changed the volume without showing it")
+        bar = self.open_slider(w)
+        self.assertEqual(55, bar.value(),
+                         f"the slider opened at {bar.value()}, not at the new volume")
+        w.on_button(QUIETER)
+        settle()
+        self.assertEqual(50, self.open_slider(w).value(),
+                         "a second press did not move the slider that was already open")
+
+    @staticmethod
+    def slider_showing(w) -> bool:
+        from salaah.ui import sip_deleted
+        popup = getattr(w, "volume_popup", None)
+        return popup is not None and not sip_deleted(popup) and popup.isVisible()
+
+    @staticmethod
+    def open_slider(w):
+        from salaah.ui import sip_deleted
+        bars = [b for b, _ in getattr(w, "volume_bars", []) if not sip_deleted(b)]
+        assert bars, "no slider is on the screen"
+        return bars[-1]
+
     def test_there_is_one_key_on_each_strip_and_no_slider_anywhere_else(self):
         """There were briefly two sliders within a centimetre of each other in the Qur'an: one
         in the banner and one in the row under it. The banner's is the one that stayed, and at
@@ -9713,7 +9753,9 @@ class SettingsScreenTest(unittest.TestCase):
         w.on_devices(["MySalaah Ring"])
         settle()
         self.assertEqual(MINT, w.ring_dot.color.name().upper(), "green once it is connected")
-        self.assertIn("MySalaah Ring", w.devices_label.text())
+        # The value says WHETHER since 2.67, not which -- see devices_text. The circle and the
+        # words have to agree, which is what this test is really about.
+        self.assertEqual(w.t("button.connected"), w.devices_label.text())
         w.on_devices([])
         settle()
         self.assertEqual(BRICK, w.ring_dot.color.name().upper(), "red again when it goes")
@@ -13822,6 +13864,54 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
     def values(self, w):
         return (w.devices_label, w.bt_value, w.wifi_value, w.place_label)
 
+    # ------------------------------------------------------------ what each row says, 2.67
+    #
+    # Harry, 3 December 2026, looking at 2.66 on the mat: "instead of showing D01, it should
+    # either say connected or disconnected, where as the audio will show what ever the user
+    # connects to". His ring row read "D01 Pro Consumer Control, D01 Pro Stylus, XinYi
+    # (AVRCP), XinYi Consumer Control" -- four kernel interface names for two objects, two of
+    # them belonging to his speaker -- while the audio row said "D01 Pro" and the sound was
+    # coming out of the XinYi.
+
+    def test_the_ring_row_says_whether_one_is_there_not_what_it_is_called(self):
+        w = self.filled_in(self.window(),
+                           ring=("D01 Pro Stylus", "D01 Pro Consumer Control"))
+        said = w.devices_label.text()
+        self.assertEqual(w.t("button.connected"), said)
+        for name in ("D01", "Stylus", "Consumer", "XinYi"):
+            self.assertNotIn(name, said, f"the ring row is still printing {name!r}")
+
+    def test_the_ring_row_says_so_when_there_is_no_ring(self):
+        w = self.filled_in(self.window(), ring=())
+        self.assertEqual(w.t("button.disconnected"), w.devices_label.text())
+
+    def test_the_audio_row_names_where_the_sound_is_actually_going(self):
+        """`speaking()` returns the first CONNECTED device that looks like audio, and the D01
+        Pro ring advertises Handsfree, so it answered "D01 Pro" on a mat playing through a
+        XinYi. The default sink is the answer that can be checked by listening -- and it is
+        the one the Bluetooth screen had been using correctly all along.
+        """
+        w = self.window()
+        w.open_settings()
+        settle()
+        w.show_bt_state((self.speaker("D01 Pro"), "XinYi"))
+        settle()
+        self.assertEqual("XinYi", w.bt_value.text(),
+                         "the audio row names the connected device rather than the output")
+
+    def test_the_audio_row_falls_back_to_the_connected_device_when_nothing_says_otherwise(self):
+        """A mat whose wpctl said nothing still has an answer worth showing, and it is the one
+        every release before 2.67 showed."""
+        w = self.window()
+        w.open_settings()
+        settle()
+        w.show_bt_state((self.speaker("XinYi"), ""))
+        settle()
+        self.assertEqual("XinYi", w.bt_value.text())
+        w.show_bt_state(self.speaker("XinYi"))      # the old bare shape still means what it did
+        settle()
+        self.assertEqual("XinYi", w.bt_value.text())
+
     def test_the_four_dots_are_the_same_circle_as_the_boy_girl_one(self):
         """Harry, 27 November 2026: "can you have the 4 circles for ring, audio, wifi,
         location be the same size circle as the circle for boy/girl."
@@ -13884,17 +13974,27 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
 
     # -- the fault Harry reported ------------------------------------------------------------
 
-    def test_the_speaker_is_not_named_on_the_ring_line_as_well_as_its_own(self):
-        """The whole of what he reported. Both devices arrive through on_devices because both
-        are Bluetooth input devices; only one of them is a ring."""
-        w = self.filled_in(w=self.window(), ring=("MySalaah Ring", "XinYi"), speaker="XinYi")
-        said = w.devices_label.text()
-        self.assertIn("MySalaah Ring", said)
-        self.assertNotIn("XinYi", said, f"the speaker is still on the ring's line: {said!r}")
-        self.assertEqual("XinYi", w.bt_value.text(), "and it should be on its own line")
+    def test_the_speaker_is_not_counted_as_a_ring_on_the_ring_line(self):
+        """The whole of what he reported in 1.83. Both devices arrive through on_devices
+        because both are Bluetooth input devices; only one of them is a ring.
+
+        NAMES WENT AT 2.67 and the question this asks did not: the ring line must still be
+        about the ring. It used to prove that by checking the speaker's name was absent from
+        a list of names, and now there is no list -- so it proves it the way that still works,
+        by taking the ring away and watching the line change. A line that counted the speaker
+        would go on saying a ring is connected.
+        """
+        w = self.filled_in(self.window(), ring=("MySalaah Ring", "XinYi"), speaker="XinYi")
+        self.assertEqual(w.t("button.connected"), w.devices_label.text())
+        self.assertEqual("XinYi", w.bt_value.text(), "the speaker should be on its own line")
+        w.on_devices(["XinYi"])
+        settle()
+        self.assertEqual(w.t("button.disconnected"), w.devices_label.text(),
+                         "with the ring gone and only the speaker left, the ring line still "
+                         "claims a ring")
 
     def test_two_devices_are_two_lines_and_not_one_sentence(self):
-        w = self.filled_in(w=self.window(), ring=("MySalaah Ring", "XinYi"), speaker="XinYi")
+        w = self.filled_in(self.window(), ring=("MySalaah Ring", "XinYi"), speaker="XinYi")
         for value in self.values(w):
             self.assertNotIn(",", value.text(),
                              f"{value.text()!r} is still a list in one box")
@@ -13902,12 +14002,12 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
     def test_a_speaker_on_its_own_leaves_the_ring_line_saying_nothing_is_connected(self):
         """The case that catches a filter that merely hides the name: with the speaker taken
         out there is no ring, and the line has to say so rather than go blank or keep a comma."""
-        w = self.filled_in(w=self.window(), ring=("XinYi",), speaker="XinYi")
-        self.assertEqual(w.t("settings.no_buttons"), w.devices_label.text())
+        w = self.filled_in(self.window(), ring=("XinYi",), speaker="XinYi")
+        self.assertEqual(w.t("button.disconnected"), w.devices_label.text())
 
     def test_the_rings_circle_is_red_when_only_the_speaker_is_connected(self):
         from salaah.ui import BRICK, MINT
-        w = self.filled_in(w=self.window(), ring=("XinYi",), speaker="XinYi")
+        w = self.filled_in(self.window(), ring=("XinYi",), speaker="XinYi")
         self.assertEqual(BRICK, w.ring_dot.color.name().upper(),
                          "the ring's circle is green with no ring connected")
         w.on_devices(["XinYi", "MySalaah Ring"])
@@ -13939,8 +14039,11 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         w.speaker_name = ""
         w.on_devices(["MySalaah Ring", "Some Speaker"])
         settle()
-        self.assertIn("MySalaah Ring", w.devices_label.text())
-        self.assertIn("Some Speaker", w.devices_label.text())
+        # Nothing is taken out, so the line still reports a ring. Checked through the dot as
+        # well, because with the names gone the text alone cannot tell "kept both" from
+        # "kept one" -- and keeping none is the failure this guards against.
+        self.assertEqual(w.t("button.connected"), w.devices_label.text())
+        self.assertEqual(2, len(w.ring_names()), "something was filtered with no speaker known")
 
     # -- the two columns -----------------------------------------------------------------------
 
@@ -13968,7 +14071,10 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
 
     def test_each_line_says_what_that_thing_has_got(self):
         w = self.filled_in(self.window())
-        self.assertEqual("MySalaah Ring", w.devices_label.text())
+        # The ring line is the odd one out and deliberately so: it says WHETHER, the other
+        # three say WHICH. See devices_text -- the ring is the mat's own fitting and there is
+        # nothing to choose, while the speaker, the network and the place are all the owner's.
+        self.assertEqual(w.t("button.connected"), w.devices_label.text())
         self.assertEqual("XinYi", w.bt_value.text())
         self.assertEqual("NOVA_26DU_A2", w.wifi_value.text())
         self.assertEqual("Bury", w.place_label.text())

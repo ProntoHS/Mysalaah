@@ -87,6 +87,53 @@ class PressFilter:
         return None  # 2 = auto-repeat while held
 
 
+def axes_of(caps: dict) -> set[int]:
+    """The absolute axis codes in a device's capabilities, however evdev chose to give them.
+
+    THIS EXISTS BECAUSE 2.66 SHIPPED DOING NOTHING AT ALL, and it is worth the paragraph.
+
+    `dev.capabilities()` takes an `absinfo` argument that defaults to TRUE, and with it every
+    EV_ABS entry comes back as a PAIR -- `(1, AbsInfo(min=.., max=..))` -- not as the bare code
+    the other event types give. 2.66 asked `ABS_Y in caps[EV_ABS]`, which compares the number 1
+    against a list of pairs and is therefore always false. The ring never went down the gesture
+    path, every button fell through to the key rule, and all three stayed NEXT: exactly the
+    fault the release said it had fixed.
+
+    AND THE TEST AGREED WITH ME, which is the worse half. The stand-in device I wrote returned
+    its axes as bare numbers, because bare numbers are what I assumed evdev returned. A fake
+    built to match an assumption confirms the assumption. The fake now answers the way the real
+    one does -- see PretendDevice -- and this function is written to accept either shape, so a
+    future evdev that changes its mind cannot break it the same way.
+    """
+    out = set()
+    for item in caps.get(EV_ABS, ()) or ():
+        code = first_number(item)
+        if code is not None:
+            out.add(code)
+    return out
+
+
+def first_number(item):
+    """The first whole number anywhere in a capability entry, left to right, or None.
+
+    The three shapes evdev can hand over are a bare code, `(code, AbsInfo)` and, if anybody
+    ever asks for verbose, `(('ABS_X', 0), AbsInfo)` -- so the code is one level deeper in the
+    last of them and unwrapping blindly by [0] lands on the NAME. Reading left to right finds
+    the code in all three and stops before AbsInfo, which is itself a tuple of numbers and
+    would otherwise offer up its `min` as an axis.
+    """
+    if isinstance(item, bool):
+        return None
+    if isinstance(item, int):
+        return item
+    if isinstance(item, tuple):
+        for part in item:
+            found = first_number(part)
+            if found is not None:
+                return found
+    return None
+
+
 class Gesture:
     """One contact on a gesture ring, turned into at most one action.
 
@@ -215,6 +262,9 @@ class BluetoothButtons:
         #: The paths whose grab has failed and been complained about, so the complaint is
         #: made once rather than every rescan.
         self._ungrabbed: set[str] = set()
+        #: Whether a device with a position axis has been seen at all since the app started.
+        #: Remembered rather than asked fresh -- see the note in _scan.
+        self._ever_a_ring = False
         self._thread: threading.Thread | None = None
         self.available = True
         try:
@@ -248,10 +298,39 @@ class BluetoothButtons:
             # BY THE AXIS, NOT THE EVENT TYPE -- see POSITION_AXES. A device that reports an
             # absolute position is played by gestures; everything else keeps the key path the
             # selfie ring and the AB Shutter3 have always used, untouched.
-            if any(axis in caps.get(EV_ABS, ()) for axis in POSITION_AXES):
+            if axes_of(caps) & set(POSITION_AXES):
                 self._gestures[path] = Gesture()
             self._devices[path] = dev
             changed = True
+        # AND ONCE A REAL RING IS HERE, NOTHING ELSE IS TAKEN. 2.66 grabbed every Bluetooth
+        # device with keys on it, which on Harry's mat meant his SPEAKER as well -- "XinYi
+        # (AVRCP)" and "XinYi Consumer Control" were both being held, so its own play and
+        # volume buttons were being swallowed by the mat. He asked for the ring and nothing
+        # else, and he is right.
+        #
+        # ONLY WHEN THIS MAT HAS ONE, though. A mat whose ring is an AB Shutter3 or a selfie
+        # ring has no device with a position axis at all, and dropping the key devices there
+        # would take its only button away. So this narrows the field when it can and leaves it
+        # alone when it cannot -- the worst case is the behaviour of every release before this.
+        #
+        # AND IT STAYS NARROWED ONCE IT HAS NARROWED, which is the hardware workstream's
+        # catch and a good one: "the no-ring fallback can still take XinYi speaker controls".
+        # A ring is a battery device that goes to sleep. Asking "is a ring here RIGHT NOW"
+        # means the speaker's own keys are handed back the moment the ring nods off and taken
+        # again when it wakes -- buttons that work sometimes, which is worse than buttons that
+        # never work because nobody can tell what is wrong.
+        #
+        # "Has this mat got a real ring" is a fact about the mat, not about this instant, so
+        # it is remembered. The cost, stated because it is a real one: when the ring's battery
+        # dies, the speaker's keys stay the speaker's rather than going back to advancing the
+        # prayer. Harry chose that -- "the mysalaah ring should only accept the D01 and
+        # nothing else" -- and swapping a D01 for an older ring now needs the app restarted.
+        if self._gestures:
+            self._ever_a_ring = True
+        if self._ever_a_ring:
+            for path in [p for p in self._devices if p not in self._gestures]:
+                self._let_go(path)
+                changed = True
         # EVERY SCAN, not once when the device arrived. A grab that failed used to stay failed
         # for the life of the process with nothing said, and an ungrabbed ring is not a ring
         # that merely does not work -- it is a pointing device pressing whatever is on the
@@ -291,6 +370,28 @@ class BluetoothButtons:
     def _report(self) -> None:
         names = sorted({d.name for d in self._devices.values()})
         self.on_devices(names)
+
+    def _let_go(self, path: str) -> None:
+        """Release a device we have decided is not ours, without telling anyone it vanished.
+
+        Separate from _drop because the two mean different things: _drop is "the ring went out
+        of range", which is news, while this is "we should never have taken it" -- and the
+        caller reports once for the whole scan rather than once per device.
+        """
+        dev = self._devices.pop(path, None)
+        self._gestures.pop(path, None)
+        if dev is not None and path in self._grabbed:
+            try:
+                dev.ungrab()
+            except OSError:
+                pass            # already gone, or never really held; closing it is enough
+        self._grabbed.discard(path)
+        self._ungrabbed.discard(path)
+        if dev is not None:
+            try:
+                dev.close()
+            except OSError:
+                pass
 
     def _drop(self, path: str) -> None:
         dev = self._devices.pop(path, None)

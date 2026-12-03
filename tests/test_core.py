@@ -690,6 +690,18 @@ class PretendDevice:
     Written rather than mocked because what is being tested is which devices the scan picks
     up and what it does to them, and a mock that answers every question agrees with whatever
     the code does. This one refuses a grab when told to, so the retry can be tested.
+
+    IT ANSWERS THE WAY evdev ANSWERS, AND IT DID NOT BEFORE. 2.66 shipped a ring fix that did
+    nothing on the mat, and this class is why it got through: it returned absolute axes as
+    bare numbers, because bare numbers are what I assumed evdev returned. The real
+    `capabilities()` defaults to `absinfo=True` and gives EV_ABS as `(code, AbsInfo)` PAIRS.
+    So the code asked "is 1 in this list" of a list of pairs, got False on every real device,
+    and the test agreed with it because the fake had been built to match the assumption rather
+    than the API.
+
+    A stand-in that answers how you think the real thing answers tests nothing but your own
+    belief. So this one wraps its axes the way evdev does, honours the absinfo argument, and
+    is the reason the axis tests below can fail.
     """
 
     def __init__(self, name, bustype=0x05, caps=None, grabbable=True, uniq=""):
@@ -700,14 +712,25 @@ class PretendDevice:
         self._caps = caps if caps is not None else {EV_KEY: [114, 115]}
         self.grabbable = grabbable
         self.grabs = 0
+        self.ungrabs = 0
         self.closed = False
         self.queue = []
         self.fd = next(PretendDevice.FDS)
 
     FDS = iter(range(900, 999))
 
-    def capabilities(self, verbose=False):
-        return dict(self._caps)
+    def capabilities(self, verbose=False, absinfo=True):
+        """EV_ABS comes back as (code, AbsInfo) pairs unless absinfo is switched off, exactly
+        as python-evdev does it. Every other event type is a plain list of codes."""
+        from salaah.buttons import EV_ABS
+        out = {k: list(v) for k, v in self._caps.items()}
+        if absinfo and EV_ABS in out:
+            out[EV_ABS] = [(code, SimpleNamespace(min=0, max=4096, fuzz=0, flat=0))
+                           for code in out[EV_ABS]]
+        return out
+
+    def ungrab(self):
+        self.ungrabs += 1
 
     def grab(self):
         self.grabs += 1
@@ -766,8 +789,107 @@ class GestureRingDevicesTest(unittest.TestCase):
         b._scan()
         self.assertEqual(["/dev/input/event11"], sorted(b._gestures),
                          "the wrong set of devices is being played by gestures")
+        # AND NOTHING ELSE IS HELD. Harry, 3 December 2026, after 2.66 listed his speaker
+        # under "MySalaah Ring": "i think the mysalaah ring should only accept the D01 and
+        # nothing else". Those XinYi nodes are his SPEAKER's own play and volume keys, and
+        # holding them means the speaker's buttons stop working while the mat is on.
+        self.assertEqual(["/dev/input/event11"], sorted(b._devices),
+                         "the speaker's own buttons are still being taken by the mat")
+        self.assertEqual(0, found["/dev/input/event13"].grabs,
+                         "the speaker was grabbed before being let go again; it should never "
+                         "have been taken at all")
+        self.assertTrue(found["/dev/input/event12"].closed, "a released device was left open")
+
+    def test_a_ring_arriving_later_makes_the_mat_hand_the_speaker_back(self):
+        """The order that actually happens. A Bluetooth speaker reconnects at boot before a
+        ring the child has to press to wake, so the speaker IS taken first -- there is no ring
+        yet to narrow the field. When the ring turns up, the speaker has to be released, and
+        released properly: a grabbed device that is merely closed leaves its keys swallowed
+        until something else opens it."""
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        speaker = PretendDevice("XinYi Consumer Control", caps={EV_KEY: [114, 115]})
+        found = {"/dev/input/event13": speaker}
+        b, _, _ = self.buttons(found)
+        b._scan()
+        self.assertEqual({"/dev/input/event13"}, b._grabbed, "the speaker was not taken")
+        found["/dev/input/event11"] = PretendDevice(
+            "D01 Pro Stylus", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]})
+        b._scan()
+        self.assertEqual(["/dev/input/event11"], sorted(b._devices),
+                         "the speaker was not handed back when the ring arrived")
+        self.assertEqual(1, speaker.ungrabs, "the speaker was closed without being ungrabbed")
+        self.assertTrue(speaker.closed)
+
+    def test_the_axes_are_read_the_way_evdev_actually_reports_them(self):
+        """THE REGRESSION TEST FOR 2.66, which shipped a ring fix that did nothing at all.
+
+        `capabilities()` defaults to absinfo=True and hands back EV_ABS as (code, AbsInfo)
+        pairs. 2.66 asked `ABS_Y in caps[EV_ABS]`, comparing a number with a list of pairs,
+        which is false on every real device. Both shapes are checked here because the point is
+        not that one of them works -- it is that the reading does not depend on which one
+        arrives.
+        """
+        from salaah.buttons import ABS_MT_POSITION_Y, ABS_Y, EV_ABS, axes_of
+        ABS_VOLUME = 0x20
+        pairs = {EV_ABS: [(0, SimpleNamespace(min=0, max=4096)),
+                          (ABS_Y, SimpleNamespace(min=0, max=4096))]}
+        self.assertEqual({0, ABS_Y}, axes_of(pairs), "the shape evdev really sends is misread")
+        self.assertEqual({0, ABS_Y}, axes_of({EV_ABS: [0, ABS_Y]}),
+                         "the shape with absinfo switched off is misread")
+        self.assertEqual({ABS_MT_POSITION_Y},
+                         axes_of({EV_ABS: [((("ABS_MT_POSITION_Y"), ABS_MT_POSITION_Y),
+                                            SimpleNamespace())]}),
+                         "the verbose shape is misread")
+        self.assertEqual({ABS_VOLUME}, axes_of({EV_ABS: [(ABS_VOLUME, SimpleNamespace())]}))
+        self.assertEqual(set(), axes_of({1: [2, 3]}), "a device with no axes reported some")
+
+    def test_the_speaker_stays_the_speakers_even_while_the_ring_sleeps(self):
+        """THE HARDWARE WORKSTREAM'S CATCH, 3 December 2026: "the no-ring fallback can still
+        take XinYi speaker controls."
+
+        A ring is a battery device that goes to sleep and drops off the bus. Asking "is a ring
+        here right now" meant the speaker's own play and volume keys were handed back when the
+        ring nodded off and taken again when it woke -- buttons that work sometimes, which is
+        worse than buttons that never work, because nobody can tell what is wrong.
+
+        All three states they asked for are below: ring present, ring disconnected, and a mat
+        that never had one.
+        """
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        ring = PretendDevice("D01 Pro Stylus", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]})
+        speaker = PretendDevice("XinYi Consumer Control", caps={EV_KEY: [114, 115]})
+        found = {"/dev/input/event11": ring, "/dev/input/event13": speaker}
+        b, _, _ = self.buttons(found)
+
+        b._scan()                                     # ring present
+        self.assertEqual(["/dev/input/event11"], sorted(b._devices),
+                         "the speaker was taken while the ring was here")
+
+        found.pop("/dev/input/event11")                # the ring goes to sleep
+        b._drop("/dev/input/event11")
+        b._scan()
+        self.assertEqual([], sorted(b._devices),
+                         "the speaker's keys were taken back the moment the ring slept")
+
+        found["/dev/input/event11"] = PretendDevice(   # and it wakes again
+            "D01 Pro", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]})
+        b._scan()
+        self.assertEqual(["/dev/input/event11"], sorted(b._devices),
+                         "the ring did not come back")
+
+    def test_a_mat_whose_only_ring_has_no_axes_keeps_it(self):
+        """The other side of "only the D01". A mat whose ring is an AB Shutter3 or a selfie
+        ring has nothing with a position axis on it at all, and narrowing the field there
+        would leave it with no button. So the field narrows only when there is something to
+        narrow it to -- the worst case is the behaviour of every release before this one."""
+        from salaah.buttons import EV_KEY
+        found = {"/dev/input/event9": PretendDevice("AB Shutter3", caps={EV_KEY: [114, 115]}),
+                 "/dev/input/event8": PretendDevice("Selfie Ring", caps={EV_KEY: [28]})}
+        b, _, _ = self.buttons(found)
+        b._scan()
         self.assertEqual(sorted(found), sorted(b._devices),
-                         "a paired remote was dropped altogether")
+                         "a mat with no gesture ring lost the buttons it had")
+        self.assertEqual({}, b._gestures)
 
     def test_a_usb_device_is_left_alone_however_it_reports_itself(self):
         from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
@@ -1365,7 +1487,8 @@ class SleepSwitchTest(unittest.TestCase):
     class FakeButton:
         """Records what gpiozero was asked for, and lets a test fire a press."""
 
-        def __init__(self, pin, pull_up=None, bounce_time=None, hold_time=None):
+        def __init__(self, pin, pull_up=None, bounce_time=None, hold_time=None,
+                     already_down=False):
             self.pin = pin
             self.pull_up = pull_up
             self.bounce_time = bounce_time
@@ -1374,6 +1497,9 @@ class SleepSwitchTest(unittest.TestCase):
             self.when_held = None
             self.when_released = None
             self.closed = False
+            #: gpiozero's own name for "the contact is closed right now". A switch held while
+            #: the mat boots is closed before anything starts watching it.
+            self.is_pressed = already_down
 
         def tap(self):
             """Pressed and let go before hold_time. gpiozero fires only the release."""
@@ -1390,11 +1516,12 @@ class SleepSwitchTest(unittest.TestCase):
         def close(self):
             self.closed = True
 
-    def made(self, refuse=()):
+    def made(self, refuse=(), down=()):
         """A switch wired to FakeButtons, with lists that taps and holds append to.
 
         [refuse] names pins the stand-in will not build, for testing a mat where one of the two
-        is taken or missing.
+        is taken or missing. [down] names pins whose switch is ALREADY HELD when watching
+        starts -- a child leaning on the button while the mat boots.
         """
         from salaah.power import SleepSwitch
         made = []
@@ -1405,7 +1532,7 @@ class SleepSwitchTest(unittest.TestCase):
             if pin in refuse:
                 raise OSError(f"GPIO {pin} is busy")
             button = self.FakeButton(pin, pull_up=pull_up, bounce_time=bounce_time,
-                                     hold_time=hold_time)
+                                     hold_time=hold_time, already_down=pin in down)
             made.append(button)
             return button
 
@@ -1415,6 +1542,51 @@ class SleepSwitchTest(unittest.TestCase):
     def on(self, made, pin):
         """The stand-in built for one particular pin."""
         return next(b for b in made if b.pin == pin)
+
+    def test_a_button_already_held_when_the_mat_starts_does_not_shut_it_down(self):
+        """Asked for by the hardware workstream, 3 December 2026: "the app should also wait
+        for release if BCM17 is LOW when its watcher starts."
+
+        gpiozero's hold timer does not need a fresh edge -- a contact already closed when the
+        Button is built can reach hold_time on its own. So a child leaning on the button while
+        the mat boots gets a shutdown two seconds after the app starts, and from outside that
+        is indistinguishable from a mat that will not start at all. Neither of us had tested
+        it; both of us thought it likely enough to fix.
+
+        The first release is swallowed because it ends a press nobody asked for. It costs one
+        press in the rare case where somebody really was pressing as the app came up, which is
+        the right way round: a lost press is an annoyance, a boot loop is a dead mat.
+        """
+        switch, made, presses, holds = self.made(down=(17,))
+        switch.start()
+        held = self.on(made, 17)
+        held.hold()                        # the hold it was already most of the way through
+        self.assertEqual([], holds, "a button held through startup asked to shut the mat down")
+        self.assertEqual([], presses, "and it should not have counted as a tap either")
+        held.tap()                         # and from here it is an ordinary button again
+        self.assertEqual([1], presses, "the button never recovered after its first release")
+        held.hold()
+        self.assertEqual([1], holds, "a real hold after startup was swallowed too")
+
+    def test_a_button_not_held_at_startup_works_from_its_very_first_press(self):
+        """The other side, and the one that would catch a guard that swallows too much: the
+        ordinary mat, where nobody is touching anything when the app starts."""
+        switch, made, presses, holds = self.made()
+        switch.start()
+        self.on(made, 17).tap()
+        self.assertEqual([1], presses, "the first press of an untouched button was swallowed")
+
+    def test_each_pin_is_judged_on_its_own_at_startup(self):
+        """Both pins are watched and the switch may be on either. One held does not silence
+        the other."""
+        switch, made, presses, holds = self.made(down=(3,))
+        switch.start()
+        self.on(made, 17).tap()
+        self.assertEqual([1], presses, "a button held on GPIO 3 swallowed GPIO 17's press")
+        self.on(made, 3).tap()
+        self.assertEqual([1], presses, "GPIO 3's startup press was not swallowed")
+        self.on(made, 3).tap()
+        self.assertEqual([1, 1], presses, "GPIO 3 never recovered")
 
     def test_it_watches_both_pins_pulled_up_and_debounced(self):
         """The things that have to be right for the switch Harry wired: the pins, the pull

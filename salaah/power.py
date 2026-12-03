@@ -151,6 +151,9 @@ class SleepSwitch:
         self.buttons: list = []
         self.watching: tuple[int, ...] = ()
         self._holding: set[int] = set()     # pins whose current press has already been a hold
+        #: Pins whose contact was ALREADY CLOSED when watching began. Their first hold and
+        #: first release are swallowed -- see start(). Empty on an ordinary mat.
+        self._settling: set[int] = set()
         self.why: str = ""                  # empty while it is working; otherwise why it is not
         self._lock = threading.Lock()
 
@@ -185,6 +188,22 @@ class SleepSwitch:
             # ask about shutting down a screen it had just blacked out. Acting on release lets
             # the hold be recognised first. For an ordinary quick press the difference is the
             # time a finger spends on a button, which nobody can perceive.
+            # AND A BUTTON ALREADY DOWN WHEN WE START WATCHING IS WAITED OUT, NOT ACTED ON.
+            #
+            # Asked for by the hardware workstream on 3 December 2026 -- "the app should also
+            # wait for release if BCM17 is LOW when its watcher starts" -- and they are right
+            # that it matters. gpiozero's hold timer does not need a fresh edge: a contact
+            # that is already closed when the Button is built can reach hold_time on its own.
+            # So a child leaning on the button while the mat boots gets a shutdown two seconds
+            # after the app starts, and what that looks like from outside is a mat that will
+            # not start at all. There is no way to tell that apart from a stuck switch either.
+            #
+            # The first release is therefore swallowed: it ends a press nobody asked for.
+            # Everything after it behaves exactly as before. Costs one press in the rare case
+            # where somebody really was pressing the button as the app came up, and that is
+            # the right way round -- a lost press is an annoyance, a boot loop is a dead mat.
+            if self._down(button):
+                self._settling.add(pin)
             button.when_held = self._holder(pin)
             button.when_released = self._releaser(pin)
             self.buttons.append(button)
@@ -193,9 +212,28 @@ class SleepSwitch:
         self.why = "; ".join(troubles)
         return bool(self.buttons)
 
+    @staticmethod
+    def _down(button) -> bool:
+        """Whether the contact is closed right now, and False if the question cannot be asked.
+
+        gpiozero spells it `is_pressed`; a stand-in in a test may not have it at all, and a
+        pin that objects to being read is not a reason to refuse to watch it. Unknown counts
+        as "not pressed" so that the guard above can only ever cost a press, never a button.
+        """
+        try:
+            return bool(getattr(button, "is_pressed", False))
+        except Exception:                   # noqa: BLE001 - an unreadable pin is still watchable
+            return False
+
     def _holder(self, pin: int):
         def held(*_):
             self._holding.add(pin)
+            # THE HOLD IS THE HALF THAT MATTERS. A press that was already down when watching
+            # began can reach hold_time without a fresh edge, and the hold is what shuts the
+            # mat down -- so suppressing only its release, as the first draft of this guard
+            # did, left the whole fault in place and a test caught it.
+            if pin in self._settling:
+                return
             if self.on_hold is not None:
                 self.on_hold()
         return held
@@ -204,6 +242,11 @@ class SleepSwitch:
         def released(*_):
             was_held = pin in self._holding
             self._holding.discard(pin)
+            if pin in self._settling:
+                # The release that ends the press nobody asked for. From here this pin is an
+                # ordinary button again.
+                self._settling.discard(pin)
+                return
             if not was_held:
                 self.on_press()
         return released

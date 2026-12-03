@@ -6380,7 +6380,13 @@ class MainWindow(QtWidgets.QWidget):
             # from None, "nothing connected", and gets different words for the same red circle.
             if not sound.there():
                 return False
-            return sound.speaking()
+            # AND WHERE THE SOUND IS ACTUALLY GOING, which is not the same question. `speaking`
+            # returns the first CONNECTED device that looks like audio, and the D01 Pro ring
+            # advertises Handsfree, so on Harry's mat it answered "D01 Pro" while the sound was
+            # coming out of his XinYi -- the Bluetooth screen said so on the same morning the
+            # Settings line said otherwise. The default sink is the one that can be checked
+            # against what you can hear.
+            return sound.speaking(), sound.sound_goes_to()
 
         errand = Errand(look)
         errand.done.connect(self.speaker_answered)
@@ -6397,14 +6403,29 @@ class MainWindow(QtWidgets.QWidget):
             errand.deleteLater()
 
     def show_bt_state(self, speaker) -> None:
-        """Green when a speaker is connected, red when not.
+        """Green when a speaker is connected, red when not, and NAMED BY WHERE THE SOUND GOES.
 
         It asks what the connected thing IS, not how many there are. The ring is Bluetooth too
         and is nearly always connected; a circle that counted links would sit green on a mat
         with no speaker within a mile of it, which is a confident wrong answer.
+
+        THE NAME COMES FROM THE DEFAULT SINK SINCE 2.67. `speaking` returns the first connected
+        device that looks like audio, and the D01 Pro ring advertises Handsfree -- so Settings
+        read "Audio / Headphones: D01 Pro" while the Bluetooth screen, which had always used
+        the sink, read "sound is going to XinYi". Both were drawn from the mat at the same
+        moment and only one of them could be checked by listening. Harry: "the audio will show
+        what ever the user connects to."
+
+        A pair or a bare answer, because the tests and the errand do not have to change
+        together: (speaker, sink) is what the errand sends now, and a Speaker or None on its
+        own still means what it always did.
         """
         if getattr(self, "bt_dot", None) is None:
             return
+        sink = ""
+        if isinstance(speaker, tuple):
+            speaker, sink = speaker
+        sink = (sink or "").strip()
         if speaker is False:
             colour, said = BRICK, self.t("bt.no_adapter")
             value, named = self.t("bt.no_adapter"), ""
@@ -6412,8 +6433,11 @@ class MainWindow(QtWidgets.QWidget):
             colour, said = BRICK, self.t("bt.off")
             value, named = self.t("bt.off"), ""
         else:
-            colour, said = MINT, self.t("bt.connected", name=speaker.shown)
-            value, named = speaker.shown, speaker.name or ""
+            # The sink wins when there is one: it is the thing making the noise. The connected
+            # device's name is the fallback for a mat whose wpctl said nothing.
+            shown = sink or speaker.shown
+            colour, said = MINT, self.t("bt.connected", name=shown)
+            value, named = shown, speaker.name or ""
         self.bt_dot.set_color(colour)
         self.bt_dot.setToolTip(said)
         if getattr(self, "bt_value", None) is not None:
@@ -6448,11 +6472,23 @@ class MainWindow(QtWidgets.QWidget):
         label.setWordWrap(True)
 
     def devices_text(self) -> str:
-        """The value beside the ring. The speaker is not in it -- see ring_names."""
-        names = self.ring_names()
-        if not names:
-            return self.t("settings.no_buttons")
-        return ", ".join(names)
+        """The value beside the ring: whether one is there, not what it is called.
+
+        NAMES WENT AT 2.67, AND HARRY ASKED FOR IT. The line had been printing every input
+        device the mat held, which on his mat read "D01 Pro Consumer Control, D01 Pro Stylus,
+        XinYi (AVRCP), XinYi Consumer Control" -- four interface names for two objects, half
+        of them belonging to his speaker. "instead of showing D01, it should either say
+        connected or disconnected, where as the audio will show what ever the user connects
+        to", which is exactly right: the ring is the mat's own fitting and there is nothing to
+        choose, while the speaker is whatever the owner picked and its name is the whole
+        point.
+
+        The names were never useful anyway. A kernel interface name is not what is written on
+        the thing in a child's hand, and the two were drifting apart -- the same ring reported
+        itself as one interface one evening and two the next.
+        """
+        return self.t("button.connected" if self.ring_names()
+                      else "button.disconnected")
 
     def refresh_attached(self) -> None:
         """Rewrite the values in the two-column block from what the mat currently has.
@@ -7639,6 +7675,33 @@ class MainWindow(QtWidgets.QWidget):
         now = self.settings.volume if self.settings.recitation else 0
         self.set_volume(clamp_volume(now + by))
         self.show_volume()
+        self.let_the_volume_be_seen()
+
+    def let_the_volume_be_seen(self) -> None:
+        """Open the slider, so a press from across the room can be WATCHED.
+
+        Harry, 3 December 2026: "i think if it was working the volume on the screen should go
+        up/down visually the same like you do when you use touch, so from afar you can press
+        the volume button and the see the slider move up / down."
+
+        He is right, and 2.66 only did half of it. show_volume moves every slider that is
+        already on the screen and redraws the little arcs on the speaker key, but on a prayer
+        step with the slider put away that is a few pixels of arc changing on a key in the
+        corner -- invisible from a prayer mat. The press has to OPEN the thing it is moving.
+
+        Nothing new is built for it: this is the popup the speaker key opens, closing itself
+        after the same idle it always had, with show_volume restarting that idle on every
+        further press so holding the button down does not shut it mid-way.
+        """
+        popup = getattr(self, "volume_popup", None)
+        if popup is not None and not sip_deleted(popup) and popup.isVisible():
+            return                      # already open, already moved, already given its time
+        key = next((k for k in getattr(self, "banner_volumes", ())
+                    if not sip_deleted(k) and k.isVisible()), None)
+        if key is None:
+            return                      # a screen with no speaker key: nothing to hang it on
+        self.open_the_volume(key)
+        self.show_volume()              # the slider was built a moment ago; put it where it goes
 
     def set_volume(self, volume: int) -> None:
         """The bar in the top row, which is the volume and the on-off switch in one: all the
