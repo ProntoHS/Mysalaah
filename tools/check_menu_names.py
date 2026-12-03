@@ -40,6 +40,14 @@ EXPECTED = {
     "children": {
         "game": "prayer game", "qiblaquest": "qibla quest", "jigsaw": "kaaba jigsaw",
         "build": "build salaah", "pillars": "five pillars",
+        # ADDED AT 2.66, and it should have been added when the game was. Journey to the
+        # Mosque became the sixth tile on this sheet and nobody wrote its caption down here,
+        # so the test that compares captions with game names raised KeyError on every one of
+        # its subtests instead of running -- 84 of the 87 errors the core suite had been
+        # carrying. Read off the drawn tile rather than assumed: the artwork says "Journey to
+        # the Mosque" and so does mosque_maze.title, which is why this line makes the check
+        # pass rather than fail.
+        "mosque": "journey to the mosque",
         # spare1 is a drawn outline with nothing written in it, waiting for the next game.
         # It is deliberately not listed: a name that is not here is reported as unchecked
         # rather than passed, and an empty tile has no word to check.

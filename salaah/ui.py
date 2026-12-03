@@ -10,7 +10,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import __version__
-from .buttons import BACK, NEXT
+from .buttons import BACK, LOUDER, NEXT, QUIETER, VOLUME_STEP
 from .backlight import Backlight
 from .audio import Call, Recitation, Timings, clamp_volume
 from .audio import Span
@@ -5918,6 +5918,12 @@ class MainWindow(QtWidgets.QWidget):
             self.wake()
             return
         self.stir()
+        # BEFORE EVERY SCREEN, because a volume button that works on some screens and not
+        # others is a broken volume button. The ring's top and bottom are volume wherever you
+        # are; only its middle is the press the screens below read.
+        if action in (LOUDER, QUIETER):
+            self.nudge_volume(VOLUME_STEP if action == LOUDER else -VOLUME_STEP)
+            return
         if self.qibla_open:
             self.compass_screen.skip()             # a press always goes straight on
             return
@@ -7615,6 +7621,23 @@ class MainWindow(QtWidgets.QWidget):
         self.persist()
         if not self.settings.recitation:
             self.stop_audio()
+        self.show_volume()
+
+    def nudge_volume(self, by: int) -> None:
+        """Move the volume by [by] points, from the ring's top and bottom buttons.
+
+        SILENCE IS THE BOTTOM OF THE SAME BAR, not a separate state, which is what set_volume
+        already means by "all the way down is silence". So the level a nudge starts from is
+        the settings' volume when the recitation is on and zero when it is off: turning up
+        from silence comes back quietly and one press down from the quietest is silence
+        again. Reading settings.volume while silent would jump straight back to whatever it
+        was before it was turned off, which is a loud surprise in a bedroom.
+
+        No new mechanism and no new strings: set_volume is the path the slider already uses,
+        and show_volume is what redraws the bar afterwards.
+        """
+        now = self.settings.volume if self.settings.recitation else 0
+        self.set_volume(clamp_volume(now + by))
         self.show_volume()
 
     def set_volume(self, volume: int) -> None:

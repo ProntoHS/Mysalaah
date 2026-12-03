@@ -8851,6 +8851,60 @@ class VolumeEverywhereTest(unittest.TestCase):
         self.assertEqual(1, len(bars), "the popup has no single slider")
         return bars[0]
 
+    # ------------------------------------------------- the ring's volume buttons, 2.66
+    #
+    # The D01 Pro's top and bottom send volume. Until 2.66 all three of its buttons came out
+    # as NEXT, so there was nothing for these to test.
+
+    def test_the_rings_top_and_bottom_move_the_volume(self):
+        from salaah.buttons import LOUDER, QUIETER, VOLUME_STEP
+        w = self.window(volume=60)
+        w.on_button(LOUDER)
+        self.assertEqual(60 + VOLUME_STEP, w.settings.volume, "the ring did not turn it up")
+        w.on_button(QUIETER)
+        w.on_button(QUIETER)
+        self.assertEqual(60 - VOLUME_STEP, w.settings.volume, "the ring did not turn it down")
+
+    def test_it_stops_at_both_ends_rather_than_wrapping_or_overshooting(self):
+        from salaah.audio import MAX_VOLUME
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window(volume=MAX_VOLUME)
+        for _ in range(3):
+            w.on_button(LOUDER)
+        self.assertEqual(MAX_VOLUME, w.settings.volume, "the volume went past the top")
+        for _ in range(40):
+            w.on_button(QUIETER)
+        self.assertFalse(w.settings.recitation,
+                         "holding it down past the bottom did not reach silence")
+
+    def test_turning_up_from_silence_comes_back_quietly_rather_than_where_it_left_off(self):
+        """`[source]` set_volume keeps the old level while silent so the SLIDER can come back
+        to it. A ring press is not that: a child who turned the mat off and presses up once
+        should get the quietest step, not whatever it was blaring at an hour ago. In a
+        bedroom that difference is the whole point."""
+        from salaah.buttons import LOUDER, VOLUME_STEP
+        w = self.window(volume=85, recitation=False)
+        w.on_button(LOUDER)
+        self.assertTrue(w.settings.recitation, "a press up did not bring the sound back")
+        self.assertEqual(VOLUME_STEP, w.settings.volume,
+                         f"it came back at {w.settings.volume}, not at one step up from "
+                         f"silence")
+
+    def test_the_volume_buttons_work_on_every_screen_including_inside_a_game(self):
+        """A volume button that works on some screens and not others is a broken volume
+        button. `[source]` on_button sends presses to whichever game is in front before it
+        reaches anything else, so volume has to be caught above that."""
+        from salaah.buttons import LOUDER
+        w = self.window(volume=50)
+        w.open_a_game("qiblaquest")
+        settle()
+        self.assertIsNotNone(w.game_in_front, "the game did not open, so this proves nothing")
+        before = w.games["qiblaquest"].game.at
+        w.on_button(LOUDER)
+        self.assertEqual(55, w.settings.volume, "the ring cannot change the volume in a game")
+        self.assertEqual(before, w.games["qiblaquest"].game.at,
+                         "turning the volume up also played a move in the game")
+
     def test_there_is_one_key_on_each_strip_and_no_slider_anywhere_else(self):
         """There were briefly two sliders within a centimetre of each other in the Qur'an: one
         in the banner and one in the row under it. The banner's is the one that stayed, and at
@@ -14994,19 +15048,32 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
         settle()
         self.assertTrue(seen, "a new frame arrived and the screen was not asked to redraw")
 
-    def test_it_rests_on_seven_different_pictures(self):
-        """The word turns over through the seven languages the mat speaks, resting a beat on
-        each. Counted rather than read: the long-held frames are found by their own timing and
-        then compared with each other, so this says there are seven distinct things to see
+    def test_it_rests_once_on_every_language_the_mat_speaks(self):
+        """The word turns over through the languages the mat speaks, resting a beat on each.
+        Counted rather than read: the long-held frames are found by their own timing and then
+        compared with each other, so this says there are that many distinct things to see
         without claiming to know which languages they are.
+
+        COUNTED AGAINST THE PACKS SINCE 2.66, and it used to say seven. It said seven because
+        the mat spoke seven when it was written; the mat speaks ten now and the film rests ten
+        times, so this test has been failing for at least four releases while the film was
+        right and the number beside it was stale. I reported "identical to the baseline" each
+        of those times without looking at what the baseline held.
+
+        Asking the pack list rather than writing ten is the version that cannot go stale the
+        same way -- and it is a better test than the one it replaces, because an eleventh pack
+        added without redrawing the film now fails here instead of shipping a front door that
+        silently skips a language.
         """
         w = self.window()
+        packs = len(available_packs(ASSETS))
         held = self.timing()
         rests = [n for n, ms in enumerate(held) if ms == max(held)]
-        self.assertEqual(7, len(rests),
-                         f"the film rests {len(rests)} times, not seven: {held}")
-        self.assertEqual(7, len({self.pixels(self.at(w, n)) for n in rests}),
-                         "two of the seven it rests on are the same picture")
+        self.assertEqual(packs, len(rests),
+                         f"the mat speaks {packs} languages and the film rests "
+                         f"{len(rests)} times: {held}")
+        self.assertEqual(packs, len({self.pixels(self.at(w, n)) for n in rests}),
+                         "two of the pictures it rests on are the same")
 
     def test_the_pauses_are_kept_rather_than_flattened(self):
         """The thing a careless re-encode loses. It holds each language for most of a second
@@ -15032,23 +15099,79 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
         settle()
         self.assertEqual(running, w.welcome.film.state(), "it did not start again")
 
-    def test_after_dark_it_is_the_same_film_turned_over(self):
+    @staticmethod
+    def above_the_thanks(image) -> int:
+        """The first row the acknowledgement can reach, worked out from the SAME constants
+        FrontDoor.draw_thanks uses rather than from a rectangle written down here. A number
+        copied into a test is a number that stops matching the thing it describes.
+        """
+        from salaah.ui import FrontDoor
+        tall = image.height()
+        size = max(FrontDoor.THANKS_FLOOR, int(tall * FrontDoor.THANKS_HEIGHT))
+        margin = int(tall * FrontDoor.THANKS_MARGIN)
+        return tall - margin - size * 2
+
+    def test_after_dark_the_film_is_the_same_film_turned_over(self):
         """Harry sent it twice, black on white and white on black, and the two are the same
         pixels inverted -- so one ships and the mat turns it over, the way it does with every
         other drawing it has. Checked on the screen: the night picture has to be the day
         picture's negative, not merely darker.
+
+        THE ACKNOWLEDGEMENT IS NOT PART OF THAT, and since 2.66 this stops before it rather
+        than failing on it. `[source]` FrontDoor.draw_thanks paints the credit line AFTER the
+        inversion, deliberately and with the reason written beside it: text inverted along
+        with the artwork would come out black on a black ground and disappear. So the credit
+        is white by night and black by day, which is correct and is not a negative of
+        anything.
+
+        This test had been failing on exactly that for at least four releases -- 1,420 pixels,
+        0.068% of the screen, every one of them inside the one line of text -- and I reported
+        it as "identical to the baseline" each time without looking. The film itself inverts
+        perfectly, which is what the rule was always about.
+
+        So the rule is unchanged and still 12 of 255. What changed is that the band the credit
+        is drawn in is measured from the drawing code's own constants and left to the test
+        below, which checks the thing this one cannot.
         """
         day = self.at(self.window(theme="light"), 0)
         night = self.at(self.window(theme="dark"), 0)
         self.assertEqual(day.size(), night.size())
+        floor = self.above_the_thanks(day)
+        self.assertGreater(floor, day.height() * 0.8,
+                           "the acknowledgement band has grown to cover the picture, so this "
+                           "test is no longer looking at most of the film")
         step = max(1, day.width() // 120)
         out = [abs(255 - QtGui.QColor(day.pixel(x, y)).lightness()
                    - QtGui.QColor(night.pixel(x, y)).lightness())
-               for y in range(0, day.height(), step)
+               for y in range(0, floor, step)
                for x in range(0, day.width(), step)]
         self.assertLess(max(out), 12,
                         f"the night screen is not the day screen inverted; worst pixel is "
                         f"{max(out)} of 255 out")
+
+    def test_the_acknowledgement_is_readable_in_both_themes_and_is_not_inverted(self):
+        """The other half, and the reason the test above may stop where it does.
+
+        `[source]` draw_thanks is drawn after the inversion so that it is white after dark and
+        black by day. Excluding that band from the inversion check would, on its own, mean
+        nobody was checking it at all -- which is how a check stops running. So it is checked
+        here, on the thing that actually matters about it: that the line is DARKER than its
+        ground by day and LIGHTER than its ground after dark. A line that inverted with the
+        artwork would fail this in both themes at once.
+        """
+        for theme, darker in (("light", True), ("dark", False)):
+            with self.subTest(theme):
+                shot = self.at(self.window(theme=theme), 0)
+                floor = self.above_the_thanks(shot)
+                ground = QtGui.QColor(shot.pixel(4, shot.height() - 4)).lightness()
+                ink = [QtGui.QColor(shot.pixel(x, y)).lightness()
+                       for y in range(floor, shot.height())
+                       for x in range(0, shot.width(), 3)]
+                self.assertTrue(ink, "nothing was sampled in the acknowledgement band")
+                reach = (ground - min(ink)) if darker else (max(ink) - ground)
+                self.assertGreater(reach, 100,
+                                   f"the acknowledgement does not stand off its ground in "
+                                   f"{theme}: ground {ground}, reach {reach} of 255")
 
     def test_the_still_it_falls_back_to_is_one_it_rests_on(self):
         """Not a half-crossfade. A mat whose film is missing shows this instead, and two words
@@ -15119,38 +15242,62 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
                            f"what is on the screen matches the file in {same / agree:.0%} "
                            f"of it, so it is not that picture")
 
-    @staticmethod
-    def mark_in(image) -> tuple[int, int]:
-        """How wide and how tall the drawn mark is, measured off whatever it is drawn on."""
-        field = QtGui.QColor(image.pixel(0, 0)).lightness()
-        step = max(1, image.width() // 200)
-        on = [(x, y) for y in range(0, image.height(), step)
-              for x in range(0, image.width(), step)
-              if abs(QtGui.QColor(image.pixel(x, y)).lightness() - field) > 60]
-        xs, ys = [p[0] for p in on], [p[1] for p in on]
-        return max(xs) - min(xs), max(ys) - min(ys)
+    def grey(self, image):
+        """A grab as a greyscale array, through the PNG encoder for the reason pixels() gives:
+        the two Qt kits hand out their raw buffers differently."""
+        import io
+        import numpy as np
+        from PIL import Image
+        return np.asarray(Image.open(io.BytesIO(self.pixels(image))).convert("L"), dtype=float)
 
     def test_the_picture_is_not_stretched_to_fit_a_screen_it_does_not_match(self):
-        """The mat is 16:9 and so is the picture, so on the mat this cannot be seen at all --
-        and it cannot be seen at the edges of the screen either, because the mark is drawn on
-        a field and a bar of that field down the side of it looks like more field. The only
-        place it shows is in the mark's own proportions, so that is what is measured, on two
-        panels that are not 16:9.
+        """MEASURED A DIFFERENT WAY SINCE 2.66, and the old way is why this failed for four
+        releases on a picture that was never stretched.
 
-        Measured: the mark in the file is 528x624, a ratio of 0.846, and the drawn mark comes
-        within 0.009 of it at every size tried. Stretching it to fill a 1024x600 panel instead
-        would put it out by 0.035, and a 800x480 one by 0.057, so the bar is 0.02.
+        It used to find the drawn mark's bounding box and compare its proportions with the
+        file's. That reads the shape of the artwork rather than the shape of the drawing, so
+        when front.png was redrawn the measurement stopped describing it: the docstring
+        recorded a mark 528x624 and the file's is now 608x552. Nothing about the app had
+        changed. I carried the failure as a known baseline instead of looking at it.
+
+        This asks the question directly. Render the door, then build two pictures from the
+        file -- one STRETCHED to fill the window, one SCALED with its aspect kept and centred
+        on the picture's own corner colour -- and see which one the render actually is. A
+        stretched door matches the stretched model; an honest one matches the fitted model.
+        There is nothing here to go stale when the artwork is redrawn, because both models are
+        built from whatever the file currently holds.
+
+        AND THE MAT'S OWN SCREEN IS IN THE LIST NOW. The old docstring said "the mat is 16:9
+        and so is the picture, so on the mat this cannot be seen at all". `[mat]` HDMI-A-1 is
+        1920x1200, which is 16:10, so it could have been seen on the main screen all along and
+        this test was not looking. Measured there: fitted 0.88 of 255 against the render,
+        stretched 8.95 -- a factor of ten, so the bar is a factor of three.
         """
-        want = self.mark_in(QtGui.QImage(str(ASSETS / "welcome" / "front.png")))
-        for size in ((1024, 600), (800, 480)):
+        import numpy as np
+        from PIL import Image
+        src = Image.open(ASSETS / "welcome" / "front.png").convert("L")
+
+        def how_far(shot, made):
+            return float(np.abs(shot - np.asarray(made, dtype=float)).mean())
+
+        # 1920x1200 is the mat's main screen; the other two are small panels well off 16:9.
+        for size in ((1920, 1200), (1024, 600), (800, 480)):
             with self.subTest(f"{size[0]}x{size[1]}"):
                 # aspect=None, or the app letterboxes the whole window to 16:9 before the
                 # front door is asked to draw anything and there is nothing left to get wrong.
                 w = self.window(size, aspect=None)
-                drawn = self.mark_in(w.welcome.grab().toImage())
-                self.assertAlmostEqual(drawn[0] / drawn[1], want[0] / want[1], delta=0.02,
-                                       msg=f"the mark is drawn {drawn[0]}x{drawn[1]} from a "
-                                           f"picture whose mark is {want[0]}x{want[1]}")
+                shot = self.grey(w.welcome.grab().toImage())
+                tall, wide = shot.shape
+                stretched = src.resize((wide, tall))
+                k = min(wide / src.size[0], tall / src.size[1])
+                fit = src.resize((max(1, int(src.size[0] * k)), max(1, int(src.size[1] * k))))
+                kept = Image.new("L", (wide, tall), src.getpixel((0, 0)))
+                kept.paste(fit, ((wide - fit.size[0]) // 2, (tall - fit.size[1]) // 2))
+                off_fit, off_stretch = how_far(shot, kept), how_far(shot, stretched)
+                self.assertLess(off_fit * 3, off_stretch,
+                                f"the door at {wide}x{tall} is {off_fit:.2f} from the picture "
+                                f"with its aspect kept and {off_stretch:.2f} from the picture "
+                                f"stretched to fill, so it is being stretched")
 
     def test_touching_it_anywhere_goes_in(self):
         """It is one picture rather than a mosque with an opening to find, so there is no
@@ -17253,14 +17400,34 @@ class WuduScreensTest(unittest.TestCase):
 
     KEYS = ("hands", "mouth", "nose", "face", "arms", "head", "feet")
 
-    def test_the_wudu_tile_opens_the_seven_steps(self):
+    def test_the_knowledge_tile_opens_the_seven_steps(self):
+        """WU'DU MOVED UNDER KNOWLEDGE, and this test still pressed the old direct door.
+
+        Until 2.66 it called open_corner("wudu"). There is no "wudu" tile on the sheet any
+        more and no "wudu" branch in open_corner, so it landed on the page that says a thing
+        is coming, and the test failed -- on a mat where the seven steps were perfectly
+        reachable the whole time. Four releases of me reporting that as a known baseline.
+
+        So it walks the route a child walks: Knowledge, then the single tile inside it. Both
+        hops are checked, because the fault it failed on was the FIRST hop silently going
+        somewhere else, and a test that only looked at the end of the journey would have
+        passed while the door was wrong.
+        """
         w = self.window()
-        w.open_corner("wudu")
+        w.open_corner("knowledge")
+        settle()
+        self.assertIsNotNone(w.knowledge_menu, "Knowledge was never built")
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(),
+                      "the Knowledge tile does not open Knowledge")
+        self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget(),
+                         "Knowledge lands on the page that says it is coming")
+        self.assertEqual(["wudu"], [t.name for t in w.knowledge_menu.tiles])
+
+        w.knowledge_menu.chose.emit("wudu")
         settle()
         self.assertIsNotNone(w.wudu_menu, "the seven were never built")
-        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget())
-        self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget(),
-                         "Wu'du still lands on the page that says it is coming")
+        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget(),
+                      "Wu'du inside Knowledge does not open the seven steps")
         self.assertEqual([f"step-{k}" for k in self.KEYS],
                          [t.name for t in w.wudu_menu.tiles])
 
@@ -17508,11 +17675,23 @@ class WuduScreensTest(unittest.TestCase):
         self.assertTrue(all(f.film.state() == G.QMovie.MovieState.NotRunning
                             for f in step.films), "a drawing is still running off screen")
 
-    def test_the_seven_in_sheet_is_in_the_order_harry_drew_it(self):
+    def test_the_sheet_is_in_the_order_harry_drew_it(self):
+        """TEN TILES SINCE CHILDREN AND KNOWLEDGE ARRIVED, and this said eight until 2.66.
+
+        The sheet it describes gained Children, Knowledge and Local, lost the direct Wu'du
+        door -- wu'du moved under Knowledge -- and moved Radio to the end. The list here was
+        never updated, so the check that your sheet is laid out in your order has not run for
+        four releases. It was in the failing baseline the whole time and I reported the
+        baseline as a number.
+
+        Still written out rather than derived. The point of this test is that the tiles are in
+        the order YOU drew them in, and a list computed from the thing being tested would
+        agree with any order at all.
+        """
         w = self.window()
         order = sorted(w.side.corner.tiles, key=lambda t: (t.y(), t.x()))
-        self.assertEqual(["quran", "salaah", "hadith", "duas",
-                          "wudu", "radio", "settings", "world"],
+        self.assertEqual(["quran", "salaah", "hadith", "duas", "children",
+                          "knowledge", "local", "world", "settings", "radio"],
                          [t.name for t in order])
 
 
@@ -19577,17 +19756,46 @@ class TimeOnTheDomeTest(unittest.TestCase):
         w, m = self.screen()
         box = QtCore.QRect(0, 0, 420, 120)
         plain = QtGui.QFont(m.clock_font) if m.clock_font else QtGui.QFont()
-        for word in ("ظہر", "昏礼"):
-            with self.subTest(word):
-                was = QtGui.QFont(plain)
-                was.setWeight(QtGui.QFont.Weight(700))
-                was.setPixelSize(self.advance_fit(box, word, plain))
-                _, then = m.lettering(was, word)
-                _, now = m.lettering(m.clock_type(box, word), word)
-                self.assertGreater(then.height(), box.height() * 1.1,
-                                   f"{word} did not overflow under the old rule, so this test "
-                                   f"is no longer showing anything")
-                self.assertLessEqual(round(now.height()), box.height() + 1)
+
+        # EVERY PRAYER NAME THE MAT SPEAKS, not two written down here, and that change is
+        # 2.66's. The two chosen words were ظہر and 昏礼, and at 2.62 I re-cut the Chinese
+        # face; the new metrics put 昏礼 at 130.6 against a bar of 132.0, so the subtest's own
+        # guard fired -- "did not overflow under the old rule, so this test is no longer
+        # showing anything" -- and it has been in the failing baseline ever since. The guard
+        # did exactly its job. What was wrong was me counting its honesty as a known number
+        # for four releases instead of reading what it said.
+        #
+        # Asking every name instead means the demonstration survives a font being re-cut: if
+        # one word stops overflowing there are others, and if NONE of them overflows any more
+        # the test says so in one place rather than per word.
+        names = []
+        for pack in sorted(available_packs(ASSETS)):
+            ui = json.loads((ASSETS / "content" / "packs" / pack / "pack.json")
+                            .read_text(encoding="utf-8"))["ui"]
+            names += [ui[k] for k in ui if k.startswith("prayer.") and ui[k]]
+        names = sorted(set(names))
+        self.assertGreater(len(names), 20, "almost no prayer names were found to try")
+
+        overflowed = []
+        for word in names:
+            was = QtGui.QFont(plain)
+            was.setWeight(QtGui.QFont.Weight(700))
+            was.setPixelSize(self.advance_fit(box, word, plain))
+            _, then = m.lettering(was, word)
+            _, now = m.lettering(m.clock_type(box, word), word)
+            if then.height() > box.height() * 1.1:
+                overflowed.append(word)
+            # The half that is a promise rather than a demonstration: whatever the old rule
+            # did, the new one fits EVERY name in the box, overflowing or not.
+            self.assertLessEqual(round(now.height()), box.height() + 1,
+                                 f"{word} hangs out of the box under the rule in force")
+
+        self.assertTrue(overflowed,
+                        "not one prayer name in any of the ten packs overflows under the old "
+                        "rule any more, so this test is no longer showing anything. That is "
+                        "not a pass: either the old rule has been changed out from under it "
+                        "or the faces have, and the comparison needs rebuilding rather than "
+                        "deleting.")
 
     def test_the_strokes_are_thicker_than_the_face_draws_them(self):
         """The "bolder" half, and the reason it is not done by asking for a heavier weight:
@@ -25054,6 +25262,22 @@ class TheChildrensSheetAgreesWithItsGamesTest(unittest.TestCase):
                    "Harry's artwork rather than mine to reletter. Either the captions change "
                    "in ten languages or this line stays with the reason rewritten as a "
                    "decision. It must not just sit here.",
+        # THESE TWO WERE FOUND BY FIXING A DIFFERENT FAULT, which is the whole argument for
+        # not carrying errors as a baseline. Until 2.66 this test raised KeyError on the
+        # missing 'mosque' record and never reached its own assertion, so both of these have
+        # been true and unreported for as long as the error has been counted and ignored.
+        "game": "AWAITING A DECISION, not settled. The tile says 'Prayer Game' and the game "
+                "calls itself 'Prayer Day Journey'. This is the mildest of the three -- a "
+                "tile is a small square and 'Prayer Game' is a fair shortening a child will "
+                "not be misled by -- but it shares no word with 'journey', so the rule "
+                "catches it and the rule is right to. Either the title shortens, the tiles "
+                "are relettered in ten languages, or this is written down as a decision.",
+        "jigsaw": "AWAITING A DECISION, and the one I would act on. The tile says 'Kaaba "
+                  "Jigsaw'; the game is 'Islamic Jigsaw' and has four pictures in it -- the "
+                  "Kaaba, an Eid prayer, an iftar courtyard and the journey. So a child picks "
+                  "a tile that promises the Kaaba and may well get a courtyard. Unlike the "
+                  "other two this is not a shortening, it is a different and narrower claim "
+                  "than the game makes, and the tile is the part that is out of date.",
     }
 
     def test_every_tile_says_what_its_game_is_called(self):

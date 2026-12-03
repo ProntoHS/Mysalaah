@@ -684,6 +684,285 @@ class ButtonTest(unittest.TestCase):
         self.assertIsNone(f.event(28, 0, 5.0))            # release without a press: ignored
 
 
+class PretendDevice:
+    """A stand-in for one evdev InputDevice, with only what buttons.py asks of it.
+
+    Written rather than mocked because what is being tested is which devices the scan picks
+    up and what it does to them, and a mock that answers every question agrees with whatever
+    the code does. This one refuses a grab when told to, so the retry can be tested.
+    """
+
+    def __init__(self, name, bustype=0x05, caps=None, grabbable=True, uniq=""):
+        from salaah.buttons import EV_KEY
+        self.name = name
+        self.uniq = uniq
+        self.info = SimpleNamespace(bustype=bustype)
+        self._caps = caps if caps is not None else {EV_KEY: [114, 115]}
+        self.grabbable = grabbable
+        self.grabs = 0
+        self.closed = False
+        self.queue = []
+        self.fd = next(PretendDevice.FDS)
+
+    FDS = iter(range(900, 999))
+
+    def capabilities(self, verbose=False):
+        return dict(self._caps)
+
+    def grab(self):
+        self.grabs += 1
+        if not self.grabbable:
+            raise OSError(16, "Device or resource busy")
+
+    def close(self):
+        self.closed = True
+
+    def read(self):
+        out, self.queue = self.queue, []
+        return out
+
+
+class GestureRingDevicesTest(unittest.TestCase):
+    """Which devices go down which path, and what happens when a grab fails.
+
+    `[mat]` Two Bluetooth remotes are paired to Harry's mat and the application was grabbing
+    both: the D01 Pro ring on event11 and an older XinYi on event12 and event13. Confirmed by
+    reading what the process held, not inferred.
+
+    THE ADDRESSES BELOW ARE PLACEHOLDERS, and deliberately. The real ones identify devices in
+    a child's bedroom and this file goes into a PUBLIC repository; nothing here asserts on
+    the value, it is only a label telling the two remotes apart. The rule under test matches
+    on the AXIS a device reports, never on an address, so a made-up one tests it exactly as
+    well as the true one would.
+    """
+
+    def buttons(self, found):
+        """A BluetoothButtons wired to [found] instead of to a real evdev."""
+        from salaah import buttons as mod
+        actions, devices = [], []
+        b = mod.BluetoothButtons(actions.append, devices.append)
+        fake = SimpleNamespace(list_devices=lambda: list(found),
+                                     InputDevice=lambda p: found[p])
+        self.addCleanup(lambda: sys.modules.pop("evdev", None))
+        sys.modules["evdev"] = fake
+        return b, actions, devices
+
+    def test_the_ring_goes_down_the_gesture_path_and_the_other_remote_does_not(self):
+        """THE AXIS AND NOT THE EVENT TYPE. `[mat]` The XinYi carries EV_ABS too -- its one
+        axis is ABS_VOLUME -- so a rule reading "has absolute axes" would send a working key
+        remote down the gesture path and break it."""
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        ABS_VOLUME = 0x20
+        found = {
+            "/dev/input/event11": PretendDevice(
+                "D01 Pro", caps={EV_KEY: [330, 115], EV_ABS: [0x00, ABS_Y, 0x28]},
+                uniq="aa:bb:cc:11:22:33"),
+            "/dev/input/event13": PretendDevice(
+                "XinYi Consumer Control", caps={EV_KEY: [114, 115], EV_ABS: [ABS_VOLUME]},
+                uniq="aa:bb:cc:44:55:66"),
+            "/dev/input/event12": PretendDevice("XinYi (AVRCP)", caps={EV_KEY: [2, 3]}),
+        }
+        b, _, _ = self.buttons(found)
+        b._scan()
+        self.assertEqual(["/dev/input/event11"], sorted(b._gestures),
+                         "the wrong set of devices is being played by gestures")
+        self.assertEqual(sorted(found), sorted(b._devices),
+                         "a paired remote was dropped altogether")
+
+    def test_a_usb_device_is_left_alone_however_it_reports_itself(self):
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        found = {"/dev/input/event5": PretendDevice(
+            "wch.cn TouchScreen", bustype=0x03,
+            caps={EV_KEY: [330], EV_ABS: [ABS_Y]})}
+        b, _, _ = self.buttons(found)
+        b._scan()
+        self.assertEqual({}, b._devices, "a USB touchscreen was taken for a ring")
+        self.assertEqual({}, b._gestures)
+
+    def test_a_gesture_device_emits_no_key_actions_of_its_own(self):
+        """Without this the key path fires NEXT on every press ON TOP of the gesture, which
+        is the fault being fixed rather than a tidiness point."""
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, LOUDER
+        dev = PretendDevice("D01 Pro", caps={EV_KEY: [BTN_TOUCH], EV_ABS: [ABS_Y]})
+        b, actions, _ = self.buttons({"/dev/input/event11": dev})
+        b._scan()
+        dev.queue = [SimpleNamespace(type=EV_KEY, code=BTN_TOUCH, value=1)]
+        dev.queue += [SimpleNamespace(type=EV_ABS, code=ABS_Y, value=y)
+                      for y in (1012, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200)]
+        dev.queue += [SimpleNamespace(type=EV_KEY, code=BTN_TOUCH, value=0)]
+        b._pump({d.fd: (p, d) for p, d in b._devices.items()}, [dev.fd])
+        self.assertEqual([LOUDER], actions,
+                         "a ring press produced something other than exactly one volume up")
+
+    def test_a_key_only_remote_still_works_exactly_as_it_did(self):
+        """The change most likely to break something that currently works for no visible
+        reason. `[source]` buttons.py was written for a selfie ring and an AB Shutter3."""
+        from salaah.buttons import BACK, EV_KEY, NEXT
+        dev = PretendDevice("AB Shutter3", caps={EV_KEY: [114, 115]})
+        b, actions, _ = self.buttons({"/dev/input/event9": dev})
+        b._scan()
+        by_fd = {d.fd: (p, d) for p, d in b._devices.items()}
+        for code in (115, 114):
+            dev.queue = [SimpleNamespace(type=EV_KEY, code=code, value=1),
+                         SimpleNamespace(type=EV_KEY, code=code, value=0)]
+            b._pump(by_fd, [dev.fd])
+        self.assertEqual([NEXT, BACK], actions, "the old remotes no longer behave as they did")
+
+    def test_a_grab_that_fails_is_tried_again_rather_than_given_up_on(self):
+        """`[source]` The grab used to sit in a try whose except was `pass`, and the device
+        was added to the list anyway -- so one failure meant ungrabbed for the life of the
+        process, with nothing said. An ungrabbed ring is not a ring that does not work; it is
+        a pointing device pressing whatever is on the mat, which the owner watched happen.
+        """
+        dev = PretendDevice("D01 Pro", grabbable=False)
+        b, _, _ = self.buttons({"/dev/input/event11": dev})
+        b._scan()
+        self.assertEqual(1, dev.grabs)
+        self.assertEqual(set(), b._grabbed, "a failed grab was recorded as a success")
+        b._scan()
+        self.assertEqual(2, dev.grabs, "a failed grab was never tried again")
+        dev.grabbable = True
+        b._scan()
+        self.assertEqual({"/dev/input/event11"}, b._grabbed, "the retry never took hold")
+        b._scan()
+        self.assertEqual(3, dev.grabs, "it is still grabbing a device it already holds")
+
+    def test_a_ring_that_disconnects_takes_its_half_finished_gesture_with_it(self):
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY
+        dev = PretendDevice("D01 Pro", caps={EV_KEY: [330], EV_ABS: [ABS_Y]})
+        b, _, _ = self.buttons({"/dev/input/event11": dev})
+        b._scan()
+        b._gestures["/dev/input/event11"].saw(3200)
+        b._drop("/dev/input/event11")
+        self.assertEqual({}, b._gestures, "the gesture outlived the device")
+        self.assertEqual(set(), b._grabbed)
+
+
+class GestureRingTest(unittest.TestCase):
+    """The D01 Pro's three buttons, which the key rules could not tell apart.
+
+    `[mat]` Every one of them sends BTN_TOUCH down then up, so action_for() -- which reads key
+    codes -- made all three NEXT. What separates them is the absolute Y position, which
+    nothing in the app was reading.
+
+    THE TRACES BELOW ARE THE CAPTURE, not invented numbers. Taken on the mat on 2 December
+    2026 with nothing grabbed and the application stopped: Y stepping +88 then +300 seven
+    times for the top button, a single sample for the middle, and -600 then -300 seven times
+    for the bottom. A replayed trace is worth more than a synthetic one, and these are the
+    only three presses anybody has measured.
+    """
+
+    TOP = [1012, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200]
+    MIDDLE = [1904]
+    BOTTOM = [3200, 2600, 2300, 2000, 1700, 1400, 1100, 800, 500]
+
+    @staticmethod
+    def press(ys, axis=None, marker="touch"):
+        """One whole contact, start to finish, the way the ring sends it."""
+        from salaah.buttons import (ABS_MT_TRACKING_ID, ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY,
+                                    Gesture)
+        g = Gesture()
+        if marker == "touch":
+            g.event(EV_KEY, BTN_TOUCH, 1)
+        else:
+            g.event(EV_ABS, ABS_MT_TRACKING_ID, 7)
+        for y in ys:
+            g.event(EV_ABS, axis if axis is not None else ABS_Y, y)
+        if marker == "touch":
+            return g.event(EV_KEY, BTN_TOUCH, 0)
+        return g.event(EV_ABS, ABS_MT_TRACKING_ID, -1)
+
+    def test_the_three_buttons_recorded_on_the_mat_do_three_different_things(self):
+        from salaah.buttons import LOUDER, NEXT, QUIETER
+        self.assertEqual(LOUDER, self.press(self.TOP), "the top button is not volume up")
+        self.assertEqual(NEXT, self.press(self.MIDDLE), "the middle button is not select")
+        self.assertEqual(QUIETER, self.press(self.BOTTOM), "the bottom button is not volume down")
+
+    def test_a_press_let_go_after_one_step_does_nothing(self):
+        """The case the specification actually asks for: a contact released after its first
+        step is ignored on both buttons. A child's half-press should do nothing at all."""
+        for name, ys in (("top after one step", self.TOP[:2]),       # +88
+                         ("bottom after one step", self.BOTTOM[:2])):  # -600
+            with self.subTest(name):
+                self.assertIsNone(self.press(ys), f"{name} did something")
+
+    def test_the_two_buttons_are_not_equally_easy_to_fire_and_that_is_written_down(self):
+        """AN ASYMMETRY FOUND BY WRITING THE TEST, and recorded rather than smoothed over.
+
+        I first asserted that two steps was ignored on both buttons, took the number from the
+        top button's shape, and the bottom one failed. Then I corrected it to "three and two"
+        from the same pattern, and the top failed as well. `[mat]` The steps are not the same
+        size and they do not start the same way: the top goes +88 and then +300 each time,
+        so its travel runs 88, 388, 688, 988; the bottom opens with -600 and then -300, so
+        its travel runs 600, 900, 1200.
+
+        At the 800 threshold that means the bottom button fires after TWO of its steps, about
+        60 ms, and the top needs FOUR, about 120 ms. Twice as long a press for volume up as
+        for volume down.
+
+        That is not a bug -- both are well short of a full press and both pass the threshold
+        honestly -- but nobody chose it, and volume down being twice as easy to trigger by
+        accident is the sort of thing a child finds. It is written down here so the next
+        person to touch the threshold knows, and so it shows up if the firmware changes its
+        steps. Both numbers were measured rather than reasoned from the pattern, twice,
+        because reasoning from the pattern is what got them wrong both times.
+        """
+        from salaah.buttons import LOUDER, QUIETER
+        self.assertIsNone(self.press(self.TOP[:4]), "the top fires after three of its steps")
+        self.assertEqual(LOUDER, self.press(self.TOP[:5]),
+                         "the top no longer fires after four of its steps")
+        self.assertIsNone(self.press(self.BOTTOM[:2]), "the bottom fires after one step")
+        self.assertEqual(QUIETER, self.press(self.BOTTOM[:3]),
+                         "the bottom no longer fires after two of its steps")
+
+    def test_the_top_half_press_is_not_a_select_which_is_why_the_rule_reads_the_start(self):
+        """THE BUG THE HARDWARE WORKSTREAM FOUND IN MY FIRST RULE, kept as a test because it
+        was a wrong action rather than an ignored one -- the worse kind.
+
+        The rule used to be "select when the travel is small". The top button's first step is
+        +88, well inside any sensible smallness, so letting go after one step would have
+        pressed the middle button. Selecting on where the contact STARTS fixes it: 1012 is
+        nowhere near the middle band, whatever the travel.
+        """
+        from salaah.buttons import Gesture, NEXT
+        half = self.TOP[:2]
+        travel = half[-1] - half[0]
+        self.assertLessEqual(abs(travel), Gesture.STILL,
+                             "the top half-press no longer looks like a tap by travel, so "
+                             "this test is no longer showing anything")
+        self.assertNotEqual(NEXT, self.press(half),
+                            "a half-pressed top button is being read as the middle one")
+
+    def test_a_swipe_that_comes_back_to_where_it_started_does_nothing(self):
+        """Travel alone cannot catch this: out and back is zero. The full range can."""
+        self.assertIsNone(self.press([1904, 2100, 1904]), "an out-and-back was acted on")
+        self.assertIsNone(self.press([1904, 1500, 1904]), "an out-and-back was acted on")
+
+    def test_a_contact_with_no_position_in_it_does_nothing(self):
+        self.assertIsNone(self.press([]), "a contact that reported no position did something")
+
+    def test_the_multi_touch_axis_and_marker_work_too(self):
+        """The ring reported itself two different ways within three hours on 2 December, so
+        the reader takes either shape. ABS_Y is what it sends today."""
+        from salaah.buttons import ABS_MT_POSITION_Y, LOUDER, NEXT
+        self.assertEqual(LOUDER, self.press(self.TOP, axis=ABS_MT_POSITION_Y))
+        self.assertEqual(NEXT, self.press(self.MIDDLE, marker="tracking"))
+
+    def test_a_ring_that_vanishes_mid_swipe_does_not_spend_it_on_the_next_press(self):
+        """Reconnecting is the normal life of a Bluetooth ring. A half-finished swipe left
+        lying about would be one wrong action every time it came back."""
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, NEXT
+        g = Gesture()
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        for y in self.TOP[:5]:                    # half of a swipe up
+            g.event(EV_ABS, ABS_Y, y)
+        g.forget()                                # the device went away
+        g.event(EV_KEY, BTN_TOUCH, 1)             # and came back; a middle press follows
+        g.event(EV_ABS, ABS_Y, 1904)
+        self.assertEqual(NEXT, g.event(EV_KEY, BTN_TOUCH, 0),
+                         "the abandoned swipe was spent on the next press")
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -1805,7 +2084,7 @@ class UpdateSaysWhichStageItIsOnTest(unittest.TestCase):
         from salaah import update as updater
 
         happened = []
-        release = types.SimpleNamespace(version="9.99", url="http://example/x.zip",
+        release = SimpleNamespace(version="9.99", url="http://example/x.zip",
                                         sha256="0" * 64, notes="")
 
         def fetch(url, into=None, most=None, opener=None, missing="", **rest):
@@ -1845,7 +2124,7 @@ class UpdateSaysWhichStageItIsOnTest(unittest.TestCase):
         from salaah import update as updater
 
         done = []
-        release = types.SimpleNamespace(version="9.99", url="http://example/x.zip",
+        release = SimpleNamespace(version="9.99", url="http://example/x.zip",
                                         sha256="0" * 64, notes="")
 
         class Pretend:
@@ -6410,6 +6689,39 @@ class ItSaysWhyItWouldNotStartTest(unittest.TestCase):
 class WuduContentTest(unittest.TestCase):
     """The seven steps of wu'du, their drawings and what each one says."""
 
+    # RUSSIAN, PORTUGUESE AND BENGALI ADDED AT 2.66, and their absence is the whole of the
+    # 87 errors the core suite carried for at least four releases. The wudu text has been
+    # in those three languages for longer than this table has; every subtest for them
+    # raised KeyError and was counted as an error rather than run, so the check that a
+    # child is not being taught to wash twice was simply not happening in three of the ten
+    # languages the mat speaks. I reported the number each release without reading it.
+    #
+    # The words are taken off the SHIPPED TEXT rather than out of my own head, then each
+    # one checked for false matches against every step in its own language -- see
+    # test_the_words_this_table_looks_for_are_not_found_by_accident below, which is the
+    # guard that makes a wrong entry here fail loudly instead of passing everything.
+    #
+    # "три раза" and "трижды" rather than a bare "три": Russian "протрите" (wipe) contains
+    # "три", and the sixth step uses it twice. A substring that matches the wrong word
+    # would make this test pass on text that had lost its count.
+    WORDS = {
+        "three": {"en": ["three"], "fr": ["trois"], "es": ["tres"], "ur": ["تین"],
+                  "hi": ["तीन"], "zh": ["三"], "ar": ["ثلاث"],
+                  "ru": ["три раза", "трижды"], "pt": ["três"], "bn": ["তিন"]},
+        "once": {"en": ["once"], "fr": ["une seule", "une fois"],
+                 "es": ["una sola", "una vez"], "ur": ["ایک بار"], "hi": ["एक बार"],
+                 "zh": ["一次"], "ar": ["مرة واحدة"],
+                 "ru": ["один раз"], "pt": ["uma vez", "uma só"], "bn": ["একবার"]},
+        "right": {"en": ["right"], "fr": ["droit"], "es": ["derech"],
+                  "ur": ["دائیں", "دایاں"], "hi": ["दाएँ", "दायाँ"], "zh": ["右"],
+                  "ar": ["يمن"],
+                  "ru": ["прав"], "pt": ["direit"], "bn": ["ডান"]},
+        "left": {"en": ["left"], "fr": ["gauche"], "es": ["izquierd"],
+                 "ur": ["بائیں", "بایاں"], "hi": ["बाएँ", "बायाँ"], "zh": ["左"],
+                 "ar": ["يسر"],
+                 "ru": ["лев"], "pt": ["esquerd"], "bn": ["বাঁ", "বাম"]},
+    }
+
     @classmethod
     def setUpClass(cls):
         cls.raw = json.loads((ASSETS / "content" / "wudu" / "wudu.json")
@@ -6580,19 +6892,6 @@ class WuduContentTest(unittest.TestCase):
         taken on trust, and so is right-before-left, which is the other thing the order of
         these steps turns on.
         """
-        WORDS = {
-            "three": {"en": ["three"], "fr": ["trois"], "es": ["tres"], "ur": ["تین"],
-                      "hi": ["तीन"], "zh": ["三"], "ar": ["ثلاث"]},
-            "once": {"en": ["once"], "fr": ["une seule", "une fois"],
-                     "es": ["una sola", "una vez"], "ur": ["ایک بار"], "hi": ["एक बार"],
-                     "zh": ["一次"], "ar": ["مرة واحدة"]},
-            "right": {"en": ["right"], "fr": ["droit"], "es": ["derech"],
-                      "ur": ["دائیں", "دایاں"], "hi": ["दाएँ", "दायाँ"], "zh": ["右"],
-                      "ar": ["يمن"]},
-            "left": {"en": ["left"], "fr": ["gauche"], "es": ["izquierd"],
-                     "ur": ["بائیں", "بایاں"], "hi": ["बाएँ", "बायाँ"], "zh": ["左"],
-                     "ar": ["يسر"]},
-        }
 
         def has(said, words):
             low = said.lower()
@@ -6600,7 +6899,7 @@ class WuduContentTest(unittest.TestCase):
 
         for step in self.steps:
             english = step["text"]["en"]
-            for what, table in WORDS.items():
+            for what, table in self.WORDS.items():
                 wanted = has(english, table["en"])
                 for lang, said in step["text"].items():
                     with self.subTest(f"{step['key']}.{lang}.{what}"):
@@ -6609,16 +6908,85 @@ class WuduContentTest(unittest.TestCase):
                                          f"{'says' if wanted else 'does not say'} {what} "
                                          f"and the {lang} does not match: {said[:70]!r}")
 
+    def test_the_table_covers_every_language_the_steps_are_written_in(self):
+        """THE TEST THAT WOULD HAVE SAVED 87 ERRORS. Nothing was wrong with the mat; a table
+        in this file had three languages missing and every subtest for them raised KeyError.
+        An error is not a failure, it reads as noise, and it got carried as a known number.
+
+        So the gap is now a failure with a sentence on it, in one place, instead of eighty-
+        seven errors nobody reads. A language added to wudu.json without being added here
+        fails HERE and says what to do.
+        """
+        langs = {lang for step in self.steps for lang in step["text"]}
+        for what, table in self.WORDS.items():
+            missing = sorted(langs - set(table))
+            self.assertEqual([], missing,
+                             f"the wudu text is written in {sorted(langs)} and the {what!r} "
+                             f"row of WORDS has nothing for {missing}. Add the word(s) that "
+                             f"language actually uses -- read them off the shipped text, not "
+                             f"out of your head -- or the count in those languages is going "
+                             f"unchecked.")
+
+    def test_each_languages_words_fire_on_the_same_steps_as_the_english(self):
+        """Does each language's entry fire EXACTLY where the English fires, step for step?
+
+        This catches a word that is wrong for the language, a stem that misses an inflection
+        the text actually uses, and an entry that fires on steps the concept is not in.
+
+        WHAT IT DOES NOT CATCH, stated here because I first wrote a docstring claiming it
+        did. Every entry is a substring match -- that is what lets "прав" stand for правой
+        and правую, and "direit" for direita and direito -- and a substring can be found
+        inside an unrelated word. Russian "протрите", to wipe, contains "три". If the table
+        said bare "три", the sixth step would match on протрите even after losing its count,
+        and this test would still pass, because the English of that step says "three" too, so
+        the two agree. A false positive that lands on a step where the answer is true anyway
+        is invisible to a per-step comparison.
+
+        Three stricter rules were tried and all three are wrong:
+          - require the match at the START of the word it lands in: breaks Chinese, which has
+            no spaces, and Arabic, where the article prefixes the word (اليمنى for يمن);
+          - count the distinct words a match lands in: Spanish and French legitimately use
+            two phrasings for "once" in the sixth step, so any threshold is arbitrary;
+          - remove the matched words and re-check: removing "три" also destroys "протрите",
+            so the false match disappears along with the true one.
+
+        So the protection is the CHOICE of words, not a test: the Russian entry is
+        "три раза" and "трижды" rather than bare "три", deliberately. It was checked by
+        listing, for every entry, the words its match lands in across all seven steps --
+        2 December 2026, nothing buried in an unrelated word except the Chinese and Arabic
+        cases above, which are the scripts' own shape rather than a hazard. Anyone adding a
+        short stem to this table should run that listing again rather than trust this test.
+        """
+        def has(said, words):
+            low = said.lower()
+            return any(w.lower() in low for w in words)
+
+        for what, table in self.WORDS.items():
+            for lang in sorted(set(table) - {"en"}):
+                with self.subTest(f"{what}.{lang}"):
+                    english = [has(s["text"]["en"], table["en"]) for s in self.steps]
+                    theirs = [has(s["text"].get(lang, ""), table[lang]) for s in self.steps]
+                    wrong = [s["key"] for s, a, b in zip(self.steps, english, theirs) if a != b]
+                    self.assertEqual([], wrong,
+                                     f"{lang}'s {what!r} words fire on a different set of "
+                                     f"steps from the English: {wrong}. Either the entry "
+                                     f"matches something it should not, or it is the wrong "
+                                     f"word for the language.")
+
     def test_the_sixth_step_still_says_it_is_not_washed_three_times(self):
         """The one sentence in here that exists to correct a common mistake. A translator
-        tidying it away would leave the step reading as though three were fine."""
+        tidying it away would leave the step reading as though three were fine.
+
+        READS THE SAME TABLE AS EVERYTHING ELSE SINCE 2.66. It used to keep its own list of
+        seven languages, which is how it came to be missing the same three -- two copies of
+        one fact, both incomplete, in the same file.
+        """
         head = next(s for s in self.steps if s["key"] == "head")
         for lang, said in head["text"].items():
             with self.subTest(lang):
-                three = {"en": "three", "fr": "trois", "es": "tres", "ur": "تین",
-                         "hi": "तीन", "zh": "三", "ar": "ثلاث"}[lang]
-                self.assertIn(three.lower(), said.lower(),
-                              f"{lang} dropped the warning about washing three times")
+                self.assertTrue(any(w.lower() in said.lower()
+                                    for w in self.WORDS["three"][lang]),
+                                f"{lang} dropped the warning about washing three times")
 
 
 class TheWuduStepsAreCutOffHarrysSheetTest(unittest.TestCase):
