@@ -181,6 +181,9 @@ class Gesture:
     SWIPE = 800
 
     def __init__(self):
+        #: Where the finger was left by the last contact that said. Kept ACROSS contacts --
+        #: see ended() -- because the kernel reports a position only when it changes.
+        self.resting: int | None = None
         self.forget()
 
     def forget(self) -> None:
@@ -195,6 +198,7 @@ class Gesture:
         self.last: int | None = None
         self.low: int | None = None
         self.high: int | None = None
+        # NOT cleared here, deliberately: see `resting` below and ended().
 
     def saw(self, y: int) -> None:
         if self.first is None:
@@ -202,9 +206,35 @@ class Gesture:
         self.low = min(self.low, y)
         self.high = max(self.high, y)
         self.last = y
+        self.resting = y
 
     def ended(self) -> str | None:
-        """What the contact that just finished was, or None for nothing worth acting on."""
+        """What the contact that just finished was, or None for nothing worth acting on.
+
+        A CONTACT THAT REPORTED NO POSITION HAPPENED WHERE THE LAST ONE DID, and that is not
+        a workaround -- it is what the kernel means.
+
+        `[mat]` Harry, 3 December 2026, twenty minutes after 2.69 reached the mat: the middle
+        button paused the radio once and then did nothing, "until a volume button is pressed
+        prior". Five middle presses in a row: the first worked and the other four did not.
+
+        EV_ABS is emitted only when a value CHANGES. The middle button reports one position,
+        1904, and holds it. So the first middle press after the finger has been anywhere else
+        sends ABS_Y 1904 and decodes; the second sends a touch down and a touch up with NO
+        position between them, because 1904 is where Y already was. first stayed None and
+        this returned None. A volume swing moved Y to 3200 or 500, which re-armed exactly one
+        middle press -- which is the pattern he described before anyone looked at the code.
+
+        So an absent sample is read as "unchanged", because that is precisely what the kernel
+        is saying by not sending one. `resting` survives forget(), which clears the contact
+        in flight and not the position the finger is at; a Gesture is per device and goes with
+        it, so nothing stale outlives a disconnect.
+
+        This changes no other reading. Top and bottom always travel far enough to report, and
+        a contact arriving before ANY position is known is still ignored.
+        """
+        if self.first is None and self.resting is not None:
+            self.first = self.last = self.low = self.high = self.resting
         if self.first is None or self.last is None:
             return None
         first, travel, span = self.first, self.last - self.first, self.high - self.low

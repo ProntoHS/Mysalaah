@@ -4,6 +4,7 @@ import json
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -76,6 +77,15 @@ def a_process_that_ends() -> list:
     """The other stand-in: a player handed something it cannot use, which dies at once.
     `true` on the mat, and no such program on Windows."""
     return [sys.executable, "-c", ""]
+
+
+#: Suspending a process is a POSIX idea, and Windows has no SIGSTOP at all. The mat is Linux,
+#: so the middle button really does pause a recitation there; on a machine without the signal
+#: Recitation.hold() returns False by design and the tests that watch a player freeze have
+#: nothing to watch. The RADIO half needs no signal -- it stops and rejoins -- so those tests
+#: are left alone and still run everywhere.
+CAN_SUSPEND = hasattr(signal, "SIGSTOP") and hasattr(signal, "SIGCONT")
+NO_SUSPEND = "pausing a player needs SIGSTOP, which only a POSIX machine has"
 
 
 def no_timezone_database() -> str:
@@ -1451,6 +1461,73 @@ class GestureRingTest(unittest.TestCase):
         from salaah.buttons import ABS_MT_POSITION_Y, LOUDER, NEXT
         self.assertEqual(LOUDER, self.press(self.TOP, axis=ABS_MT_POSITION_Y))
         self.assertEqual(NEXT, self.press(self.MIDDLE, marker="tracking"))
+
+    def test_the_middle_button_works_more_than_once_in_a_row(self):
+        """`[mat]` Harry, 3 December 2026, twenty minutes after 2.69 reached the mat: the
+        middle button paused the radio once and then did nothing -- "it seems like middle
+        button will only work until a volume button is pressed prior". Five presses in a row:
+        the first worked, the other four did nothing.
+
+        THE SECOND PRESS SENDS NO POSITION AT ALL, and that is the whole fault. EV_ABS is
+        emitted only when a value CHANGES. The middle button sits at 1904 and stays there, so
+        the press after it is a touch down and a touch up with nothing between them. Every
+        test before this one built each contact with its position included, because that is
+        what the capture from the mat showed -- a capture of ONE press, which could not show
+        what the second one leaves out.
+
+        A volume swing moves Y to 3200 or 500, which re-arms exactly one middle press. That
+        is the pattern he described, and it falls out of this test's shape rather than
+        needing to be asserted separately.
+        """
+        from salaah.buttons import (ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, LOUDER, NEXT)
+        g = Gesture()
+
+        def middle(reports: bool):
+            """One middle press. `reports` is False for the ones the kernel stays quiet on."""
+            g.event(EV_KEY, BTN_TOUCH, 1)
+            if reports:
+                g.event(EV_ABS, ABS_Y, 1904)
+            return g.event(EV_KEY, BTN_TOUCH, 0)
+
+        self.assertEqual(NEXT, middle(True), "the first press did not work either")
+        for again in range(2, 6):
+            self.assertEqual(NEXT, middle(False),
+                             f"press {again} of five did nothing: a contact that reports no "
+                             "position is being dropped rather than read as unchanged")
+
+        # And the volume still behaves, including that it leaves the finger somewhere new.
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        for y in self.TOP:
+            g.event(EV_ABS, ABS_Y, y)
+        self.assertEqual(LOUDER, g.event(EV_KEY, BTN_TOUCH, 0), "the top button stopped working")
+        self.assertEqual(NEXT, middle(True), "the middle button stopped working after a swipe")
+
+    def test_a_press_before_any_position_is_known_is_still_ignored(self):
+        """The limit of the rule above. Reading a silent contact as "where the last one was"
+        needs a last one; with nothing ever reported there is no position to assume, and a
+        guess would be an action nobody asked for."""
+        from salaah.buttons import BTN_TOUCH, EV_KEY, Gesture
+        g = Gesture()
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        self.assertIsNone(g.event(EV_KEY, BTN_TOUCH, 0),
+                          "a contact with no position ever seen invented one")
+
+    def test_a_silent_contact_after_a_swipe_is_not_turned_into_a_select(self):
+        """The other limit, and the one that could have made this fix worse than the fault.
+
+        After a swipe the finger rests at 3200 or 500, nowhere near the middle band. A silent
+        contact there must stay silent -- turning it into a Select would be a wrong action
+        where before there was merely a missing one, which is the bad direction.
+        """
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture
+        g = Gesture()
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        for y in self.TOP:
+            g.event(EV_ABS, ABS_Y, y)
+        g.event(EV_KEY, BTN_TOUCH, 0)
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        self.assertIsNone(g.event(EV_KEY, BTN_TOUCH, 0),
+                          "a silent contact resting at the top of the ring fired an action")
 
     def test_a_ring_that_vanishes_mid_swipe_does_not_spend_it_on_the_next_press(self):
         """Reconnecting is the normal life of a Bluetooth ring. A half-finished swipe left
@@ -8810,6 +8887,7 @@ class TheMiddleButtonHoldsTheSoundTest(unittest.TestCase):
         self.assertTrue(started, f"the {kind} did not start, so this proves nothing")
         return player
 
+    @unittest.skipUnless(CAN_SUSPEND, NO_SUSPEND)
     def test_a_recitation_really_stops_making_progress_while_it_is_held(self):
         """THE PLAYER ACTUALLY STOPS, proved by watching it stop rather than by asking it.
 
@@ -8859,6 +8937,7 @@ class TheMiddleButtonHoldsTheSoundTest(unittest.TestCase):
         time.sleep(0.15)
         self.assertGreater(ticks(), frozen, "letting go did not start it again")
 
+    @unittest.skipUnless(CAN_SUSPEND, NO_SUSPEND)
     def test_holding_twice_and_letting_go_twice_are_both_refused(self):
         """A ring is worn on a finger and gets pressed twice by accident."""
         said = self.a_player("recitation")
@@ -8874,6 +8953,7 @@ class TheMiddleButtonHoldsTheSoundTest(unittest.TestCase):
         self.assertFalse(said.held)
         self.assertFalse(said.carry_on())
 
+    @unittest.skipUnless(CAN_SUSPEND, NO_SUSPEND)
     def test_a_held_recitation_can_still_be_stopped_without_waiting(self):
         """THE FAULT THIS EXISTS FOR. A suspended process does not act on SIGTERM until it is
         running again, so stopping a held player would block for the full half-second wait

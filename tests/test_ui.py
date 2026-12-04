@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import signal
 import re
 import sys
 import tempfile
@@ -48,6 +49,10 @@ HAS_PROC = Path("/proc").is_dir()
 
 #: Same meaning as the core suite's pair, repeated here because the two files share nothing.
 ON_LINUX = sys.platform.startswith("linux")
+#: See the note in test_core.py: no SIGSTOP, no pausing a recitation. The radio half of the
+#: middle button needs no signal and is not guarded.
+CAN_SUSPEND = hasattr(signal, "SIGSTOP") and hasattr(signal, "SIGCONT")
+NO_SUSPEND = "pausing a player needs SIGSTOP, which only a POSIX machine has"
 NOT_LINUX_UI = "this is the mat's own font environment, which only Linux has"
 
 
@@ -15508,6 +15513,7 @@ class TheMiddleButtonHoldsWhatIsPlayingTest(unittest.TestCase):
                          "of advancing the step")
         self.assertEqual(1, w.session.position, "the step did not advance")
 
+    @unittest.skipUnless(CAN_SUSPEND, NO_SUSPEND)
     def test_outside_a_prayer_the_middle_button_holds_the_recitation_and_lets_it_go(self):
         from salaah.buttons import NEXT
         w = self.window()
