@@ -7065,14 +7065,61 @@ class CallToPrayerTest(unittest.TestCase):
         w.maybe_sleep()
         self.assertTrue(w.asleep)
 
-    def test_it_does_not_sleep_in_the_middle_of_a_prayer(self):
-        """The screen is being read, not pressed. Idleness and stillness are not the same."""
+    def test_a_prayer_left_alone_does_eventually_sleep(self):
+        """THIS TEST USED TO ASSERT THE OPPOSITE, and the reversal is the point of it.
+
+        Its own words at 2.70: "The screen is being read, not pressed. Idleness and stillness
+        are not the same." That reasoning is sound about somebody praying and says nothing
+        about somebody who walked off, and the mat cannot tell them apart -- so a prayer was
+        exempt from sleeping outright and the panels stayed lit until the battery went.
+
+        Harry, 4 December 2026: "someone leaving on prayer step screen and walking away will
+        drain battery, reinstate to prayer steps aswell."
+
+        The exemption is now a longer clock instead, and the thing that makes that safe is in
+        stir(): the clock restarts on every interaction and ADVANCING A STEP IS ONE. Three
+        minutes is not three minutes into the prayer, it is three minutes without the prayer
+        moving on.
+        """
         w = self.window()
         w.open_prayer("dhuhr")
         w.start("dhuhr", w.school.prayers["dhuhr"][0])
         APP.processEvents()
+        self.assertTrue(w.playing, "no prayer is running, so this proves nothing")
         w.maybe_sleep()
-        self.assertFalse(w.asleep)
+        self.assertTrue(w.asleep,
+                        "a prayer screen left alone still refuses to sleep, which is the "
+                        "battery drain Harry found")
+
+    def test_a_prayer_screen_is_given_longer_than_an_idle_one(self):
+        """How much longer, and that it is a floor rather than a fixed value: a mat told to
+        sleep after ten minutes must not sleep FASTER during a prayer than anywhere else."""
+        from salaah.ui import PRAYER_QUIET_MINUTES
+        for setting, want in ((1, PRAYER_QUIET_MINUTES), (10, 10)):
+            with self.subTest(sleep_after=setting):
+                w = self.window(sleep_after=setting)
+                w.stir()
+                self.assertEqual(setting * 60_000, w.idle.interval(),
+                                 "the ordinary clock is not the setting")
+                w.open_prayer("dhuhr")
+                w.start("dhuhr", w.school.prayers["dhuhr"][0])
+                APP.processEvents()
+                w.stir()
+                self.assertEqual(want * 60_000, w.idle.interval(),
+                                 f"a prayer with sleep_after={setting} got the wrong clock")
+
+    def test_it_never_sleeps_over_a_recitation_during_a_prayer(self):
+        """The one case where going dark would be worse than the battery it saves. A step
+        with a verse sounding keeps the panels lit however long it has been quiet."""
+        w = self.window()
+        w.open_prayer("dhuhr")
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        APP.processEvents()
+        w.recitation = FakePlayer()
+        w.recitation.playing = True
+        self.assertTrue(w.something_is_sounding(), "nothing is sounding, so this guards nothing")
+        w.maybe_sleep()
+        self.assertFalse(w.asleep, "the mat went dark over a recitation")
 
     def test_it_does_not_sleep_while_the_azaan_is_sounding(self):
         w = self.window()
@@ -7921,6 +7968,41 @@ class ReciteTest(unittest.TestCase):
         self.addCleanup(lambda: (w.shutdown(), w.close(), w.deleteLater(), APP.processEvents(),
                                  __import__("shutil").rmtree(room, ignore_errors=True)))
         return w
+
+    def test_leaving_the_screen_stops_the_recitation(self):
+        """`[mat]` Harry, 4 December 2026: "when Quran is playing and you exit the screen, the
+        recitation continues, it should stop."
+
+        It did. stop_reciting() was reached from exactly one place -- open(), when a DIFFERENT
+        surah is chosen -- so every other way out left a verse playing to an empty room: the
+        back button, the home button, a corner, a prayer starting.
+
+        EVERY WAY OUT, not the one I thought of. The fault was a missing case rather than a
+        wrong one, so a test covering a single exit would have passed while the others stayed
+        broken. Each of these was a real route out of that screen on the mat.
+
+        THE PRAYER CASE IS THE ONE THAT MATTERS MOST and the one that nearly went untested.
+        The first three leave by the corner stack; a prayer starting changes the OUTER stack
+        and leaves the corner alone, so a hook on the corner alone passed all three of them
+        and still let a recitation play straight through the prayer. Measured, not guessed:
+        with the outer stack unwatched, this case comes back still reciting.
+        """
+        for leaving, go in (("the back button", lambda w: w.open_corner_list()),
+                            ("the home button", lambda w: w.go_home()),
+                            ("another corner", lambda w: w.open_corner("radio")),
+                            ("a prayer starting",
+                             lambda w: w.start("dhuhr", w.school.prayers["dhuhr"][0]))):
+            with self.subTest(leaving):
+                w = self.window()
+                w.open_surah(1)
+                settle()
+                w.reader.recite_button.click()
+                settle()
+                self.assertTrue(w.reader.reciting, "nothing was playing, so this proves nothing")
+                go(w)
+                settle()
+                self.assertFalse(w.reader.reciting,
+                                 f"the recitation carried on after leaving by {leaving}")
 
     def test_pressing_recite_starts_the_first_verse_of_the_page(self):
         w = self.window()

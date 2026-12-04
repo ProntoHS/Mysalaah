@@ -33,6 +33,7 @@ NEXT, BACK = "next", "back"
 LOUDER, QUIETER = "louder", "quieter"
 
 EV_KEY = 0x01
+EV_SYN = 0x00
 EV_ABS = 0x03
 BUS_BLUETOOTH = 0x05
 BACK_CODES = {114, 165, 104, 105}  # KEY_VOLUMEDOWN, KEY_PREVIOUSSONG, KEY_PAGEUP, KEY_LEFT
@@ -41,6 +42,11 @@ ABS_Y = 0x01
 ABS_MT_POSITION_Y = 0x36
 ABS_MT_TRACKING_ID = 0x39
 BTN_TOUCH = 330
+#: The kernel admitting it threw events away because its buffer overran, and the end of the
+#: flush that follows. See Gesture.dropped() -- these are not decoration, they are the only
+#: notice anybody gets that the position we are holding may no longer be the finger's.
+SYN_REPORT = 0x00
+SYN_DROPPED = 0x03
 
 #: The axes a ring's position can arrive on.
 #:
@@ -134,6 +140,43 @@ def first_number(item):
     return None
 
 
+def position_reader(dev, caps) -> Callable[[], int | None]:
+    """How to ask THIS device where the finger is now. Used only to recover from a dropped
+    sync -- see Gesture.resynced().
+
+    WHICHEVER AXIS THIS DEVICE ACTUALLY HAS, asked in the order POSITION_AXES lists them.
+
+    THE MULTI-TOUCH AXIS IS A TESTED COMPATIBILITY CASE AND NOT AN OBSERVED ONE. `[hardware]`
+    Response 19, 4 December 2026, correcting this file: "The 18:42 capture on 2 December
+    merged both axes under 'Y'. The axis used then is unknown. Later capability reads
+    identified ABS_Y. The ring did change its node layout, but this does not prove a change of
+    axis." An earlier draft of this note said the ring had reported itself on two different
+    axes; nothing establishes that, and it is withdrawn pending a capture that names the axis.
+
+    The reader still asks for whichever axis is present, because a hard-coded ABS_Y would
+    silently return nothing on a device that uses the other -- and returning nothing here is
+    indistinguishable from a device that will not answer, which is exactly the kind of quiet
+    half-failure this whole area keeps producing.
+
+    Returns None rather than raising when the device cannot answer. The caller treats an
+    unanswered read as "position unknown", which is the safe reading.
+    """
+    axes = [a for a in POSITION_AXES if a in axes_of(caps)]
+
+    def ask() -> int | None:
+        for axis in axes:
+            try:
+                info = dev.absinfo(axis)
+            except Exception:
+                continue
+            value = getattr(info, "value", None)
+            if isinstance(value, int) and not isinstance(value, bool):
+                return value
+        return None
+
+    return ask
+
+
 class Gesture:
     """One contact on a gesture ring, turned into at most one action.
 
@@ -143,19 +186,21 @@ class Gesture:
     BACK codes, so every button came out NEXT. The information that separates them is in
     EV_ABS and nothing in the application was reading it. That is the whole fault.
 
-    The numbers, measured on the mat with nothing grabbed:
+    The numbers, measured on the mat with nothing grabbed. THE TRACES ARE MEASUREMENTS AND THE
+    BUTTON NAMES WERE NOT -- see WHICH END IS UP below, which is why the rows are named for
+    what Y does rather than for a button:
 
-        button   Y first -> last   travel   range   samples   duration
-        top      1012 -> 3200      +2188    2188    9         270 ms
-        middle   1904 -> 1904          0       0    1          31 ms
-        bottom   3200 ->  500      -2700    2700    9         271 ms
+        trace    Y first -> last   travel   range   samples   duration
+        climbs   1012 -> 3200      +2188    2188    9         270 ms
+        still    1904 -> 1904          0       0    1          31 ms
+        drops    3200 ->  500      -2700    2700    9         271 ms
 
     WHY SELECT IS DECIDED BY WHERE THE CONTACT STARTS, not by how little it moved. The first
     draft of this rule said "select when the travel is small", and the hardware workstream
-    found the hole: a top press released after its first step has travelled +88, which is
-    small, so a half-pressed top button would have been a confident Select -- a wrong action
-    rather than an ignored one, which is the worse kind. The three buttons start from
-    distinctly different places, and that separates them with more margin than travel does.
+    found the hole: a climb released after its first step has travelled +88, which is small, so
+    a half-pressed volume button would have been a confident Select -- a wrong action rather
+    than an ignored one, which is the worse kind. The three buttons start from distinctly
+    different places, and that separates them with more margin than travel does.
 
     WHY THE RANGE AND NOT THE TRAVEL. A contact that goes out and comes back has travelled
     nothing, so last-minus-first cannot tell it from a tap. The full spread of Y across the
@@ -163,14 +208,29 @@ class Gesture:
     Y monotonically; the guard is insurance against a device that is not this one, and
     against a dropped or reordered sample.
 
-    WHY 800 AND NOT 500 for a swipe. The margins are ample either way -- 2.7x for top and
-    3.4x for bottom -- so the threshold is not chosen to separate the three gestures. It
+    WHY 800 AND NOT 500 for a swipe. The margins are ample either way -- 2.7x for the climb
+    and 3.4x for the drop -- so the threshold is not chosen to separate the three gestures. It
     decides what a RELEASED-EARLY gesture counts as. At 30 ms per 300-unit step, a press let
     go after one step travels about 300 and after two about 600; both are ignored at 800 and
     both would fire a volume change at 500. Three steps or more is a deliberate swipe.
 
     THE MIDDLE BAND IS ONE PRESS WIDE AND IS PROVISIONAL. 1904 give or take 400 comes from a
     single captured press. Widening or tightening it needs repeated presses to look at.
+
+    WHICH END IS UP, AND WHY NOTHING HERE CAN TELL. `[mat]` Harry, 4 December 2026: "the volume
+    buttons assigned are the wrong way around, when i held the ring i must have had it the
+    wrong way." The 2 December capture wrote down the climbing trace as "top" because that is
+    the button he was pressing as he held it -- and the ring can be worn either way round, so
+    that name was a guess the numbers never checked.
+
+    The device offers nothing to check it against. There is no orientation axis, and the Y
+    range is symmetric about the middle button at 1904, so a ring worn the other way produces
+    an identical capture. A CLIMB IS QUIETER AND A DROP IS LOUDER rests on his report and is
+    confirmed on the glass, not here. The traces above are unchanged; only the meaning moved.
+
+    If a differently-worn ring ever makes this wrong again, the answer is a setting rather than
+    a second guess -- and the hardware side has been asked whether the housing can carry a
+    tactile indication of which end is up, since a mat used before dawn is put on in the dark.
     """
 
     #: Where the middle button's contact starts. Provisional -- see the class note.
@@ -180,10 +240,18 @@ class Gesture:
     #: A volume swipe must travel at least this.
     SWIPE = 800
 
-    def __init__(self):
+    def __init__(self, ask_position: Callable[[], int | None] | None = None):
+        #: How to ask the DEVICE where the finger is now, or None for a decoder with no
+        #: device behind it. Called only on recovery from a dropped sync -- see dropped().
+        #: It must never produce an action; it restores knowledge, it does not report a press.
+        self.ask_position = ask_position
         #: Where the finger was left by the last contact that said. Kept ACROSS contacts --
         #: see ended() -- because the kernel reports a position only when it changes.
         self.resting: int | None = None
+        #: Whether a contact is open. ONE CONTACT IS ONE ACTION -- see ended().
+        self.touching = False
+        #: Whether we are inside the flush that follows a SYN_DROPPED -- see dropped().
+        self.resyncing = False
         self.forget()
 
     def forget(self) -> None:
@@ -233,6 +301,27 @@ class Gesture:
         This changes no other reading. Top and bottom always travel far enough to report, and
         a contact arriving before ANY position is known is still ignored.
         """
+        # ONE CONTACT IS ONE ACTION, AND THIS IS A FAULT 2.70 CREATED.
+        #
+        # This method is reached from TWO different signals -- BTN_TOUCH going to 0 and
+        # ABS_MT_TRACKING_ID going negative -- because different devices mark the end of a
+        # contact differently. A device that sends BOTH therefore ends one press twice.
+        #
+        # Before 2.70 the second ending carried no position and fell out as None, so nobody
+        # noticed. 2.70 taught a positionless contact to read the resting value, which was
+        # right for a repeated press and wrong here: it gave the phantom ending an action too.
+        #
+        # `[mat]` Harry, 4 December 2026: "in radio the middle button stops the radio but then
+        # after 1 second it plays automatically", and on the Qur'an the same press "doesn't do
+        # anything" -- pause and resume, close enough together to look like nothing. One press,
+        # two actions, in both cases.
+        #
+        # So an ending only counts while a contact is open, and it closes it. A second ending
+        # for the same press finds it shut and says nothing; five real presses each open their
+        # own and all five still work.
+        if not self.touching:
+            return None
+        self.touching = False
         if self.first is None and self.resting is not None:
             self.first = self.last = self.low = self.high = self.resting
         if self.first is None or self.last is None:
@@ -241,10 +330,13 @@ class Gesture:
         self.forget()
         if self.MIDDLE[0] <= first <= self.MIDDLE[1] and span <= self.STILL:
             return NEXT
+        # A CLIMB IS QUIETER AND A DROP IS LOUDER. See WHICH END IS UP in the class note: the
+        # capture these numbers come from was taken with the ring held upside down, so the
+        # traces are right and the button names on them were not.
         if travel >= self.SWIPE:
-            return LOUDER
-        if travel <= -self.SWIPE:
             return QUIETER
+        if travel <= -self.SWIPE:
+            return LOUDER
         # The band between is deliberately dead. An incomplete or ambiguous gesture is ignored
         # rather than guessed at: a child's half-press should do nothing at all.
         return None
@@ -255,19 +347,114 @@ class Gesture:
         Both ways of marking a contact are honoured -- BTN_TOUCH and ABS_MT_TRACKING_ID --
         for the reason POSITION_AXES lists two axes.
         """
+        if kind == EV_SYN:
+            if code == SYN_DROPPED:
+                self.dropped()
+            elif code == SYN_REPORT and self.resyncing:
+                # The flush is over, INCLUSIVE of this event, and the device can be asked
+                # where the finger actually is -- see resynced().
+                self.resyncing = False
+                self.resynced()
+            return None
+        if self.resyncing:
+            # Between the drop and the next SYN_REPORT lies the tail of a packet the kernel
+            # has already told us is incomplete. Reading it would be reading rubbish.
+            return None
         if kind == EV_ABS:
             if code in POSITION_AXES:
                 self.saw(value)
             elif code == ABS_MT_TRACKING_ID:
                 if value < 0:
                     return self.ended()
-                self.forget()
+                self.began()
             return None
         if kind == EV_KEY and code == BTN_TOUCH:
             if value == 0:
                 return self.ended()
-            self.forget()
+            self.began()
         return None
+
+    def began(self) -> None:
+        """A contact has started. Marks it open and clears what the last one saw."""
+        self.touching = True
+        self.forget()
+
+    def dropped(self) -> None:
+        """The kernel overran its buffer and threw events away. Distrust everything held.
+
+        `[hardware]` Response 16, 4 December 2026: "After SYN_DROPPED, discard the partial
+        contact, wait through the next SYN_REPORT and resynchronise." They found this by
+        reading rather than by capturing, and it was not handled at all.
+
+        AND THE RESTING POSITION GOES TOO, WHICH IS A DELIBERATE REGRESSION. The entire
+        licence for reading a silent contact as "unchanged" -- see ended() -- is that silence
+        means nothing changed. SYN_DROPPED is the kernel saying it threw events away, so
+        silence no longer means that: the finger may have moved through samples nobody saw. A
+        position carried across a drop would be a guess wearing a measurement's clothes.
+
+        The cost is that the first middle press after a dropped sync does nothing, which is the
+        2.69 fault back again for exactly one press. That is the right side of the trade. A
+        missing action is a press repeated; a wrong action cannot be taken back -- the same
+        reasoning as the dead band between the thresholds.
+
+        THIS IS THE ONE RULE HERE THAT CANNOT BE CONFIRMED ON THE MAT. SYN_DROPPED is rare and
+        there is no way to provoke it on the glass, so the suite is the only thing standing
+        behind it.
+
+        THE POSITION IS THROWN AWAY AND THEN ASKED FOR AGAIN -- see resynced(), which is the
+        half this method had missing until the hardware workstream read it.
+
+        THE forget() BELOW IS UNREACHABLE AND IS KEPT ANYWAY, which is worth naming rather
+        than hiding. Clearing `touching` already makes the stale contact unreadable, and the
+        next began() clears it regardless, so no test can tell whether that line is there --
+        it was sabotaged to check. It stays because this method's job is "throw everything
+        away" and leaving one field behind invites the next reader to wonder why. It is not
+        counted among the rules this release can claim are tested.
+        """
+        self.forget()
+        self.touching = False
+        self.resting = None
+        self.resyncing = True
+
+    def resynced(self) -> None:
+        """The damaged stream is over. Ask the DEVICE where the finger is, do not guess.
+
+        `[hardware]` Response 17, 4 December 2026: "Query current device state or wait for
+        fresh position and a fresh contact. Without either, do not emit Select. More than one
+        silent tap can be missed until Y is re-established."
+
+        THIS IS THE HALF dropped() WAS MISSING, AND WITHOUT IT THE FIX REINSTATED A FAULT THE
+        MAT HAD ALREADY REPORTED. Throwing away the cached position is right -- after a drop
+        it is no longer evidence. Stopping there was not. EV_ABS is sent only when Y CHANGES,
+        so a middle button resting at 1904 never reports again on its own: every silent tap
+        after a drop was lost until the owner happened to press a volume button and move Y.
+        That is the 3 December fault word for word -- "middle button will only work until a
+        volume button is pressed prior" -- reintroduced by its own fix. It was found by
+        reading, by the hardware workstream, while a green suite and five biting sabotages
+        said the change was sound. A test can only check the rule you wrote.
+
+        The kernel will simply tell us: EVIOCGABS, which evdev exposes as absinfo. So the
+        position is restored from the device rather than invented or waited for.
+
+        THE READ REPORTS NOTHING. It restores knowledge of where the finger is; it is not a
+        contact and must never become one. A position read outside the middle band must not
+        turn the next stationary tap into a Select either, and does not -- a tap at 500 is a
+        tap at 500, which is nothing.
+
+        IF THE READ FAILS, Y STAYS UNKNOWN. Silent taps are then ignored until a fresh contact
+        reports a position, which is the fallback the hardware workstream asked for rather
+        than the plan. A missing action is a press repeated.
+        """
+        if self.ask_position is None:
+            return
+        try:
+            where = self.ask_position()
+        except Exception:
+            # A ring that has gone away mid-recovery, or an axis the device will not answer
+            # for. Unknown is a safe answer; a guess is not.
+            return
+        if isinstance(where, int) and not isinstance(where, bool):
+            self.resting = where
 
 
 class BluetoothButtons:
@@ -346,7 +533,7 @@ class BluetoothButtons:
                 if not self._is_ours(dev):
                     dev.close()
                     continue
-                self._gestures[path] = Gesture()
+                self._gestures[path] = Gesture(ask_position=position_reader(dev, caps))
             self._devices[path] = dev
             changed = True
         # AND ONCE A REAL RING IS HERE, NOTHING ELSE IS TAKEN. 2.66 grabbed every Bluetooth

@@ -116,6 +116,11 @@ VOLUME_READ_SIZE = 52
 #: off -- and two numbers for one situation is two things to get right and one to forget.
 QUIET_BEFORE_IT_CLOSES = 5000
 
+#: How long the prayer-steps screen stays lit with the prayer not moving on. A floor rather
+#: than a fixed value -- see stir(). Three minutes is long enough for the longest prostration
+#: and short enough that a mat left behind does not burn the night away.
+PRAYER_QUIET_MINUTES = 3
+
 #: The old name, kept because the volume slider is where this started.
 VOLUME_POPUP_IDLE = QUIET_BEFORE_IT_CLOSES
 
@@ -2725,6 +2730,20 @@ class MainWindow(QtWidgets.QWidget):
         self.settings_screen = self.build_settings()
         self.timing_screen = self.build_timing()
         self.corner_screen = self.build_corner()
+        # LEAVING THE QUR'AN STOPS THE RECITATION, wherever you leave it from.
+        #
+        # `[mat]` Harry, 4 December 2026: "when Quran is playing and you exit the screen, the
+        # recitation continues, it should stop."
+        #
+        # It did not, because nothing was watching. stop_reciting() was called from exactly
+        # one place -- open(), when a DIFFERENT surah is opened -- so every other way out left
+        # it playing: the back button, the home button, a corner, a prayer starting.
+        #
+        # Hooked to the stack rather than to the fourteen places that change it. A screen is
+        # left when it stops being the current one, and that is one fact in one place; adding
+        # a line to fourteen call sites would mean the fifteenth is already written wrong.
+        self.corner_screen.currentChanged.connect(self.corner_screen_changed)
+        self.stack.currentChanged.connect(lambda _i: self.corner_screen_changed())
         # The same banner as the front door, above the whole Knowledge Corner -- the surah
         # list, a surah open, the du'as and the kalima -- so wherever you are on the mat you
         # can see where you are, what is next, and how loud it is.
@@ -4826,8 +4845,27 @@ class MainWindow(QtWidgets.QWidget):
         self.stir()
 
     def stir(self) -> None:
-        """Something happened. Start the going-to-sleep clock again from the top."""
+        """Something happened. Start the going-to-sleep clock again from the top.
+
+        A PRAYER GETS LONGER, NOT FOREVER. Until 2.71 a prayer was exempt outright, on the
+        reasoning that mid-prayer the screen is being read rather than pressed. That is true
+        of somebody praying and false of somebody who walked away, and the mat cannot tell
+        the two apart -- so it stayed lit until the battery went.
+
+        Harry, 4 December 2026: "someone leaving on prayer step screen and walking away will
+        drain battery ... maybe increase time to 3 mins when on prayer steps screen".
+
+        WHAT THE THREE MINUTES ACTUALLY MEASURE is the useful part. This clock restarts on
+        every interaction, and ADVANCING A STEP IS ONE -- so it is not three minutes into the
+        prayer, it is three minutes without the prayer moving on. Somebody in prostration is
+        back well inside that; somebody in the kitchen is not.
+
+        A FLOOR, not a fixed value: a mat told to sleep after ten minutes must not sleep
+        faster during a prayer than it does anywhere else.
+        """
         minutes = getattr(self.settings, "sleep_after", 0)
+        if minutes and self.playing:
+            minutes = max(minutes, PRAYER_QUIET_MINUTES)
         if minutes and hasattr(self, "idle"):
             self.idle.start(int(minutes * 60_000))
         elif hasattr(self, "idle"):
@@ -4837,15 +4875,34 @@ class MainWindow(QtWidgets.QWidget):
         """Nothing has been pressed for a while. Sleep -- unless that would be rude."""
         if self.asleep:
             return
-        # Mid-prayer the screen is being read, not pressed; the call is being listened to; and a
-        # message on screen is waiting to be answered. None of those is idleness.
-        if self.playing or self.call_box is not None or self.notice is not None:
+        # The call is being listened to, and a message on screen is waiting to be answered.
+        # Neither is idleness. A PRAYER IS NO LONGER ON THIS LIST -- it gets a longer clock in
+        # stir() instead of an exemption, because an exemption cannot tell a child mid-prayer
+        # from an empty room, and only one of those should keep the panels lit.
+        if self.call_box is not None or self.notice is not None:
             return self.stir()
         # Somebody listening to a surah is not idle. Going to sleep over the recitation would
-        # be the rudest possible moment to do it.
+        # be the rudest possible moment to do it -- and that holds during a prayer too, which
+        # is why this check comes after the prayer stopped being exempt rather than before.
         if (hasattr(self, "reader") and self.reader.reciting) or self.saying_a_passage():
             return self.stir()
+        if self.playing and self.something_is_sounding():
+            return self.stir()
         self.sleep()
+
+    def something_is_sounding(self) -> bool:
+        """Whether a noise is coming out of the mat right now.
+
+        The prayer screen may sleep, but never OVER something: a step with a recitation
+        playing is the one case where the screen going black would be worse than the battery
+        it saves. Asked of the players rather than of the screen, because what matters is
+        whether a child can hear it.
+        """
+        for player in (getattr(self, "recitation", None), getattr(self, "call", None)):
+            if player is not None and getattr(player, "playing", False):
+                return True
+        radio = getattr(self, "radio_screen", None)
+        return bool(radio is not None and not sip_deleted(radio) and radio.saying)
 
     # The clock and the prayer times
 
@@ -5260,6 +5317,19 @@ class MainWindow(QtWidgets.QWidget):
         # middle of" was always meant to mean.
         if self.side is not None:
             self.side.show_idle()
+
+    def corner_screen_changed(self, _index: int = 0) -> None:
+        """Something else is in front now. Anything the Qur'an reader was saying stops.
+
+        Asked of the widget rather than of the navigation: `isVisible()` is false the moment
+        the reader is not the shown page of a shown stack, which covers leaving by the back
+        button, the home button, another corner, a prayer starting, or the mat going to sleep.
+        """
+        reader = getattr(self, "reader", None)
+        if reader is None or sip_deleted(reader):
+            return
+        if reader.reciting and not reader.isVisible():
+            reader.stop_reciting()
 
     def go_home(self) -> None:
         self.put_it_all_down()

@@ -790,9 +790,25 @@ class PretendDevice:
         self.ungrabs = 0
         self.closed = False
         self.queue = []
+        #: What EVIOCGABS would report per axis, and what was asked for. The real device
+        #: answers this even when it has sent no events, which is the whole point of asking
+        #: it after a dropped sync -- see Gesture.resynced().
+        self.positions = {}
+        self.asked = []
         self.fd = next(PretendDevice.FDS)
 
     FDS = iter(range(900, 999))
+
+    def absinfo(self, axis):
+        """evdev's EVIOCGABS. Raises for an axis this device does not have, as the real one
+        does, rather than quietly answering zero -- a stand-in that answers every question
+        agrees with whatever the code does."""
+        from salaah.buttons import EV_ABS
+        self.asked.append(axis)
+        if axis not in (self._caps.get(EV_ABS) or ()):
+            raise OSError(22, "Invalid argument")
+        return SimpleNamespace(value=self.positions.get(axis, 0),
+                               min=0, max=4096, fuzz=0, flat=0)
 
     def capabilities(self, verbose=False, absinfo=True):
         """EV_ABS comes back as (code, AbsInfo) pairs unless absinfo is switched off, exactly
@@ -1146,10 +1162,51 @@ class GestureRingDevicesTest(unittest.TestCase):
         self.assertEqual({}, b._devices, "a USB touchscreen was taken for a ring")
         self.assertEqual({}, b._gestures)
 
+    def test_a_real_gesture_device_is_wired_to_answer_where_the_finger_is(self):
+        """The recovery in Gesture.resynced() is worth nothing if the scan never hands it a
+        way to ask. A reader that nothing calls is the same quiet half-failure as a position
+        that nothing restores, and this area has produced two of those already.
+
+        WHICHEVER AXIS THE DEVICE ACTUALLY HAS, as a COMPATIBILITY case. `[hardware]` Response
+        19, 4 December 2026: "The 18:42 capture on 2 December merged both axes under 'Y'. The
+        axis used then is unknown... The ring did change its node layout, but this does not
+        prove a change of axis." An earlier version of this docstring claimed the ring had been
+        seen on both axes. It had not, and the claim is withdrawn.
+
+        Both shapes are still driven, because a reader hard-coded to ABS_Y would silently
+        answer nothing on a device that uses the other -- but this is a tested compatibility
+        case pending a capture that names the axis, not a fault anybody has observed.
+        """
+        from salaah.buttons import (ABS_MT_POSITION_Y, ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY,
+                                    EV_SYN, NEXT, SYN_DROPPED, SYN_REPORT)
+        for axis in (ABS_Y, ABS_MT_POSITION_Y):
+            with self.subTest(axis=axis):
+                dev = PretendDevice("D01 Pro", bustype=0x05,
+                                    caps={EV_KEY: [BTN_TOUCH], EV_ABS: [axis]})
+                dev.positions[axis] = 1904          # where the ring is actually sitting
+                b, actions, _ = self.buttons({"/dev/input/event11": dev})
+                b._scan()
+                by_fd = {d.fd: (p, d) for p, d in b._devices.items()}
+
+                # A storm, and then five SILENT middle taps -- no ABS_Y, because Y has not
+                # changed. Without the device read every one of these is lost.
+                dev.queue = [SimpleNamespace(type=EV_SYN, code=SYN_DROPPED, value=0),
+                             SimpleNamespace(type=EV_SYN, code=SYN_REPORT, value=0)]
+                for _ in range(5):
+                    dev.queue += [SimpleNamespace(type=EV_KEY, code=BTN_TOUCH, value=1),
+                                  SimpleNamespace(type=EV_KEY, code=BTN_TOUCH, value=0)]
+                b._pump(by_fd, [dev.fd])
+
+                self.assertIn(axis, dev.asked,
+                              "the scan never gave the decoder a way to ask the device")
+                self.assertEqual([NEXT] * 5, actions,
+                                 "silent taps after a dropped sync were lost: the position "
+                                 "was never read back from the device")
+
     def test_a_gesture_device_emits_no_key_actions_of_its_own(self):
         """Without this the key path fires NEXT on every press ON TOP of the gesture, which
         is the fault being fixed rather than a tidiness point."""
-        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, LOUDER
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, QUIETER
         dev = PretendDevice("D01 Pro", caps={EV_KEY: [BTN_TOUCH], EV_ABS: [ABS_Y]})
         b, actions, _ = self.buttons({"/dev/input/event11": dev})
         b._scan()
@@ -1158,8 +1215,8 @@ class GestureRingDevicesTest(unittest.TestCase):
                       for y in (1012, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200)]
         dev.queue += [SimpleNamespace(type=EV_KEY, code=BTN_TOUCH, value=0)]
         b._pump({d.fd: (p, d) for p, d in b._devices.items()}, [dev.fd])
-        self.assertEqual([LOUDER], actions,
-                         "a ring press produced something other than exactly one volume up")
+        self.assertEqual([QUIETER], actions,
+                         "a ring press produced something other than exactly one volume change")
 
     def test_a_key_only_remote_still_works_exactly_as_it_did(self):
         """The change most likely to break something that currently works for no visible
@@ -1361,14 +1418,25 @@ class GestureRingTest(unittest.TestCase):
 
     THE TRACES BELOW ARE THE CAPTURE, not invented numbers. Taken on the mat on 2 December
     2026 with nothing grabbed and the application stopped: Y stepping +88 then +300 seven
-    times for the top button, a single sample for the middle, and -600 then -300 seven times
-    for the bottom. A replayed trace is worth more than a synthetic one, and these are the
-    only three presses anybody has measured.
+    times for one volume button, a single sample for the middle, and -600 then -300 seven
+    times for the other. A replayed trace is worth more than a synthetic one, and these are
+    the only three presses anybody has measured.
+
+    THEY ARE NAMED FOR WHAT Y DOES, AND THEY USED TO BE NAMED FOR BUTTONS. `[mat]` Harry, 4
+    December 2026: "the volume buttons assigned are the wrong way around, when i held the ring
+    i must have had it the wrong way." The capture called the climbing trace "top" because
+    that is the button he was pressing as he held it, and the ring can be worn either way
+    round, so the name was a guess the numbers never checked -- while the numbers themselves
+    were right the whole time.
+
+    A trace named for its shape cannot be mislabelled by how somebody was holding the ring.
+    That is the only part of this fault that can be closed in software; see
+    test_a_climb_is_quieter_and_a_drop_is_louder for the part that cannot.
     """
 
-    TOP = [1012, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200]
+    CLIMBS = [1012, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200]
     MIDDLE = [1904]
-    BOTTOM = [3200, 2600, 2300, 2000, 1700, 1400, 1100, 800, 500]
+    DROPS = [3200, 2600, 2300, 2000, 1700, 1400, 1100, 800, 500]
 
     @staticmethod
     def press(ys, axis=None, marker="touch"):
@@ -1388,15 +1456,15 @@ class GestureRingTest(unittest.TestCase):
 
     def test_the_three_buttons_recorded_on_the_mat_do_three_different_things(self):
         from salaah.buttons import LOUDER, NEXT, QUIETER
-        self.assertEqual(LOUDER, self.press(self.TOP), "the top button is not volume up")
+        self.assertEqual(QUIETER, self.press(self.CLIMBS), "a climbing contact is not volume down")
         self.assertEqual(NEXT, self.press(self.MIDDLE), "the middle button is not select")
-        self.assertEqual(QUIETER, self.press(self.BOTTOM), "the bottom button is not volume down")
+        self.assertEqual(LOUDER, self.press(self.DROPS), "a dropping contact is not volume up")
 
     def test_a_press_let_go_after_one_step_does_nothing(self):
         """The case the specification actually asks for: a contact released after its first
         step is ignored on both buttons. A child's half-press should do nothing at all."""
-        for name, ys in (("top after one step", self.TOP[:2]),       # +88
-                         ("bottom after one step", self.BOTTOM[:2])):  # -600
+        for name, ys in (("a climb after one step", self.CLIMBS[:2]),   # +88
+                         ("a drop after one step", self.DROPS[:2])):   # -600
             with self.subTest(name):
                 self.assertIsNone(self.press(ys), f"{name} did something")
 
@@ -1422,12 +1490,12 @@ class GestureRingTest(unittest.TestCase):
         because reasoning from the pattern is what got them wrong both times.
         """
         from salaah.buttons import LOUDER, QUIETER
-        self.assertIsNone(self.press(self.TOP[:4]), "the top fires after three of its steps")
-        self.assertEqual(LOUDER, self.press(self.TOP[:5]),
-                         "the top no longer fires after four of its steps")
-        self.assertIsNone(self.press(self.BOTTOM[:2]), "the bottom fires after one step")
-        self.assertEqual(QUIETER, self.press(self.BOTTOM[:3]),
-                         "the bottom no longer fires after two of its steps")
+        self.assertIsNone(self.press(self.CLIMBS[:4]), "the climb fires after three of its steps")
+        self.assertEqual(QUIETER, self.press(self.CLIMBS[:5]),
+                         "the climb no longer fires after four of its steps")
+        self.assertIsNone(self.press(self.DROPS[:2]), "the drop fires after one step")
+        self.assertEqual(LOUDER, self.press(self.DROPS[:3]),
+                         "the drop no longer fires after two of its steps")
 
     def test_the_top_half_press_is_not_a_select_which_is_why_the_rule_reads_the_start(self):
         """THE BUG THE HARDWARE WORKSTREAM FOUND IN MY FIRST RULE, kept as a test because it
@@ -1439,13 +1507,186 @@ class GestureRingTest(unittest.TestCase):
         nowhere near the middle band, whatever the travel.
         """
         from salaah.buttons import Gesture, NEXT
-        half = self.TOP[:2]
+        half = self.CLIMBS[:2]
         travel = half[-1] - half[0]
         self.assertLessEqual(abs(travel), Gesture.STILL,
-                             "the top half-press no longer looks like a tap by travel, so "
+                             "the climb half-press no longer looks like a tap by travel, so "
                              "this test is no longer showing anything")
         self.assertNotEqual(NEXT, self.press(half),
-                            "a half-pressed top button is being read as the middle one")
+                            "a half-pressed volume button is being read as the middle one")
+
+    def test_a_climb_is_quieter_and_a_drop_is_louder(self):
+        """`[mat]` Harry, 4 December 2026, with 2.70 on the mat: "the volume buttons assigned
+        are the wrong way around, when i held the ring i must have had it the wrong way."
+
+        THIS ASSERTS THE PAIRING AWAY FROM THE CAPTURED TRACES ON PURPOSE. The constants above
+        were renamed in the same change that flipped the direction, and a rename plus a flip
+        can cancel each other out and leave every other test in this class green while the mat
+        is still backwards. Synthetic numbers here, deliberately: the point is the sign of the
+        travel and nothing else.
+
+        WHAT NO TEST HERE CAN SHOW. The device reports no orientation, and its Y range is
+        symmetric about the middle button at 1904, so a ring worn the other way round produces
+        a capture identical to this one. Which way is up rests on his report and is confirmed
+        on the glass. If a future capture contradicts it, THE TRACES ARE STILL RIGHT -- flip
+        these two lines and the one pair in buttons.ended(), and change nothing else.
+        """
+        from salaah.buttons import LOUDER, QUIETER
+        self.assertEqual(QUIETER, self.press([1000, 2000, 3000]),
+                         "a contact whose Y climbs is not volume down")
+        self.assertEqual(LOUDER, self.press([3000, 2000, 1000]),
+                         "a contact whose Y drops is not volume up")
+
+    # ---- A dropped sync. `[hardware]` Response 17 and 18 set these conditions; the first
+    # version of this fix met none of them and the suite that covered it still passed.
+
+    @staticmethod
+    def tap(g, y=None, marker="touch"):
+        """One contact. y=None is THE REAL DEVICE: ABS_Y is sent only when Y CHANGES, so a
+        middle button resting at 1904 reports nothing at all on a repeat press."""
+        from salaah.buttons import (ABS_MT_TRACKING_ID, ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY)
+        if marker == "touch":
+            g.event(EV_KEY, BTN_TOUCH, 1)
+        else:
+            g.event(EV_ABS, ABS_MT_TRACKING_ID, 7)
+        if y is not None:
+            g.event(EV_ABS, ABS_Y, y)
+        if marker == "touch":
+            return g.event(EV_KEY, BTN_TOUCH, 0)
+        return g.event(EV_ABS, ABS_MT_TRACKING_ID, -1)
+
+    @staticmethod
+    def drop(g, at=1904):
+        """A lost-event storm, then the flush ending, with the device still sitting at [at]."""
+        from salaah.buttons import EV_SYN, SYN_DROPPED, SYN_REPORT
+        g.event(EV_SYN, SYN_DROPPED, 0)
+        return g.event(EV_SYN, SYN_REPORT, 0)
+
+    def test_five_silent_taps_work_after_a_dropped_sync_without_pressing_volume_first(self):
+        """`[hardware]` Response 18: "At rest with Y = 1904, inject a drop, restore Y from the
+        device, then issue five separate middle taps with no new ABS_Y event. Expect exactly
+        five Select actions without first pressing volume."
+
+        THIS IS THE TEST THAT WOULD HAVE CAUGHT MY OWN FIX, and the one its predecessor was
+        written badly enough to miss. The earlier version fed an explicit position on the
+        recovery press -- which the real device would never send, because Y had not changed --
+        so it asserted that the decoder worked in a situation that cannot occur and stayed
+        green while the middle button was dead on the mat.
+
+        Dead until the owner pressed a volume button, which is the 3 December fault word for
+        word: "it seems like middle button will only work until a volume button is pressed
+        prior". A fix for a lost-event storm that reinstates a reported fault is worse than
+        the storm.
+
+        BOTH RELEASE MARKERS, because this ring sends both and that is what 2.70 got wrong.
+        """
+        from salaah.buttons import Gesture, NEXT
+        for marker in ("touch", "tracking"):
+            with self.subTest(marker):
+                g = Gesture(ask_position=lambda: 1904)     # the device is still at 1904
+                self.tap(g, 1904, marker)
+                self.drop(g)
+                self.assertEqual([NEXT] * 5, [self.tap(g, None, marker) for _ in range(5)],
+                                 "silent taps after a dropped sync were lost until Y moved")
+
+    def test_the_recovery_read_reports_nothing_by_itself(self):
+        """`[hardware]` Response 18: "The read restores a resting position and must emit zero
+        actions." Knowing where the finger is must never be mistaken for a press."""
+        from salaah.buttons import Gesture
+        asked = []
+        g = Gesture(ask_position=lambda: asked.append(1) or 1904)
+        self.tap(g, 1904)
+        self.assertIsNone(self.drop(g), "recovering from a dropped sync emitted an action")
+        self.assertEqual(1, len(asked), "the device was asked something other than once")
+
+    def test_a_drop_mid_press_ignores_the_interrupted_contact_through_its_release(self):
+        """`[hardware]` Response 18: "Also inject a drop mid-press. Neither the state read nor
+        the old release may trigger Select... Only a fresh complete contact may trigger an
+        action."
+
+        The release that arrives after the drop belongs to a contact whose middle was thrown
+        away. It is not evidence of anything, and a position read that happens to land in the
+        middle band must not rescue it into a Select.
+        """
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, NEXT
+        g = Gesture(ask_position=lambda: 1904)
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        for y in self.CLIMBS[:5]:
+            g.event(EV_ABS, ABS_Y, y)
+        self.drop(g)
+        self.assertIsNone(g.event(EV_KEY, BTN_TOUCH, 0),
+                          "the release of an interrupted press was acted on")
+        self.assertEqual(NEXT, self.tap(g), "a fresh contact after the drop did not work")
+
+    def test_a_contact_inside_the_damaged_stream_is_not_read(self):
+        """`[hardware]` Response 18: "Ignore events through the next SYN_REPORT, inclusive."
+
+        A TAIL OF BARE POSITIONS WOULD PROVE NOTHING HERE. The dropped contact is already
+        closed, so ended() refuses it whether or not this guard exists -- which is exactly
+        what the first version of this test did, and it passed with the guard removed. A tail
+        that OPENS a contact gets past that and decodes a whole swipe out of rubbish.
+        """
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, EV_SYN, Gesture, SYN_DROPPED
+        g = Gesture(ask_position=lambda: 1904)
+        self.tap(g, 1904)
+        g.event(EV_SYN, SYN_DROPPED, 0)
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        for y in self.DROPS:
+            g.event(EV_ABS, ABS_Y, y)
+        self.assertIsNone(g.event(EV_KEY, BTN_TOUCH, 0),
+                          "a contact inside the tail of a dropped packet was acted on")
+
+    def test_a_failed_position_read_leaves_y_unknown_rather_than_guessed(self):
+        """`[hardware]` Response 18: "If the read fails, keep Y unknown and ignore silent taps
+        until valid position and a fresh contact are available."
+
+        The fallback, not the plan. A ring that has gone away mid-recovery cannot be asked, and
+        a guess there would be a wrong action rather than a missing one.
+        """
+        from salaah.buttons import Gesture, NEXT
+        for name, ask in (("the device answers nothing", lambda: None),
+                          ("the read raises", self._raises),
+                          ("there is no device to ask", None)):
+            with self.subTest(name):
+                g = Gesture(ask_position=ask)
+                self.tap(g, 1904)
+                self.drop(g)
+                self.assertIsNone(self.tap(g), "a silent tap invented a position")
+                self.assertEqual(NEXT, self.tap(g, 1904),
+                                 "a tap that DID report a position was refused as well")
+
+    @staticmethod
+    def _raises():
+        raise OSError("the ring went away mid-recovery")
+
+    def test_a_recovered_position_outside_the_middle_band_is_not_a_select(self):
+        """`[hardware]` Response 18: "A read outside the middle band must not turn a stationary
+        tap into Select."
+
+        A finger left at the end of a swipe is at 500. A silent tap there is a tap at 500,
+        which is nothing -- and must not become a Select merely because the recovery read
+        succeeded. Restoring knowledge is not the same as being told a button was pressed.
+        """
+        from salaah.buttons import Gesture
+        for resting in (500, 3200):
+            with self.subTest(resting):
+                g = Gesture(ask_position=lambda r=resting: r)
+                self.tap(g, 1904)
+                self.drop(g)
+                self.assertIsNone(self.tap(g),
+                                  f"a stationary tap at {resting} was read as a Select")
+
+    def test_a_dropped_sync_throws_away_the_cached_position_before_asking_again(self):
+        """The clearing half, kept separate from the asking half so that a decoder with no
+        device behind it -- which is every caller that passes no reader -- cannot carry a
+        stale position across a storm it knows it missed."""
+        from salaah.buttons import Gesture
+        g = Gesture()
+        self.tap(g, 1904)
+        self.assertEqual(1904, g.resting, "the tap left no position to lose")
+        self.drop(g)
+        self.assertIsNone(g.resting,
+                          "a dropped sync kept a position it can no longer vouch for")
 
     def test_a_swipe_that_comes_back_to_where_it_started_does_nothing(self):
         """Travel alone cannot catch this: out and back is zero. The full range can."""
@@ -1456,10 +1697,12 @@ class GestureRingTest(unittest.TestCase):
         self.assertIsNone(self.press([]), "a contact that reported no position did something")
 
     def test_the_multi_touch_axis_and_marker_work_too(self):
-        """The ring reported itself two different ways within three hours on 2 December, so
-        the reader takes either shape. ABS_Y is what it sends today."""
-        from salaah.buttons import ABS_MT_POSITION_Y, LOUDER, NEXT
-        self.assertEqual(LOUDER, self.press(self.TOP, axis=ABS_MT_POSITION_Y))
+        """Both position axes are accepted as a compatibility case. ABS_Y is what capability
+        reads have identified on this ring; `[hardware]` Response 19 points out that the 2
+        December capture merged both axes under "Y", so what it used then is unknown and no
+        axis change has been established. The node layout did change between sessions."""
+        from salaah.buttons import ABS_MT_POSITION_Y, NEXT, QUIETER
+        self.assertEqual(QUIETER, self.press(self.CLIMBS, axis=ABS_MT_POSITION_Y))
         self.assertEqual(NEXT, self.press(self.MIDDLE, marker="tracking"))
 
     def test_the_middle_button_works_more_than_once_in_a_row(self):
@@ -1479,7 +1722,7 @@ class GestureRingTest(unittest.TestCase):
         is the pattern he described, and it falls out of this test's shape rather than
         needing to be asserted separately.
         """
-        from salaah.buttons import (ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, LOUDER, NEXT)
+        from salaah.buttons import (ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, NEXT, QUIETER)
         g = Gesture()
 
         def middle(reports: bool):
@@ -1497,10 +1740,74 @@ class GestureRingTest(unittest.TestCase):
 
         # And the volume still behaves, including that it leaves the finger somewhere new.
         g.event(EV_KEY, BTN_TOUCH, 1)
-        for y in self.TOP:
+        for y in self.CLIMBS:
             g.event(EV_ABS, ABS_Y, y)
-        self.assertEqual(LOUDER, g.event(EV_KEY, BTN_TOUCH, 0), "the top button stopped working")
+        self.assertEqual(QUIETER, g.event(EV_KEY, BTN_TOUCH, 0), "the climbing swipe stopped working")
         self.assertEqual(NEXT, middle(True), "the middle button stopped working after a swipe")
+
+    def test_one_press_is_one_action_even_when_the_ring_marks_it_twice(self):
+        """`[mat]` Harry, 4 December 2026, with 2.70 on the mat: "in radio the middle button
+        stops the radio but then after 1 second it plays automatically", and during Qur'an
+        recitation the same press "doesn't do anything".
+
+        ONE PRESS, TWO ACTIONS -- and the two symptoms are the same fault wearing different
+        clothes. On the radio you can see a stop and a start. On the Qur'an the pause and the
+        resume are close enough together that nothing appears to happen at all.
+
+        Asked for, and he checked it: pressing once on the radio really did stop it and start
+        it again on its own, and the recited verse never jumped. That ruled out the reader
+        advancing and left only a press firing twice.
+
+        WHY, AND IT IS 2.70's DOING. ended() is reached from two different signals, because
+        devices differ in how they mark a contact closing: BTN_TOUCH going to 0, and
+        ABS_MT_TRACKING_ID going negative. A ring sending BOTH ends one press twice. Before
+        2.70 the phantom ending carried no position and fell out as None; 2.70 taught a
+        positionless ending to use the resting value, which was right for a repeated press
+        and handed the phantom an action as well.
+
+        So this drives a ring that marks every contact both ways, which is what his does.
+        """
+        from salaah.buttons import (ABS_MT_TRACKING_ID, ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY,
+                                    Gesture, NEXT)
+        g = Gesture()
+
+        def press(reports: bool) -> list:
+            """One physical press from a ring that marks the contact twice over."""
+            said = []
+            g.event(EV_KEY, BTN_TOUCH, 1)
+            g.event(EV_ABS, ABS_MT_TRACKING_ID, 7)
+            if reports:
+                g.event(EV_ABS, ABS_Y, 1904)
+            said.append(g.event(EV_KEY, BTN_TOUCH, 0))
+            said.append(g.event(EV_ABS, ABS_MT_TRACKING_ID, -1))
+            return [a for a in said if a is not None]
+
+        self.assertEqual([NEXT], press(True),
+                         "the first press gave more than one action, which on the radio is "
+                         "a stop followed by a start")
+        for again in range(2, 6):
+            self.assertEqual([NEXT], press(False),
+                             f"press {again} of five did not give exactly one action")
+
+    def test_a_ring_that_marks_contacts_only_one_way_still_works(self):
+        """The other half of the rule above. Requiring a contact to be open must not stop a
+        device that only ever sends one of the two signals -- which is what every test in this
+        class drove before today, and what the capture from the mat showed."""
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, NEXT
+        g = Gesture()
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        g.event(EV_ABS, ABS_Y, 1904)
+        self.assertEqual(NEXT, g.event(EV_KEY, BTN_TOUCH, 0))
+        g.event(EV_KEY, BTN_TOUCH, 1)
+        self.assertEqual(NEXT, g.event(EV_KEY, BTN_TOUCH, 0),
+                         "a silent repeat stopped working on a single-signal ring")
+
+    def test_an_ending_with_no_contact_open_says_nothing(self):
+        """A device that announces a contact closing without ever opening one -- which is what
+        the phantom second ending looks like -- gets no action."""
+        from salaah.buttons import ABS_MT_TRACKING_ID, EV_ABS, Gesture
+        g = Gesture()
+        self.assertIsNone(g.event(EV_ABS, ABS_MT_TRACKING_ID, -1))
 
     def test_a_press_before_any_position_is_known_is_still_ignored(self):
         """The limit of the rule above. Reading a silent contact as "where the last one was"
@@ -1522,12 +1829,12 @@ class GestureRingTest(unittest.TestCase):
         from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture
         g = Gesture()
         g.event(EV_KEY, BTN_TOUCH, 1)
-        for y in self.TOP:
+        for y in self.CLIMBS:
             g.event(EV_ABS, ABS_Y, y)
         g.event(EV_KEY, BTN_TOUCH, 0)
         g.event(EV_KEY, BTN_TOUCH, 1)
         self.assertIsNone(g.event(EV_KEY, BTN_TOUCH, 0),
-                          "a silent contact resting at the top of the ring fired an action")
+                          "a silent contact resting at the end of a swipe fired an action")
 
     def test_a_ring_that_vanishes_mid_swipe_does_not_spend_it_on_the_next_press(self):
         """Reconnecting is the normal life of a Bluetooth ring. A half-finished swipe left
@@ -1535,7 +1842,7 @@ class GestureRingTest(unittest.TestCase):
         from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, NEXT
         g = Gesture()
         g.event(EV_KEY, BTN_TOUCH, 1)
-        for y in self.TOP[:5]:                    # half of a swipe up
+        for y in self.CLIMBS[:5]:                    # half of a volume swipe
             g.event(EV_ABS, ABS_Y, y)
         g.forget()                                # the device went away
         g.event(EV_KEY, BTN_TOUCH, 1)             # and came back; a middle press follows
