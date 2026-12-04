@@ -70,6 +70,18 @@ class Settings:
     main_output: str = ""  # the screen the words went on last time, e.g. HDMI-A-1
     side_output: str = ""  # the 7" posture screen last time; both are worked out if they are wrong
     recitation: bool = True  # play the recorded recitation and follow the words in red
+    transliteration: bool = False
+    # Show the Arabic written in the reader's own letters, so the words can be SAID rather
+    # than understood. Harry, 4 December 2026: "salaah is prayed in arabic this way the user
+    # can speak the words."
+    #
+    # OFF BY DEFAULT, UNLIKE THE MEANING, and that is a content decision rather than a layout
+    # one: nobody qualified has read the transliteration yet. A mat that has never been told
+    # otherwise shows the meaning, which misleads at worst; it does not volunteer words for
+    # somebody to say in prayer. See TransliterationTest.
+    #
+    # MUTUALLY EXCLUSIVE WITH `meaning` -- one column, one occupant. Enforced in the two
+    # setters rather than here, because a dataclass default cannot police a pair.
     meaning: bool = True      # show the meaning beside the Arabic during a prayer.
                               # NOT the "translation" setting that went in 1.58, which asked
                               # WHICH language the meaning was in and so could disagree with

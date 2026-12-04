@@ -1597,7 +1597,13 @@ class TopBar(QtWidgets.QWidget):
     def place_centre(self) -> None:
         if self.centre is None:
             return
-        hint = self.centre.sizeHint()
+        # NOT sizeHint() ALONE, for the reason place_between spells out below and which this
+        # method only inherited at 2.72: the centre is now the ring, and Dot is a
+        # setFixedSize widget with no sizeHint of its own, so it answers QSize(-1, -1).
+        # Centring on minus one puts it half its own width off -- measured at 39 pixels on a
+        # 1920 screen, which is exactly half the dot. The centre used to be a layout widget
+        # with a real hint, so this line was right for as long as that was true.
+        hint = self.centre.sizeHint().expandedTo(self.centre.minimumSize())
         width = min(hint.width(), self.width())
         self.centre.setGeometry((self.width() - width) // 2,
                                 (self.height() - hint.height()) // 2, width, hint.height())
@@ -1702,6 +1708,14 @@ class PrayerPage(QtWidgets.QWidget):
         text_col.addWidget(self.parallel, 1)
         lay.addLayout(text_col, 1)
 
+        # The notice that nobody qualified has read the transliteration. Bottom left, out of
+        # the way of the words and never over them -- a child of the page rather than a row in
+        # the column, so it cannot push the Arabic up or steal a line from it.
+        self.draft_note = QtWidgets.QLabel(window.t("player.transliteration_draft"), self)
+        self.draft_note.setObjectName("draftNote")
+        self.draft_note.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.draft_note.hide()
+
         self.dim = QtWidgets.QWidget(self)
         self.dim.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.dim.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -1759,13 +1773,39 @@ class PrayerPage(QtWidgets.QWidget):
         # The intention is not touched by this. It has no Arabic to stand beside -- it is one
         # sentence saying which prayer you are about to perform -- so hiding "the meaning"
         # there would leave the first screen of every prayer blank.
+        # THE SAME COLUMN, TWO POSSIBLE OCCUPANTS. The meaning says what the words mean; the
+        # transliteration says how to SAY them. Harry, 4 December 2026: "salaah is prayed in
+        # arabic this way the user can speak the words." Only one can have the column, which
+        # the two switches enforce between them.
+        #
+        # AND THE RED WORD IS EXACT HERE WITHOUT ANY CODE ASKING FOR IT. ParallelText lights
+        # a proportional stretch of the left column, which is right for a meaning. Because a
+        # transliteration has one Latin word per Arabic word, that proportion comes out as the
+        # single matching word on its own -- see lit_meaning. What makes it true is the word
+        # counts being equal, which TransliterationTest asserts per segment against both the
+        # Arabic and the audio timings.
+        said = self.win.transliteration_for(page) if self.win.settings.transliteration else None
         side_by_side = not page.latin and any(page.english) and self.win.settings.meaning
-        if side_by_side:
+        as_sounds = bool(not page.latin and said and any(said))
+        if as_sounds:
+            self.parallel.set_family(arabic_face)
+            self.parallel.set_meaning_face(Fonts.for_text("".join(said)), False)
+            self.parallel.set_lines(page.arabic, said, False)
+        elif side_by_side:
             self.parallel.set_family(arabic_face)
             self.parallel.set_meaning_face(meaning_face, meaning_rtl)
             self.parallel.set_lines(page.arabic, page.english, meaning_rtl)
-        self.parallel.setVisible(side_by_side)
-        self.arabic.setVisible(not side_by_side)
+        self.parallel.setVisible(side_by_side or as_sounds)
+        self.arabic.setVisible(not (side_by_side or as_sounds))
+        # THE NOTICE, WHILE NOBODY HAS CHECKED THESE WORDS. Harry: "maybe have a small
+        # disclaimer on the left side of the screen on the transliteration page at the bottom
+        # permanently... i dont want to be held liable".
+        #
+        # DRIVEN BY `reviewedBy` RATHER THAN BY A FLAG SOMEBODY CLEARS. The day a qualified
+        # reviewer signs the pack the notice goes by itself, and until that day nobody can
+        # take it off by forgetting. A notice that can be switched off by hand is a notice
+        # that will be, and this one is about words somebody says in prayer.
+        self.draft_note.setVisible(as_sounds and self.win.transliteration_unchecked())
         self.repeat_badge.set_count(page.repeat)
         self.posture.set_image(self.win.picture(page.posture_image))
 
@@ -1781,11 +1821,30 @@ class PrayerPage(QtWidgets.QWidget):
         """The volume bar, which lives in the top bar of this screen."""
         return self.win.volume
 
+    #: The notice's inset from the bottom corner, at 1080p.
+    NOTE_INSET = 18
+
     def resizeEvent(self, _):
         if not self.split:
             self.posture.setFixedWidth(int(self.width() * self.PICTURE_SHARE))
         for w in (self.done, self.dim, self.ask, self.tasbih):
             w.setGeometry(self.rect())
+        self.place_draft_note()
+
+    def place_draft_note(self) -> None:
+        """Bottom left, by hand. "on the left side of the screen... at the bottom permanently".
+
+        LEFT MEANS LEFT, not "wherever the language starts". Everything else on this screen
+        mirrors for Urdu -- the Back third, the columns, the meaning -- and this does not,
+        because it is not part of what is being read. It is a notice about the page, it sits
+        where a footnote sits, and a notice that moves about is one a reader has to find.
+        """
+        inset = self.win.px(self.NOTE_INSET)
+        hint = self.draft_note.sizeHint()
+        self.draft_note.setGeometry(inset, self.height() - hint.height() - inset,
+                                    min(hint.width(), self.width() - 2 * inset),
+                                    hint.height())
+        self.draft_note.raise_()
 
     def mousePressEvent(self, e):
         if self.done.isVisible() or self.tasbih.isVisible():
@@ -3309,6 +3368,12 @@ class MainWindow(QtWidgets.QWidget):
                Arabic name that used to sit there: it is a label on a control, not a heading,
                and the control is the thing the eye should land on. */
             QWidget#bar QLabel#meaningWord {{ font-size:{px(35)}px; font-weight:bold; }}
+            /* THE NOTICE UNDER AN UNCHECKED TRANSLITERATION. Quiet on purpose -- small, in
+               the muted ink, no box and no colour. It has to be permanently legible without
+               competing with the words somebody is praying, which is the opposite of how a
+               warning usually wants to look. It is a footnote, not an alarm. */
+            QLabel#draftNote {{ font-size:{px(20)}px; color:{c.stone};
+                                background:transparent; }}
             QWidget#bar QLabel#meaningWord:disabled {{ color:{c.stone}; }}
             QWidget#bar QLabel#title {{ background:{c.chip}; color:white; font-size:{px(31)}px;
                                         font-weight:bold; padding:0 {px(24)}px;
@@ -5565,19 +5630,18 @@ class MainWindow(QtWidgets.QWidget):
         #
         # The word beside it for the same reason the Settings switches have one -- a knob on
         # its own, read from a few feet away, says nothing about what it does.
-        centre = QtWidgets.QWidget(bar)                # placed by TopBar, dead centre
-        middle = QtWidgets.QHBoxLayout(centre)
-        middle.setContentsMargins(0, 0, 0, 0)
-        middle.setSpacing(self.px(16))
-        self.meaning_word = QtWidgets.QLabel(self.t("player.meaning"))
-        self.meaning_word.setObjectName("meaningWord")
-        self.meaning_word.setAlignment(Qt.AlignmentFlag.AlignVCenter)
-        middle.addWidget(self.meaning_word, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.meaning_switch = Switch(self.settings.meaning,
-                                     scale=self.s * BIGGER_ON_THE_PRAYER_STRIP)
-        self.meaning_switch.setObjectName("meaningSwitch")
-        self.meaning_switch.toggled.connect(self.set_meaning)
-        middle.addWidget(self.meaning_switch, 0, Qt.AlignmentFlag.AlignVCenter)
+        # DEAD CENTRE IS NOW THE RING, AND THIS REVERSES 2.52 RATHER THAN QUIETLY REPLACING
+        # IT. Harry, 4 December 2026: "move ring to dead centre translation / transliteration
+        # on rights of it, and prayer/rakaat to the left of it."
+        #
+        # The switch held this spot from 1.75, for a reason the old comment gave well: the
+        # prayer's Arabic name was here and nobody needed it, while a control you reach for
+        # mid-prayer did. That reason still holds -- the switches are still on this strip and
+        # still reachable. What changed is that there are TWO of them now, so "dead centre"
+        # could no longer mean the pair of them without the pair growing lopsided as the words
+        # change length in ten languages. A single round dot is the one thing on this bar that
+        # is the same width in every language, which makes it the only honest thing to centre.
+        centre = self.dot
         bar.centre = centre
         # THE SAME HEIGHT AS EVERY OTHER STRIP, and this is measured rather than eyeballed.
         #
@@ -5603,8 +5667,36 @@ class MainWindow(QtWidgets.QWidget):
         self.banners.append(bar)
 
         right = QtWidgets.QHBoxLayout()
-        right.setSpacing(self.px(16))
+        # THE SAME GAP AS THE LEFT-HAND ROW, which is what "equal distance apart from one
+        # another" comes to once the ends are pinned. Volume is hard against one edge and the
+        # house hard against the other -- "home and volume icon stay the same location
+        # throughout" -- so the spacing is the only thing left to make even, and both rows now
+        # ask for px(12).
+        right.setSpacing(self.px(12))
         right.addStretch(1)
+        # THE TWO SWITCHES, to the right of the ring. One column of the screen below can hold
+        # the meaning OR the Arabic in letters you can say, never both, so the switches clear
+        # each other -- see set_meaning and set_transliteration.
+        self.meaning_word = QtWidgets.QLabel(self.t("player.meaning"))
+        self.meaning_word.setObjectName("meaningWord")
+        self.meaning_word.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        right.addWidget(self.meaning_word, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.meaning_switch = Switch(self.settings.meaning,
+                                     scale=self.s * BIGGER_ON_THE_PRAYER_STRIP)
+        self.meaning_switch.setObjectName("meaningSwitch")
+        self.meaning_switch.toggled.connect(self.set_meaning)
+        right.addWidget(self.meaning_switch, 0, Qt.AlignmentFlag.AlignVCenter)
+        right.addSpacing(self.px(12))
+        self.translit_word = QtWidgets.QLabel(self.t("player.transliteration"))
+        self.translit_word.setObjectName("meaningWord")
+        self.translit_word.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        right.addWidget(self.translit_word, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.translit_switch = Switch(self.settings.transliteration,
+                                      scale=self.s * BIGGER_ON_THE_PRAYER_STRIP)
+        self.translit_switch.setObjectName("translitSwitch")
+        self.translit_switch.toggled.connect(self.set_transliteration)
+        right.addWidget(self.translit_switch, 0, Qt.AlignmentFlag.AlignVCenter)
+        right.addSpacing(self.px(12))
         # NOTHING AT THIS END BUT THE HOUSE. The volume went to the start of this strip at
         # 2.52 and the ring sits between the switch and the house, placed by the bar itself.
         #
@@ -5622,11 +5714,14 @@ class MainWindow(QtWidgets.QWidget):
         house = self.way_home_button()
         right.addWidget(house, 0, Qt.AlignmentFlag.AlignVCenter)
         grid.addLayout(right, 0, 2)
-        # The ring, halfway between the Translation switch and the house. Both ends are given
-        # to the bar rather than measured here, because both move: the switch with the length
-        # of the word in the mat's language, the house with the width of the screen.
-        bar.between = self.dot
-        bar.before = house
+        # NOTHING IS PLACED "BETWEEN" ANY MORE. The ring was put halfway between the switch
+        # and the house at 2.52 and is now dead centre, so the pair of anchors that measured
+        # that gap are left empty rather than pointed at something that no longer needs them.
+        # TopBar.place_between still exists and does nothing while these are None -- see the
+        # note there, which records that it is unused rather than letting it look live.
+        bar.between = None
+        bar.before = None
+        self.dot.setParent(bar)
         self.dot.show()
 
         self.bar = bar
@@ -5774,10 +5869,95 @@ class MainWindow(QtWidgets.QWidget):
         """
         self.stir()
         self.settings.meaning = bool(yes)
+        if yes:
+            self.settings.transliteration = False
+        self.sync_word_switches()
         self.persist()
         page = self.current_page
         if page is not None:
             self.slide.show_page(page, self.assets)
+
+    def set_transliteration(self, yes: bool) -> None:
+        """The other switch in the prayer bar: the Arabic in letters you can say.
+
+        Harry, 4 December 2026: "only 1 can output to main display, setting one button changes
+        the other automatically."
+
+        ONE COLUMN, ONE OCCUPANT. The meaning and the transliteration want the same half of
+        the screen, so turning one on turns the other off -- and BOTH OFF is allowed and
+        leaves the Arabic alone, which is exactly what the meaning switch did by itself before
+        there were two of them. Nothing here takes that away.
+        """
+        self.stir()
+        self.settings.transliteration = bool(yes)
+        if yes:
+            self.settings.meaning = False
+        self.sync_word_switches()
+        self.persist()
+        page = self.current_page
+        if page is not None:
+            self.slide.show_page(page, self.assets)
+
+    def sync_word_switches(self) -> None:
+        """Put both knobs where the settings say, without setting either of them off again.
+
+        THE BLOCK IS NOT LOAD-BEARING, AND THE FIRST VERSION OF THIS NOTE SAID IT WAS. It
+        claimed that without it the knob moving to follow would call back into the other
+        setter and undo the press -- pressing Transliteration, watching Meaning go off, and
+        watching Transliteration go off behind it. **Sabotaging the block changed nothing**,
+        so that was wrong, and the reason is worth writing down instead: a setter only clears
+        the other setting when it is turning ON (`if yes:`), and the knob that follows is
+        always being turned OFF. The callback is harmless by construction.
+
+        It stays because the callback is still waste -- a second `stir`, a second `persist`
+        and a redundant redraw per press -- not because it prevents a fault. A guard that is
+        described as holding something up, when it isn't, is worse than no guard: the next
+        person to touch this would leave the real reason alone and trust a sentence.
+        """
+        for switch, state in ((getattr(self, "meaning_switch", None), self.settings.meaning),
+                              (getattr(self, "translit_switch", None),
+                               self.settings.transliteration)):
+            if switch is None or sip_deleted(switch):
+                continue
+            was = switch.blockSignals(True)
+            switch.setChecked(bool(state))
+            switch.blockSignals(was)
+            switch.update()
+
+    def transliteration_for(self, page) -> list[str] | None:
+        """The page's Arabic written in letters the reader can say, line for line, or None.
+
+        From the chosen language's pack when it has one, and English otherwise -- the
+        transliteration of Arabic into Latin letters is the same text whatever language the
+        menus are in, so an English fallback here is a real answer rather than a stand-in.
+        A pack written in a non-Latin script that has its OWN transliteration wins, which is
+        the case this fallback exists to make room for.
+        """
+        pack = self.pack
+        said = getattr(pack, "transliteration", None) or {}
+        if not said:
+            english = self.packs.get("en") if hasattr(self, "packs") else None
+            said = getattr(english, "transliteration", None) or {}
+        if not said or not page.recitation:
+            return None
+        lines = said.get(page.recitation)
+        if not lines:
+            return None
+        start = page.first_segment
+        return lines[start:start + len(page.arabic)]
+
+    def transliteration_unchecked(self) -> bool:
+        """Whether the transliteration on screen has been read by anybody qualified.
+
+        ONE FIELD DECIDES IT AND NOBODY HAS TO REMEMBER ANYTHING. `reviewedBy` is None in
+        every pack today. When a reviewer signs one, the notice on the prayer screen stops
+        appearing for that language without a release, a flag or a conversation.
+        """
+        pack = self.pack
+        said = getattr(pack, "transliteration", None) or {}
+        if not said and hasattr(self, "packs"):
+            pack = self.packs.get("en", pack)
+        return not (getattr(pack, "reviewed_by", None) or getattr(pack, "reviewedBy", None))
 
     @property
     def translation(self):

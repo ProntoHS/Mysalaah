@@ -71,6 +71,13 @@ class LanguagePack:
     ui: dict[str, str]
     transliteration: dict[str, list[str]] = field(default_factory=dict)
     translation: dict[str, list[str]] = field(default_factory=dict)
+    #: Who has read this pack's content and stands behind it. None in every pack today.
+    #:
+    #: IT DRIVES THE NOTICE ON THE PRAYER SCREEN, which is why it is carried through to here
+    #: rather than being left in the file. While it is None the transliteration is shown with
+    #: "currently under review" under it; the day somebody signs a pack, that stops, for that
+    #: language, with no flag to clear and nobody to remind.
+    reviewed_by: str | None = None
 
     def t(self, key: str, fallback: "LanguagePack | None" = None, **args) -> str:
         s = self.ui.get(key) or (fallback.ui.get(key) if fallback else None) or key
@@ -200,6 +207,7 @@ def load_pack(path: Path) -> LanguagePack:
     return LanguagePack(
         lang=d["lang"], name=d["name"], native_name=d["nativeName"], rtl=d.get("dir") == "rtl",
         ui=d.get("ui", {}), transliteration=d.get("transliteration", {}), translation=d.get("translation", {}),
+        reviewed_by=d.get("reviewedBy"),
     )
 
 

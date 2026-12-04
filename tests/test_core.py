@@ -7038,6 +7038,106 @@ class ArabicOnlyPackTest(unittest.TestCase):
         self.assertIn("DRAFT", raw["translationSource"])
 
 
+class TransliterationTest(unittest.TestCase):
+    """The words of the prayer written so somebody who cannot read Arabic can say them.
+
+    Harry, 4 December 2026: "we have a prayer step translation but we are missing a
+    transliteration of arabic in their own language. salaah is prayed in arabic this way the
+    user can speak the words."
+
+    THIS CONTENT IS A MACHINE-MADE DRAFT AND THE TESTS BELOW SAY SO ON PURPOSE. A wrong
+    translation misleads somebody's understanding; a wrong transliteration puts wrong words in
+    their mouth while they pray. Nine faults were found and fixed while generating it, and
+    every one of them read perfectly well in English -- see tools/make_transliteration.py.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.arabic = json.loads((ASSETS / "content" / "core" / "arabic.json")
+                                .read_text(encoding="utf-8"))["text"]
+        cls.pack = json.loads((ASSETS / "content" / "packs" / "en" / "pack.json")
+                              .read_text(encoding="utf-8"))
+
+    def test_every_recitation_has_one(self):
+        said = self.pack["transliteration"]
+        self.assertTrue(self.pack["hasTransliteration"])
+        self.assertEqual(sorted(self.arabic), sorted(said),
+                         "a recitation has Arabic with no transliteration beside it, or the "
+                         "other way about")
+
+    def test_it_lines_up_word_for_word_with_the_arabic_and_with_the_timings(self):
+        """THE RED WORD RIDES ON THIS. The highlight is driven by the word timings in
+        assets/audio/*.json, and it points at the Nth word. If the Arabic has nine words on a
+        line and the transliteration has eight, every word after the gap is lit wrong -- and
+        wrong in a way that looks fine unless you are reading both.
+
+        A translation cannot be checked this way, which is why it never was: the meaning of a
+        verse does not have one English word per Arabic word. A transliteration DOES, by
+        definition, and that makes it the first text on this screen whose alignment is a fact
+        rather than a guess.
+        """
+        said = self.pack["transliteration"]
+        for key, segments in self.arabic.items():
+            timings = json.loads((ASSETS.parent / "assets" / "audio" / f"{key}.json")
+                                 .read_text(encoding="utf-8"))
+            self.assertEqual(len(segments), len(said[key]),
+                             f"{key}: {len(said[key])} transliterated lines for "
+                             f"{len(segments)} of Arabic")
+            for n, (arabic, latin) in enumerate(zip(segments, said[key])):
+                self.assertEqual(len(arabic.split()), len(latin.split()),
+                                 f"{key}[{n}] has {len(arabic.split())} Arabic words and "
+                                 f"{len(latin.split())} transliterated: the highlight would "
+                                 f"light the wrong word from here on")
+                self.assertEqual(len(arabic.split()), len(timings["segments"][n]["words"]),
+                                 f"{key}[{n}]: the word timings no longer match the Arabic")
+
+    def test_nothing_is_empty(self):
+        for key, lines in self.pack["transliteration"].items():
+            for n, line in enumerate(lines):
+                self.assertTrue(line.strip(), f"{key}[{n}] is blank")
+
+    def test_it_says_plainly_that_nobody_has_checked_it(self):
+        """The screen carries a notice while this is true, and the notice is driven by
+        `reviewedBy` rather than by a flag somebody has to remember to clear. The day a
+        qualified reviewer signs the pack, the notice goes by itself."""
+        self.assertIsNone(self.pack["reviewedBy"],
+                          "somebody has signed this pack: if that is real, the draft wording "
+                          "below should go with it")
+        self.assertIn("NOT REVIEWED", self.pack["transliterationSource"])
+
+    def test_the_pack_loader_carries_who_reviewed_it(self):
+        """THE NOTICE ON THE PRAYER SCREEN IS DRIVEN BY THIS FIELD, so it has to survive the
+        trip from the file into the object. The UI test for the notice sets `reviewed_by` on
+        the loaded pack by hand, which proves the screen reacts to it and proves nothing about
+        whether loading a pack ever fills it in -- sabotaging the loader left that test green.
+        """
+        from salaah.content import load_pack
+        raw = json.loads((ASSETS / "content" / "packs" / "en" / "pack.json")
+                         .read_text(encoding="utf-8"))
+        self.assertIsNone(load_pack(ASSETS / "content" / "packs" / "en" / "pack.json")
+                          .reviewed_by, "the shipped pack claims to have been reviewed")
+        with tempfile.TemporaryDirectory() as room:
+            signed = Path(room) / "pack.json"
+            raw["reviewedBy"] = "a qualified reviewer"
+            signed.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            self.assertEqual("a qualified reviewer", load_pack(signed).reviewed_by,
+                             "a signed pack is loaded as though nobody had signed it, so the "
+                             "notice would stay up forever")
+
+    def test_it_is_not_taken_from_a_source_we_may_not_use(self):
+        """`sources.json` names Tanzil's Qur'an transliteration, whose permission for this
+        project is NON-COMMERCIAL ONLY -- and the mat is a product. It would also cover less
+        than half of this: about seven of the 26 recitations are Qur'an and the rest are
+        wordings Harry typed to match his recordings.
+
+        So this is generated from the Arabic already bundled here. The test exists because
+        "where did this text come from" is the question that matters most about it and the
+        answer must stay written down.
+        """
+        self.assertIn("make_transliteration", self.pack["transliterationSource"])
+        self.assertNotIn("tanzil", self.pack["transliterationSource"].lower())
+
+
 class SayingsInOtherLanguagesTest(unittest.TestCase):
     """The hadith are no longer English-only.
 

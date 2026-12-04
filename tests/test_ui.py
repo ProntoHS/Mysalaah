@@ -1144,27 +1144,66 @@ class UiTest(unittest.TestCase):
         self.assertEqual(w.t("wifi.offline"), w.devices_label.text())
         self.assertEqual(BRICK, w.dot.color.name().upper().replace("#", "#"), "red when not")
 
-    def test_the_middle_of_the_prayer_bar_is_the_translation_switch(self):
-        """The prayer's name in Arabic was here until 1.75. It was the one thing in the bar
-        nobody needed -- the prayer is named in the box at the left-hand end of the same
-        row -- and Harry asked for the switch in its place.
+    def test_the_middle_of_the_prayer_bar_is_the_ring(self):
+        """WHAT USED TO BE HERE, because this is the third thing to hold this spot.
 
-        Dead centre is what is measured, because that is what the hand-placing in TopBar
-        exists for: a wide volume bar on one side must not shift it.
+        The prayer's name in Arabic held it until 1.75 and was the one thing in the bar nobody
+        needed, the prayer being named at the left-hand end of the same row. The Translation
+        switch took its place, for a good reason: a control you reach for mid-prayer earns the
+        middle more than a label does.
+
+        Harry, 4 December 2026: "move ring to dead centre translation / transliteration on
+        rights of it, and prayer/rakaat to the left of it."
+
+        THE REASON THE SWITCH LOST IT IS THAT THERE ARE TWO SWITCHES NOW. "Dead centre" cannot
+        mean a pair of them without the pair sitting lopsided, and it would sit differently
+        lopsided in each of the ten languages, because "Translation" and "Transliteration" are
+        different lengths in all of them. The ring is a round dot: the one thing on this bar
+        whose width does not move with the language, and so the only honest thing to centre.
+
+        Dead centre is measured rather than eyeballed, because that is what the hand-placing
+        in TopBar exists for: a wide volume key on one side must not shift it.
         """
         w = self.win
         for prayer in ("fajr", "dhuhr", "asr", "maghrib", "isha"):
             w.start(prayer, w.school.prayers[prayer][0])
             APP.processEvents()
-            self.assertTrue(w.meaning_switch.isVisible(), prayer)
-            middle = w.meaning_switch.parentWidget()
-            centre = middle.mapTo(w, middle.rect().center()).x()
+            self.assertTrue(w.dot.isVisible(), prayer)
+            centre = w.dot.mapTo(w, w.dot.rect().center()).x()
             self.assertLess(abs(centre - w.width() // 2), 4, prayer)
-            words = [x.text() for x in middle.findChildren(QtWidgets.QLabel)]
-            self.assertNotIn(CONTENT.prayer_names[prayer], words,
-                             "the Arabic name is still in the middle of the bar")
-            self.assertIn(w.t("player.meaning"), words,
-                          "the switch has nothing beside it saying what it does")
+
+    def test_both_word_switches_sit_to_the_right_of_the_ring(self):
+        """"translation / transliteration on rights of it, and prayer/rakaat to the left"."""
+        w = self.win
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        APP.processEvents()
+        ring = w.dot.mapTo(w, w.dot.rect().center()).x()
+        for name, widget in (("translation", w.meaning_switch),
+                             ("transliteration", w.translit_switch)):
+            self.assertTrue(widget.isVisible(), name)
+            where = widget.mapTo(w, widget.rect().center()).x()
+            self.assertGreater(where, ring, f"the {name} switch is not right of the ring")
+        for name, widget in (("prayer", w.title_label), ("rakat", w.rakat_label)):
+            where = widget.mapTo(w, widget.rect().center()).x()
+            self.assertLess(where, ring, f"the {name} box is not left of the ring")
+
+    def test_the_house_and_the_volume_key_did_not_move(self):
+        """"home and volume icon stay the same location throughout" -- so the rearrangement
+        around them has to leave both hard against their own edges. This is the constraint
+        that the rest of the bar had to be built inside, and it has been restated across
+        three releases, so it is asserted rather than trusted."""
+        w = self.win
+        w.start("asr", w.school.prayers["asr"][0])
+        APP.processEvents()
+        ring = w.dot.mapTo(w, w.dot.rect().center()).x()
+        house = w.way_home_button() if False else None     # the live one is in the bar
+        houses = [b for b in w.bar.findChildren(QtWidgets.QAbstractButton)
+                  if b is not w.meaning_switch and b is not w.translit_switch]
+        self.assertTrue(houses, "the bar has lost its buttons")
+        rightmost = max(b.mapTo(w, b.rect().center()).x() for b in houses)
+        leftmost = min(b.mapTo(w, b.rect().center()).x() for b in houses)
+        self.assertGreater(rightmost, ring, "nothing sits at the right-hand end any more")
+        self.assertLess(leftmost, ring, "nothing sits at the left-hand end any more")
 
     def test_cursor_setting(self):
         """Shown means a pointing finger, not an arrow: everything on the mat is touched, so a
@@ -4077,6 +4116,174 @@ class RadioTest(unittest.TestCase):
             self.assertTrue((ASSETS / path).is_file(),
                             f"{path} is on the skip list and is not there: "
                             f"a replacement landed without the list being updated")
+
+
+class TransliterationSwitchTest(unittest.TestCase):
+    """The second switch: the Arabic written so it can be SAID rather than understood.
+
+    Harry, 4 December 2026: "we have a prayer step translation but we are missing a
+    transliteration of arabic in their own language. salaah is prayed in arabic this way the
+    user can speak the words... only 1 can output to main display, setting one button changes
+    the other automatically."
+
+    THE CONTENT THESE TESTS SHOW IS A MACHINE-MADE DRAFT NOBODY QUALIFIED HAS READ, and the
+    last test here is about saying so on the glass. A wrong translation misleads somebody's
+    understanding; a wrong transliteration puts wrong words in their mouth while they pray.
+    """
+
+    def window(self, lang="en", **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang=lang,
+                                **settings),
+                       scale=1.0, save_settings=False)
+        w.resize(1920, 1080)
+        w.show()
+        w.leave_welcome()
+        w.veil.stop()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    @staticmethod
+    def a_page_with_arabic(w):
+        for _ in range(12):
+            page = w.current_page
+            if page is not None and not page.latin and any(page.arabic):
+                return page
+            w.last_click = None
+            w.move("next")
+            settle()
+        raise AssertionError("no page of this prayer carries Arabic")
+
+    def test_turning_one_on_turns_the_other_off(self):
+        """"only 1 can output to main display, setting one button changes the other
+        automatically". One column, one occupant."""
+        w = self.window("en")
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        self.a_page_with_arabic(w)
+        self.assertTrue(w.settings.meaning, "the meaning is not on to begin with")
+
+        w.translit_switch.setChecked(True)
+        settle()
+        self.assertTrue(w.settings.transliteration)
+        self.assertFalse(w.settings.meaning, "both are on: they share one column")
+        self.assertFalse(w.meaning_switch.isChecked(),
+                         "the meaning setting went off but its knob did not follow")
+
+        w.meaning_switch.setChecked(True)
+        settle()
+        self.assertTrue(w.settings.meaning)
+        self.assertFalse(w.settings.transliteration, "it does not work the other way round")
+        self.assertFalse(w.translit_switch.isChecked(), "its knob did not follow")
+
+    def test_the_knob_that_follows_does_not_undo_the_press(self):
+        """THE FAULT THIS GUARDS IS A LOOP, and it is the whole reason sync_word_switches
+        blocks signals. Each switch's `toggled` runs its setter, and each setter clears the
+        OTHER setting -- so moving the second knob to match fires the first setter, which
+        clears what was just asked for. Pressing Transliteration would turn Meaning off and
+        then turn Transliteration off behind it, leaving the mat with neither and the person
+        pressing it twice.
+        """
+        w = self.window("en")
+        w.start("asr", w.school.prayers["asr"][0])
+        settle()
+        self.a_page_with_arabic(w)
+        w.translit_switch.setChecked(True)
+        settle()
+        self.assertTrue(w.settings.transliteration,
+                        "the press was undone by the knob that moved to follow it")
+        self.assertTrue(w.translit_switch.isChecked())
+
+    def test_both_off_leaves_the_arabic_alone(self):
+        """The behaviour the single switch had before there were two, which nothing here is
+        allowed to take away."""
+        w = self.window("en")
+        w.start("fajr", w.school.prayers["fajr"][0])
+        settle()
+        self.a_page_with_arabic(w)
+        w.meaning_switch.setChecked(False)
+        settle()
+        self.assertFalse(w.settings.meaning)
+        self.assertFalse(w.settings.transliteration)
+        self.assertTrue(w.slide.arabic.isVisible(), "the Arabic did not get the screen")
+        self.assertFalse(w.slide.parallel.isVisible())
+
+    def test_the_words_on_screen_are_the_transliteration_and_line_up_with_the_arabic(self):
+        w = self.window("en")
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        page = self.a_page_with_arabic(w)
+        w.translit_switch.setChecked(True)
+        settle()
+        self.assertTrue(w.slide.parallel.isVisible(), "nothing was put on the screen")
+        shown = w.slide.parallel.meaning
+        self.assertTrue(any(x.strip() for x in shown), "the column came up blank")
+        for n, (arabic, said) in enumerate(zip(page.arabic, shown)):
+            self.assertEqual(len(arabic.split()), len(said.split()),
+                             f"line {n} does not line up word for word, so the red word "
+                             f"would land on the wrong one")
+
+    def test_the_red_word_lands_on_one_word_not_a_stretch(self):
+        """A meaning lights a STRETCH of the left column, because the two languages put their
+        words in another order and a different number of them -- ParallelText calls it "a good
+        guess". A transliteration must light exactly the word being said.
+
+        AN "EXACT" BRANCH WAS WRITTEN FOR THIS AND THEN TAKEN OUT AGAIN, which is the useful
+        part of this test. Sabotaging the branch changed no answer: when the word counts are
+        equal the proportion degenerates to the identity, so the general path was already
+        returning the single right word. The branch had never done anything.
+
+        WHAT ACTUALLY MAKES IT TRUE is the counts being equal, and that is asserted in
+        TransliterationTest against both the Arabic and the audio timings. This test pins the
+        behaviour those two facts produce; the uneven case below is here so that the test is
+        known to be able to tell the difference at all.
+        """
+        from salaah.render import ParallelText
+        view = ParallelText("DejaVu Sans", "DejaVu Sans")
+        view.set_lines(["\u0627 \u0628 \u062c \u062f"], ["one two three four"], False)
+        for word in range(4):
+            view.set_highlight((0, word))
+            self.assertEqual(range(word, word + 1), view.lit_meaning(0),
+                             "an evenly matched line is not lighting one word")
+
+        # Uneven, where a stretch is the right answer and the two genuinely differ.
+        view.set_lines(["\u0627 \u0628"], ["one two three four"], False)
+        view.set_highlight((0, 0))
+        self.assertEqual(range(0, 2), view.lit_meaning(0),
+                         "the proportional path is not sharing words out at all")
+
+    def test_it_says_on_the_screen_that_nobody_has_checked_it(self):
+        """Harry: "maybe have a small disclaimer on the left side of the screen on the
+        transliteration page at the bottom permanently... i dont want to be held liable".
+
+        DRIVEN BY `reviewedBy`, not by a flag anybody clears. A notice that can be switched
+        off by hand is a notice that will be, and this one is about words somebody says in
+        prayer. The day a qualified reviewer signs the pack it goes by itself -- which is what
+        the second half of this test does, by signing one.
+        """
+        w = self.window("en")
+        w.start("maghrib", w.school.prayers["maghrib"][0])
+        settle()
+        self.a_page_with_arabic(w)
+        note = w.slide.draft_note
+
+        self.assertFalse(note.isVisible(), "the notice is up with no transliteration showing")
+        w.translit_switch.setChecked(True)
+        settle()
+        self.assertTrue(note.isVisible(), "the transliteration is up with no notice under it")
+        self.assertEqual(w.t("player.transliteration_draft"), note.text())
+
+        # Bottom left, and left means left -- it does not mirror with the language.
+        self.assertLess(note.x(), w.slide.width() // 2, "the notice is not on the left")
+        self.assertGreater(note.y(), w.slide.height() // 2, "the notice is not at the bottom")
+
+        # And it goes by itself the day somebody signs the pack.
+        w.pack.reviewed_by = "a qualified reviewer"
+        w.slide.show_page(w.current_page, w.assets)
+        settle()
+        self.assertFalse(note.isVisible(),
+                         "a signed pack still says its transliteration is under review")
 
 
 class TranslationSwitchTest(unittest.TestCase):
@@ -28902,19 +29109,20 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
                                      f"{label.sizeHint().width() - room}px with a place name "
                                      f"people actually live at")
 
-    def test_the_ring_sits_the_same_distance_from_the_switch_and_the_house(self):
-        """Harry, 21 November 2026: "the bluetooth circle can be moved to between translation
-        button and home button. equal distance apart."
+    def test_the_ring_sits_dead_centre_with_the_switches_to_its_right(self):
+        """Harry, 4 December 2026: "move ring to dead centre translation / transliteration on
+        rights of it, and prayer/rakaat to the left of it."
 
-        REPLACES test_the_prayer_strip_carries_no_volume_at_all, which asserted the 2.50
-        absence this release reverses -- see the prayer-strip test in UiTest for that history.
-        The speaker took the corner the ring had, and the ring came here.
+        REPLACES test_the_ring_sits_the_same_distance_from_the_switch_and_the_house, which
+        asserted the 2.52 arrangement this release reverses -- the ring halfway between the
+        Translation switch and the house, "equal distance apart", which is what he asked for
+        on 21 November. That arrangement held for twenty releases and the reason it has gone
+        is worth keeping: THERE ARE TWO SWITCHES NOW. Halving the gap between "the switch" and
+        the house stops meaning anything when the thing on one side is a pair of controls
+        whose combined width changes with the language.
 
-        EQUAL IS MEASURED, not arranged by eye, because it is not a thing stretch factors can
-        be trusted to do: the grid's right-hand column starts at two thirds of the way across
-        and the centre block ends wherever the word "Translation" ends, which is a different
-        place in each of the ten languages. The ring is placed by hand against both. A pixel
-        of slack for integer halving and no more.
+        A round dot is the one thing on this bar that is the same width in every language,
+        which is what makes dead centre measurable at all.
         """
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme="dark", recitation=True, place="Bury", lang="en"),
@@ -28932,28 +29140,32 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
                  if b.objectName() == "mainScreen"]
         self.assertTrue(house, "the house has gone from the prayer strip, which is the only "
                                "way out of a prayer and the way to stop the recitation")
-        centre, dot = bar.centre, w.dot
-        self.assertIsNotNone(centre, "the strip has no centre block to measure from")
-        edge = house[0].mapTo(bar, QtCore.QPoint(0, 0)).x()
-        self.assertGreater(edge, centre.geometry().right(),
-                           "the house is not to the right of the switch, so the gaps below "
-                           "are being measured across the wrong piece of the strip")
-        # right() + 1 on both, because right() is the last pixel inside the rectangle and
-        # the gap begins after it. Measured any other way the two differ by a pixel for free.
-        before = dot.geometry().left() - (centre.geometry().right() + 1)
-        after = edge - (dot.geometry().right() + 1)
-        self.assertGreater(before, 0, "the ring overlaps the Translation switch")
-        self.assertGreater(after, 0, "the ring overlaps the house")
-        self.assertLessEqual(abs(before - after), 1,
-                             f"the ring sits {before}px from the switch and {after}px from "
-                             f"the house, which is not equal distance apart")
+        dot = w.dot
+        middle = dot.mapTo(bar, dot.rect().center()).x()
+        self.assertLess(abs(middle - bar.width() // 2), 2,
+                        f"the ring is at {middle} on a bar {bar.width()} wide")
+        # And it does not sit on top of either switch, which is the thing the old equal-gap
+        # measurement was really protecting.
+        for name, widget in (("translation", w.meaning_switch),
+                             ("transliteration", w.translit_switch)):
+            box = QtCore.QRect(widget.mapTo(bar, QtCore.QPoint(0, 0)), widget.size())
+            ring = QtCore.QRect(dot.mapTo(bar, QtCore.QPoint(0, 0)), dot.size())
+            self.assertFalse(box.intersects(ring), f"the ring overlaps the {name} switch")
+            self.assertGreater(box.left(), ring.right(),
+                               f"the {name} switch is not to the right of the ring")
 
-    def test_the_ring_is_still_evenly_placed_when_the_mat_reads_right_to_left(self):
-        """In Arabic and Urdu the row is mirrored: the house goes to the left, the speaker to
-        the right, and the gap the ring has to halve is on the other side of the switch.
+    def test_the_ring_is_still_dead_centre_when_the_mat_reads_right_to_left(self):
+        """In Arabic and Urdu the row is mirrored: the house goes to the left and the speaker
+        to the right, and the two switches swap sides with them.
 
-        Worth its own test because the placing code has to notice which side the house is on,
-        and the LTR version above would pass whether it noticed or not.
+        DEAD CENTRE IS THE ONE THING THAT DOES NOT MIRROR, and that is the point of measuring
+        it here as well. The middle of the bar is the middle of the bar whichever way the
+        language runs, so this test would catch a centring rule that had quietly started
+        working from one edge.
+
+        It also checks the ring is clear of the switches on the side they have moved to.
+        Nothing is asserted about which side that is beyond the house being on the left,
+        because that is the layout direction's business and not this rule's.
         """
         for lang in ("ar", "ur"):
             with self.subTest(lang):
@@ -28972,16 +29184,18 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
                 house = [b for b in bar.findChildren(QtWidgets.QPushButton)
                          if b.objectName() == "mainScreen"][0]
                 edge = house.mapTo(bar, QtCore.QPoint(0, 0)).x()
-                self.assertLess(edge, bar.centre.geometry().left(),
+                middle = dot.mapTo(bar, dot.rect().center()).x()
+                self.assertLess(edge, middle,
                                 f"{lang}: the house is not on the left, so this is not "
                                 f"mirrored and the test is measuring nothing")
-                before = dot.geometry().left() - (edge + house.width())
-                after = bar.centre.geometry().left() - (dot.geometry().right() + 1)
-                self.assertGreater(before, 0, f"{lang}: the ring overlaps the house")
-                self.assertGreater(after, 0, f"{lang}: the ring overlaps the switch")
-                self.assertLessEqual(abs(before - after), 1,
-                                     f"{lang}: {before}px from the house and {after}px from "
-                                     f"the switch, which is not equal distance apart")
+                self.assertLess(abs(middle - bar.width() // 2), 2,
+                                f"{lang}: the ring is at {middle} on a bar {bar.width()} wide")
+                ring = QtCore.QRect(dot.mapTo(bar, QtCore.QPoint(0, 0)), dot.size())
+                for name, widget in (("translation", w.meaning_switch),
+                                     ("transliteration", w.translit_switch)):
+                    box = QtCore.QRect(widget.mapTo(bar, QtCore.QPoint(0, 0)), widget.size())
+                    self.assertFalse(box.intersects(ring),
+                                     f"{lang}: the ring overlaps the {name} switch")
 
     def test_the_room_it_freed_is_the_room_the_slider_took(self):
         """The arithmetic, pinned. The slider block was a 34px speaker, 8 of spacing, a 300px

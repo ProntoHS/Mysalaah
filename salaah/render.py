@@ -901,6 +901,20 @@ class ParallelText(QtWidgets.QWidget):
         if not arabic_words or not meaning_words:
             return range(0)
         word = min(self.highlight[1], arabic_words - 1)
+        # A TRANSLITERATION NEEDS NO SPECIAL CASE HERE, AND ONE WAS WRITTEN BEFORE THIS WAS
+        # CHECKED. The sum below is a proportion, which is right for a meaning: the two
+        # languages put their words in another order and a different number of them, so one
+        # Arabic word lights a STRETCH of the translation. A transliteration has exactly one
+        # Latin word per Arabic word, so it looked as though it needed an exact branch.
+        #
+        # It does not. When the counts are equal the proportion degenerates to the identity --
+        # start = word * n // n = word, and end = word + 1 -- so the general path already
+        # returns the single right word. The branch that was added here computed the same
+        # answer by another route; sabotaging it changed nothing, which is how it was found.
+        #
+        # WHAT ACTUALLY GUARANTEES IT is the word count being equal, and that is asserted in
+        # TransliterationTest segment by segment against both the Arabic and the audio
+        # timings. The guarantee lives there rather than in a branch here.
         start = word * meaning_words // arabic_words
         end = max(start + 1, (word + 1) * meaning_words // arabic_words)
         return range(start, min(end, meaning_words))
