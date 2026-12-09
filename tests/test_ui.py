@@ -571,10 +571,27 @@ class UiTest(unittest.TestCase):
         self.assertIn("fatiha", names)
         self.assertIn("kawthar", names, "the surah after the Fatiha plays too")
         self.assertIn("ikhlas", names)
+        # REWRITTEN AT 2.74. Every page used to play its recording from first word to last.
+        # The tashahhud and the salawat are now two pages each (Harry, 9 December 2026), and
+        # each half plays only its own lines -- so for those two, each span is cut at a line's
+        # edges and the halves together cover the whole recording; for everything else the
+        # rule is unchanged. The two names are written out, not read from pages.SPLIT_PAGES.
+        split = {"tashahhud", "salawat"}
         for name, span in played:
             timings = w.timings[name]
+            if name in split:
+                self.assertTrue(any(abs(seg.start - span.start) < 0.01 for seg in timings.segments),
+                                f"{name}: a half starts mid-line at {span.start}")
+                self.assertTrue(any(abs(seg.end - span.end) < 0.01 for seg in timings.segments),
+                                f"{name}: a half ends mid-line at {span.end}")
+                continue
             self.assertAlmostEqual(timings.segments[0].start, span.start, places=2, msg=name)
             self.assertAlmostEqual(timings.segments[-1].end, span.end, places=2, msg=name)
+        for name in split & set(names):
+            timings = w.timings[name]
+            spans = [sp for n, sp in played if n == name]
+            self.assertAlmostEqual(timings.segments[0].start, min(sp.start for sp in spans), places=2)
+            self.assertAlmostEqual(timings.segments[-1].end, max(sp.end for sp in spans), places=2)
 
     def test_recitation_plays_only_the_verses_on_screen(self):
         import unittest.mock as mock
@@ -4217,12 +4234,186 @@ class TransliterationSwitchTest(unittest.TestCase):
         w.translit_switch.setChecked(True)
         settle()
         self.assertTrue(w.slide.parallel.isVisible(), "nothing was put on the screen")
-        shown = w.slide.parallel.meaning
-        self.assertTrue(any(x.strip() for x in shown), "the column came up blank")
-        for n, (arabic, said) in enumerate(zip(page.arabic, shown)):
-            self.assertEqual(len(arabic.split()), len(said.split()),
-                             f"line {n} does not line up word for word, so the red word "
-                             f"would land on the wrong one")
+        view = w.slide.parallel
+        self.assertTrue(any(x.strip() for x in view.meaning), "the column came up blank")
+        # NOT ONE WORD PER WORD ANY MORE -- Harry's version is written the way it is said, and
+        # "wa" comes off its word while "bismi llāhi" runs into one. What must hold instead is
+        # that the map reached the screen with the text: one span per Arabic word, per row.
+        self.assertIsNotNone(view.lights, "the text reached the screen but its map did not, "
+                                          "so the red word is being placed in proportion")
+        for n, arabic in enumerate(page.arabic):
+            self.assertEqual(len(arabic.split()), len(view.lights[n]),
+                             f"line {n}: the map does not cover every Arabic word")
+
+    def test_a_page_that_starts_partway_through_gets_the_map_for_its_own_lines(self):
+        """NOTHING SPLITS A RECITATION ACROSS PAGES TODAY, which is why this is built by hand.
+
+        Every recitation is one screenful (group_segments, one_page=True), so first_segment is
+        always 0 and the slicing in transliteration_for is never exercised by a real prayer.
+        Sabotaging it -- taking the map from the start of the recitation instead of from the
+        page's own first line -- left every other test green. The day a long surah is split,
+        that fault would light the groups of line 0 against the words of line 3: numbers
+        worked out for one line, applied to another. A page starting at line 3 of al-Fatiha
+        pins it now.
+        """
+        import dataclasses
+        w = self.window("en")
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        page = self.a_page_with_arabic(w)
+        fatiha = w.content.arabic["fatiha"]
+        later = dataclasses.replace(page, recitation="fatiha", first_segment=3,
+                                    arabic=fatiha[3:5], english=["", ""])
+        lines, lights = w.transliteration_for(later)
+        pack = json.loads((ASSETS / "content" / "packs" / "en" / "pack.json")
+                          .read_text(encoding="utf-8"))
+        self.assertEqual(pack["transliteration"]["fatiha"][3:5], lines)
+        self.assertEqual(pack["transliterationLights"]["fatiha"][3:5], lights,
+                         "the map came from different lines from the text it is drawn over")
+
+    def test_spanish_french_and_portuguese_get_the_same_transliteration(self):
+        """Harry, 5 December 2026: "wouldnt spanish / french and any language that use the same
+        characters as this transliteration (english) can use the same one? if so, make it
+        available."
+
+        The same letters, so the same text -- and the same notice, read off the ENGLISH
+        pack's signature, because that is the pack the words came from.
+        """
+        english = json.loads((ASSETS / "content" / "packs" / "en" / "pack.json")
+                             .read_text(encoding="utf-8"))["transliteration"]
+        for lang in ("es", "fr", "pt"):
+            with self.subTest(lang):
+                w = self.window(lang)
+                w.start("dhuhr", w.school.prayers["dhuhr"][0])
+                settle()
+                page = self.a_page_with_arabic(w)
+                self.assertTrue(w.translit_switch.isVisible(),
+                                f"{lang} writes in the Latin alphabet and was not offered it")
+                w.translit_switch.setChecked(True)
+                settle()
+                start = page.first_segment
+                self.assertEqual(english[page.recitation][start:start + len(page.arabic)],
+                                 w.slide.parallel.meaning[:len(page.arabic)])
+                self.assertTrue(w.slide.draft_note.isVisible(),
+                                f"{lang} shows the unreviewed text with no notice under it")
+
+    def test_on_a_spanish_mat_only_the_english_signature_clears_the_notice(self):
+        """The words on a Spanish mat are the English pack's, so the English pack's reviewer is
+        the one who has to have read them. Signing the Spanish pack -- whose menus somebody may
+        well have checked -- vouches for nothing it does not carry, and must not take the
+        notice down from text it never contained."""
+        w = self.window("es")
+        w.start("maghrib", w.school.prayers["maghrib"][0])
+        settle()
+        self.a_page_with_arabic(w)
+        w.translit_switch.setChecked(True)
+        settle()
+        note = w.slide.draft_note
+        w.pack.reviewed_by = "somebody who checked the Spanish menus"
+        w.slide.show_page(w.current_page, w.assets)
+        settle()
+        self.assertTrue(note.isVisible(),
+                        "signing the Spanish pack cleared the notice on the English words")
+        w.packs["en"].reviewed_by = "a qualified reviewer"
+        self.addCleanup(lambda: setattr(w.packs["en"], "reviewed_by", None))
+        w.slide.show_page(w.current_page, w.assets)
+        settle()
+        self.assertFalse(note.isVisible(), "the English signature did not clear it")
+
+    def test_languages_in_another_alphabet_are_not_offered_it(self):
+        """THE OTHER HALF OF THE SAME REQUEST, AND THE REVERSAL OF 2.72. Until now every mat
+        fell back to the English transliteration, so an Arabic reader was offered the prayer in
+        Latin letters and a Russian reader was offered it in an alphabet that is not theirs.
+        Neither gets a switch now, and a setting left on from an English mat shows no Latin.
+        """
+        for lang in ("ar", "ur", "ru", "hi", "bn", "zh"):
+            with self.subTest(lang):
+                w = self.window(lang, transliteration=True, meaning=False)
+                w.start("asr", w.school.prayers["asr"][0])
+                settle()
+                self.a_page_with_arabic(w)
+                self.assertFalse(w.translit_switch.isVisible(),
+                                 f"{lang} is offered a transliteration in another alphabet")
+                self.assertEqual((None, None), w.transliteration_for(w.current_page))
+                self.assertFalse(w.slide.parallel.isVisible() and w.slide.parallel.lights,
+                                 f"{lang}: Latin transliteration reached the screen anyway")
+                self.assertFalse(w.slide.draft_note.isVisible())
+                # And the way out is still there: the meaning switch brings the meaning back.
+                w.meaning_switch.setChecked(True)
+                settle()
+                self.assertTrue(w.settings.meaning)
+                self.assertFalse(w.settings.transliteration)
+
+    def test_a_language_with_its_own_transliteration_uses_it(self):
+        """The day a Russian transliteration is written in Cyrillic, it must win over the
+        English one -- that is what "in their own language" means."""
+        w = self.window("ru")
+        w.pack.transliteration = {"takbir": ["Аллаху акбар"]}
+        self.assertIs(w.pack, w.transliteration_source())
+        self.assertTrue(w.transliteration_offered())
+
+    def test_the_gap_before_the_house_is_the_same_with_one_switch_or_two(self):
+        """"give space between everything in top banner during steps screen, equal distance
+        apart from one another". Left out of the row on a mat that is not offered it, the
+        transliteration switch takes its spacer with it; merely hidden, it would leave the gap
+        before the house twice the width of every other gap on the strip."""
+        gaps = {}
+        for lang, last in (("en", "translit_switch"), ("ru", "meaning_switch")):
+            w = self.window(lang)
+            w.start("fajr", w.school.prayers["fajr"][0])
+            settle()
+            switch = getattr(w, last)
+            house = [b for b in w.bar.findChildren(QtWidgets.QPushButton)
+                     if b.objectName() == "mainScreen"][0]
+            right_of_switch = switch.mapTo(w.bar, QtCore.QPoint(switch.width(), 0)).x()
+            gaps[lang] = house.mapTo(w.bar, QtCore.QPoint(0, 0)).x() - right_of_switch
+        self.assertLessEqual(abs(gaps["en"] - gaps["ru"]), 1,
+                             f"the gap before the house is {gaps['en']}px with two switches "
+                             f"and {gaps['ru']}px with one")
+
+    def test_going_back_to_the_meaning_drops_the_map(self):
+        """The map is indices into one transliteration. Left in place after switching to the
+        meaning, it would light English words by position numbers worked out for Latin
+        syllables -- a highlight that is confidently wrong rather than approximately right."""
+        w = self.window("en")
+        w.start("asr", w.school.prayers["asr"][0])
+        settle()
+        self.a_page_with_arabic(w)
+        w.translit_switch.setChecked(True)
+        settle()
+        self.assertIsNotNone(w.slide.parallel.lights)
+        w.meaning_switch.setChecked(True)
+        settle()
+        self.assertIsNone(w.slide.parallel.lights,
+                          "the transliteration's map is still applied to the meaning")
+
+    def test_the_red_word_follows_the_map_where_the_proportion_would_be_wrong(self):
+        """THE CASE THAT MADE THE MAP NECESSARY, from the real text.
+
+        Al-Ikhlas, its last line: وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ is five Arabic words, and
+        Harry wrote "Wa lam ya-kul la-hoo ku-fu-wan A-HAD" -- six groups, because "wa" comes
+        off. Shared out in proportion, every word from the second onward lights the group
+        BEFORE its own: يَكُن lights "lam", لَّهُۥ lights "ya-kul". The red would run one word
+        behind the voice for the whole line. Sabotaged by removing the map branch in
+        lit_meaning, this is the test that fails.
+        """
+        from salaah.render import ParallelText
+        pack = json.loads((ASSETS / "content" / "packs" / "en" / "pack.json")
+                          .read_text(encoding="utf-8"))
+        arabic = json.loads((ASSETS / "content" / "core" / "arabic.json")
+                            .read_text(encoding="utf-8"))["text"]["ikhlas"][4]
+        said = pack["transliteration"]["ikhlas"][4]
+        lights = pack["transliterationLights"]["ikhlas"][4]
+        groups = said.split()
+        self.assertEqual(5, len(arabic.split()))
+        self.assertEqual(6, len(groups), "the line no longer has the split this test is about")
+
+        view = ParallelText("DejaVu Sans", "DejaVu Sans")
+        view.set_lines([arabic], [said], False, lights=[lights])
+        for word, expected in ((1, "ya-kul"), (2, "la-hoo"), (3, "ku-fu-wan"), (4, "A-HAD")):
+            view.set_highlight((0, word))
+            lit = " ".join(groups[g] for g in view.lit_meaning(0))
+            self.assertEqual(expected, lit, f"Arabic word {word} lit {lit!r}")
 
     def test_the_red_word_lands_on_one_word_not_a_stretch(self):
         """A meaning lights a STRETCH of the left column, because the two languages put their
@@ -6016,11 +6207,16 @@ class SwitchesAndTheBrightnessBoxTest(unittest.TestCase):
         self.assertEqual(1, len({found[k][0] for k in on_the_right}),
                          "those three are not all in one column")
 
+        # MOVED AGAIN AT 2.74, the fourth arrangement: under Language, above Arabic
+        # lettering. Harry, 9 December 2026: "in settings menu, move screen brightness option
+        # below language and above Arabic lettering." Still the left column, still with its
+        # heading; what changes is which headings it sits between.
         mode, bright = heading("settings.theme"), heading("settings.brightness")
+        lang, font = heading("settings.language"), heading("settings.font")
         self.assertEqual(mode[0], bright[0],
                          "Screen brightness is not in the same column as Screen mode")
-        self.assertGreater(bright[1], mode[1],
-                           "Screen brightness is above Screen mode, not under it")
+        self.assertGreater(bright[1], lang[1], "Screen brightness is not under Language")
+        self.assertLess(bright[1], font[1], "Screen brightness is not above Arabic lettering")
         self.assertNotEqual(bright[0], found["settings.recitation"][0],
                             "Screen brightness is still in the right-hand column")
 
@@ -9509,7 +9705,8 @@ class ReaderBarTest(unittest.TestCase):
         w = self.window()
         w.open_surah(2)
         settle()
-        self.assertEqual("Back", w.reader.back_button.text())
+        # IN CAPITALS SINCE 2.74 -- Harry: the back button "should be ... uppercase".
+        self.assertEqual("BACK", w.reader.back_button.text())
 
     def test_it_still_goes_back_to_the_list(self):
         w = self.window()
@@ -9684,8 +9881,14 @@ class MatchedButtonsTest(unittest.TestCase):
             w.open_surah(2)
             settle()
             r = w.reader
-            self.assertEqual(r.back_button.height() * 2, r.recite_button.height(),
-                             f"in {lang}: Back is {r.back_button.size()}, "
+            # 2.74: measured off the ARROWS, which Back now matches -- see Reader.match_buttons.
+            # It was "twice Back's height"; Back is now the arrows' height and the play button
+            # 1.8 times it, which keeps it the size it was while the mark inside grows.
+            from salaah.reading import RECITE_SHARE
+            self.assertEqual(r.earlier.height(), r.back_button.height(),
+                             f"in {lang}: Back is not the arrows' height")
+            self.assertEqual(int(r.earlier.height() * RECITE_SHARE), r.recite_button.height(),
+                             f"in {lang}: arrows {r.earlier.size()}, "
                              f"play is {r.recite_button.size()}")
             self.assertEqual(r.recite_button.height(), r.recite_button.width(),
                              f"in {lang}: the play button is not square")
@@ -9700,7 +9903,9 @@ class MatchedButtonsTest(unittest.TestCase):
         w.resize(1280, 800)
         settle()
         r = w.reader
-        self.assertEqual(r.back_button.height() * 2, r.recite_button.height())
+        from salaah.reading import RECITE_SHARE      # 2.74: off the arrows, not Back
+        self.assertEqual(r.earlier.height(), r.back_button.height())
+        self.assertEqual(int(r.earlier.height() * RECITE_SHARE), r.recite_button.height())
         self.assertEqual(r.recite_button.height(), r.recite_button.width())
 
 
@@ -10415,31 +10620,36 @@ class AzaanScreenTest(unittest.TestCase):
                          "the call is still a box in the middle of the screen")
         self.assertEqual(QtCore.QPoint(w.x(), w.y() + strip), b.pos())
 
-    def test_stop_is_a_big_square_in_the_top_corner(self):
-        """Harry asked for it moved off the bottom. On a full screen the bottom edge is a long
-        way from a thumb, and this is the one thing on the screen to press -- at the one moment
-        somebody wants it, which is when the mat has started calling out in a quiet house."""
+    def test_stop_is_the_update_rectangle_in_the_top_corner(self):
+        """REWRITTEN AT 2.74. It was "a big square"; Harry, 9 December 2026: "make stop button
+        upper case and same size as update button on settings page but keep location top
+        right." So the corner stays and the square goes: the same rectangle as UPDATE."""
         w = self.window()
         b = self.box(w)
         stop = b.stop_button
         self.assertTrue(stop.isVisible())
-        self.assertEqual(stop.width(), stop.height(), f"not square: {stop.size()}")
-        self.assertGreaterEqual(stop.width(), 90, "too small to aim at in a hurry")
+        update = w.update_button
+        self.assertEqual(update.sizeHint().width(), stop.width(),
+                         f"Stop is {stop.size()}, Update wants {update.sizeHint()}")
+        self.assertGreaterEqual(stop.height(), update.sizeHint().height(),
+                                "Stop is shorter than Update")
+        self.assertEqual(w.t("call.stop").upper(), stop.text(), "Stop is not upper case")
         # Top right of the box, not the bottom.
         middle = stop.mapTo(b, stop.rect().center())
         self.assertLess(middle.y(), b.height() * 0.25, "it is not at the top")
         self.assertGreater(middle.x(), b.width() * 0.75, "it is not on the right")
 
-    def test_stop_is_square_in_every_language_it_is_labelled_in(self):
-        """The word is Arrêter in French and رک جائیں in Urdu, so a size written into the
-        stylesheet would clip the long ones. It is measured against the screen instead."""
-        for lang in ("en", "fr", "ur", "zh"):
+    def test_stop_fits_its_word_in_every_language_it_is_labelled_in(self):
+        """The word is ARRÊTER in French and رک جائیں in Urdu. Matched to Update's width, it
+        must still never be narrower than its own label asks for."""
+        for lang in ("en", "fr", "ur", "zh", "ru"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
                 stop = self.box(w).stop_button
-                self.assertEqual(stop.width(), stop.height(), f"{lang}: {stop.size()}")
-                self.assertGreaterEqual(stop.width(), stop.sizeHint().width() * 0.5,
-                                        "the label will not fit in it")
+                self.assertGreaterEqual(stop.width(), stop.sizeHint().width(),
+                                        f"{lang}: the label does not fit in {stop.size()}")
+                self.assertGreaterEqual(stop.width(), w.update_button.sizeHint().width(),
+                                        f"{lang}: narrower than Update")
 
     def test_fajr_carries_the_line_the_other_four_do_not(self):
         w = self.window()
@@ -12991,16 +13201,19 @@ class PlayMarkTest(unittest.TestCase):
         self.assertLess(ink / total, 0.6, "the button is filled in rather than marked")
 
     def test_the_recite_mark_is_twice_the_size_it_was(self):
-        """It was 0.62 of a button the height of Back. The button is now square and twice
-        Back's height, so the mark inside it doubles -- measured against Back, which has not
-        changed, rather than against a number written in here."""
+        """It was 0.62 of a button the height of Back. The button became square and twice
+        Back's height, so the mark doubled. REWRITTEN AT 2.74: Back is now the arrows' height
+        and the button 1.8 times that (RECITE_SHARE), the same size it was; the mark is what
+        grew, to RECITE_MARK of it -- Harry, "the play button should be a little bigger". So
+        "twice what it was" still holds, measured against the arrows."""
+        from salaah.reading import RECITE_SHARE
         w = self.window()
         w.open_surah(1)
         settle()
-        button, back = w.reader.recite_button, w.reader.back_button
-        self.assertEqual(back.height() * 2, button.height(), "the button did not double")
+        button, arrow = w.reader.recite_button, w.reader.earlier
+        self.assertEqual(int(arrow.height() * RECITE_SHARE), button.height(), "the button moved")
         self.assertEqual(button.height(), button.width(), "the button is not square")
-        was = int(back.height() * 0.62)          # what the mark used to be
+        was = int(arrow.height() * 0.62)          # the mark beside a Back the arrows' height
         self.assertGreaterEqual(button.iconSize().height(), was * 2 - 2,
                                 f"the mark is {button.iconSize().height()}px, was {was}px")
         self.assertLessEqual(button.iconSize().height(), button.height(),
@@ -13902,6 +14115,94 @@ class WifiCircleTest(unittest.TestCase):
 #: The ring's address in these fixtures. Named rather than repeated so that changing it is
 #: one edit and cannot leave a prefix test pointing at the old one.
 RING_MAC = "AA:BB:CC:00:00:02"
+
+
+class TheRingIsNotOfferedAsHeadphonesTest(unittest.TestCase):
+    """2.74. Harry, 9 December 2026, on Settings > Audio / Headphones: it "does show D01 Pro,
+    can I have where it filters it out and doesn't show it in the first place, don't want user
+    to select it by mistake".
+
+    Fed straight into found(), with no bluetoothctl behind it, so this does not share the
+    Windows-only empty-list fault in BluetoothScreenTest. The addresses are placeholders."""
+
+    RING = "aa:bb:cc:00:00:02"
+
+    def screen(self, ring="", names=()):
+        from salaah.btscreen import BluetoothScreen
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", place="Bury", lang="en", ring=ring),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.device_names = list(names)
+        self.addCleanup(lambda: shut(w))
+        return BluetoothScreen(w, sound=types.SimpleNamespace(
+            there=False, speaking=lambda: None, sound_goes_to=lambda: ""))
+
+    def shown(self, screen):
+        return [row.device.shown for row in screen.device_rows()]
+
+    def devices(self):
+        from salaah.bluetooth import Speaker
+        return [Speaker(mac="11:22:33:44:55:66", name="XinYi", audio=True),
+                Speaker(mac="AA:BB:CC:00:00:02", name="D01 Pro", audio=True),
+                Speaker(mac="AA:BB:CC:00:00:09", name="D01 Pro", audio=None)]
+
+    def test_an_unbound_mat_still_leaves_out_a_d01(self):
+        screen = self.screen()
+        screen.found(self.devices())
+        self.assertEqual(["XinYi"], self.shown(screen), "a D01 ring was offered as headphones")
+
+    def test_the_bound_ring_is_left_out_by_its_address_whatever_it_is_called(self):
+        from salaah.bluetooth import Speaker
+        screen = self.screen(ring=self.RING)
+        screen.found([Speaker(mac="11:22:33:44:55:66", name="XinYi", audio=True),
+                      Speaker(mac="AA:BB:CC:00:00:02", name="Renamed Ring", audio=True)])
+        self.assertEqual(["XinYi"], self.shown(screen))
+
+    def test_the_bound_ring_is_left_out_by_the_name_its_buttons_report(self):
+        from salaah.bluetooth import Speaker
+        screen = self.screen(ring=self.RING, names=["Pen Ring"])
+        screen.found([Speaker(mac="11:22:33:44:55:66", name="XinYi", audio=True),
+                      Speaker(mac="AA:BB:CC:00:00:07", name="Pen Ring", audio=True)])
+        self.assertEqual(["XinYi"], self.shown(screen))
+
+    def test_a_speaker_is_never_left_out(self):
+        """The narrowest guard: the filter must not eat the thing the page is for."""
+        from salaah.bluetooth import Speaker
+        screen = self.screen(ring=self.RING, names=["D01 Pro"])
+        screen.found([Speaker(mac="11:22:33:44:55:66", name="XinYi", audio=True)])
+        self.assertEqual(["XinYi"], self.shown(screen))
+
+
+class TheWayOutIsUpperCaseTest(unittest.TestCase):
+    """2.74. Harry, 9 December 2026: "the Back button in Bluetooth / wifi settings should be
+    uppercase." Checked in every language, and after a language change, because retitle()
+    writes the word again and is the half that would be forgotten."""
+
+    def window(self, lang="en"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", place="Bury", lang=lang),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_bluetooth_and_wifi_back_are_upper_case_in_every_language(self):
+        for lang in sorted(full_packs(available_packs(ASSETS))):
+            with self.subTest(lang):
+                w = self.window(lang)
+                w.open_bluetooth()
+                w.open_wifi()
+                settle()
+                want = w.t("corner.back").upper()
+                self.assertEqual(want, w.bt_screen.leave.text(), f"{lang}: Bluetooth")
+                self.assertEqual(want, w.wifi_screen.leave.text(), f"{lang}: Wi-Fi")
+                w.bt_screen.retitle()
+                w.wifi_screen.retitle()
+                self.assertEqual(want, w.bt_screen.leave.text(), f"{lang}: Bluetooth, retitled")
+                self.assertEqual(want, w.wifi_screen.leave.text(), f"{lang}: Wi-Fi, retitled")
 
 
 class BluetoothScreenTest(unittest.TestCase):
@@ -15623,10 +15924,15 @@ class ThumbButtonsTest(unittest.TestCase):
         return w
 
     def plain_back(self, w):
-        """An ordinary Back button in this same window, for the comparison."""
-        w.open_place()
+        """An ordinary Back button in this same window, for the comparison.
+
+        THE DU'A READER'S SINCE 2.74. It was the Location screen's, which Harry then asked to
+        be "the same size as update button in settings menu" -- so it stopped being ordinary,
+        and comparing Update against it measured Update against itself. The passage reader's
+        Back still wears the plain #backButton nobody has asked about."""
+        w.open_passage("duas", 0)
         settle()
-        return w.place_screen.leave
+        return w.section_readers["duas"].back_button
 
     SIZES = ((1024, 600), (1280, 720), (1920, 1080))
 
@@ -15702,6 +16008,16 @@ class ThumbButtonsTest(unittest.TestCase):
         w = self.window()
         plain = self.plain_back(w)
         self.assertEqual("backButton", plain.objectName())
+        # 2.74 TOOK TWO MORE OFF THE PLAIN SIZE, both by request: the Location screen's Back
+        # ("same size as update button") wears wayOut, and the Qur'an reader's ("same size as
+        # < and > buttons and uppercase") wears readerBack. Checked here so the list of who
+        # moved stays written down.
+        w.open_place()
+        settle()
+        self.assertEqual("wayOut", w.place_screen.leave.objectName())
+        w.open_surah(1)
+        settle()
+        self.assertEqual("readerBack", w.reader.back_button.objectName())
         w.open_wifi()
         settle()
         self.assertEqual("wayOut", w.wifi_screen.leave.objectName(),
@@ -15815,8 +16131,15 @@ class TheMiddleButtonHoldsWhatIsPlayingTest(unittest.TestCase):
         settle()
         self.assertFalse(w.recitation.held, "the second press did not let it go again")
 
-    def test_on_the_radio_screen_the_press_holds_the_station(self):
-        """And the station it comes back to is the one it left, rather than none."""
+    def test_on_the_radio_screen_the_press_does_what_a_touch_does(self):
+        """REWRITTEN AT 2.74, AND IT REVERSES WHAT THIS TEST USED TO DEMAND.
+
+        It asserted that the press SUSPENDED the stream and rejoined the same station -- a
+        pause. Harry, 9 December 2026: the touch "goes red and plays ... press it again and red
+        goes off and audio stops", and the ring "should be the same as touch". So the press now
+        stops the station and takes the red off, and the next press plays the same station
+        again and puts the red back -- which is exactly what two touches on the square do.
+        """
         from salaah import audio
         from salaah.buttons import NEXT
         audio.STREAMERS["held-ui"] = lambda u, v: a_process_that_lasts(30)
@@ -15826,16 +16149,33 @@ class TheMiddleButtonHoldsWhatIsPlayingTest(unittest.TestCase):
         settle()
         radio = w.radio_screen
         radio.player.player = "held-ui"
-        self.assertTrue(radio.player.play("https://example.invalid/s"))
+        station = {"name": "Test FM", "url": "https://example.invalid/s"}
+        radio.touched(station)
+        settle()
+        self.assertIs(station, radio.playing, "the touch did not start it, so this proves nothing")
         w.on_button(NEXT)
         settle()
-        self.assertTrue(radio.player.held, "the press did not hold the station")
-        self.assertFalse(radio.player.playing, "a live stream was suspended, not stopped")
+        self.assertIsNone(radio.playing, "the press did not stop the station the way a touch does")
+        self.assertFalse(radio.player.held, "the press paused the stream instead of stopping it")
+        self.assertFalse(radio.player.playing, "the station is still sounding")
         w.on_button(NEXT)
         settle()
-        self.assertTrue(radio.player.playing, "the station was not rejoined")
+        self.assertIs(station, radio.playing, "the second press did not bring the station back")
+        self.assertTrue(radio.player.playing)
         self.assertEqual("https://example.invalid/s", radio.player.url,
                          "it came back on a different station")
+
+    def test_on_the_radio_screen_with_nothing_chosen_the_press_does_nothing(self):
+        """No station has been touched, so there is nothing to bring back -- and the ring does
+        not get to choose what the mat plays."""
+        from salaah.buttons import NEXT
+        w = self.window()
+        w.open_corner("radio")
+        settle()
+        w.on_button(NEXT)
+        settle()
+        self.assertIsNone(w.radio_screen.playing)
+        self.assertFalse(w.radio_screen.player.playing)
 
     def test_a_quiet_screen_is_left_alone(self):
         """Nothing playing means the press does what it always did. Without this the new
@@ -15850,8 +16190,12 @@ class TheMiddleButtonHoldsWhatIsPlayingTest(unittest.TestCase):
 
     def test_the_radio_screen_does_not_hand_the_press_to_the_recitation(self):
         """Both can be sounding at once, and the screen in front decides. Without this a
-        press meant for the station would have stopped a verse playing behind it."""
+        press meant for the station would have stopped a verse playing behind it.
+
+        Since 2.74 the radio screen takes the press itself (as a touch), so sound_to_hold()
+        offers nothing there; what matters is that the recitation is left alone."""
         from salaah import audio
+        from salaah.buttons import NEXT
         w = self.window()
         audio.STREAMERS["held-ui"] = lambda u, v: a_process_that_lasts(30)
         self.addCleanup(lambda: audio.STREAMERS.pop("held-ui", None))
@@ -15859,9 +16203,819 @@ class TheMiddleButtonHoldsWhatIsPlayingTest(unittest.TestCase):
         w.open_corner("radio")
         settle()
         w.radio_screen.player.player = "held-ui"
-        self.assertTrue(w.radio_screen.player.play("https://example.invalid/s"))
-        self.assertIs(w.sound_to_hold(), w.radio_screen.player,
-                      "the radio screen offered the recitation to the middle button")
+        w.radio_screen.touched({"name": "Test FM", "url": "https://example.invalid/s"})
+        settle()
+        self.assertIsNone(w.sound_to_hold(),
+                          "the radio screen offered the recitation to the middle button")
+        w.on_button(NEXT)
+        settle()
+        self.assertFalse(w.recitation.held, "the press meant for the station held the verse")
+        self.assertIsNone(w.radio_screen.playing, "and the station did not stop")
+
+
+class TheRingStopsTheCallTest(unittest.TestCase):
+    """2.74. Harry, 9 December 2026: "during the azaan the ring controls the volume, which is
+    fine but the middle button doesn't do anything, I want it to stop the azaan, the same as
+    touching the button on screen"."""
+
+    def window(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "place": "Bury", "lang": "en",
+                                   "volume": 60, "recitation": False, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_the_middle_button_stops_the_call(self):
+        from salaah.buttons import NEXT
+        w = self.window()
+        w.call_to_prayer("dhuhr")
+        settle()
+        self.assertTrue(w.calling, "no call is up, so this proves nothing")
+        w.on_button(NEXT)
+        settle()
+        self.assertFalse(w.calling, "the middle button did not stop the call")
+        self.assertIsNone(w.call_box, "the call box was not let go of")
+        self.assertFalse(w.call_watch.isActive(), "the call is still being watched")
+
+    def test_the_volume_buttons_still_only_change_the_volume(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window(recitation=True)     # silence is the bottom of the bar otherwise
+        w.call_to_prayer("dhuhr")
+        settle()
+        before = w.settings.volume
+        w.on_button(QUIETER)
+        settle()
+        self.assertTrue(w.calling, "a volume press stopped the call")
+        self.assertLess(w.settings.volume, before, "the volume did not go down")
+        w.on_button(LOUDER)
+        settle()
+        self.assertTrue(w.calling)
+
+    def test_a_back_press_does_not_stop_the_call(self):
+        """Only the middle button was asked for. A BACK key -- an AB Shutter3 or a selfie ring
+        sends one -- is not "the same as touching the button on screen". Added after a
+        sabotage that dropped the NEXT guard passed the other tests: the volume buttons never
+        reach that line, so nothing else here could see it."""
+        from salaah.buttons import BACK
+        w = self.window()
+        w.call_to_prayer("dhuhr")
+        settle()
+        w.on_button(BACK)
+        settle()
+        self.assertTrue(w.calling, "a back press stopped the call")
+
+    def test_with_no_call_up_the_press_goes_where_it_always_went(self):
+        """The new branch must not swallow presses when there is no call: the radio, the
+        Qur'an and the games all still need it."""
+        from salaah.buttons import NEXT
+        w = self.window()
+        self.assertFalse(w.calling)
+        taken = []
+        w.radio_screen = getattr(w, "radio_screen", None)
+        w.open_corner("radio")
+        settle()
+        w.radio_screen.middle = lambda: taken.append(True)
+        w.on_button(NEXT)
+        self.assertEqual([True], taken, "with no call up, the radio did not get the press")
+
+
+class TheRingAnswersTheShutdownTest(unittest.TestCase):
+    """2.74. Harry, 9 December 2026: "change it so pressing and holding the middle button is
+    the same as pressing and holding the physical sleep button instead and when the popup box
+    appears showing reboot app, sleep, yes. pressing the volume button up and down could cycle
+    through the 3 options and pressing the middle button commits that selection."
+    """
+
+    def window(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "place": "Bury", "lang": "en",
+                                   "volume": 60, "recitation": True, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        self.halted, self.slept, self.restarted = [], [], []
+        w.shut_the_mat_down = lambda: self.halted.append(True)
+        w.sleep = lambda: self.slept.append(True)
+        w.restart_the_app = lambda: self.restarted.append(True)
+        return w
+
+    def held(self, w):
+        from salaah.buttons import HOLD
+        w.on_button(HOLD)
+        settle()
+        self.assertTrue(w.answering_the_shutdown, "the middle button held did not ask")
+        return w.shutdown_box
+
+    def test_the_hold_asks_the_front_buttons_question(self):
+        w = self.window()
+        box = self.held(w)
+        labels = [b.text() for b in box.choices]
+        self.assertEqual([w.t("shutdown.restart"), w.t("shutdown.sleep"), w.t("shutdown.yes")],
+                         labels, "not the same three answers the front button offers")
+
+    def test_a_hold_during_a_prayer_is_a_palm_in_sujood_and_asks_nothing(self):
+        """The README's rule for the ring: a hold is a palm resting on it in sujood. The front
+        button still asks during a prayer; the ring's hold does not."""
+        from salaah.buttons import HOLD
+        w = self.window()
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        self.assertTrue(w.playing)
+        page = w.session.position
+        w.on_button(HOLD)
+        settle()
+        self.assertFalse(w.answering_the_shutdown, "a palm in sujood asked to shut the mat down")
+        self.assertEqual(page, w.session.position, "the hold turned the page")
+        w.ask_to_shut_down()                      # the front button's road is untouched
+        self.assertTrue(w.answering_the_shutdown)
+
+    def test_the_hold_asks_on_a_sleeping_mat_too(self):
+        """As the front button's does: ask_to_shut_down wakes the mat first. The sleeping
+        rule -- a press only wakes -- must not swallow it."""
+        w = self.window()
+        w.asleep = True
+        woken = []
+        w.wake = lambda: (woken.append(True), setattr(w, "asleep", False))
+        self.held(w)
+        self.assertEqual([True], woken)
+
+    def test_the_volume_buttons_step_through_the_answers_and_round_the_end(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        box = self.held(w)
+        self.assertIsNone(box.picked, "something was chosen before the ring moved")
+        w.on_button(QUIETER)
+        self.assertEqual(0, box.picked, "the first step landed on Yes rather than the first answer")
+        w.on_button(LOUDER)
+        self.assertEqual(1, box.picked)
+        w.on_button(LOUDER)
+        self.assertEqual(2, box.picked)
+        w.on_button(LOUDER)
+        self.assertEqual(0, box.picked, "it did not go round the end")
+        w.on_button(QUIETER)
+        self.assertEqual(2, box.picked, "it did not go round backwards")
+        self.assertEqual(60, w.settings.volume, "the volume moved while the box was answering")
+        self.assertTrue(box.choices[2].property("picked"), "the chosen answer is not marked")
+        self.assertFalse(box.choices[0].property("picked"), "an old choice is still marked")
+
+    def test_the_middle_button_with_nothing_chosen_answers_nothing(self):
+        from salaah.buttons import NEXT
+        w = self.window()
+        self.held(w)
+        w.on_button(NEXT)
+        settle()
+        self.assertTrue(w.answering_the_shutdown, "a bare middle press answered the box")
+        self.assertEqual(([], [], []), (self.halted, self.slept, self.restarted))
+
+    def test_the_middle_button_commits_sleep(self):
+        from salaah.buttons import LOUDER, NEXT
+        w = self.window()
+        self.held(w)
+        w.on_button(LOUDER)
+        w.on_button(LOUDER)            # Restart app -> Sleep
+        w.on_button(NEXT)
+        settle()
+        self.assertFalse(w.answering_the_shutdown, "the box is still up")
+        self.assertEqual([True], self.slept, "Sleep was chosen and the mat did not sleep")
+        self.assertEqual([], self.halted)
+
+    def test_the_middle_button_commits_yes(self):
+        from salaah.buttons import NEXT, QUIETER
+        w = self.window()
+        self.held(w)
+        w.on_button(QUIETER)           # Restart app
+        w.on_button(QUIETER)           # round the end to Yes
+        w.on_button(NEXT)
+        settle()
+        self.assertEqual([True], self.halted, "Yes was chosen and the mat did not shut down")
+
+    def test_stepping_through_restarts_the_ten_seconds(self):
+        from salaah.buttons import LOUDER
+        w = self.window()
+        self.held(w)
+        w.shutdown_countdown.start(500)          # as if most of the ten seconds had gone
+        w.on_button(LOUDER)
+        self.assertGreater(w.shutdown_countdown.remainingTime(), 5_000,
+                           "the box would close under somebody choosing an answer")
+
+    def test_stepping_never_keeps_the_box_past_its_ceiling(self):
+        """Each step restarts the ten seconds, but the box is never up longer than
+        SHUTDOWN_ASK_MOST in all -- the figure the hardware workstream sizes its timeout by."""
+        from salaah.buttons import LOUDER
+        w = self.window()
+        self.held(w)
+        w.shutdown_opened -= (w.SHUTDOWN_ASK_MOST - 3_000) / 1000   # as if 17s had gone
+        w.on_button(LOUDER)
+        # The interval it was started with, not remainingTime(): a default (coarse) Qt timer
+        # may report a few percent more than it was given -- measured 3135 against 3000.
+        self.assertLessEqual(w.shutdown_countdown.interval(), 3_000,
+                             "a step kept the box open past its ceiling")
+        self.assertEqual(20_000, w.SHUTDOWN_ASK_MOST, "the ceiling Response 24 gives has moved")
+
+    def test_a_box_given_new_buttons_forgets_the_old_choice(self):
+        """A Notice is reused -- say() puts new words and buttons in the same box -- and a
+        choice left over would be an index into buttons that have been deleted. Added after a
+        sabotage of the reset in clear_buttons passed every test above: none of them reuse
+        the box."""
+        w = self.window()
+        box = self.held(w)
+        box.pick(1)
+        box.finish("refused", "Close")
+        self.assertIsNone(box.picked, "the old choice survived new buttons")
+        self.assertFalse(box.commit(), "a middle press pressed a button from the old row")
+
+    def test_after_the_box_the_volume_buttons_are_volume_again(self):
+        from salaah.buttons import LOUDER
+        w = self.window()
+        box = self.held(w)
+        box.reject()
+        settle()
+        w.on_button(LOUDER)
+        self.assertGreater(w.settings.volume, 60, "the volume buttons stayed captured")
+
+
+class ThePrayerPageReadsLikeABookTest(unittest.TestCase):
+    """2.74. Harry, 9 December 2026, on the prayer steps: the transliteration "during pages
+    where there are only a few words like AA-meen could be bigger to mimic the Arabic size
+    visually. also try cantering text on screen when possible ... like pages of a book on
+    either side, centered and equal distance. also the Tashahhud and salawat are currently on
+    one 1 page each, split into 2"; and "on the page I intend to perform...centre this text".
+    """
+
+    def parallel(self, arabic, latin, lights=True, size=(900, 1000)):
+        from salaah.render import Fonts, ParallelText
+        Fonts.load(ASSETS)
+        t = ParallelText(Fonts.arabic(), Fonts.english_family)
+        t.centred = True
+        t.resize(*size)
+        spans = [[[0, 1]] * len(a.split()) for a in arabic] if lights else None
+        t.set_lines(arabic, latin, False, lights=spans)
+        return t
+
+    def test_a_short_transliteration_grows_towards_the_arabic(self):
+        t = self.parallel(["آمِينَ"], ["AA-meen"])
+        px, rows, _ = t.layout()
+        self.assertGreater(t.drawn_latin_px(), t.latin_px(px),
+                           "AA-meen stayed at the old share of the Arabic")
+        self.assertLessEqual(t.drawn_latin_px(), int(px * t.SOUNDS_SHARE))
+
+    def test_the_share_is_the_ceiling_where_nothing_else_stops_it(self):
+        """A short word in a wide column: neither height nor width binds, so only the share
+        can. Added after a sabotage that lifted the share to twice the Arabic passed -- in
+        every other case here the column width stopped the growth first."""
+        t = self.parallel(["آمِينَ"], ["Aa"], size=(1900, 1000))
+        px, _, _ = t.layout()
+        self.assertEqual(int(px * t.SOUNDS_SHARE), t.drawn_latin_px(),
+                         "the transliteration did not stop at its share of the Arabic")
+
+    def test_it_never_grows_past_its_column(self):
+        """The fault seen on the glass while writing this: grown to fill the page's height,
+        "AA-meen" was wider than its column and lost its first letter off the edge."""
+        #
+        # WHAT IT PROMISES, AND WHAT IT DOES NOT. At the mat's 1920 the grown word fits. In a
+        # column narrow enough (700px wide, here) the word ALREADY overran at its old size,
+        # before 2.74 -- a single unbreakable word is wider than the column at any size the
+        # Arabic is set at. Growing cannot fix that and must not make it worse; so the rule is
+        # "no further than the column, or than it already went", and this first asserted only
+        # the column, which was claiming more than the code does.
+        for size in ((900, 1000), (700, 1200), (1400, 600), (1920, 1080)):
+            with self.subTest(size):
+                grown = self.parallel(["آمِينَ"], ["AA-meen"], size=size)
+                plain = self.parallel(["آمِينَ"], ["AA-meen"], lights=False, size=size)
+                _, rows, _ = grown.layout()
+                _, before, _ = plain.layout()
+                self.assertLessEqual(grown.across(rows),
+                                     max(grown.columns()[1], plain.across(before)))
+
+    def test_the_arabic_gives_up_nothing_for_it(self):
+        lines = [CONTENT_ARABIC["tashahhud"][0], CONTENT_ARABIC["tashahhud"][1]]
+        latin = ["At-ta-HEE-yaa-tu lil-LAA-hi was-sa-la-WAA-tu wat-tay-YI-baa-tu",
+                 "As-sa-LAA-mu a-LAY-ka ay-YU-han na-BEE-yu wa rah-MA-tul-LAA-hi"]
+        grown = self.parallel(lines, latin, lights=True)
+        plain = self.parallel(lines, latin, lights=False)
+        self.assertEqual(plain.layout()[0], grown.layout()[0],
+                         "the Arabic was made smaller so the transliteration could grow")
+
+    def test_a_meaning_keeps_the_share_it_always_had(self):
+        """Only a transliteration grows; the Qur'an reader and the translation are untouched."""
+        t = self.parallel(["آمِينَ"], ["O God, answer our prayer."], lights=False)
+        px, _, _ = t.layout()
+        self.assertEqual(t.latin_px(px), t.drawn_latin_px())
+
+    def test_each_line_sits_in_the_middle_of_its_column(self):
+        from salaah.render import centre_lines, lay_out_words, Fonts
+        Fonts.load(ASSETS)
+        words, _ = lay_out_words(["Rab-igh FIR-lee"], 800, Fonts.english_family, 60, 400, False)
+        placed = centre_lines(words, 800)
+        left = min(w.x for w in placed)
+        right = 800 - max(w.x + w.width for w in placed)
+        self.assertLessEqual(abs(left - right), 2, f"left gap {left}, right gap {right}")
+
+    def test_the_prayer_page_is_set_centred(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False), scale=1.0,
+                       save_settings=False, aspect=None)
+        self.addCleanup(lambda: shut(w))
+        self.assertTrue(w.slide.arabic.centred, "the intention and Arabic-only pages are not centred")
+        self.assertTrue(w.slide.parallel.centred, "the two columns are not centred")
+
+    def test_tashahhud_and_salawat_are_two_pages_and_nothing_else_is_split(self):
+        from salaah.pages import SPLIT_PAGES
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False), scale=1.0,
+                       save_settings=False, aspect=None)
+        self.addCleanup(lambda: shut(w))
+        entry = [e for e in w.school.prayers["dhuhr"] if e.kind == "farz"][0]
+        w.start("dhuhr", entry)
+        pages = w.text_pages
+        for key in ("tashahhud", "salawat"):
+            mine = [p for p in pages if p.recitation == key]
+            self.assertTrue(mine, f"no {key} in a four-rak'ah prayer")
+            firsts = [p for p in mine if p.page_in_step == 0]
+            for first in firsts:
+                pair = mine[mine.index(first):mine.index(first) + 2]
+                self.assertEqual([0, 1], [p.page_in_step for p in pair], f"{key} is not two pages")
+                self.assertEqual(len(CONTENT_ARABIC[key]), sum(len(p.arabic) for p in pair),
+                                 f"{key} lost a line between its pages")
+                self.assertEqual(len(pair[0].arabic), pair[1].first_segment,
+                                 f"{key}'s second page does not start where the first ended")
+        # The set is written out here, not read from SPLIT_PAGES -- a check that took its
+        # expectation from the constant under test passed when "fatiha" was added to it.
+        split = {p.recitation for p in pages if p.pages_in_step > 1}
+        self.assertEqual({"tashahhud", "salawat"}, split, "the wrong recitations are split")
+
+    def test_an_odd_number_of_lines_puts_the_extra_one_first(self):
+        """Both recitations split today have four lines, so this is the only place the rule
+        for an odd one is ever exercised -- found blind by sabotage."""
+        from salaah.pages import halves
+        self.assertEqual([range(0, 3), range(3, 5)], halves(5, 2))
+        self.assertEqual([range(0, 2), range(2, 4)], halves(4, 2))
+        self.assertEqual([range(0, 1)], halves(1, 2), "one line cannot become two pages")
+
+
+class ThePrayerStripFitsTest(unittest.TestCase):
+    """2.74. Harry, 9 December 2026: on the prayer steps' strip "the speaker isn't at the top
+    far left, there is a gap" and "top banner is missing translation text because of Bluetooth
+    ring icon. make text for prayer name, rakat, translation transliteration consistent and the
+    same, this way they will all fit."
+
+    MEASURED IN DejaVu Sans, THE MAT'S FACE, while choosing the size, by hiding Inter from
+    fontconfig: at 2.73 English cleared the dot by 7px on the right (Spanish 13, French 17),
+    which is the photograph; at one size of 30 every language clears it by 79px or more. This
+    suite draws in Inter (see CALIBRATED_AGAINST), so what it checks is the RULE -- no word
+    under the dot, one size for all four -- not those numbers.
+    """
+
+    def window(self, lang):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, lang=lang, transliteration=True),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        self.addCleanup(lambda: shut(w))
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        return w
+
+    def rect(self, w, widget):
+        return QtCore.QRect(widget.mapTo(w.bar, QtCore.QPoint(0, 0)), widget.size())
+
+    def words(self, w):
+        return [x for x in (w.title_label, w.rakat_label, w.meaning_word, w.translit_word)
+                if x.isVisible()]
+
+    def test_no_word_sits_under_the_ring_in_any_language(self):
+        for lang in sorted(full_packs(available_packs(ASSETS))):
+            with self.subTest(lang):
+                w = self.window(lang)
+                dot = w.dot.geometry()
+                for word in self.words(w):
+                    self.assertFalse(self.rect(w, word).intersects(dot),
+                                     f"{lang}: {word.text()!r} is under the ring's dot")
+                    self.assertGreaterEqual(word.width(), word.sizeHint().width(),
+                                            f"{lang}: {word.text()!r} is cut short")
+
+    def test_the_four_words_are_one_size(self):
+        from salaah.ui import STRIP_WORDS
+        w = self.window("en")
+        sizes = {x.objectName(): QtGui.QFontInfo(x.font()).pixelSize() for x in self.words(w)}
+        self.assertEqual(1, len(set(sizes.values())), f"not one size: {sizes}")
+        self.assertEqual(w.px(STRIP_WORDS), set(sizes.values()).pop())
+
+    def test_the_speaker_is_hard_against_the_edge(self):
+        for lang in ("en", "ur"):
+            with self.subTest(lang):
+                w = self.window(lang)
+                key = [k for k in w.bar.findChildren(QtWidgets.QPushButton)
+                       if k.objectName() == "volumeKey"][0]
+                r = self.rect(w, key)
+                if w.pack.rtl:
+                    self.assertEqual(w.bar.width(), r.right() + 1, "a gap right of the speaker")
+                else:
+                    self.assertEqual(0, r.left(), "a gap left of the speaker")
+
+
+class EndOfSalaahTest(unittest.TestCase):
+    """2.74. Harry, 9 December 2026: "at the end of prayer steps, there should be a pop up box
+    that appears "End of Salaah" and button that says OK. this button will take you back the
+    main prayer page you were in. so if you were reading 2 sunnah of fajr and finished, the
+    popup box button would bring you back to Fajr prayer menu." """
+
+    def window(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def to_the_end(self, w, prayer, kind):
+        from salaah.buttons import NEXT
+        entry = [e for e in w.school.prayers[prayer] if e.kind == kind][0]
+        w.start(prayer, entry)
+        w.session.position = len(w.text_pages) - 1   # on the last page
+        w.last_click = None
+        w.on_button(NEXT)                            # the press that ends it
+        settle()
+
+    def test_a_sunnah_ends_with_the_box_and_ok_goes_to_its_prayer(self):
+        w = self.window()
+        opened = []
+        w.open_prayer = lambda pid: opened.append(pid)
+        self.to_the_end(w, "fajr", "sunnah")
+        self.assertTrue(w.ending, "no End of Salaah box at the end of the prayer")
+        self.assertEqual(w.t("player.end_title"), w.notice.findChildren(
+            QtWidgets.QLabel, "noticeTitle")[0].text())
+        ok = [b for b in w.notice.findChildren(QtWidgets.QPushButton) if b.isVisible()]
+        self.assertEqual([w.t("player.end_ok")], [b.text() for b in ok])
+        ok[0].click()
+        settle()
+        self.assertIsNone(w.session, "OK did not leave the prayer")
+        self.assertEqual(["fajr"], opened, "OK did not go back to Fajr's own menu")
+
+    def test_the_ring_presses_ok(self):
+        from salaah.buttons import NEXT
+        w = self.window()
+        opened = []
+        w.open_prayer = lambda pid: opened.append(pid)
+        self.to_the_end(w, "fajr", "sunnah")
+        w.on_button(NEXT)
+        settle()
+        self.assertFalse(w.ending)
+        self.assertEqual(["fajr"], opened)
+
+    def test_a_fardh_prayer_ends_after_the_beads_not_before(self):
+        """A fardh prayer's last page is the counted dhikr: the box must wait for the last of
+        the ninety-nine, or it would cover the beads it is supposed to follow. Silent, so the
+        end must still arrive with no recording to wait for."""
+        w = self.window()
+        opened = []
+        w.open_prayer = lambda pid: opened.append(pid)
+        self.to_the_end(w, "dhuhr", "farz")
+        self.assertTrue(w.counting, "a fardh prayer did not end on the beads")
+        self.assertFalse(w.ending, "the box came up over the beads")
+        screen = w.slide.tasbih
+        for _ in range(200):
+            if screen.done:
+                break
+            w.count_dhikr()
+        settle()
+        self.assertTrue(screen.done, "the beads never finished, so this proves nothing")
+        self.assertTrue(w.ending, "no End of Salaah after the last bead")
+
+    def test_a_recording_that_will_not_play_still_ends_the_prayer(self):
+        """Sound switched on, but the player refuses -- a missing binary, a busy device. The
+        end must still come. Added after a sabotage of that branch passed: every other test
+        here runs with the sound off, which takes the other road."""
+        w = self.window(recitation=True)
+        w.recitation.play = lambda *a, **k: False
+        ended = []
+        w.end_of_salaah = lambda: ended.append(True)
+        key = w.content.dhikr.tahlil_key
+        w.recitation.player = "refuses"      # available, so the play is attempted
+        w.play_dhikr(key, None, then=w.end_of_salaah)
+        settle()
+        self.assertEqual([True], ended, "a recording that failed to start swallowed the end")
+
+    def test_it_does_not_cover_another_box(self):
+        w = self.window()
+        w.ask_to_shut_down()
+        before = w.notice
+        w.session = types.SimpleNamespace(finished=True)
+        w.end_of_salaah()
+        self.assertIs(before, w.notice, "End of Salaah replaced the shutdown question")
+
+
+class TheLayoutEditsOf274Test(unittest.TestCase):
+    """2.74, Harry's list of 9 December 2026, the edits that are about where things sit.
+    Each test quotes the line it answers."""
+
+    def window(self, lang="en", **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, "place": "Bury",
+                                   "lang": lang, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def y_of(self, w, widget):
+        return widget.mapTo(w, QtCore.QPoint(0, 0)).y()
+
+    def head(self, w, key):
+        said = w.t(key).partition(" — ")[0]
+        return [x for x in w.settings_screen.findChildren(QtWidgets.QLabel)
+                if x.objectName() == "settingHead" and x.text().startswith(said)][0]
+
+    def test_brightness_sits_under_language_and_over_the_lettering(self):
+        """"move screen brightness option below language and above Arabic lettering." """
+        w = self.window()
+        w.open_settings()
+        settle()
+        order = sorted(("settings.language", "settings.brightness", "settings.font",
+                        "settings.theme"), key=lambda k: self.y_of(w, self.head(w, k)))
+        self.assertEqual(["settings.language", "settings.brightness", "settings.font",
+                          "settings.theme"], order)
+
+    def test_about_is_the_rectangle_under_reset_and_opens_a_holding_page(self):
+        """"an about page ... a rectangle box like reset high scores, place it directly
+        underneath it ... this link should point to a new information page - holding page" """
+        w = self.window()
+        w.open_settings()
+        settle()
+        about, reset = w.about_button, w.reset_scores_button
+        self.assertEqual(reset.objectName(), about.objectName(), "not the same kind of box")
+        column = reset.parentWidget().layout()
+        lay = None
+        for candidate in w.settings_screen.findChildren(QtWidgets.QVBoxLayout):
+            if candidate.indexOf(reset) >= 0:
+                lay = candidate
+        self.assertIsNotNone(lay)
+        self.assertEqual(lay.indexOf(reset) + 1, lay.indexOf(about), "About is not directly under")
+        about.click()
+        settle()
+        self.assertIs(w.about_page, w.stack.currentWidget(), "About did not open its page")
+        self.assertEqual(w.t("about.title"), w.about_title.text())
+        self.assertEqual(w.t("corner.back").upper(), w.about_leave.text())
+        w.about_leave.click()
+        settle()
+        self.assertIs(w.settings_screen, w.stack.currentWidget(), "BACK did not go to Settings")
+
+    def test_the_version_sits_on_the_bottom_edge(self):
+        """"move Version text down to the bottom, there is a gap showing." """
+        from salaah.ui import VERSION_FOOT
+        w = self.window()
+        w.open_settings()
+        settle()
+        version = [x for x in w.settings_screen.findChildren(QtWidgets.QLabel)
+                   if x.objectName() == "settingVersion"][0]
+        bottom = version.mapTo(w.settings_screen, QtCore.QPoint(0, version.height())).y()
+        update = w.update_button.mapTo(w.settings_screen,
+                                       QtCore.QPoint(0, w.update_button.height())).y()
+        self.assertEqual(update, bottom, "the version does not reach the bottom with UPDATE")
+        # And it is not merely a tall label whose text floats in the middle of it -- which
+        # also "reaches the bottom", and passed the line above when the alignment was taken
+        # out. The words have to be at the foot, so the label must be no taller than they are.
+        self.assertLessEqual(version.height(), version.sizeHint().height(),
+                             "the version label is stretched; its words sit in the middle")
+        self.assertEqual(w.px(VERSION_FOOT), version.contentsMargins().bottom())
+
+    def test_every_scroll_bar_is_the_houses_width(self):
+        """"wherever there is a scrollbar, make it slightly thicker, same width as the red box
+        which has the home icon in top banner." """
+        w = self.window()
+        w.open_settings()
+        w.open_bluetooth()
+        settle()
+        house = w.home_side()
+        # EVERY SCROLL AREA THE MAT HAS TODAY IS ONE OF THE THREE NAMED ONES -- checked while
+        # writing this -- so the catch-all rule ("wherever there is a scrollbar") can only be
+        # seen on one added here. The first version of this test looked only at what was on
+        # screen, found nothing unnamed, and passed with the catch-all removed.
+        newcomer = QtWidgets.QScrollArea(w.settings_screen)
+        newcomer.setWidget(QtWidgets.QWidget())
+        newcomer.widget().setMinimumHeight(5000)
+        newcomer.resize(400, 300)
+        newcomer.show()
+        settle()
+        areas = w.findChildren(QtWidgets.QScrollArea)
+        self.assertIn(newcomer, areas)
+        from salaah.reading import LIST_BAR
+        self.assertGreater(house, w.px(LIST_BAR), "on this screen the house is not the wider")
+        for area in areas:
+            self.assertEqual(max(w.px(LIST_BAR), house), area.verticalScrollBar().sizeHint().width(),
+                             f"{area.objectName() or type(area.parentWidget()).__name__}")
+
+    def test_the_volume_fills_the_strip_from_speaker_to_house(self):
+        """"can I have the volume slider occupy the entire width between the speaker and home
+        icon." In both directions: Urdu has the speaker on the right."""
+        for lang in ("en", "ur"):
+            with self.subTest(lang):
+                w = self.window(lang)
+                w.open_settings()
+                settle()
+                key = [k for k in w.settings_screen.findChildren(QtWidgets.QPushButton)
+                       if k.objectName() == "volumeKey"][0]
+                w.open_the_volume(key)
+                settle()
+                pop = w.volume_popup
+                banner = pop.parentWidget()
+                k = QtCore.QRect(key.mapTo(banner, QtCore.QPoint(0, 0)), key.size())
+                houses = [h for h in w.banner_homes if h.isVisible()
+                          and banner.isAncestorOf(h)]
+                h = QtCore.QRect(houses[0].mapTo(banner, QtCore.QPoint(0, 0)), houses[0].size())
+                left, right = sorted((k, h), key=lambda r: r.left())
+                self.assertEqual(left.right() + 1, pop.x(), "a gap after the first key")
+                self.assertEqual(right.left(), pop.x() + pop.width(), "a gap before the second")
+
+    def test_the_location_screen(self):
+        """"move "Town, city or UK postcode" text next to main Location text and same font
+        size as current location is text ... swap set location and Back button around and make
+        both buttons the same size as update button ... set location can be shown over 2
+        sentences" """
+        w = self.window()
+        w.open_settings()
+        w.open_place()
+        settle()
+        sc = w.place_screen
+        self.assertEqual(sc.now.objectName(), sc.answer.objectName(), "not the same size")
+        mid = lambda x: x.mapTo(sc, QtCore.QPoint(0, x.height() // 2)).y()  # noqa: E731
+        self.assertLess(abs(mid(sc.heading) - mid(sc.answer)), sc.heading.height() // 2,
+                        "the question is not beside the heading")
+        self.assertLess(sc.save.x(), sc.leave.x(), "Set Location is not on the left")
+        # AND AT THE EDGES, not merely in that order -- both pushed to the right passed the
+        # line above under sabotage.
+        self.assertLess(sc.save.x(), sc.width() // 4, "Set Location is not at the left edge")
+        self.assertGreater(sc.leave.x() + sc.leave.width(), sc.width() * 3 // 4,
+                           "Back is not at the right edge")
+        self.assertEqual(sc.save.size(), sc.leave.size(), "the two are not one size")
+        self.assertGreaterEqual(sc.save.width(), w.update_button.sizeHint().width())
+        self.assertGreaterEqual(sc.save.height(), w.update_button.sizeHint().height())
+        self.assertIn("\n", sc.save.text(), "Set Location is not over two lines")
+        self.assertGreaterEqual(sc.save.width(), sc.save.sizeHint().width(), "its words are cut")
+
+    def test_the_location_feet_are_not_640_wide_on_a_cold_start(self):
+        """Found by a screenshot: before Settings had ever been shown, Update was the 640px
+        Qt gives a widget nobody has laid out, and match_the_update_button took it."""
+        w = self.window()
+        w.open_place()
+        settle()
+        self.assertLess(w.place_screen.save.width(), 400)
+
+    def test_the_readers_bar(self):
+        """"the play button should be a little bigger, the back button should be same size as
+        < and > buttons and uppercase. the surah name should have a thin border around it." """
+        from salaah.reading import RECITE_SHARE
+        w = self.window()
+        w.open_surah(112)
+        settle()
+        r = w.reader
+        self.assertEqual(r.earlier.height(), r.back_button.height(), "Back is not the arrows' height")
+        self.assertGreaterEqual(r.back_button.width(), r.earlier.width(), "Back is narrower than an arrow")
+        self.assertEqual(w.t("corner.back").upper(), r.back_button.text())
+        self.assertEqual(int(r.earlier.height() * RECITE_SHARE), r.recite_button.height())
+        self.assertGreater(r.recite_button.iconSize().height(), int(r.recite_button.height() * 0.62),
+                           "the play mark is no bigger than it was")
+        self.assertIn("border", w.styleSheet()[w.styleSheet().index("QLabel#readerTitle"):][:400])
+        self.assertLess(r.title.height(), r.recite_button.height(),
+                        "the bordered name stretched to the height of the play button")
+
+
+class TheGameMenusOf274Test(unittest.TestCase):
+    """2.74, the four game side panels, each test quoting the line it answers. Measured on
+    the 7in's real shape, 1080x1920, which is what the panels are laid out for."""
+
+    def window(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(1080, 1920)
+        w.side.show()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def game(self, w, which):
+        w.open_a_game(which)
+        settle(10)
+        screen = w.games[which]
+        screen.companion.resize(1080, 1920)
+        settle(10)
+        return screen
+
+    def y(self, screen, widget):
+        return widget.mapTo(screen.companion, QtCore.QPoint(0, 0)).y()
+
+    def test_journey_answers_are_spaced_equally_and_use_the_room(self):
+        """"the options are too close together, they should be spaced vertically apart
+        equally ... make use of the available screen possible." Every level, because the
+        number of answers changes with it."""
+        w = self.window()
+        screen = self.game(w, "game")
+        for level in range(3):
+            with self.subTest(level=level):
+                if level:
+                    screen.cycle_difficulty()
+                self.assertEqual(level, screen.game.difficulty)
+                screen.retell()
+                settle(10)
+                shown = [b for b in screen.answers if b.isVisibleTo(screen.companion)]
+                self.assertGreaterEqual(len(shown), 2)
+                tops = [self.y(screen, b) for b in shown]
+                gaps = [tops[i + 1] - (tops[i] + shown[i].height()) for i in range(len(shown) - 1)]
+                self.assertLessEqual(max(gaps) - min(gaps), 2, f"uneven gaps {gaps}")
+                self.assertGreater(min(gaps), w.side_px(22) * 2,
+                                   f"the answers are still bunched: {gaps}")
+                # THE ROOM ABOVE THE FIRST AND BELOW THE LAST MATCH TOO. A hidden answer's gap
+                # left behind shows only here -- as twice the room under the last answer --
+                # and a sabotage that left them passed the checks above.
+                box = screen.answer_box
+                top = self.y(screen, shown[0]) - self.y(screen, box)
+                bottom = (self.y(screen, box) + box.height()) - (tops[-1] + shown[-1].height())
+                self.assertLessEqual(abs(top - bottom), 2, f"above {top}, below {bottom}")
+
+    def test_jigsaw_name_above_picture_and_level_in_its_place(self):
+        """"move the name of the jigsaw game above the picture and move difficulty level
+        setting on its place instead." """
+        w = self.window()
+        screen = self.game(w, "jigsaw")
+        name, picture, level = screen.picture_button, screen.hint, screen.difficulty_button
+        for widget in (name, picture, level):
+            self.assertTrue(widget.isVisibleTo(screen.companion), f"{widget!r} is not on the panel")
+        self.assertLess(self.y(screen, name), self.y(screen, picture), "the name is not above")
+        self.assertLess(self.y(screen, picture), self.y(screen, level), "the level is not below")
+        self.assertLess(self.y(screen, level), self.y(screen, screen.new_button),
+                        "the level is not between the picture and the buttons")
+
+    def test_build_shows_the_board_as_pictures_not_a_numbered_list(self):
+        """"instead of having it displayed as a list 1. Stand, it should instead be smaller
+        pictures of the salaah" -- "take the postures from the main screen game"."""
+        from salaah.build_the_salaah import PostureStrip, asset_for
+        w = self.window()
+        screen = self.game(w, "build")
+        texts = [x.text() for x in screen.companion.findChildren(QtWidgets.QLabel)]
+        self.assertFalse([t for t in texts if t.startswith("1.")], f"the numbered list is back: {texts}")
+        strip = screen.sequence
+        self.assertIsInstance(strip, PostureStrip)
+        game = screen.game
+        self.assertEqual(game.rounds, len(strip.slots), "one cell per slot on the board")
+        tile = next(t for t in range(len(game.row)) if game.accepts(t, 0))
+        screen._drop(tile, 0)
+        settle()
+        placed = game.posture_in(0)
+        self.assertEqual(placed, strip.slots[0], "the strip did not fill as the board did")
+        asked = []
+        real = w.images.get
+        w.images.get = lambda path, size: (asked.append(str(path)), real(path, size))[1]
+        strip.repaint()
+        self.assertTrue(any(str(asset_for(placed)).split("/")[-1] in a for a in asked),
+                        "the strip did not draw the board's own picture for the posture")
+        gap = w.side_px(PostureStrip.GAP)
+        for cell in strip.cells():
+            self.assertLessEqual(cell.right(), strip.width() + 1, "a cell runs off the panel")
+            # BIG ENOUGH TO TELL APART: never more than four to a row. A strip that put all
+            # seven in one line passed the edge check above.
+            self.assertGreaterEqual(cell.width(), (strip.width() - 3 * gap) / 4 - 1,
+                                    "the pictures are too small to tell apart")
+
+    def test_pillar_progress_bigger_and_lower_and_the_name_under_the_picture(self):
+        """"get rid of first try text ... make 1/17 text bigger and move down where first
+        try text was. also move the name of the hint icon to directly below the picture and
+        move hint text slightly upwards." """
+        from salaah.pillar_match import PROGRESS_SIZE
+        w = self.window()
+        screen = self.game(w, "pillars")
+        # As DRAWN -- QFontInfo of the label after the stylesheet has had its say. The first
+        # attempt at this set a font the stylesheet then overrode, and asserting on the font
+        # that was asked for would have passed it.
+        drawn = QtGui.QFontInfo(screen.progress.font()).pixelSize()
+        status = QtGui.QFontInfo(screen.question.font()).pixelSize()
+        self.assertEqual(w.side_px(PROGRESS_SIZE), drawn)
+        self.assertGreater(drawn, status, "1 / 17 is no bigger than the lines it sat among")
+        gap = self.y(screen, screen.progress) - (self.y(screen, screen.title) + screen.title.height())
+        self.assertGreater(gap, w.side_px(20), "1 / 17 did not move down")
+        # The picture's frame is no taller than the picture needs -- otherwise the name can be
+        # "directly under" an empty band, which is what passed a sabotage of the sizing.
+        preview = screen.preview
+        self.assertLessEqual(preview.height(), preview.heightForWidth(preview.width()) + 1,
+                             "the picture's frame is stretched; the picture floats in it")
+        under = self.y(screen, screen.item_name) - (self.y(screen, screen.preview)
+                                                    + screen.preview.height())
+        self.assertLessEqual(under, w.side_px(12), f"the name is {under}px below the picture")
+        above_buttons = self.y(screen, screen.new_button) - (self.y(screen, screen.feedback)
+                                                            + screen.feedback.height())
+        self.assertGreater(above_buttons, w.side_px(20), "the hint did not move up off the buttons")
 
 
 class TheFrontDoorIsOneFilmTest(unittest.TestCase):
@@ -17577,12 +18731,12 @@ class TheVolumeControlOnTheStripTest(unittest.TestCase):
         self.assertGreater(VOLUME_WIDTH, 240, "no wider than it was at 2.33")
         self.assertGreater(VOLUME_LINE, 10, "the line is no thicker than it was")
         self.assertGreater(VOLUME_KNOB, 30, "the knob is no bigger than it was")
-        # And it is actually drawn at that size, not merely named it. Moving the slider into a
-        # popup is no excuse for it coming out narrower: a popup can be any width it likes, so
-        # there is nothing to squeeze it and nothing to hide it shrinking either.
+        # And it is actually drawn at least that size, not merely named it. REWRITTEN AT 2.74:
+        # it was "exactly VOLUME_WIDTH"; the strip's popup now fills the span from the speaker
+        # to the house (Harry, 9 December 2026), so VOLUME_WIDTH is its floor, not its size.
         w = self.window()
         bar, _, _ = self.parts(w)
-        self.assertEqual(w.px(VOLUME_WIDTH), bar.width())
+        self.assertGreaterEqual(bar.width(), w.px(VOLUME_WIDTH))
 
     def test_the_knob_still_rides_on_the_line_rather_than_beside_it(self):
         """The negative margin is half the difference between the knob and the line, so it
@@ -20385,8 +21539,12 @@ class TheReaderFollowsTheWindowTest(unittest.TestCase):
                 w.resize(wide, tall)
                 settle()
                 settle()
-                self.assertEqual(r.back_button.height() * 2, r.recite_button.height(),
-                                 f"Back is {r.back_button.height()}, play is "
+                # 2.74: follows the ARROWS, which Back is now matched to (Reader.match_buttons).
+                from salaah.reading import RECITE_SHARE
+                self.assertEqual(r.earlier.height(), r.back_button.height(),
+                                 "Back did not follow the arrows")
+                self.assertEqual(int(r.earlier.height() * RECITE_SHARE), r.recite_button.height(),
+                                 f"arrows {r.earlier.height()}, play is "
                                  f"{r.recite_button.height()}")
                 self.assertEqual(r.recite_button.height(), r.recite_button.width(),
                                  "the play button is not square")
@@ -24519,9 +25677,14 @@ class EveryGamePanelUsesTheSameTypeScaleTest(unittest.TestCase):
                                        f"{tile}: {label.text()[:20]!r} is at the main "
                                        f"screen's size on the 7in panel")
 
-    def test_the_prayer_day_answers_are_a_group_not_a_column_down_the_panel(self):
-        """They used to take every spare pixel: three 101px buttons strung out over 1400px
-        with 280px gaps, and the hint stranded underneath them."""
+    def test_the_prayer_day_answers_are_spaced_equally_down_the_panel(self):
+        """REVERSED AT 2.74. This said the answers must be "a group not a column down the
+        panel" -- gaps no bigger than a button -- because they had once been strung out with
+        the hint stranded underneath. Harry, 9 December 2026: "the options are too close
+        together, they should be spaced vertically apart equally, a wrong press can be avoided
+        ... make use of the available screen possible." So the spare height is shared between
+        them, equally, and the hint stays above (the test below, unchanged). What is kept from
+        the old rule is that the gaps are EQUAL."""
         win = self.window()
         panel = self.panel(win, "game")
         # The VISIBLE ones: five are built, one per prayer, and a round shows as many as its
@@ -24531,10 +25694,9 @@ class EveryGamePanelUsesTheSameTypeScaleTest(unittest.TestCase):
         self.assertGreaterEqual(len(answers), 2, "no answers were on the panel to measure")
         tops = sorted(b.mapTo(panel, QtCore.QPoint(0, 0)).y() for b in answers)
         gaps = [b - a - answers[0].height() for a, b in zip(tops, tops[1:])]
-        self.assertTrue(all(0 <= g <= answers[0].height() for g in gaps),
-                        f"the answers are strung out: gaps of {gaps} between "
-                        f"{answers[0].height()}px buttons")
-        self.assertEqual(1, len(set(gaps)), f"the gaps are not equal: {gaps}")
+        self.assertLessEqual(max(gaps) - min(gaps), 2, f"the gaps are not equal: {gaps}")
+        self.assertGreater(min(gaps), answers[0].height() // 2,
+                           f"the answers are still bunched: gaps of {gaps}")
 
     def test_the_hint_sits_above_the_answers(self):
         """Read in the order a person uses it: what to look for, then the things to press."""
@@ -25512,29 +26674,22 @@ class PillarMatchTest(unittest.TestCase):
                 self.assertIn(w.t("pillar_match.pillar." + pillar).lower(), said.lower(),
                               f"dropped on {pillar} and told something else")
 
-    def test_the_small_screen_keeps_the_score_as_you_go(self):
-        """Harry: "the hint screen can keep score." Counted in rounds FINISHED, not rounds
-        reached -- the one being played has not been scored yet."""
+    def test_the_small_screen_no_longer_keeps_the_score_as_you_go(self):
+        """REVERSED AT 2.74. This test used to demand a running "First try: n / m" on the
+        panel -- Harry asked for it then ("the hint screen can keep score"). On 9 December
+        2026 he asked for it gone: "get rid of first try text, no need for it." The game still
+        counts first tries, and the end of the game still says the score; only the running
+        line on the panel goes."""
         w, screen = self.board()
-        self.assertFalse(screen.score.isVisibleTo(screen.companion),
-                         "a score is shown before a single round has been finished")
-        screen._drop(screen.game.correct)           # right first time
-        screen._next()
-        settle()
-        self.assertTrue(screen.score.isVisibleTo(screen.companion))
-        first = screen.score.text()
-        self.assertIn("1", first)
-        # A pillar this item does NOT belong to. "correct + 1" was enough until 2.37, when
-        # items gained more than one right answer: the mosque belongs to three of the five,
-        # and the pillar next door to its first one is another of them, so the "wrong" drop
-        # would have been right and the test would have been measuring nothing.
-        screen._drop(self.a_pillar_it_does_not_belong_to(screen.game))
         screen._drop(screen.game.correct)
         screen._next()
         settle()
-        self.assertEqual(1, screen.game.first_try,
-                         "a round got to the second guess and still scored")
-        self.assertNotEqual(first, screen.score.text(), "the score did not move on")
+        said = [x.text() for x in screen.companion.findChildren(QtWidgets.QLabel)
+                if x.isVisibleTo(screen.companion)]
+        running = w.t("pillar_match.complete_score", score="1", of="1")
+        self.assertNotIn(running, said, "the running First try line is still on the panel")
+        self.assertFalse(hasattr(screen, "score"), "the score label is still being built")
+        self.assertEqual(1, screen.game.first_try, "the game stopped counting first tries")
 
     def test_all_seventeen_rounds_can_be_played_and_a_press_starts_again(self):
         g = self.game()
@@ -29191,8 +30346,12 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
                 self.assertLess(abs(middle - bar.width() // 2), 2,
                                 f"{lang}: the ring is at {middle} on a bar {bar.width()} wide")
                 ring = QtCore.QRect(dot.mapTo(bar, QtCore.QPoint(0, 0)), dot.size())
-                for name, widget in (("translation", w.meaning_switch),
-                                     ("transliteration", w.translit_switch)):
+                # Arabic and Urdu are not offered the Latin transliteration -- see
+                # TransliterationSwitchTest -- so only the Translation switch is on this strip.
+                self.assertFalse(w.translit_switch.isVisible(),
+                                 f"{lang}: a Latin transliteration is offered to a mat that "
+                                 f"reads the Arabic script")
+                for name, widget in (("translation", w.meaning_switch),):
                     box = QtCore.QRect(widget.mapTo(bar, QtCore.QPoint(0, 0)), widget.size())
                     self.assertFalse(box.intersects(ring),
                                      f"{lang}: the ring overlaps the {name} switch")

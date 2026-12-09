@@ -186,7 +186,9 @@ class WifiScreen(QtWidgets.QWidget):
         self.again.clicked.connect(self.look)
         feet.addWidget(self.again)
         feet.addStretch(1)
-        self.leave = QtWidgets.QPushButton(self.win.t("corner.back"))
+        # UPPER CASE since 2.74, like the UPDATE button it is matched to. Harry, 9 December
+        # 2026: "the Back button in Bluetooth / wifi settings should be uppercase."
+        self.leave = QtWidgets.QPushButton(self.win.t("corner.back").upper())
         self.leave.setObjectName("wayOut")   # matched to the Update button; see the style
         self.leave.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         feet.addWidget(self.leave)
@@ -377,7 +379,7 @@ class WifiScreen(QtWidgets.QWidget):
     def retitle(self) -> None:
         self.heading.setText(self.win.t("wifi.title"))
         self.again.setText(self.win.t("wifi.again"))
-        self.leave.setText(self.win.t("corner.back"))
+        self.leave.setText(self.win.t("corner.back").upper())
         self.give_up.setText(self.win.t("wifi.cancel"))
         self.join.setText(self.win.t("wifi.join"))
         self.reveal.setText(self.win.t("wifi.show"))

@@ -31,6 +31,15 @@ NEXT, BACK = "next", "back"
 #: and the ring's middle button is a NEXT like any other -- the fault being fixed is that the
 #: other two were ALSO NEXT.
 LOUDER, QUIETER = "louder", "quieter"
+#: Added at 2.74: the middle button held down, which asks the same question the front button
+#: asks when it is held -- restart the app, sleep, or shut down. See Gesture.due().
+HOLD = "hold"
+#: How long the middle button has to be held to mean HOLD. The front button's number
+#: (power.HOLD), so one gesture means one thing whichever button makes it.
+HOLD_FOR = 2.0
+#: KEY_POWER. See BluetoothButtons._sibling -- a ring that sends this on its own is a ring that
+#: can power the Pi off behind the app's back.
+KEY_POWER = 116
 
 EV_KEY = 0x01
 EV_SYN = 0x00
@@ -252,6 +261,10 @@ class Gesture:
         self.touching = False
         #: Whether we are inside the flush that follows a SYN_DROPPED -- see dropped().
         self.resyncing = False
+        #: When the open contact began, on time.monotonic(), and whether it has already been
+        #: reported as a HOLD -- see due().
+        self.began_at: float | None = None
+        self.held = False
         self.forget()
 
     def forget(self) -> None:
@@ -322,6 +335,13 @@ class Gesture:
         if not self.touching:
             return None
         self.touching = False
+        # A CONTACT ALREADY REPORTED AS A HOLD ENDS IN SILENCE. The hold asked the question;
+        # letting go must not also answer it, or the box would open and be committed by the
+        # same finger in one movement.
+        if self.held:
+            self.held = False
+            self.forget()
+            return None
         if self.first is None and self.resting is not None:
             self.first = self.last = self.low = self.high = self.resting
         if self.first is None or self.last is None:
@@ -341,7 +361,7 @@ class Gesture:
         # rather than guessed at: a child's half-press should do nothing at all.
         return None
 
-    def event(self, kind: int, code: int, value: int) -> str | None:
+    def event(self, kind: int, code: int, value: int, at: float | None = None) -> str | None:
         """Feed one raw event in; get an action out, or None.
 
         Both ways of marking a contact are honoured -- BTN_TOUCH and ABS_MT_TRACKING_ID --
@@ -366,18 +386,49 @@ class Gesture:
             elif code == ABS_MT_TRACKING_ID:
                 if value < 0:
                     return self.ended()
-                self.began()
+                self.began(at)
             return None
         if kind == EV_KEY and code == BTN_TOUCH:
             if value == 0:
                 return self.ended()
-            self.began()
+            self.began(at)
         return None
 
-    def began(self) -> None:
+    def began(self, at: float | None = None) -> None:
         """A contact has started. Marks it open and clears what the last one saw."""
         self.touching = True
+        self.held = False
+        self.began_at = time.monotonic() if at is None else at
         self.forget()
+
+    def due(self, now: float | None = None) -> str | None:
+        """HOLD, once, when the middle button has been held for HOLD_FOR seconds; else None.
+
+        2.74. Harry, 9 December 2026: "pressing and holding the middle button triggers a
+        shutdown ... change it so pressing and holding the middle button is the same as
+        pressing and holding the physical sleep button instead".
+
+        ASKED BY THE CLOCK, NOT BY AN EVENT. A finger resting on a button sends nothing at all
+        -- that is the whole lesson of ended() -- so a hold cannot be noticed when something
+        arrives; the reader has to ask. It fires WHILE the button is still down, as the front
+        button's hold does, so the box appears under the finger rather than on letting go.
+
+        THE MIDDLE ONLY, AND STILL. Where the contact started decides it, by the same band
+        ended() uses, and a contact that has moved is a swipe being made slowly, not a hold:
+        a volume swipe must never open the shutdown question.
+        """
+        if not self.touching or self.held or self.began_at is None:
+            return None
+        now = time.monotonic() if now is None else now
+        if now - self.began_at < HOLD_FOR:
+            return None
+        start = self.first if self.first is not None else self.resting
+        if start is None or not (self.MIDDLE[0] <= start <= self.MIDDLE[1]):
+            return None
+        if self.low is not None and self.high is not None and self.high - self.low > self.STILL:
+            return None
+        self.held = True
+        return HOLD
 
     def dropped(self) -> None:
         """The kernel overran its buffer and threw events away. Distrust everything held.
@@ -413,6 +464,9 @@ class Gesture:
         """
         self.forget()
         self.touching = False
+        # No hold state is cleared here: `touching` False already makes due() say nothing, and
+        # began() resets it for the next contact. Two lines that did it were added at 2.74
+        # and taken out again when sabotaging them changed no test -- unreachable, so unclaimed.
         self.resting = None
         self.resyncing = True
 
@@ -479,6 +533,9 @@ class BluetoothButtons:
         #: path -> Gesture, for the devices driven by position rather than by key codes.
         #: A device not in here keeps the key behaviour it has always had.
         self._gestures: dict[str, Gesture] = {}
+        #: The bound ring's other faces: held so their events reach nobody else, read only for
+        #: KEY_POWER. See _sibling. 2.74.
+        self._siblings: set[str] = set()
         #: The paths actually grabbed. Kept apart from _devices because a grab can fail and
         #: then succeed later -- see _hold.
         self._grabbed: set[str] = set()
@@ -562,9 +619,11 @@ class BluetoothButtons:
         if self._gestures:
             self._ever_a_ring = True
         if self._ever_a_ring:
-            for path in [p for p in self._devices if p not in self._gestures]:
+            for path in [p for p in self._devices
+                         if p not in self._gestures and not self._sibling(self._devices[p])]:
                 self._let_go(path)
                 changed = True
+            self._siblings = {p for p in self._devices if p not in self._gestures}
         # EVERY SCAN, not once when the device arrived. A grab that failed used to stay failed
         # for the life of the process with nothing said, and an ungrabbed ring is not a ring
         # that merely does not work -- it is a pointing device pressing whatever is on the
@@ -579,6 +638,31 @@ class BluetoothButtons:
             self._hold(path, dev)
         if changed or held != self._grabbed:
             self._report()
+
+    def _sibling(self, dev) -> bool:
+        """Whether a device with no position axis is another face of THE ring. 2.74.
+
+        A Bluetooth HID device can present several input devices -- the D01 Pro has already
+        been seen with two -- and until 2.74 everything but the one with a position axis was
+        let go once a ring was bound. Anything the ring sent on its other faces then went to
+        whoever else was listening, and systemd-logind listens for KEY_POWER. Harry, 9
+        December 2026: "pressing and holding the middle button triggers a shutdown (more pi
+        related than MySalaah related)".
+
+        WHAT IS MEASURED AND WHAT IS NOT. The shutdown on a hold is Harry's report from the
+        mat. That it arrives as KEY_POWER on a second face of the ring is an INFERENCE from
+        two facts -- the app grabs only the face with a position, and nothing in the app
+        halts on a ring press -- and has not been captured. Holding every face of the bound
+        ring is right whichever way the capture comes out: they are all the ring, and the
+        ring is what Harry asked the mat to take for itself and nothing else.
+
+        By ADDRESS, so it can only ever be the bound ring: a speaker's controls have an
+        address of their own and are still let go, which is the 2.68 rule unchanged.
+        """
+        if not self.ring:
+            return False
+        mine = (getattr(dev, "uniq", "") or "").strip().lower()
+        return bool(mine) and mine == self.ring
 
     def _is_ours(self, dev) -> bool:
         """Whether this ring is THE ring. Learns the first one; refuses every other after.
@@ -653,8 +737,10 @@ class BluetoothButtons:
         but uncapturable reads the same as a ring that is flat or out of range. The log tells
         those apart; the row does not.
         """
+        # The ring's other faces are held, not reported: they are the same ring, and a second
+        # name in the row would read as a second device.
         names = sorted({dev.name for path, dev in self._devices.items()
-                        if path in self._grabbed})
+                        if path in self._grabbed and path not in self._siblings})
         self.on_devices(names)
 
     def _let_go(self, path: str) -> None:
@@ -666,6 +752,7 @@ class BluetoothButtons:
         """
         dev = self._devices.pop(path, None)
         self._gestures.pop(path, None)
+        self._siblings.discard(path)
         if dev is not None and path in self._grabbed:
             try:
                 dev.ungrab()
@@ -681,6 +768,7 @@ class BluetoothButtons:
 
     def _drop(self, path: str) -> None:
         dev = self._devices.pop(path, None)
+        self._siblings.discard(path)
         # AND THE HALF-FINISHED GESTURE GOES WITH IT. A ring that vanishes part way through a
         # swipe must not have that travel added to the first contact after it comes back.
         self._gestures.pop(path, None)
@@ -705,8 +793,11 @@ class BluetoothButtons:
                 self._stop.wait(0.5)
                 continue
             by_fd = {d.fd: (p, d) for p, d in self._devices.items()}
+            # A TENTH OF A SECOND WHILE A FINGER IS DOWN, so a hold is noticed within 0.1s of
+            # its two seconds rather than up to half a second late; the usual half second
+            # otherwise, so an idle mat is not woken ten times a second for nothing.
             try:
-                ready, _, _ = select.select(list(by_fd), [], [], 0.5)
+                ready, _, _ = select.select(list(by_fd), [], [], 0.1 if self._touching() else 0.5)
             except (OSError, ValueError):
                 ready = []
             self._pump(by_fd, ready)
@@ -723,10 +814,20 @@ class BluetoothButtons:
             gesture = self._gestures.get(path)
             try:
                 for ev in dev.read():
+                    # KEY_POWER FROM THE RING IS THE HOLD, on whichever face it arrives -- see
+                    # _sibling. Pressed, not released, and only from a device held as ours.
+                    if ev.type == EV_KEY and ev.code == KEY_POWER and (
+                            gesture is not None or path in self._siblings):
+                        action = HOLD if ev.value == 1 else None
+                    # THE RING'S OTHER FACES SAY NOTHING ELSE. Their keys are the same
+                    # buttons the gesture face already reads, and reading both would be
+                    # the 2.66 fault again: one press, two actions.
+                    elif path in self._siblings:
+                        action = None
                     # A GESTURE DEVICE CONTRIBUTES NO KEY ACTIONS. Without this the key
                     # path still fires NEXT on every press, on top of the gesture -- which
                     # is the fault being fixed rather than a tidiness point.
-                    if gesture is not None:
+                    elif gesture is not None:
                         action = gesture.event(ev.type, ev.code, ev.value)
                     elif ev.type == EV_KEY:
                         action = self.filter.event(ev.code, ev.value, time.monotonic())
@@ -736,3 +837,14 @@ class BluetoothButtons:
                         self.on_action(action)
             except OSError:  # device went away (switched off or out of range)
                 self._drop(path)
+        self._check_holds()
+
+    def _check_holds(self, now: float | None = None) -> None:
+        """Ask every open contact whether it has become a hold. See Gesture.due()."""
+        for gesture in list(self._gestures.values()):
+            action = gesture.due(now)
+            if action:
+                self.on_action(action)
+
+    def _touching(self) -> bool:
+        return any(g.touching for g in self._gestures.values())

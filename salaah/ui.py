@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 import math
 import sys
 import time
@@ -10,7 +11,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import __version__
-from .buttons import BACK, LOUDER, NEXT, QUIETER, VOLUME_STEP
+from .buttons import BACK, HOLD, LOUDER, NEXT, QUIETER, VOLUME_STEP
 from .backlight import Backlight
 from . import audio
 from .audio import Call, Recitation, Timings, clamp_volume
@@ -645,6 +646,18 @@ STONE = "#6B737A"
 LINE = "#D9DCD6"
 MINT = "#3C8D6B"
 BRICK = "#B4443A"
+#: The one type size on the prayer screen's strip -- prayer, rak'ah, Translation and
+#: Transliteration alike, at 1080p. 2.74. See ThePrayerStripFitsTest for how it was chosen.
+STRIP_WORDS = 30
+#: The Settings page's rectangles, padding above and below the words, at 1080p. 14 until 2.74;
+#: three pixels off each of the page's pills is the last of the room About needed in Chinese
+#: -- see the note where the Sources heading used to be built.
+SET_PILL_PAD = 11
+#: The version's gap from the bottom of the Settings page, at 1080p. 2.74.
+VERSION_FOOT = 14
+#: The ring outline on the answer the ring has moved to in a Notice -- gold, because it has to
+#: stand out on the black box AND on the brick-red Yes. 2.74; see Notice.pick.
+PICKED = "#F2C94C"
 # Joined to a network that cannot reach anything. Neither green nor red would be true, and this
 # is the state the mat actually spent an evening in.
 AMBER = "#C08A2E"
@@ -1044,6 +1057,8 @@ class Notice(QtWidgets.QDialog):
             QDialog#notice QPushButton#quiet {{ background:transparent;
                                                 border:{px(2)}px solid #FFFFFF; }}
             QDialog#notice QPushButton#quiet:pressed {{ background:#333333; }}
+            QDialog#notice QPushButton[picked="true"] {{ border:{px(6)}px solid {PICKED};
+                                                        padding:{px(8)}px {px(28)}px; }}
         """)
         self.least = px(620)          # never narrower than this, however short the message
 
@@ -1126,6 +1141,8 @@ class Notice(QtWidgets.QDialog):
         self.notes.hide()
         self.clear_buttons()
         made = [self.add_button(label, does, quiet=quiet) for label, does, quiet in options]
+        self.choices = made
+        self.picked = None
         # ONE HEIGHT ACROSS THE ROW. A quiet button carries a border and a loud one does not,
         # which leaves them a few pixels apart -- unnoticeable on an ordinary notice and plainly
         # ragged on this one, which is drawn at twice the size.
@@ -1134,6 +1151,37 @@ class Notice(QtWidgets.QDialog):
             for b in made:
                 b.setFixedHeight(tallest)
         self.settle()
+
+    #: The buttons choose() made, in order, and which of them the ring has moved to (None until
+    #: it moves). 2.74: Harry, 9 December 2026: "pressing the volume button up and down could
+    #: cycle through the 3 options and pressing the middle button commits that selection."
+    choices: list = []
+    picked: int | None = None
+
+    def pick(self, step: int) -> None:
+        """Move the ring's choice one along (+1) or back (-1), round the end.
+
+        NOTHING IS CHOSEN TO BEGIN WITH, and the first press of either button lands on the
+        FIRST answer, never the last. On the shutdown box the last is Yes, and one volume
+        press from a child should not put the mat one press from halting."""
+        if not self.choices:
+            return
+        if self.picked is None:
+            self.picked = 0
+        else:
+            self.picked = (self.picked + step) % len(self.choices)
+        for n, button in enumerate(self.choices):
+            button.setProperty("picked", n == self.picked)
+            button.style().unpolish(button)
+            button.style().polish(button)
+
+    def commit(self) -> bool:
+        """Press the answer the ring has moved to, exactly as a finger would. With none
+        chosen yet, nothing -- a middle press on a box nobody has looked at answers nothing."""
+        if self.picked is None or not (0 <= self.picked < len(self.choices)):
+            return False
+        self.choices[self.picked].click()
+        return True
 
     def add_button(self, label: str, does, quiet: bool = False) -> QtWidgets.QPushButton:
         b = no_focus(QtWidgets.QPushButton(label))
@@ -1144,6 +1192,7 @@ class Notice(QtWidgets.QDialog):
         return b
 
     def clear_buttons(self) -> None:
+        self.choices, self.picked = [], None
         while self.buttons.count() > 1:                  # the stretch at the front stays
             item = self.buttons.takeAt(1)
             w = item.widget()
@@ -1685,6 +1734,11 @@ class PrayerPage(QtWidgets.QWidget):
         self.arabic = TextBox(Fonts.arabic(window.settings.arabic_font), MIN_ARABIC_PX, MAX_ARABIC_PX,
                               rtl=True, weight=700, slack=0.98, by_word=True, gap=0.18)
         self.arabic.scale = window.s
+        # CENTRED, LINE BY LINE, since 2.74 -- the Arabic-only pages and the intention ("I
+        # intend to perform...") alike. Harry, 9 December 2026: "in beginning of every prayer
+        # and on the page I intend to perform...centre this text on screen", and of the steps,
+        # "centered and equal distance".
+        self.arabic.centred = True
         self.split = window.side is not None
         if self.split:
             # A second screen carries the picture and the X2 / X3 circle, so the words have the
@@ -1703,6 +1757,7 @@ class PrayerPage(QtWidgets.QWidget):
         # With a translation chosen: the Arabic on the right, its meaning on the left.
         self.parallel = ParallelText(Fonts.arabic(window.settings.arabic_font), Fonts.english_family)
         self.parallel.scale = window.s
+        self.parallel.centred = True          # "like pages of a book on either side" -- 2.74
         self.parallel.hide()
         text_col.addWidget(self.arabic, 1)
         text_col.addWidget(self.parallel, 1)
@@ -1778,19 +1833,17 @@ class PrayerPage(QtWidgets.QWidget):
         # arabic this way the user can speak the words." Only one can have the column, which
         # the two switches enforce between them.
         #
-        # AND THE RED WORD IS EXACT HERE WITHOUT ANY CODE ASKING FOR IT. ParallelText lights
-        # a proportional stretch of the left column, which is right for a meaning. Because a
-        # transliteration has one Latin word per Arabic word, that proportion comes out as the
-        # single matching word on its own -- see lit_meaning. What makes it true is the word
-        # counts being equal, which TransliterationTest asserts per segment against both the
-        # Arabic and the audio timings.
-        said = self.win.transliteration_for(page) if self.win.settings.transliteration else None
+        # AND THE RED WORD FOLLOWS A STORED MAP, NOT A PROPORTION. A transliteration written
+        # the way the prayer is said splits "wa" off and runs words together, so its groups do
+        # not line up one-for-one with the Arabic words -- see ParallelText.lit_meaning.
+        said, lights = (self.win.transliteration_for(page) if self.win.settings.transliteration
+                        else (None, None))
         side_by_side = not page.latin and any(page.english) and self.win.settings.meaning
         as_sounds = bool(not page.latin and said and any(said))
         if as_sounds:
             self.parallel.set_family(arabic_face)
             self.parallel.set_meaning_face(Fonts.for_text("".join(said)), False)
-            self.parallel.set_lines(page.arabic, said, False)
+            self.parallel.set_lines(page.arabic, said, False, lights=lights)
         elif side_by_side:
             self.parallel.set_family(arabic_face)
             self.parallel.set_meaning_face(meaning_face, meaning_rtl)
@@ -2075,7 +2128,18 @@ class MainWindow(QtWidgets.QWidget):
         if abs(scale - self.s) > 0.01:
             self.s = scale
             QtCore.QTimer.singleShot(0, self.restyle)
+        # THE SCROLL BARS ARE THE HOUSE'S WIDTH, and the house can change size without the
+        # scale changing -- a 16:10 screen gives the strip its extra height. So a change of
+        # that width restyles as well. See home_side.
+        elif self.home_side() != getattr(self, "styled_for_side", None):
+            QtCore.QTimer.singleShot(0, self.restyle)
         super().resizeEvent(event)
+
+    def home_side(self) -> int:
+        """The side of the red square with the house in it -- and, since 2.74, the width of
+        every scroll bar on the main screen wherever that is wider than the lists' old 84.
+        See the scroll bar rule in stylesheet()."""
+        return max(1, self.banner_height() - self.px(BANNER_RULE))
 
     def set_banner_heights(self) -> None:
         """Every banner to the height this window's shape allows. Called on every resize.
@@ -2119,7 +2183,7 @@ class MainWindow(QtWidgets.QWidget):
         # gets clipped rather than shrinking to fit it. If either number changes behind the
         # other's back the button silently goes short again, which is what the test here
         # measures, in painted pixels.
-        side = max(1, tall - self.px(BANNER_RULE))
+        side = self.home_side()
         self.banner_homes = [w for w in getattr(self, "banner_homes", ())
                              if not sip_deleted(w)]
         for home in self.banner_homes:
@@ -2326,6 +2390,14 @@ class MainWindow(QtWidgets.QWidget):
     #: dismisses is a mat that has stopped working, and the person best placed to leave one up
     #: is a child who held the button to see what it did.
     SHUTDOWN_ASK_FOR = 10_000        # milliseconds
+    #: AND NEVER LONGER THAN THIS IN ALL, however many times the ring steps through the
+    #: answers. 2.74: each step restarts the ten seconds (see on_button), and without a ceiling
+    #: a box opened by the front button and then stepped through could stay up for as long as
+    #: somebody kept pressing -- while the supervisor on A5, armed by that front-button hold,
+    #: waits a provisional 30 seconds for the halt. Response 23 told the hardware workstream
+    #: "2 s hold + up to 10 s deciding + the halt". With the ring it is now 2 + up to 20 + the
+    #: halt, and that is the figure Response 24 gives them.
+    SHUTDOWN_ASK_MOST = 20_000       # milliseconds, from the box opening
 
     #: How much bigger the shutdown box is than an ordinary notice. It is pressed by a child,
     #: from across a mat, and is the only box on this app that can switch the mat off.
@@ -2383,6 +2455,11 @@ class MainWindow(QtWidgets.QWidget):
         countdown.setSingleShot(True)
         countdown.timeout.connect(lambda: asked.reject() if asked is self.notice else None)
         countdown.start(self.SHUTDOWN_ASK_FOR)
+        # KEPT so the ring can find the box and restart its clock -- see on_button. Somebody
+        # stepping through the answers with the volume buttons is answering, and the ten
+        # seconds starts again at each step rather than closing the box under them.
+        self.shutdown_box, self.shutdown_countdown = asked, countdown
+        self.shutdown_opened = time.monotonic()
 
     def shut_the_mat_down(self) -> None:
         """Halt, having first put back anything that would make the next boot look broken."""
@@ -2780,6 +2857,7 @@ class MainWindow(QtWidgets.QWidget):
             w = self.stack.widget(0)
             self.stack.removeWidget(w)
             w.deleteLater()
+        self.about_page = None          # it was in the stack, so it has just gone too
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.pack.rtl else Qt.LayoutDirection.LeftToRight)
         self.setStyleSheet(self.stylesheet())
         self.home = self.build_home()
@@ -2863,6 +2941,15 @@ class MainWindow(QtWidgets.QWidget):
     def stylesheet(self) -> str:
         px = self.px
         c = self.colours()
+        # The scroll bars' width, which is the house's -- see home_side. Remembered so a
+        # resize can tell whether it has to restyle for them.
+        # NEVER THINNER THAN IT WAS, which the first version of this missed: on a 1920x1080
+        # screen the house is 70px, under the 84 the lists already had, so "the house's width"
+        # made them thinner -- the full suite caught it. Harry asked for "slightly thicker,
+        # same width as the red box"; on his 1920x1200 mat the house is 118, so this is the
+        # house's width there and the old 84 wherever the house is smaller.
+        self.styled_for_side = self.home_side()
+        bar = max(px(LIST_BAR), self.styled_for_side)
         # How much bigger the surah list's words are drawn, which depends on how many columns
         # it is laid out in. Read from the setting rather than from the list itself, because
         # this is built before the list exists and again every time the theme changes.
@@ -2886,7 +2973,7 @@ class MainWindow(QtWidgets.QWidget):
         pick, pick_tall = px(SET_PICKER), px(SET_PICKER_TALL)
         row_tall, row_text = px(SET_PICKER_ROW), px(SET_PICKER_ROW_TEXT)
         choice, knob, knob_round = px(SET_CHOICE), px(SET_KNOB), px(SET_KNOB // 2 + 3)
-        pill_text, pill_pad = px(SET_PILL), px(14)
+        pill_text, pill_pad = px(SET_PILL), px(SET_PILL_PAD)
         return f"""
             QWidget {{ background:{c.paper}; color:{c.ink}; font-size:{px(24)}px;
                        font-family:'{self.pack_face()}'; }}
@@ -2969,15 +3056,32 @@ class MainWindow(QtWidgets.QWidget):
                slider on one device, on screens that are all scrolled with the same finger.
                One selector list rather than three blocks: three blocks is how they came to
                disagree, and a fourth screen added later gets this by joining the list. */
+            /* EVERY SCROLL BAR, AND THE HOUSE'S WIDTH, since 2.74. Harry, 9 December 2026:
+               "wherever there is a scrollbar, make it slightly thicker, same width as the red
+               box which has the home icon in top banner." So the three named lists above are
+               joined by every other scroll area on this screen (the radio, the du'as, Wi-Fi,
+               Bluetooth...), and the width is measured off the house -- home_side() -- rather
+               than written down, so the two cannot drift. It was LIST_BAR, 84 at 1080p.
+
+               QAbstractScrollArea AND NOT QScrollArea in the catch-all, measured: on this Qt
+               "QScrollArea QScrollBar" matched nothing at all and left a new scroll area at the
+               desktop's 14px, while the abstract class matches every kind -- scroll areas,
+               lists, a drop-down's list. A test adds an unnamed one to prove it. */
+            QAbstractScrollArea QScrollBar:vertical,
             QScrollArea#listScroll QScrollBar:vertical,
             QScrollArea#settingsScroll QScrollBar:vertical,
             QScrollArea#sourcesScroll QScrollBar:vertical {{
-                background:{c.paper}; width:{px(LIST_BAR)}px; margin:0; border:none; }}
+                background:{c.paper}; width:{bar}px; margin:0; border:none; }}
+            QAbstractScrollArea QScrollBar::handle:vertical,
             QScrollArea#listScroll QScrollBar::handle:vertical,
             QScrollArea#settingsScroll QScrollBar::handle:vertical,
             QScrollArea#sourcesScroll QScrollBar::handle:vertical {{
-                background:{c.stone}; border-radius:{px(LIST_BAR // 2)}px;
+                background:{c.stone}; border-radius:{bar // 2}px;
                 min-height:{px(110)}px; }}
+            QAbstractScrollArea QScrollBar::add-line:vertical,
+            QAbstractScrollArea QScrollBar::sub-line:vertical {{ height:0; }}
+            QAbstractScrollArea QScrollBar::add-page:vertical,
+            QAbstractScrollArea QScrollBar::sub-page:vertical {{ background:transparent; }}
             QScrollArea#listScroll QScrollBar::add-line:vertical,
             QScrollArea#listScroll QScrollBar::sub-line:vertical,
             QScrollArea#settingsScroll QScrollBar::add-line:vertical,
@@ -3088,6 +3192,15 @@ class MainWindow(QtWidgets.QWidget):
                                   border-radius:{px(10)}px;
                                   min-height:{px(110)}px; min-width:{px(110)}px; }}
             QPushButton#wayOut:pressed {{ background:#8E342C; }}
+            /* The same rectangle in the mat's blue, for the button that does the thing rather
+               than leaving: Set Location. 2.74. Its words go over two lines and a size down
+               so they fit a box the width of UPDATE -- Harry asked for exactly that. */
+            QPushButton#wayOutPrimary {{ background:{LAPIS}; color:white; border:none;
+                                         font-size:{px(26)}px; font-weight:bold;
+                                         padding:{px(8)}px {px(20)}px;
+                                         border-radius:{px(10)}px;
+                                         min-height:{px(110)}px; min-width:{px(110)}px; }}
+            QPushButton#wayOutPrimary:pressed {{ background:#1C3768; }}
             /* A station on the radio list. A row rather than a tile: these are names with a
                line under them saying what they carry, so the screen scrolls like the surah
                list rather than trying to be a grid. Checked is the one playing -- the same
@@ -3169,7 +3282,19 @@ class MainWindow(QtWidgets.QWidget):
             QLabel#surahMeaning {{ font-size:{px(20 * grew)}px; color:{c.stone}; }}
             QLabel#surahArabic {{ font-family:'{Fonts.arabic(self.settings.arabic_font)}';
                                   font-size:{px(34 * grew)}px; color:{c.strong}; }}
-            QLabel#readerTitle {{ font-size:{px(30)}px; font-weight:bold; color:{c.strong}; }}
+            /* A THIN BORDER ROUND THE SURAH'S NAME since 2.74 -- Harry, 9 December 2026:
+               "the surah name should have a thin border around it." The ink colour, so it
+               turns white with the words after dark; two pixels, the page's thin line. */
+            QLabel#readerTitle {{ font-size:{px(30)}px; font-weight:bold; color:{c.strong};
+                                  border:{px(2)}px solid {c.ink}; border-radius:{px(10)}px;
+                                  padding:{px(6)}px {px(16)}px; }}
+            /* THE READER'S BACK, the arrows' size and in capitals since 2.74 -- its own name,
+               because #backButton is also worn by the radio's Menu, which was not asked about.
+               Same red as every other way out. Its size is set in Reader.match_buttons. */
+            QPushButton#readerBack {{ background:{BRICK}; color:white; border:none;
+                                      border-radius:{px(10)}px; font-size:{px(28)}px;
+                                      font-weight:bold; padding:0 {px(8)}px; }}
+            QPushButton#readerBack:pressed {{ background:#8E342C; }}
             /* Whose translation is on the page. Quieter than the surah's name beside it: it is
                there to be read once and then not to compete with the text. */
             QLabel#readerCredit {{ font-size:{px(19)}px; color:{c.hint}; }}
@@ -3359,7 +3484,7 @@ class MainWindow(QtWidgets.QWidget):
                advantage of it: "the other boxes prayer & rakaat make slightly bigger ...
                same with centre translation text and button". Each of these is up by about a
                sixth, which is what fits the new height with the same air around it. */
-            QWidget#bar QLabel#rakat {{ background:{c.chip}; color:white; font-size:{px(42)}px;
+            QWidget#bar QLabel#rakat {{ background:{c.chip}; color:white; font-size:{px(STRIP_WORDS)}px;
                                         font-weight:bold; padding:0 {px(24)}px;
                                         border-radius:{px(10)}px; min-height:{px(66)}px; }}
             QLabel#prayerName {{ font-family:'{Fonts.arabic(self.settings.arabic_font)}';
@@ -3367,7 +3492,12 @@ class MainWindow(QtWidgets.QWidget):
             /* The word beside the switch in the middle of the prayer bar. Smaller than the
                Arabic name that used to sit there: it is a label on a control, not a heading,
                and the control is the thing the eye should land on. */
-            QWidget#bar QLabel#meaningWord {{ font-size:{px(35)}px; font-weight:bold; }}
+            /* ONE SIZE FOR ALL FOUR WORDS ON THIS STRIP since 2.74 -- the prayer, the rak'ah,
+               Translation and Transliteration. Harry, 9 December 2026: the strip "is missing
+               translation text because of Bluetooth ring icon. make text for prayer name,
+               rakat, translation transliteration consistent and the same, this way they will
+               all fit." They were 31, 42, 35 and 35; see STRIP_WORDS for the number. */
+            QWidget#bar QLabel#meaningWord {{ font-size:{px(STRIP_WORDS)}px; font-weight:bold; }}
             /* THE NOTICE UNDER AN UNCHECKED TRANSLITERATION. Quiet on purpose -- small, in
                the muted ink, no box and no colour. It has to be permanently legible without
                competing with the words somebody is praying, which is the opposite of how a
@@ -3375,7 +3505,7 @@ class MainWindow(QtWidgets.QWidget):
             QLabel#draftNote {{ font-size:{px(20)}px; color:{c.stone};
                                 background:transparent; }}
             QWidget#bar QLabel#meaningWord:disabled {{ color:{c.stone}; }}
-            QWidget#bar QLabel#title {{ background:{c.chip}; color:white; font-size:{px(31)}px;
+            QWidget#bar QLabel#title {{ background:{c.chip}; color:white; font-size:{px(STRIP_WORDS)}px;
                                         font-weight:bold; padding:0 {px(24)}px;
                                         border-radius:{px(10)}px; min-height:{px(66)}px; }}
             QWidget#done {{ background:{c.paper}; }}
@@ -3728,7 +3858,13 @@ class MainWindow(QtWidgets.QWidget):
         # volume_bars and moves with every other one the app owns. A second kind of volume
         # control was the fault the prayer strip had until 2.40; there is no reason to make it
         # again inside a popup where it would be even harder to notice.
-        lay.addLayout(self.volume_slider(dark=True))
+        # THE WHOLE WAY FROM THE SPEAKER TO THE HOUSE, since 2.74. Harry, 9 December 2026:
+        # "when the speaker button is pressed, the volume slider appears, can I have the volume
+        # slider occupy the entire width between the speaker and home icon." So the popup is
+        # given that span, measured off the two keys on THIS strip, and the bar inside takes
+        # whatever the speakers and the reading leave -- see volume_slider(stretch=True).
+        span = self.span_to_the_house(under, banner)
+        lay.addLayout(self.volume_slider(dark=True, stretch=span is not None))
         popup.adjustSize()
 
         # EXACTLY THE KEY'S HEIGHT AND EXACTLY ITS TOP, in the banner's coordinates. No
@@ -3743,7 +3879,12 @@ class MainWindow(QtWidgets.QWidget):
         corner = under.mapTo(banner, QtCore.QPoint(0, 0))
         mirrored = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         room = QtCore.QRect(0, 0, banner.width(), banner.height())
-        popup.move(beside(corner.x(), under.width(), popup.width(), room, mirrored), corner.y())
+        if span is not None:
+            popup.setFixedWidth(span.width())
+            popup.move(span.left(), corner.y())
+        else:
+            popup.move(beside(corner.x(), under.width(), popup.width(), room, mirrored),
+                       corner.y())
         popup.raise_()
 
         self.volume_popup = popup
@@ -3755,6 +3896,29 @@ class MainWindow(QtWidgets.QWidget):
         self.volume_popup_watch = ClosesOnAPressElsewhere(popup, under)
         QtWidgets.QApplication.instance().installEventFilter(self.volume_popup_watch)
         popup.show()
+
+    def span_to_the_house(self, under, banner) -> QtCore.QRect | None:
+        """The stretch of [banner] between the speaker key [under] and its house, or None if
+        this strip has no house to measure to. Either way round: in Arabic and Urdu the
+        speaker is on the right and the house on the left."""
+        house = None
+        for h in getattr(self, "banner_homes", ()):
+            if sip_deleted(h) or not h.isVisible():
+                continue
+            up = h.parentWidget()
+            while up is not None and up is not banner:
+                up = up.parentWidget()
+            if up is banner:
+                house = h
+                break
+        if house is None:
+            return None
+        key = QtCore.QRect(under.mapTo(banner, QtCore.QPoint(0, 0)), under.size())
+        home = QtCore.QRect(house.mapTo(banner, QtCore.QPoint(0, 0)), house.size())
+        first, last = (key, home) if key.left() < home.left() else (home, key)
+        between = QtCore.QRect(first.right() + 1, key.top(),
+                               last.left() - first.right() - 1, key.height())
+        return between if between.width() > 0 else None
 
     def make_banner(self, gear: bool = True, home: bool = False) -> QtWidgets.QWidget:
         """The strip across the top: how loud the mat is, where you are, and the five prayer
@@ -4874,7 +5038,7 @@ class MainWindow(QtWidgets.QWidget):
             box = CallBox(self, prayer, sound.name if sound else "", self.adhan)
         else:
             box = Notice(self, self.px, self.t("call.title"))
-            box.finish(self.t(f"prayer.{prayer}"), self.t("call.stop"))
+            box.finish(self.t(f"prayer.{prayer}"), self.t("call.stop").upper())
         box.finished.connect(self.end_the_call)
         self.call_box = box
         box.show()
@@ -4882,6 +5046,19 @@ class MainWindow(QtWidgets.QWidget):
             self.call.volume = self.settings.volume
             if self.call.play(sound):
                 self.call_watch.start()
+
+    @property
+    def answering_the_shutdown(self) -> bool:
+        """Whether the hold's question is the box on the screen now."""
+        box = getattr(self, "shutdown_box", None)
+        return (box is not None and box is self.notice and not sip_deleted(box)
+                and box.isVisible())
+
+    @property
+    def calling(self) -> bool:
+        """Whether the call to prayer is up on the screen right now."""
+        box = getattr(self, "call_box", None)
+        return box is not None and not sip_deleted(box) and box.isVisible()
 
     def watch_the_call(self) -> None:
         """Close the notice when the call ends of its own accord, so nobody has to dismiss it."""
@@ -5561,7 +5738,12 @@ class MainWindow(QtWidgets.QWidget):
         #
         # The centre column is still dead centre: TopBar places it by hand against the widget,
         # not against the layout's content rect, so an uneven margin cannot pull it off centre.
-        grid.setContentsMargins(self.px(16), 0, 0, 0)
+        #
+        # AND NONE ON THE LEFT EITHER since 2.74, so the speaker goes hard against that edge
+        # as the house does against the other, the way the main strip has it. Harry, 9 December
+        # 2026: "the speaker isn't at the top far left, there is a gap, nudge the speaker icon
+        # fully to the left like the main top banner." The 16px here was that gap.
+        grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(self.px(12))
         for column in range(3):
             grid.setColumnStretch(column, 1)
@@ -5686,16 +5868,25 @@ class MainWindow(QtWidgets.QWidget):
         self.meaning_switch.setObjectName("meaningSwitch")
         self.meaning_switch.toggled.connect(self.set_meaning)
         right.addWidget(self.meaning_switch, 0, Qt.AlignmentFlag.AlignVCenter)
-        right.addSpacing(self.px(12))
-        self.translit_word = QtWidgets.QLabel(self.t("player.transliteration"))
+        self.translit_word = QtWidgets.QLabel(self.t("player.transliteration"), bar)
         self.translit_word.setObjectName("meaningWord")
         self.translit_word.setAlignment(Qt.AlignmentFlag.AlignVCenter)
-        right.addWidget(self.translit_word, 0, Qt.AlignmentFlag.AlignVCenter)
         self.translit_switch = Switch(self.settings.transliteration,
                                       scale=self.s * BIGGER_ON_THE_PRAYER_STRIP)
+        self.translit_switch.setParent(bar)
         self.translit_switch.setObjectName("translitSwitch")
         self.translit_switch.toggled.connect(self.set_transliteration)
-        right.addWidget(self.translit_switch, 0, Qt.AlignmentFlag.AlignVCenter)
+        # ONLY ON A MAT WHOSE LANGUAGE CAN READ IT -- see transliteration_offered. Left out of
+        # the row rather than hidden in it, because a hidden widget leaves its spacer behind
+        # and the gap before the house would come out twice the width of every other gap on
+        # the strip. A language change rebuilds this bar, so deciding here is enough.
+        if self.transliteration_offered():
+            right.addSpacing(self.px(12))
+            right.addWidget(self.translit_word, 0, Qt.AlignmentFlag.AlignVCenter)
+            right.addWidget(self.translit_switch, 0, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            self.translit_word.hide()
+            self.translit_switch.hide()
         right.addSpacing(self.px(12))
         # NOTHING AT THIS END BUT THE HOUSE. The volume went to the start of this strip at
         # 2.52 and the ring sits between the switch and the house, placed by the bar itself.
@@ -5924,27 +6115,66 @@ class MainWindow(QtWidgets.QWidget):
             switch.blockSignals(was)
             switch.update()
 
-    def transliteration_for(self, page) -> list[str] | None:
-        """The page's Arabic written in letters the reader can say, line for line, or None.
+    @staticmethod
+    def reads_latin(pack) -> bool:
+        """Whether a language is written in the Latin alphabet, read off its own name.
 
-        From the chosen language's pack when it has one, and English otherwise -- the
-        transliteration of Arabic into Latin letters is the same text whatever language the
-        menus are in, so an English fallback here is a real answer rather than a stand-in.
-        A pack written in a non-Latin script that has its OWN transliteration wins, which is
-        the case this fallback exists to make room for.
+        Every pack already says what it calls itself -- "Español", "Русский", "中文" -- and the
+        letters of that name are the language's alphabet. No list of language codes to keep up
+        to date and no new field: a pack added tomorrow answers for itself.
         """
-        pack = self.pack
-        said = getattr(pack, "transliteration", None) or {}
-        if not said:
-            english = self.packs.get("en") if hasattr(self, "packs") else None
-            said = getattr(english, "transliteration", None) or {}
-        if not said or not page.recitation:
+        letters = [c for c in (getattr(pack, "native_name", "") or "") if c.isalpha()]
+        return bool(letters) and all(unicodedata.name(c, "").startswith("LATIN")
+                                     for c in letters)
+
+    def transliteration_source(self):
+        """The pack whose transliteration this mat shows, or None if it should show none.
+
+        Harry, 5 December 2026: "wouldnt spanish / french and any language that use the same
+        characters as this transliteration (english) can use the same one? if so, make it
+        available."
+
+        THIS REVERSES 2.72, WHICH GAVE THE ENGLISH ONE TO EVERY LANGUAGE. Its note said a
+        Latin transliteration "is the same text whatever language the menus are in, so an
+        English fallback here is a real answer", and that is only true for a reader of the
+        Latin alphabet. An Arabic or Urdu mat was being offered the prayer spelled out in
+        letters its reader does not need, in place of the script they already read; Russian,
+        Hindi, Bengali and Chinese were being offered it in an alphabet that is not theirs --
+        and the request this feature answers was for a transliteration "in their own language".
+
+        So: a pack's own transliteration first, always. Otherwise the English one, but only
+        for a language that writes in the same letters. Otherwise none, and no switch.
+        """
+        if getattr(self.pack, "transliteration", None):
+            return self.pack
+        if not self.reads_latin(self.pack):
             return None
+        english = self.packs.get("en") if hasattr(self, "packs") else None
+        return english if getattr(english, "transliteration", None) else None
+
+    def transliteration_offered(self) -> bool:
+        return self.transliteration_source() is not None
+
+    def transliteration_for(self, page):
+        """The page's Arabic written in letters the reader can say, line for line, and which of
+        its groups to light for each Arabic word -- (lines, lights) -- or (None, None).
+
+        THE TWO COME FROM THE SAME PACK OR NOT AT ALL. The lights are indices into one
+        particular text; taking the lines from one pack and the lights from another would light
+        groups by number in a line they were never worked out for. Which pack that is, and
+        which languages get one at all, is transliteration_source's to decide.
+        """
+        pack = self.transliteration_source()
+        said = getattr(pack, "transliteration", None) or {}
+        if not said or not page.recitation:
+            return None, None
         lines = said.get(page.recitation)
         if not lines:
-            return None
+            return None, None
         start = page.first_segment
-        return lines[start:start + len(page.arabic)]
+        end = start + len(page.arabic)
+        lights = (getattr(pack, "transliteration_lights", None) or {}).get(page.recitation)
+        return lines[start:end], (lights[start:end] if lights else None)
 
     def transliteration_unchecked(self) -> bool:
         """Whether the transliteration on screen has been read by anybody qualified.
@@ -5953,10 +6183,10 @@ class MainWindow(QtWidgets.QWidget):
         every pack today. When a reviewer signs one, the notice on the prayer screen stops
         appearing for that language without a release, a flag or a conversation.
         """
-        pack = self.pack
-        said = getattr(pack, "transliteration", None) or {}
-        if not said and hasattr(self, "packs"):
-            pack = self.packs.get("en", pack)
+        # THE SIGNATURE THAT COUNTS IS ON THE PACK THE WORDS CAME FROM. A Spanish mat shows the
+        # English transliteration, so it is the English pack's reviewer who has to have read
+        # it -- signing the Spanish pack's menus does not vouch for a text it does not carry.
+        pack = self.transliteration_source() or self.pack
         return not (getattr(pack, "reviewed_by", None) or getattr(pack, "reviewedBy", None))
 
     @property
@@ -6059,11 +6289,20 @@ class MainWindow(QtWidgets.QWidget):
         self.stop_audio()
         timings = self.timings.get(key)
         if timings is None or not self.settings.recitation or not self.recitation.available:
+            # NOTHING TO PLAY IS NOT A REASON TO STOP HERE. [then] is what comes after this
+            # recitation, and with the sound off it comes now. Until 2.74 it was dropped, which
+            # nobody could see -- the only [then] was the tahlil's highlight, on a mat that was
+            # not playing it. Now it carries the end of the prayer as well, which must arrive
+            # silent or not. Deferred, so it never runs inside the press that called this.
+            if then is not None:
+                QtCore.QTimer.singleShot(0, then)
             return
         span = Span(timings.segments[0].start, timings.segments[-1].end)
         if self.recitation.play(timings.audio, span):
             self.dhikr_now, self.dhikr_then = (key, line), then
             self.dhikr_follow.start()
+        elif then is not None:
+            QtCore.QTimer.singleShot(0, then)
 
     def follow_dhikr(self) -> None:
         if self.dhikr_now is None:
@@ -6108,7 +6347,9 @@ class MainWindow(QtWidgets.QWidget):
         dhikr = self.content.dhikr
         then = None
         if screen.done:
-            then = lambda: self.play_dhikr(dhikr.tahlil_key, screen.tahlil)  # noqa: E731
+            # And after the tahlil, the end of the prayer -- see end_of_salaah.
+            then = lambda: self.play_dhikr(dhikr.tahlil_key, screen.tahlil,  # noqa: E731
+                                           then=self.end_of_salaah)
         self.play_dhikr(dhikr.beads[bead].key, None, then)
 
     def follow_audio(self) -> None:
@@ -6187,6 +6428,40 @@ class MainWindow(QtWidgets.QWidget):
         changed = self.session.next() if action == NEXT else self.session.back()
         if changed:
             self.refresh()
+            # THE END, FOR A PRAYER THAT DOES NOT END ON THE BEADS. A fardh prayer's end is
+            # the last of the ninety-nine -- see count_dhikr.
+            if self.session is not None and self.session.finished and not self.counts_dhikr:
+                self.end_of_salaah()
+
+    def end_of_salaah(self) -> None:
+        """"End of Salaah" and OK, which goes back to the prayer's own menu. 2.74.
+
+        Harry, 9 December 2026: "at the end of prayer steps, there should be a pop up box that
+        appears "End of Salaah" and button that says OK. this button will take you back the
+        main prayer page you were in. so if you were reading 2 sunnah of fajr and finished, the
+        popup box button would bring you back to Fajr prayer menu."
+
+        stop() is already that road: it opens self.prayer's menu. Only once per prayer, and not
+        over another box -- the shutdown question, an update -- which keep the screen.
+        """
+        if self.session is None or self.notice is not None:
+            return
+        self.say("", title="player.end_title")
+        box = self.notice
+        box.finish("", self.t("player.end_ok"))
+        self.end_box = box
+        box.finished.connect(lambda *_: QtCore.QTimer.singleShot(0, self.leave_the_ended_prayer))
+
+    def leave_the_ended_prayer(self) -> None:
+        """After OK: the prayer's menu, if the prayer is still the one that ended."""
+        self.end_box = None
+        if self.session is not None and self.session.finished:
+            self.stop()
+
+    @property
+    def ending(self) -> bool:
+        box = getattr(self, "end_box", None)
+        return box is not None and box is self.notice and not sip_deleted(box) and box.isVisible()
 
     def ask_leave(self) -> None:
         # last_click stays set, so one more quick click confirms.
@@ -6209,11 +6484,12 @@ class MainWindow(QtWidgets.QWidget):
         that is merely finished does not -- there is nothing there to pause, and a press on a
         quiet screen should do what it has always done.
         """
+        # THE RADIO IS NOT HELD ANY MORE, since 2.74: its screen takes the press itself and
+        # does what a touch does -- see RadioScreen.middle(), and on_button, which hands it
+        # over before asking this. On the radio screen there is nothing here to hold, and the
+        # recitation playing behind it is still not this press's to take.
         radio = getattr(self, "radio_screen", None)
         if radio is not None and self.showing(radio):
-            player = getattr(radio, "player", None)
-            if player is not None and (player.playing or player.held):
-                return player
             return None
         said = getattr(self, "recitation", None)
         if said is not None and (said.playing or said.held):
@@ -6237,10 +6513,44 @@ class MainWindow(QtWidgets.QWidget):
         # is currently nothing below here for a waking press to fall into. Sabotaging the
         # return changes no test, which is how that was established rather than assumed. It
         # stays because the next screen wired into on_button would be the one it mattered for.
+        # THE MIDDLE BUTTON HELD IS THE FRONT BUTTON HELD, since 2.74 -- the same question,
+        # by the same method. First, before the sleeping-mat rule below, because the front
+        # button's hold is asked on a sleeping mat too: ask_to_shut_down wakes it first.
+        #
+        # EXCEPT DURING A PRAYER, which is my call and not Harry's words, and is one line to
+        # undo. The README's rule for the ring is "a hold is deliberately ignored, because a
+        # palm resting on a ring in sujood looks exactly like one" -- and a resting palm on the
+        # middle button for two seconds is exactly what this gesture is. Asking "shut down?" in
+        # the middle of somebody's sujood would be the worst moment the mat could choose. The
+        # front button still asks during a prayer; only the ring's hold waits. Its release is
+        # swallowed either way (Gesture.ended), so the palm does not turn the page either --
+        # which is what the README promised and the D01 had never actually done.
+        if action == HOLD:
+            if self.playing:
+                return
+            self.stir()
+            self.ask_to_shut_down()
+            return
         if self.asleep:
             self.wake()
             return
         self.stir()
+        # WHILE THE SHUTDOWN QUESTION IS UP, THE RING ANSWERS IT: the volume buttons step
+        # through Restart app / Sleep / Yes and the middle button presses the one chosen.
+        # Ahead of the volume rule below, which is the one place a volume button stops
+        # meaning volume -- Harry asked for exactly that. See Notice.pick for why the first
+        # step lands on the first answer and never on Yes.
+        if self.answering_the_shutdown:
+            box = self.shutdown_box
+            if action in (LOUDER, QUIETER):
+                box.pick(1 if action == LOUDER else -1)
+                # Ten more seconds, but never past SHUTDOWN_ASK_MOST from when it opened.
+                spent = int((time.monotonic() - self.shutdown_opened) * 1000)
+                left = max(0, self.SHUTDOWN_ASK_MOST - spent)
+                self.shutdown_countdown.start(min(self.SHUTDOWN_ASK_FOR, left))
+            elif action == NEXT:
+                box.commit()
+            return
         # BEFORE EVERY SCREEN, because a volume button that works on some screens and not
         # others is a broken volume button. The ring's top and bottom are volume wherever you
         # are; only its middle is the press the screens below read.
@@ -6256,7 +6566,25 @@ class MainWindow(QtWidgets.QWidget):
         # button progresses steps which is great" -- and the recitation playing then belongs
         # to the step, not to the listener. self.playing is the prayer, so a prayer keeps the
         # button and everything else hands it over.
+        # THE MIDDLE BUTTON STOPS THE CALL, exactly as touching Stop does. Harry, 9 December
+        # 2026: "during the azaan the ring controls the volume, which is fine but the middle
+        # button doesn't do anything, I want it to stop the azaan". The volume buttons are
+        # handled above and keep working through the call. accept() is what Stop's own click
+        # does, so the press and the finger end the call by the same road -- end_the_call.
+        if action == NEXT and self.calling:
+            self.call_box.accept()
+            return
+        # THE MIDDLE BUTTON PRESSES OK on "End of Salaah", as a finger would -- see
+        # end_of_salaah. The ring is what is in the hand at the end of a prayer.
+        if action == NEXT and self.ending:
+            self.end_box.accept()
+            return
         if not self.playing:
+            # THE RADIO SCREEN FIRST, and as a touch rather than a pause -- see middle().
+            radio = getattr(self, "radio_screen", None)
+            if action == NEXT and radio is not None and self.showing(radio):
+                radio.middle()
+                return
             held = self.sound_to_hold()
             if held is not None:
                 held.carry_on() if held.held else held.hold()
@@ -6460,6 +6788,17 @@ class MainWindow(QtWidgets.QWidget):
             self.stack.addWidget(page)
         self.place_screen.redraw()
         self.stack.setCurrentWidget(self.place_page)
+        # BOTH FEET ARE UPDATE'S RECTANGLE since 2.74 -- the width off the real button, as
+        # for Wi-Fi and Bluetooth, and the same two for each other: whichever word is longer
+        # sets the width of both, so the pair stays a pair in every language.
+        screen = self.place_screen
+        for button in (screen.save, screen.leave):
+            self.match_the_update_button(button)
+        wide = max(screen.save.sizeHint().width(), screen.leave.sizeHint().width(),
+                   screen.save.minimumWidth(), screen.leave.minimumWidth())
+        tall = max(screen.save.sizeHint().height(), screen.leave.sizeHint().height())
+        for button in (screen.save, screen.leave):
+            button.setFixedSize(wide, tall)
 
     def moved_to(self, outward: str, latitude: float, longitude: float) -> None:
         """A postcode was kept. Everything that knows where the mat is has to be told: the
@@ -6501,9 +6840,53 @@ class MainWindow(QtWidgets.QWidget):
         other = getattr(self, "update_button", None)
         if other is None or sip_deleted(other):
             return
-        want = max(other.sizeHint().width(), other.width())
+        # ITS OWN WIDTH ONLY WHILE IT IS ON SCREEN. A button that has never been shown is
+        # 640 wide -- Qt's size for a widget nobody has laid out -- and max() took that. Every
+        # caller until 2.74 reached here through Settings, so Update had always been laid out
+        # first; the Location screen's feet and the call's Stop can be asked before it has,
+        # and came out 640 across. Found by a screenshot, 9 December 2026.
+        want = other.sizeHint().width()
+        if other.isVisible():
+            want = max(want, other.width())
         if want > 0:
             button.setMinimumWidth(want)
+
+    def open_about(self) -> None:
+        """The About page. A HOLDING PAGE FOR NOW, as asked: a heading, one line saying more is
+        coming, and the way back to Settings. 2.74. Built once and kept, like Wi-Fi's."""
+        if self.playing or self.asleep:
+            return
+        self.stir()
+        if getattr(self, "about_page", None) is None:
+            page = QtWidgets.QWidget()
+            page.setObjectName("settingsRoot")
+            lay = QtWidgets.QVBoxLayout(page)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lay.setSpacing(0)
+            lay.addWidget(self.make_banner(gear=False, home=True))
+            body = QtWidgets.QVBoxLayout()
+            body.setContentsMargins(self.px(48), self.px(24), self.px(48), self.px(24))
+            body.setSpacing(self.px(20))
+            self.about_title = QtWidgets.QLabel(self.t("about.title"))
+            self.about_title.setObjectName("h1")
+            body.addWidget(self.about_title)
+            self.about_text = QtWidgets.QLabel(self.t("about.soon"))
+            self.about_text.setObjectName("settingHint")
+            self.about_text.setWordWrap(True)
+            body.addWidget(self.about_text)
+            body.addStretch(1)
+            feet = QtWidgets.QHBoxLayout()
+            self.about_leave = no_focus(QtWidgets.QPushButton(self.t("corner.back").upper()))
+            self.about_leave.setObjectName("wayOut")
+            self.about_leave.clicked.connect(self.open_settings)
+            feet.addWidget(self.about_leave)
+            feet.addStretch(1)
+            body.addLayout(feet)
+            lay.addLayout(body, 1)
+            self.about_page = page
+            self.stack.addWidget(page)
+        self.stack.setCurrentWidget(self.about_page)
+        self.match_the_update_button(self.about_leave)
 
     def open_wifi(self) -> None:
         """Go to the Wi-Fi screen. Not while praying: the big screen is busy and the touch is
@@ -7045,6 +7428,14 @@ class MainWindow(QtWidgets.QWidget):
                                              self.settings.lang, self.set_lang)
         left.addWidget(self.language_picker)
 
+        # SCREEN BRIGHTNESS, SECOND SINCE 2.74 -- under Language, above the Arabic lettering.
+        # Harry, 9 December 2026: "in settings menu, move screen brightness option below
+        # language and above Arabic lettering." It had been under Screen mode since 2.57, at
+        # his asking then; the long note on that move is kept further down where it stood, and
+        # this is the second time it has moved, both times because he asked.
+        section(left, "settings.brightness")
+        left.addLayout(self.brightness_slider())
+
         section(left, "settings.font", self.t("settings.font_hint"))
         self.font_picker = self.dropdown(
             [(key, self.t(f"font.{key}")) for key in FONTS if key in Fonts.families],
@@ -7137,10 +7528,15 @@ class MainWindow(QtWidgets.QWidget):
         # backlight lowered, so it looks dimmer and draws the same power -- is still true and
         # the mat still does not say it. settings.brightness_veil stays in the nine packs,
         # translated and unused.
-        section(left, "settings.brightness")
-        left.addLayout(self.brightness_slider())
+        #
+        # (MOVED AGAIN AT 2.74 -- the section is now built under Language; see there.)
 
-        section(left, "settings.sources")
+        # NO "SOURCES" HEADING since 2.74, for the reason Reset high scores has none (see
+        # below): the button's own words, "Where the words come from", say what it is. Taken
+        # out to make room for About, which Harry asked for directly under Reset. Measured on a
+        # 1920x1080 screen with the reset showing: Chinese had 3px of room at 2.73, About is
+        # 81px in Chinese, and the page must not scroll (ResettingTheHighScoresTest). This
+        # heading gave back 64 of them and the pills' padding (SET_PILL_PAD) the rest.
         self.sources_button = no_focus(QtWidgets.QPushButton(self.t("sources.title")))
         self.sources_button.setObjectName("pill")
         self.sources_button.clicked.connect(self.open_sources)
@@ -7168,6 +7564,15 @@ class MainWindow(QtWidgets.QWidget):
         self.reset_scores_button.held.connect(self.wipe_the_high_scores)
         left.addWidget(self.reset_scores_button)
         self.refresh_reset()
+        # ABOUT, directly under Reset high scores and the same rectangle. Harry, 9 December
+        # 2026: "there isn't ... an information page, we should have one, an about page, the
+        # link for this could be a rectangle box like reset high scores, place it directly
+        # underneath it in the same settings page. this link should point to a new information
+        # page - holding page for now." A plain press, not a hold: nothing is lost by it.
+        self.about_button = no_focus(QtWidgets.QPushButton(self.t("settings.about")))
+        self.about_button.setObjectName("pill")
+        self.about_button.clicked.connect(self.open_about)
+        left.addWidget(self.about_button)
         left.addStretch(1)
 
         # Right column
@@ -7367,7 +7772,11 @@ class MainWindow(QtWidgets.QWidget):
         # 2026: the version should read at the size of the explanation text on this page.
         # It is the one thing on the page nobody needs until something has gone wrong.
         version.setObjectName("settingVersion")
-        foot.addWidget(version)
+        # ON THE BOTTOM EDGE since 2.74, not in the middle of the Update button's height --
+        # Harry, 9 December 2026: "move Version text down to the bottom, there is a gap
+        # showing." Centred against a 110px button it floated with a band of nothing under it.
+        version.setContentsMargins(0, 0, 0, self.px(VERSION_FOOT))
+        foot.addWidget(version, 0, Qt.AlignmentFlag.AlignBottom)
         # The version on the left, the button hard against the right-hand edge: the two things
         # in the foot are no longer a pair in the corner with the rest of the row empty.
         foot.addStretch(1)
@@ -7733,7 +8142,7 @@ class MainWindow(QtWidgets.QWidget):
         box.setMinimumWidth(self.px(420))
         return box
 
-    def volume_slider(self, dark: bool = False) -> QtWidgets.QHBoxLayout:
+    def volume_slider(self, dark: bool = False, stretch: bool = False) -> QtWidgets.QHBoxLayout:
         """How loud the recitation is, wherever it is being listened to.
 
         All the way down is silence, which is the same thing the prayer screen's bar means, so
@@ -7755,7 +8164,14 @@ class MainWindow(QtWidgets.QWidget):
         # between the times, which Harry saw at once: "looks like one long sentence". The
         # slider is a control and still an easy one to hit at 240; the times are the thing
         # people read, so the slider is what gives.
-        bar.setFixedWidth(self.px(VOLUME_WIDTH))
+        # A FIXED WIDTH, unless it is to fill a span it has been given (the strip's popup,
+        # since 2.74 -- see open_the_volume), in which case that width is its floor.
+        if stretch:
+            bar.setMinimumWidth(self.px(VOLUME_WIDTH))
+            bar.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
+                              QtWidgets.QSizePolicy.Policy.Fixed)
+        else:
+            bar.setFixedWidth(self.px(VOLUME_WIDTH))
         bar.setMinimumHeight(self.px(52))       # a finger, not a mouse
         # THE FIGURE IS SHOWN IN THE POPUP AND NOWHERE ELSE, which is the third position this
         # has had and the first one that distinguishes between them:
@@ -7828,7 +8244,7 @@ class MainWindow(QtWidgets.QWidget):
         self.speaker_icons = getattr(self, "speaker_icons", [])
         self.speaker_icons += [quiet, loud]
         row.addWidget(quiet, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(bar)
+        row.addWidget(bar, 1 if stretch else 0)
         row.addWidget(loud, 0, Qt.AlignmentFlag.AlignVCenter)
         # AIR BETWEEN THE SPEAKER AND THE FIGURE, since 2.58. The row's own 8px was enough
         # when the figure had a box round it, because the box's padding held them apart; with

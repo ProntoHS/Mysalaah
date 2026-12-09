@@ -412,7 +412,23 @@ class Screen(QtWidgets.QWidget):
         answer_layout = QtWidgets.QVBoxLayout(self.answer_box)
         answer_layout.setContentsMargins(0, 0, 0, 0)
         answer_layout.setSpacing(self.win.side_px(ANSWER_GAP))
+        # THE SPARE HEIGHT NOW FALLS BETWEEN THE ANSWERS, EQUALLY -- and this REVERSES the rule
+        # that stood here ("the spare height falls here, not between the answers"). Harry, 9
+        # December 2026: "the options are too close together, they should be spaced vertically
+        # apart equally, a wrong press can be avoided. I know the space is dependent on which
+        # difficulty level is run but make use of the available screen possible."
+        #
+        # So the box of answers takes the panel's spare height (stretch 1 below) and shares it
+        # out: a stretch above the first, between each pair and below the last, all equal, on
+        # top of the ANSWER_GAP floor. With fewer answers at an easier level the same height is
+        # shared among fewer gaps, so they spread further -- which is what "dependent on which
+        # difficulty level" asks for. The hidden answers' stretches are taken out in retell().
+        self.answer_gaps: list[QtWidgets.QSpacerItem] = []
         for index in range(len(SCENES)):
+            gap = QtWidgets.QSpacerItem(0, 0, QtWidgets.QSizePolicy.Policy.Minimum,
+                                        QtWidgets.QSizePolicy.Policy.Expanding)
+            answer_layout.addItem(gap)
+            self.answer_gaps.append(gap)
             button = QtWidgets.QPushButton()
             button.setObjectName("answerButton")
             button.setMinimumHeight(self.win.side_px(ANSWER_TALL))
@@ -420,8 +436,14 @@ class Screen(QtWidgets.QWidget):
             button.clicked.connect(lambda _checked=False, which=index: self._choose(which))
             answer_layout.addWidget(button)
             self.answers.append(button)
-        layout.addWidget(self.answer_box)
-        layout.addStretch(1)      # the spare height falls here, not between the answers
+        last = QtWidgets.QSpacerItem(0, 0, QtWidgets.QSizePolicy.Policy.Minimum,
+                                     QtWidgets.QSizePolicy.Policy.Expanding)
+        answer_layout.addItem(last)
+        self.answer_gaps.append(last)
+        layout.addWidget(self.answer_box, 1)
+        # Takes the room only when the answers are gone (the game over), so the panel does not
+        # hand that height to its labels instead.
+        layout.addStretch(0)
 
         self.next_button = QtWidgets.QPushButton()
         self.next_button.setObjectName("controlButton")
@@ -546,6 +568,15 @@ class Screen(QtWidgets.QWidget):
                 for index, button in enumerate(self.answers):
                     visible = index < len(self.game.choices)
                     button.setVisible(visible)
+                    # A HIDDEN ANSWER'S GAP GOES WITH IT. A layout skips a hidden button but
+                    # not a spacer, so two empty gaps would sit together at the foot and the
+                    # last answer would have twice the room under it that the others have
+                    # between them -- not "spaced equally".
+                    self.answer_gaps[index].changeSize(
+                        0, 0, QtWidgets.QSizePolicy.Policy.Minimum,
+                        QtWidgets.QSizePolicy.Policy.Expanding if visible
+                        else QtWidgets.QSizePolicy.Policy.Fixed)
+                    self.answer_box.layout().invalidate()
                     if not visible:
                         continue
                     key = self.game.choices[index]

@@ -563,6 +563,92 @@ class RakahBoard(QtWidgets.QFrame):
             self._draw_posture(p, self.game.tray[self.dragging], held)
 
 
+class PostureStrip(QtWidgets.QWidget):
+    """The board's slots, small, on the side panel: a posture picture where one has been
+    placed and an empty numbered frame where none has yet. 2.74 -- see _build_companion.
+
+    UP TO FOUR TO A ROW, so a seven-slot board is two rows and never a ribbon of thumbnails
+    too small to tell apart on a 7in panel. The pictures are the board's own (asset_for), from
+    the window's image cache, so they cost nothing new and cannot drift from the board.
+    """
+
+    ACROSS = 4
+    GAP = 14            # between cells, at the side panel's 1080-wide scale
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.slots: list[str | None] = []
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
+                           QtWidgets.QSizePolicy.Policy.Preferred)
+
+    def show_board(self, slots: list[str | None]) -> None:
+        if slots != self.slots:
+            self.slots = list(slots)
+            self.updateGeometry()
+            self.update()
+
+    def grid(self) -> tuple[int, int]:
+        """(across, down) for the slots there are."""
+        n = max(1, len(self.slots))
+        across = min(self.ACROSS, n)
+        return across, (n + across - 1) // across
+
+    def cells(self) -> list[QtCore.QRectF]:
+        across, _ = self.grid()
+        gap = self.win.side_px(self.GAP)
+        side = max(1.0, (self.width() - gap * (across - 1)) / across)
+        out = []
+        for n in range(len(self.slots)):
+            row, col = divmod(n, across)
+            if self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+                col = across - 1 - col
+            out.append(QtCore.QRectF(col * (side + gap), row * (side + gap), side, side))
+        return out
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        across, down = self.grid()
+        gap = self.win.side_px(self.GAP)
+        side = max(1, (width - gap * (across - 1)) // across)
+        return down * side + gap * (down - 1)
+
+    def sizeHint(self) -> QtCore.QSize:
+        width = max(self.width(), self.win.side_px(400))
+        return QtCore.QSize(width, self.heightForWidth(width))
+
+    def paintEvent(self, _):
+        c = palette()
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+        p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
+        for n, (posture, cell) in enumerate(zip(self.slots, self.cells())):
+            frame = cell.adjusted(1, 1, -1, -1)
+            pen = QtGui.QPen(QtGui.QColor(c.ink if posture else c.soft), self.win.side_px(3))
+            if not posture:
+                pen.setStyle(Qt.PenStyle.DashLine)
+            p.setPen(pen)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawRoundedRect(frame, self.win.side_px(12), self.win.side_px(12))
+            if posture:
+                inner = frame.adjusted(frame.width() * .08, frame.height() * .08,
+                                       -frame.width() * .08, -frame.height() * .08)
+                want = QtCore.QSize(max(1, int(inner.width())), max(1, int(inner.height())))
+                pix = self.win.images.get(self.win.picture(asset_for(posture)), want)
+                if not pix.isNull():
+                    p.drawPixmap(int(inner.center().x() - pix.width() / 2),
+                                 int(inner.center().y() - pix.height() / 2), pix)
+            else:
+                font = QtGui.QFont(Fonts.for_text(str(n + 1)))
+                font.setPixelSize(max(12, int(frame.height() * 0.3)))
+                font.setWeight(QtGui.QFont.Weight.Bold)
+                p.setFont(font)
+                p.setPen(QtGui.QColor(c.soft))
+                p.drawText(frame, int(Qt.AlignmentFlag.AlignCenter), str(n + 1))
+
+
 class BuildTheSalaahScreen(QtWidgets.QWidget):
     """The board on the 16in, with the title and the controls on the 7in companion."""
 
@@ -649,15 +735,17 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
         # the board that closes the prayer has only two. The spare labels are hidden rather
         # than created and destroyed as the prayer moves on, which keeps the panel from
         # relaying out under a child's finger.
+        # SINCE 2.74, THE RAK'AH IN PICTURES, not in words -- the same posture drawings the
+        # board on the big screen uses (asset_for), small, one per slot, filling as the board
+        # fills. Harry, 9 December 2026: "in build the salaah game, on the side menu, instead
+        # of having it displayed as a list 1. Stand, it should instead be smaller pictures of
+        # the salaah instead"; and, asked which pictures, "take the postures from the main
+        # screen game". This REPLACES the numbered list whose reasons are set out above -- the
+        # panel is still not two thirds blank, and the sequence is still what is taught; it is
+        # shown the way the board shows it rather than said.
         layout.addStretch(1)
-        self.rows: list[QtWidgets.QLabel] = []
-        for _ in range(max(len(board) for board in stages(max(LEVELS)))):
-            row = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignLeading)
-            row.setObjectName("gameStatus")
-            row.setWordWrap(True)
-            row.setContentsMargins(self.win.side_px(40), 0, self.win.side_px(10), 0)
-            layout.addWidget(row)
-            self.rows.append(row)
+        self.sequence = PostureStrip(self.win)
+        layout.addWidget(self.sequence)
         layout.addStretch(1)
 
         self.said = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
@@ -786,17 +874,9 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
             button.setText(t("builder.rakats", n=rakats))
             button.setChecked(rakats == game.rakats)
             button.setFont(self._font(button.text(), 24, rakats == game.rakats))
-        for n, row in enumerate(self.rows):
-            # Rows beyond this board are hidden: the ending has two and a rak'ah six or seven.
-            if n >= game.rounds:
-                row.setVisible(False)
-                continue
-            row.setVisible(True)
-            posture = game.posture_in(n)
-            said = t(f"builder.action.{posture}") if posture else "—"
-            row.setText(f"{n + 1}.  {said}")
-            row.setFont(self._font(said, 27, bool(posture)))
-            row.setStyleSheet("" if posture else f"color: {palette().soft};")
+        # The strip shows this board's slots: placed ones as their picture, the rest as empty
+        # numbered frames. The ending has two and a rak'ah six or seven.
+        self.sequence.show_board([game.posture_in(n) for n in range(game.rounds)])
         # WHICH RAK'AH, which is what Harry asked the panel to keep track of. builder.rakat
         # is this game's OWN key carrying the wording that player.rakat already had in all
         # nine translated packs -- "Rakat {n} of {total}" -- so the tracker cost no new

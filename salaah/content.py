@@ -70,6 +70,11 @@ class LanguagePack:
     rtl: bool
     ui: dict[str, str]
     transliteration: dict[str, list[str]] = field(default_factory=dict)
+    #: For each line of transliteration, for each Arabic word, the [first, stop) groups to
+    #: light red while that word is recited. Worked out by tools/align_transliteration.py,
+    #: because a transliteration written the way the prayer is SAID does not keep the Arabic's
+    #: word boundaries -- see ParallelText.lit_meaning.
+    transliteration_lights: dict[str, list] = field(default_factory=dict)
     translation: dict[str, list[str]] = field(default_factory=dict)
     #: Who has read this pack's content and stands behind it. None in every pack today.
     #:
@@ -207,6 +212,7 @@ def load_pack(path: Path) -> LanguagePack:
     return LanguagePack(
         lang=d["lang"], name=d["name"], native_name=d["nativeName"], rtl=d.get("dir") == "rtl",
         ui=d.get("ui", {}), transliteration=d.get("transliteration", {}), translation=d.get("translation", {}),
+        transliteration_lights=d.get("transliterationLights", {}),
         reviewed_by=d.get("reviewedBy"),
     )
 

@@ -277,6 +277,17 @@ class Screen(QtWidgets.QWidget):
         self.title.setWordWrap(True)
         layout.addWidget(self.title)
 
+        # THE PICTURE'S NAME ABOVE THE PICTURE, THE LEVEL IN ITS OLD PLACE BELOW, since 2.74.
+        # Harry, 9 December 2026: "in Islamic jigsaw game, on the side menu move the name of
+        # the jigsaw game above the picture and move difficulty level setting on its place
+        # instead." Same three widgets, new order: name, picture, level, then New and Exit.
+        self.picture_button = QtWidgets.QPushButton()
+        self.picture_button.setObjectName("gameButton")
+        self.picture_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.picture_button.setMinimumHeight(self.win.side_px(64))
+        self.picture_button.clicked.connect(self.cycle_picture)
+        layout.addWidget(self.picture_button)
+
         self.hint = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
         self.hint.setObjectName("gameHint")
         self.hint.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
@@ -284,13 +295,6 @@ class Screen(QtWidgets.QWidget):
         self.hint.setMinimumHeight(self.win.side_px(230))
         self.hint.installEventFilter(self)
         layout.addWidget(self.hint, 1)
-
-        self.picture_button = QtWidgets.QPushButton()
-        self.picture_button.setObjectName("gameButton")
-        self.picture_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.picture_button.setMinimumHeight(self.win.side_px(64))
-        self.picture_button.clicked.connect(self.cycle_picture)
-        layout.addWidget(self.picture_button)
 
         self.difficulty_button = QtWidgets.QPushButton()
         self.difficulty_button.setObjectName("gameButton")

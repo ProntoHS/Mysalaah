@@ -107,6 +107,28 @@ def group_segments(arabic: list[str], english: list[str], per_page: int,
 
 INTENTION = "intention"
 
+#: Recitations shown over more than one page, and into how many. 2.74: Harry, 9 December 2026,
+#: "the Tashahhud and salawat are currently on one 1 page each, split into 2, this will allow
+#: the text to be bigger visually, better for learning."
+#:
+#: THIS IS AN EXCEPTION TO "ONE RECITATION, ONE SCREEN" (see group_segments), and the reason
+#: that rule existed is still met: play_page plays exactly the lines on the page in front, so
+#: the recording does not run on under a page that has turned -- each half is played and lit
+#: on its own, and the ring moves to the second half as it moves to any next page.
+SPLIT_PAGES = {"tashahhud": 2, "salawat": 2}
+
+
+def halves(segments: int, parts: int) -> list[range]:
+    """[segments] lines into [parts] pages, the earlier pages taking any odd one over."""
+    parts = max(1, min(parts, segments))
+    size, extra = divmod(segments, parts)
+    out, start = [], 0
+    for n in range(parts):
+        stop = start + size + (1 if n < extra else 0)
+        out.append(range(start, stop))
+        start = stop
+    return out
+
 
 def build_pages(step_pages: list[StepPage], content: Content, pack: LanguagePack,
                 fallback: LanguagePack | None = None, per_page: int = 2, fits=None,
@@ -133,7 +155,10 @@ def build_pages(step_pages: list[StepPage], content: Content, pack: LanguagePack
         english = translation.for_key(key, len(arabic)) if translation is not None else None
         if english is None:              # none chosen, or out of step: show Arabic only
             english = [""] * len(arabic)
-        groups = group_segments(arabic, english, per_page, fits, one_page)
+        if key in SPLIT_PAGES and len(arabic) > 1:
+            groups = halves(len(arabic), SPLIT_PAGES[key])
+        else:
+            groups = group_segments(arabic, english, per_page, fits, one_page)
         img = posture_image(sp.step, sp.ref.variant, previous)
         for i, g in enumerate(groups):
             out.append(TextPage(

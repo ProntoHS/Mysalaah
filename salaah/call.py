@@ -287,11 +287,27 @@ class CallBox(QtWidgets.QDialog):
                                            border-radius:{px(8)}px; font-size:{px(28)}px;
                                            font-weight:bold; }}
             QDialog#callBox QPushButton:pressed {{ background:#8E342C; }}
+            /* STOP WEARS THE UPDATE BUTTON'S METRICS since 2.74 -- Harry, 9 December 2026:
+               "make stop button upper case and same size as update button on settings page
+               but keep location top right." The numbers are #updateButton's in ui.py, and
+               size_the_stop() then takes the width off the real Update button. */
+            QDialog#callBox QPushButton#callStop {{ font-size:{px(32)}px;
+                                                   padding:{px(13)}px {px(43)}px;
+                                                   border-radius:{px(10)}px;
+                                                   min-height:{px(110)}px;
+                                                   min-width:{px(110)}px; }}
         """)
 
         outer = QtWidgets.QVBoxLayout(self)
-        outer.setContentsMargins(px(34), px(20), px(34), px(18))
-        outer.setSpacing(px(10))
+        # TIGHTER AT THE TOP WHEN STOP SHARES THE TITLE'S ROW (one screen, no 7in), since
+        # 2.74. Stop is now UPDATE's rectangle -- 89px tall at 1280x720 against the old square's
+        # 73 -- and in this layout it sits in the title row, so the row grew by 16px and seven
+        # lines of the call each gave up two: 28px lettering became 27, under the floor
+        # CalledWordsTest keeps. The top margin and the gap under the row give it back. With
+        # the 7in, Stop floats and none of this applies.
+        alone = self.companion is None
+        outer.setContentsMargins(px(34), px(6 if alone else 20), px(34), px(18))
+        outer.setSpacing(px(2 if alone else 10))
 
         # The title, and Stop in the corner beside it.
         #
@@ -380,7 +396,19 @@ class CallBox(QtWidgets.QDialog):
         if self.companion is not None:
             # Clear of the floating Stop, and the same margin on the other side so the words
             # stay centred on the screen rather than on what is left of it.
-            room = max(self.win.px(92), int(1008 * 0.11)) + self.win.px(40)
+            #
+            # AS WIDE AS THE BUTTON NOW IS. Until 2.74 Stop was a square about 111px across and
+            # this was written for that square. Matched to UPDATE it is two to three times as
+            # wide (and wider still in French and Urdu), so the margin follows the button it
+            # keeps clear of rather than a number for a button that has gone. The cost, stated:
+            # the lines have up to ~200px less width, which on this screen is width they had
+            # to spare -- the rows are sized by HEIGHT (see the note above).
+            #
+            # AND ONLY THE GAP STOP ITSELF KEEPS FROM THE EDGE, not 40 more on top: at the wider
+            # Stop the extra 40 either side was what took the words on a 1280x720 screen to
+            # 27px, under the 28 floor CalledWordsTest keeps. put_the_stop_in_the_corner sets
+            # Stop px(20) in from the edge; four more keeps the words a hair clear of it.
+            room = self.stop_size().width() + self.win.px(24)
             lines.setContentsMargins(room, 0, room, 0)
         body.addLayout(lines, 5)
         outer.addLayout(body, 1)
@@ -514,7 +542,10 @@ class CallBox(QtWidgets.QDialog):
 
     def make_stop(self) -> QtWidgets.QPushButton:
         """The one thing on this screen to press, built once wherever it ends up living."""
-        self.stop_button = QtWidgets.QPushButton(self.win.t("call.stop"))
+        # UPPER CASE, like UPDATE, which is the button this one is now matched to. Done here
+        # rather than in ten packs, so it is upper case in every language that has a case and
+        # untouched in the five scripts that have none.
+        self.stop_button = QtWidgets.QPushButton(self.win.t("call.stop").upper())
         self.stop_button.setObjectName("callStop")
         self.stop_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.stop_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -535,27 +566,42 @@ class CallBox(QtWidgets.QDialog):
         self.stop_button.move(self.width() - self.stop_button.width() - gap, gap)
         self.stop_button.raise_()
 
-    def square_off_the_stop(self) -> None:
-        """Stop is a square, and a big one.
+    def stop_size(self) -> QtCore.QSize:
+        """Update's rectangle, or the button's own if its word needs more."""
+        from .ui import sip_deleted        # here, not at the top: ui imports this module
+        own = self.stop_button.sizeHint()
+        wide, tall = own.width(), max(self.win.px(110), own.height())
+        other = getattr(self.win, "update_button", None)
+        if other is not None and not sip_deleted(other):
+            wide = max(wide, other.sizeHint().width())
+            tall = max(tall, other.sizeHint().height())
+        return QtCore.QSize(wide, tall)
 
-        Sized against the title beside it rather than set in the stylesheet, for the reason the
-        Qur'an screen's play mark is: "Stop" is Arrêter in French and رک جائیں in Urdu, so how
-        wide the word is depends on the language and the face, and is only known once it has
-        been laid out. A fixed size in the stylesheet either clips the long ones or leaves the
-        short ones rattling around.
+    def size_the_stop(self) -> None:
+        """Stop is the Update button's rectangle, measured off the real one.
+
+        IT WAS A SQUARE until 2.74, sized against the title beside it -- "Stop is a square, and
+        a big one." Harry asked for it to match UPDATE instead, so this reverses that: the
+        stylesheet gives it UPDATE's type, padding and 110 floor, and the width is taken from
+        the Update button itself when Settings has been built (window.match_the_update_button
+        is the same rule the Wi-Fi and Bluetooth Back buttons already follow). Before Settings
+        exists it keeps the width its own word asks for, which is the same size in English.
         """
-        side = max(self.win.px(92), int(self.height() * 0.11))
-        if self.stop_button.size() != QtCore.QSize(side, side):
-            self.stop_button.setFixedSize(side, side)
+        want = self.stop_size()
+        wide, tall = want.width(), want.height()
+        # FIXED, not a minimum: the button floats outside any layout, so nothing else would
+        # ever give it a size, and a bare QPushButton left to itself comes out 640x480.
+        if self.stop_button.size() != QtCore.QSize(wide, tall):
+            self.stop_button.setFixedSize(wide, tall)
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
-        self.square_off_the_stop()
+        self.size_the_stop()
         self.put_the_stop_in_the_corner()
 
     def showEvent(self, ev):
         self.fit()
-        self.square_off_the_stop()
+        self.size_the_stop()
         self.put_the_stop_in_the_corner()
         self.drawing.start()
         # The two screens come up together: the words here, the muezzin on the 7in.

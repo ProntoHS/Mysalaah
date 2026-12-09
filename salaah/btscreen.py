@@ -27,6 +27,11 @@ from .bluetooth import Sound
 from .wifiscreen import Bars, Errand
 
 
+#: The ring's model, as the start of the name it advertises over Bluetooth. 2.74; see
+#: BluetoothScreen.is_the_ring.
+RING_MODELS = ("D01",)
+
+
 class DeviceRow(QtWidgets.QPushButton):
     """One device to tap."""
 
@@ -170,7 +175,9 @@ class BluetoothScreen(QtWidgets.QWidget):
         self.again.clicked.connect(self.look)
         feet.addWidget(self.again)
         feet.addStretch(1)
-        self.leave = QtWidgets.QPushButton(self.win.t("corner.back"))
+        # UPPER CASE since 2.74, like the UPDATE button it is matched to. Harry, 9 December
+        # 2026: "the Back button in Bluetooth / wifi settings should be uppercase."
+        self.leave = QtWidgets.QPushButton(self.win.t("corner.back").upper())
         self.leave.setObjectName("wayOut")   # matched to the Update button; see the style
         self.leave.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         feet.addWidget(self.leave)
@@ -195,6 +202,12 @@ class BluetoothScreen(QtWidgets.QWidget):
         # and tyre sensors advertising to nobody, and a list of eleven rows of hexadecimal is a
         # list somebody gives up on before reaching the speaker underneath it.
         devices = [d for d in devices if not d.nameless]
+        # AND THE RING IS LEFT OUT, since 2.74. Harry, 9 December 2026: it "does show D01 Pro,
+        # can I have where it filters it out and doesn't show it in the first place, don't want
+        # user to select it by mistake". The ring is not something to send sound to, and
+        # connecting to it as headphones -- it advertises Handsfree, see MainWindow.ring_names
+        # -- would be a child breaking their own controls from the Settings page.
+        devices = [d for d in devices if not self.is_the_ring(d)]
         self.clear_rows()
         for device in devices:
             row = DeviceRow(self.win, device)
@@ -203,6 +216,27 @@ class BluetoothScreen(QtWidgets.QWidget):
         self.rows.addStretch(1)
         self.saying.setText("" if devices else self.win.t("bt.none"))
         self.show_where()
+
+    def is_the_ring(self, device) -> bool:
+        """Whether a row would be the mat's own ring rather than something that plays sound.
+
+        THREE WAYS, because each one alone has a gap:
+          - by ADDRESS, the ring this mat is bound to (settings.ring). Exact, but only once a
+            ring has been learnt, and only if BlueZ and the kernel agree on the address.
+          - by NAME, the names the bound ring's input devices report -- the same name BlueZ
+            gives it. Covers an address written in another form.
+          - by MODEL, any device calling itself a D01. Covers a mat that has not bound one yet,
+            and a second D01 in the room. A speaker called "D01..." would be hidden too; there
+            is no such speaker, and if one ever turns up this is the line to change.
+        No real address is written here: the repository is public.
+        """
+        ring = (getattr(self.win.settings, "ring", "") or "").strip().lower()
+        if ring and device.mac.strip().lower() == ring:
+            return True
+        name = (device.name or "").strip()
+        if ring and name and name in [n.strip() for n in getattr(self.win, "device_names", [])]:
+            return True
+        return name.upper().startswith(RING_MODELS)
 
     def clear_rows(self) -> None:
         while self.rows.count():
@@ -347,5 +381,5 @@ class BluetoothScreen(QtWidgets.QWidget):
     def retitle(self) -> None:
         self.heading.setText(self.win.t("bt.title"))
         self.again.setText(self.win.t("bt.again"))
-        self.leave.setText(self.win.t("corner.back"))
+        self.leave.setText(self.win.t("corner.back").upper())
         self.show_where()

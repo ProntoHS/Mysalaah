@@ -329,6 +329,9 @@ class RadioScreen(QtWidgets.QWidget):
         self.stations = stations
         self.player = Stream(volume=window.settings.volume)
         self.playing: dict | None = None
+        #: The station the ring's middle button brings back -- the last one pressed. Kept apart
+        #: from `playing`, which is None the moment it is stopped. See middle().
+        self.last: dict | None = None
         # The station that was pressed and did not answer, kept until something else is.
         # Not worked out from `playing` when the row is drawn: a station that has fallen
         # silent is no longer playing, so the two cannot be the same fact, and the version
@@ -525,8 +528,31 @@ class RadioScreen(QtWidgets.QWidget):
             return self.stop()
         self.play(station)
 
+    def middle(self) -> None:
+        """The ring's middle button: exactly what a finger on the lit square does.
+
+        Harry, 9 December 2026: "when using touch, you press the radio icon it goes red and
+        plays. press it again and red goes off and audio stops, so why when using the middle
+        button on the ring make it pause and replay the radio in a different way, should be
+        the same as touch."
+
+        THIS REVERSES 2.70's PAUSE. The middle button used to SUSPEND the stream and rejoin it
+        (Stream.hold / carry_on), which looked like nothing on the screen -- the square stayed
+        red through the pause -- and was a second meaning for one action. A live station has no
+        place to resume from anyway: rejoining it is starting it again. So the press now goes
+        through touched(), the same door the finger uses, and the two cannot drift.
+
+        WITH NOTHING EVER CHOSEN IT DOES NOTHING. There is no station to bring back, and
+        picking one for the child would be the ring choosing what the mat plays.
+        """
+        if self.playing is not None:
+            return self.touched(self.playing)
+        if self.last is not None:
+            self.touched(self.last)
+
     def play(self, station: dict) -> None:
         self.win.stir()
+        self.last = station
         self.silent = None
         self.player.volume = self.win.settings.volume
         self.playing = station if self.player.play(station["url"]) else None

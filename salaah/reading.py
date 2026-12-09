@@ -74,6 +74,13 @@ NUMBER_LINE = 4          # and how thick its outline is drawn
 # centimetre and a half on the mat's screen, which is the width of the thumb doing the
 # dragging rather than the width of the line somebody thought looked right.
 LIST_BAR = 84
+#: The play button, as a multiple of the page-turn arrows' height, and its mark as a share of
+#: the button. 2.74: Harry, 9 December 2026, "the play button should be a little bigger". It was
+#: twice Back's height (2 x 58 = 116) with a mark at 0.62 (72px). Back is now the arrows' height
+#: (64), so 1.8 x 64 = 115 keeps the button where it was, and the mark is what grows: 0.78 of it
+#: is 90px, a quarter bigger, without the bar getting any taller.
+RECITE_SHARE = 1.8
+RECITE_MARK = 0.78
 
 #: How much bigger everything in a surah row is drawn at each width. Three columns is what the
 #: page has always been and is the 1.0 everything else is measured against.
@@ -640,8 +647,10 @@ class Reader(QtWidgets.QWidget):
 
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(self.win.px(12))
-        self.back_button = QtWidgets.QPushButton(self.win.t("corner.back"))
-        self.back_button.setObjectName("backButton")
+        # UPPER CASE AND THE ARROWS' SIZE since 2.74. Harry, 9 December 2026: "the back button
+        # should be same size as < and > buttons and uppercase." See match_buttons.
+        self.back_button = QtWidgets.QPushButton(self.win.t("corner.back").upper())
+        self.back_button.setObjectName("readerBack")
         self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.back_button.clicked.connect(self.back.emit)
         bar.addWidget(self.back_button)
@@ -662,7 +671,11 @@ class Reader(QtWidgets.QWidget):
 
         self.title = QtWidgets.QLabel()
         self.title.setObjectName("readerTitle")
-        bar.addWidget(self.title)
+        # ITS OWN HEIGHT, not the bar's: since 2.74 it wears a border, and a label left to
+        # stretch to the height of the play button drew a box twice the height of its words.
+        # The alignment is what does it -- an aligned item keeps its size hint. A Fixed size
+        # policy was added alongside and taken out again when sabotaging it changed nothing.
+        bar.addWidget(self.title, 0, Qt.AlignmentFlag.AlignVCenter)
         bar.addStretch(1)
 
         # There was a row of language buttons here -- "Arabic only", "English", "Français" and
@@ -789,11 +802,18 @@ class Reader(QtWidgets.QWidget):
         time did nothing at all -- the stylesheet had not been applied yet, so it matched a
         size that was about to change.
         """
-        wanted = self.back_button.size()
-        if wanted.width() > 0:
-            # Twice as tall as Back, and square, so the mark inside it can double. Matching
-            # Back exactly is what kept it small.
-            big = QtCore.QSize(wanted.height() * 2, wanted.height() * 2)
+        # BACK IS NOW THE ARROWS' SIZE (2.74), so the play button is measured off an arrow
+        # rather than off Back -- they are the same height now, and the arrow is the one whose
+        # size the stylesheet sets. Back takes the arrow's rectangle, widened only if its word
+        # needs more: "VOLVER" must not be clipped to fit a box drawn round a chevron.
+        arrow = self.earlier.size()
+        if arrow.width() > 0 and arrow.height() > 0:
+            wide = max(arrow.width(), self.back_button.sizeHint().width())
+            if self.back_button.size() != QtCore.QSize(wide, arrow.height()):
+                self.back_button.setFixedSize(wide, arrow.height())
+            # Twice as tall as the arrows, and square, so the mark inside it can be big.
+            side = int(arrow.height() * RECITE_SHARE)
+            big = QtCore.QSize(side, side)
             if self.recite_button.size() != big:
                 self.recite_button.setFixedSize(big)
                 self.draw_recite_mark()
@@ -805,7 +825,7 @@ class Reader(QtWidgets.QWidget):
         # The mark keeps its share of the button; the button is what doubled, so the mark
         # doubles with it. Scaling both would draw an icon larger than the square it sits in,
         # and Qt would quietly crop it.
-        side = max(self.win.px(30), int(self.recite_button.height() * 0.62))
+        side = max(self.win.px(30), int(self.recite_button.height() * RECITE_MARK))
         icon = play_icon(side, palette().ink, stop=self.reciting_now)
         self.recite_button.setIcon(QtGui.QIcon(icon))
         self.recite_button.setIconSize(icon.size())
@@ -813,6 +833,10 @@ class Reader(QtWidgets.QWidget):
     def showEvent(self, ev):
         super().showEvent(ev)
         self.match_buttons()
+        # AND ONCE MORE AFTER THE BAR HAS SETTLED. Back is now measured off the arrows (2.74),
+        # and on the first showing the arrows are not their final width yet -- measured: 96
+        # wide against the arrows' 139, until the next pass of the event loop.
+        QtCore.QTimer.singleShot(0, self.match_buttons)
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)

@@ -138,135 +138,137 @@
  "translationSource": "Plain-English meaning written for this app, not copied from a published translation. DRAFT: needs review by a qualified reviewer.",
  "transliteration": {
   "alhamdulillah": [
-   "al-ḥamdu lillāhi"
+   "Al-HAM-du lil-LAAH"
   ],
   "allahu_akbar": [
-   "allāhu ʾakbaru"
+   "Al-LAA-hu AK-bar"
   ],
   "ameen": [
-   "ʾāmīn"
+   "AA-meen"
   ],
   "ayat_kursi": [
-   "allāhu lā ʾilāha ʾillā huwa -l-ḥayyu -l-qayyūmu",
-   "lā taʾkhudhuhū sinatun walā nawmun",
-   "lahū mā fī -s-samāwāti wamā fī -l-ʾarḍi",
-   "man dhā -lladhī yashfaʿu ʿindahū ʾillā biʾidhnihī",
-   "yaʿlamu mā bayna ʾaydīhim wamā khalfahum",
-   "walā yuḥīṭūna bishayʾin min ʿilmihī ʾillā bimā shāʾa",
-   "wasiʿa kursiyyuhu -s-samāwāti wa-l-ʾarḍa",
-   "walā yaʾūduhū ḥifẓuhumā",
-   "wahuwa -l-ʿaliyyu -l-ʿaẓīmu"
+   "Al-LAA-hu laa i-LAA-ha il-LAA, HU-wal HAY-yul QAY-yoom",
+   "Laa ta-khu-dhu-hoo, si-na-tun wa laa NAWM",
+   "La-hoo maa fis-sa-maa-WAA-ti wa maa fil-ARD",
+   "Man dhal-la-dhee, yash-fa-u, in-da-hoo il-LAA bi idh-NIH",
+   "YA-la-mu maa BAY-na ay-dee-him wa maa KHAL-fa-hum",
+   "Wa laa yu-HEE-too-na, bi SHAY-im, min IL-mi-hee, il-LAA bi-maa SHAA",
+   "Wa-si-a KUR-see-yu-hus sa-maa-WAA-ti wal-ARD",
+   "Wa laa ya-OO-du-hoo HIF-dhu-hu-maa",
+   "Wa HU-wal a-LIY-yul a-DHEEM"
   ],
   "dhikr_salam": [
-   "allāhumma ʾanta -s-salāmu waminka -s-salāmu",
-   "tabārakta yā dhā -l-jalāli wa-l-ʾikrāmi"
+   "Al-LAA-hum-ma AN-tas-sa-LAAM wa min-kas-sa-LAAM",
+   "Ta-baa-RAK-ta yaa dhal ja-LAA-li wal ik-RAAM"
   ],
   "dhikr_tahlil": [
-   "lā ʾilaha ʾilā allāhu waḥdahu lā sharīka lahu",
-   "lahu -l-mulku walahu -l-ḥamdu",
-   "wahuwa ʿalā kulli shāʾin qadīrun"
+   "LAA i-LAA-ha il-lal-LAAH wah-da-hoo laa sha-REE-ka la-hoo",
+   "La-hul MUL-ku wa la-hul HAMD",
+   "Wa HU-wa a-LAA kul-li SHAY-in qa-DEER"
   ],
   "falaq": [
-   "bismi -llāhi -r-raḥmāni -r-raḥīmi",
-   "qul ʾaʿūdhu birabbi -l-falaqi",
-   "min sharri mā khalaqa",
-   "wamin sharri ghāsiqin ʾidhā waqaba",
-   "wamin sharri -n-naffaāthāti fī -l-ʿuqadi",
-   "wamin sharri ḥāsidin ʾidhā ḥasada"
+   "Bis-mil-LAA-hir Rah-MAA-nir Ra-HEEM",
+   "Qul a-OO-dhu bi-RAB-bil fa-LAQ",
+   "Min SHAR-ri maa kha-LAQ",
+   "Wa min SHAR-ri GHAA-si-qin i-DHAA wa-QAB",
+   "Wa min SHAR-rin naf-FAA-thaa-ti fil-U-qad",
+   "Wa min SHAR-ri HAA-si-din i-DHAA HA-sad"
   ],
   "fatiha": [
-   "bismi -llāhi -r-raḥmāni -r-raḥīmi",
-   "al-ḥamdu lillāhi rabbi -l-ʿālamīna",
-   "ar-raḥmāni -r-raḥīmi",
-   "māliki yawmi -d-dīni",
-   "ʾiyyāka naʿbudu waʾiyyāka nastaʿīnu",
-   "ahdinā -ṣ-ṣirāṭa -l-mustaqīma",
-   "ṣirāṭa -lladhīna ʾanʿamta ʿalayhim ghayri -l-maghḍūbi ʿalayhim walā -ḍ-ḍāllīna"
+   "Bis-mil-LAA-hir Rah-MAA-nir Ra-HEEM",
+   "Al-HAM-du lil-LAA-hi Rab-bil AA-la-meen",
+   "Ar-Rah-MAA-nir Ra-HEEM",
+   "MAA-li-ki Yaw-mid-DEEN",
+   "Iy-YAA-ka na-bu-du, wa iy-YAA-ka nas-ta-EEN",
+   "Ih-di-nas Si-raa-tal Mus-ta-QEEM",
+   "Si-raa-tal-la-dhee-na, an-AM-ta a-LAY-him, Ghay-ril magh-DOO-bi a-LAY-him, wa lad-DAAL-leen"
   ],
   "ikhlas": [
-   "bismi -llāhi -r-raḥmāni -r-raḥīmi",
-   "qul huwa -llāhu ʾaḥadun",
-   "allāhu -ṣ-ṣamadu",
-   "lam yalid walam yūlad",
-   "walam yakun lahū kufuwan ʾaḥadun"
+   "Bis-mil-LAA-hir Rah-MAA-nir Ra-HEEM",
+   "Qul HU-wal-LAA-hu A-HAD",
+   "Al-LAA-hus Sa-MAD",
+   "Lam ya-lid wa lam YOO-lad",
+   "Wa lam ya-kul la-hoo ku-fu-wan A-HAD"
   ],
   "istiftah": [
-   "subḥānaka allāhumma wabiḥamdika",
-   "watabāraka smuka wataʿālā jadduka",
-   "walā ʾilaha ghayruka"
+   "Sub-HAA-na-kal-LAA-hum-ma wa bi-HAM-dik",
+   "Wa ta-BAA-ra-kas-mu-ka, wa ta-AA-laa JAD-duk",
+   "Wa laa i-LAA-ha ghay-ruk"
   ],
   "istighfar": [
-   "ʾastaghfiru allāha"
+   "As-tagh-fi-rul-LAAH"
   ],
   "jalsa_dua": [
-   "rabbi ghfir lī"
+   "Rab-igh FIR-lee"
   ],
   "kawthar": [
-   "bismi -llāhi -r-raḥmāni -r-raḥīmi",
-   "ʾinnā ʾaʿṭaynāka -l-kawthara",
-   "faṣalli lirabbika wa-nḥar",
-   "ʾinna shāniʾaka huwa -l-ʾabtaru"
+   "Bis-mil-LAA-hir Rah-MAA-nir Ra-HEEM",
+   "In-NAA A-tay-NAA-kal KAW-thar",
+   "Fa-SAL-li li-RAB-bi-ka wan-HAR",
+   "In-na SHAA-ni-a-ka hu-wal AB-tar"
   ],
   "nas": [
-   "bismi -llāhi -r-raḥmāni -r-raḥīmi",
-   "qul ʾaʿūdhu birabbi -n-nāsi",
-   "maliki -n-nāsi",
-   "ʾilāhi -n-nāsi",
-   "min sharri -l-waswāsi -l-khannāsi",
-   "alladhī yuwaswisu fī ṣudūri -n-nāsi",
-   "mina -l-jinnati wa-n-nāsi"
+   "Bis-mil-LAA-hir Rah-MAA-nir Ra-HEEM",
+   "Qul a-OO-dhu bi-RAB-bin NAAS",
+   "MA-li-kin NAAS",
+   "i-LAA-hin NAAS",
+   "Min SHAR-ril was-WAA-sil khan-NAAS",
+   "Al-LA-dhee yu-was-WI-su fee su-DOO-rin NAAS",
+   "Mi-nal JIN-na-ti wan-NAAS"
   ],
   "qunut_1": [
-   "allāhumma ʾinnā nastaʿīnuka wanastaghfiruka wanuʾminu bika wanatawakkalu ʿalayka",
-   "wanuthnī ʿalayka -l-khayra wanashkuruka walā nakfuruka",
-   "wanakhlaʿu wanatruku man yafjuruka"
+   "Al-LAA-hum-ma IN-naa nas-ta-EE-nu-ka, wa nas-tagh-FI-ru-ka, wa nu-mi-nu BI-ka, wa na-ta-WAK-ka-lu a-LAY-ka",
+   "Wa NUTH-nee a-LAY-kal KHAY-ra, wa NASH-ku-ru-ka, wa laa nak-FU-ru-ka",
+   "Wa NAKH-la-u, wa NAT-ru-ku, man YAF-ju-ru-ka"
   ],
   "qunut_2": [
-   "allāhumma ʾiyyāka naʿbudu walaka nuṣallī wanasjudu",
-   "waʾilayka nasʿā wanaḥfidu wanarjūā raḥmataka wanakhshā ʿadhābaka",
-   "ʾinna ʿadhābaka bi-l-kuffāri mulḥiqun"
+   "Al-LAA-hum-ma, iy-YAA-ka na-BU-du, wa la-ka nu-SAL-lee wa nas-JUD",
+   "Wa i-LAY-ka nas-AA wa nah-FID, wa nar-JOO rah-MA-ta-ka wa nakh-SHAA a-dhaa-BAK",
+   "IN-na a-dhaa-BA-ka bil-kuf-FAA-ri MUL-hiq"
   ],
   "rabbana_atina": [
-   "rabbanā ʾātinā fī -d-dunyā ḥasanatan",
-   "wafī -l-ʾākhirati ḥasanatan waqinā ʿadhāba -n-nāri"
+   "Rab-ba-NAA AA-ti-naa fid-DUN-yaa HA-sa-nah",
+   "Wa fil AA-khi-ra-ti HA-sa-nah, wa qi-NAA a-dhaa-ban-NAAR"
   ],
   "ruku_tasbih": [
-   "subḥāna rabbiya -l-ʿaẓīmi"
+   "Sub-HAA-na Rab-bi-yal A-DHEEM"
   ],
   "salam": [
-   "as-salāmu ʿalaykum waraḥmatu -llāhi"
+   "As-sa-LAA-mu a-LAY-kum wa rah-MA-tul-LAAH"
   ],
   "salawat": [
-   "allāhumma ṣalli ʿalā muḥammadin waʿalā ʾāli muḥammadin",
-   "kamā ṣallayta ʿalā ʾibrāhīma waʿalā ʾāli ʾibrāhīma ʾinnaka ḥamīdun majīdun",
-   "allāhumma bārik ʿalā muḥammadin waʿalā ʾāli muḥammadin",
-   "kamā bārakta ʿalā ʾibrāhīma waʿalā ʾāli ʾibrāhīma ʾinnaka ḥamīdun majīdun"
+   "Al-LAA-hum-ma SAL-li, a-LAA Mu-HAM-ma-din, wa a-LAA, AA-li Mu-HAM-ma-din",
+   "Ka-MAA sal-LAY-ta, a-LAA Ib-raa-HEEM, wa a-LAA, AA-li Ib-raa-HEEM, IN-na-ka, Ha-MEE-dum, Ma-JEED",
+   "Al-LAA-hum-ma BAA-rik, a-LAA Mu-HAM-ma-din, wa a-LAA AA-li Mu-HAM-ma-din",
+   "Ka-MAA BAA-rak-ta a-LAA Ib-raa-HEEM, wa a-LAA AA-li Ib-raa-HEEM, IN-na-ka Ha-MEE-dum Ma-JEED"
   ],
   "subhanallah": [
-   "subḥāna allāhi"
+   "Sub-HAA-nal-LAAH"
   ],
   "sujood_tasbih": [
-   "subḥāna rabbiya -l-ʾaʿlā"
+   "Sub-HAA-na Rab-bi-yal A-LAA"
   ],
   "taawwudh_basmala": [
-   "ʾaʿūdhu bi-l-lahi mina -sh-shayṭāni -r-rajīmi"
+   "A-oo-dhu bil-LAA-hi mi-nash Shay-TAA-nir Ra-JEEM"
   ],
   "takbir": [
-   "allāhu ʾakbaru"
+   "Al-LAA-hu AK-bar"
   ],
   "tashahhud": [
-   "at-taḥiyyātu lillāhi wa-ṣ-ṣalawātu wa-ṭ-ṭayyibātu",
-   "as-salāmu ʿalayka ʾayyuhā -n-nabiyyu waraḥmatu -llāhi wabarakātuhū",
-   "as-salāmu ʿalaynā waʿalā ʿibādi -llāhi -ṣ-ṣāliḥīna",
-   "ʾashhadu ʾan lā ʾilāha ʾillā -llāhu waʾashhadu ʾanna muḥammadan ʿabduhū warasūluhū"
+   "At-ta-HEE-yaa-tu lil-LAA-hi was-sa-la-WAA-tu wat-tay-YI-baa-tu",
+   "As-sa-LAA-mu a-LAY-ka ay-YU-han na-BEE-yu wa rah-MA-tul-LAA-hi wa ba-ra-KAA-tu-hu",
+   "As-sa-LAA-mu a-LAY-naa, wa a-LAA, i-baa-DIL-LAA-his SAA-li-HEEN",
+   "Ash-ha-du al-LAA, i-LAA-ha il-lal-LAAH, wa Ash-ha-du, an-na Mu-HAM-ma-dan, AB-du-hoo wa ra-SOO-lu-hoo"
   ],
   "tasmi_tahmid": [
-   "samiʿa -llāhu liman ḥamidahū",
-   "rabbanā laka -l-ḥamdu"
+   "Sa-mi-al-LAA-hu li-man HA-mi-dah",
+   "Rab-ba-naa la-kal-HAMD"
   ]
  },
  "transliterationScript": "Latn",
  "ui": {
+  "about.soon": "More about MySalaah is coming here soon.",
+  "about.title": "About MySalaah",
   "app_name": "Salaah",
   "bt.again": "Search again",
   "bt.connected": "Connected to {name}",
@@ -436,6 +438,8 @@
   "place.which": "Which one?",
   "player.done": "Done",
   "player.draft": "Draft content. Not yet checked by a teacher.",
+  "player.end_ok": "OK",
+  "player.end_title": "End of Salaah",
   "player.leave": "Leave",
   "player.leave_hint": "Click again straight away to leave. Pause, then click, to carry on.",
   "player.leave_title": "Leave the prayer?",
@@ -575,6 +579,7 @@
   "saying.purification": "Purification",
   "school.status.draft": "Draft, needs review",
   "school.status.reviewed": "Reviewed",
+  "settings.about": "About",
   "settings.arabic_only": "Arabic only",
   "settings.azaan": "Call to prayer",
   "settings.back": "Back",
@@ -694,5 +699,1585 @@
   "wudu.nose": "Rinse Nose"
  },
  "version": 0,
- "transliterationSource": "DRAFT, generated by tools/make_transliteration.py from the bundled Arabic. NOT REVIEWED. No tajwid is applied and the pausal forms are not judged. It exists so a qualified reviewer corrects a page rather than a blank one."
+ "transliterationSource": "Written by ear by Harry against his own recordings, 5 December 2026, replacing a machine draft; standardised by tools/land_transliteration.py. NOT REVIEWED: a placeholder until someone with a better-trained ear has listened to the recordings and read this. The red word follows transliterationLights, worked out by tools/align_transliteration.py.",
+ "transliterationLights": {
+  "alhamdulillah": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "allahu_akbar": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "ameen": [
+   [
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "ayat_kursi": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     7
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "dhikr_salam": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ]
+   ]
+  ],
+  "dhikr_tahlil": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  ],
+  "falaq": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  ],
+  "fatiha": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     8
+    ],
+    [
+     7,
+     8
+    ]
+   ]
+  ],
+  "ikhlas": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  ],
+  "istiftah": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "istighfar": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "jalsa_dua": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "kawthar": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "nas": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "qunut_1": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     10
+    ],
+    [
+     10,
+     11
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     8
+    ],
+    [
+     8,
+     9
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ]
+  ],
+  "qunut_2": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     8
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     10
+    ],
+    [
+     10,
+     11
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "rabbana_atina": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     6,
+     7
+    ]
+   ]
+  ],
+  "ruku_tasbih": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "salam": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "salawat": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     8
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     10,
+     11
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     8
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     10,
+     11
+    ]
+   ]
+  ],
+  "subhanallah": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "sujood_tasbih": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "taawwudh_basmala": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ]
+   ]
+  ],
+  "takbir": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "tashahhud": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     8
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     11
+    ]
+   ]
+  ],
+  "tasmi_tahmid": [
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  ]
+ }
 }

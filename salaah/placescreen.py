@@ -20,6 +20,17 @@ from .places import Cities, OUTWARD, PARTIAL, Places, clock_disagrees, tidy
 from .prayer_times import PRAYERS, Place, times_for
 
 
+
+
+def two_lines(words: str) -> str:
+    """"Set Location" as "Set" over "Location": broken at the middle-most space, so it fits a
+    button the width of UPDATE. A label with no space (Chinese) is left whole."""
+    gaps = [n for n, ch in enumerate(words) if ch == " "]
+    if not gaps:
+        return words
+    middle = min(gaps, key=lambda n: abs(n - len(words) / 2))
+    return words[:middle] + "\n" + words[middle + 1:]
+
 class PlaceScreen(QtWidgets.QWidget):
     """A postcode, what it would mean, and a way to keep it."""
 
@@ -49,24 +60,28 @@ class PlaceScreen(QtWidgets.QWidget):
         lay.setSpacing(window.px(8))
 
         top = QtWidgets.QHBoxLayout()
+        top.setSpacing(window.px(24))
         self.heading = QtWidgets.QLabel(window.t("place.title"))
         self.heading.setObjectName("h1")
         top.addWidget(self.heading)
+        # THE QUESTION BESIDE THE HEADING since 2.74, at the size of "Current Location is",
+        # not on a line of its own under the field. Harry, 9 December 2026: "move "Town, city
+        # or UK postcode" text next to main Location text and same font size as current
+        # location is text. move keyboard up." The row it gave back is what moves the keyboard
+        # up. It is still the line that answers as you type -- found, which one, unknown.
+        self.answer = QtWidgets.QLabel(window.t("place.ask"))
+        self.answer.setObjectName("sub")
+        top.addWidget(self.answer, 0, Qt.AlignmentFlag.AlignBaseline)
         top.addStretch(1)
         self.now = QtWidgets.QLabel("")
         self.now.setObjectName("sub")
-        top.addWidget(self.now)
+        top.addWidget(self.now, 0, Qt.AlignmentFlag.AlignBaseline)
         lay.addLayout(top)
 
         self.field = QtWidgets.QLabel("")
         self.field.setObjectName("wifiField")
         self.field.setMinimumHeight(window.px(70))
         lay.addWidget(self.field)
-
-        self.answer = QtWidgets.QLabel(window.t("place.ask"))
-        self.answer.setObjectName("settingHead")
-        self.answer.setWordWrap(True)
-        lay.addWidget(self.answer)
 
         # The towns matching what has been typed, as buttons rather than a list widget: they
         # are tapped with a finger on glass, and every other choice on this mat is a button.
@@ -101,17 +116,24 @@ class PlaceScreen(QtWidgets.QWidget):
         self.keys.finished.connect(self.keep)
         lay.addWidget(self.keys, 1)
 
+        # SET LOCATION ON THE LEFT, BACK ON THE RIGHT, BOTH THE UPDATE BUTTON'S SIZE, since
+        # 2.74. Harry, 9 December 2026: "swap set location and Back button around and make
+        # both buttons the same size as update button in settings menu. the text for set
+        # location can be shown over 2 sentences and shrunk slightly to fit in the new box, you
+        # may need to shrink the keyboard slightly to accommodate everything". The keyboard
+        # takes what is left (it has the stretch), so it gives up exactly the height the two
+        # taller buttons need and nothing more. See MainWindow.open_place for the sizing.
         feet = QtWidgets.QHBoxLayout()
-        self.leave = QtWidgets.QPushButton(window.t("corner.back"))
-        self.leave.setObjectName("backButton")
-        self.leave.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        feet.addWidget(self.leave)
-        feet.addStretch(1)
-        self.save = QtWidgets.QPushButton(window.t("place.save"))
-        self.save.setObjectName("primary")
+        self.save = QtWidgets.QPushButton(two_lines(window.t("place.save")))
+        self.save.setObjectName("wayOutPrimary")
         self.save.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.save.clicked.connect(self.keep)
         feet.addWidget(self.save)
+        feet.addStretch(1)
+        self.leave = QtWidgets.QPushButton(window.t("corner.back"))
+        self.leave.setObjectName("wayOut")
+        self.leave.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        feet.addWidget(self.leave)
         lay.addLayout(feet)
         self.redraw()
 

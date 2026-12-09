@@ -297,16 +297,34 @@ class TextPageTest(unittest.TestCase):
                 self.assertTrue(page.arabic, f"{unit.id}/{page.ref}: no Arabic")
                 self.assertTrue((ASSETS / page.posture_image).is_file(), page.posture_image)
 
-    def test_a_recitation_is_one_screen(self):
+    def test_a_recitation_is_one_screen_but_the_two_asked_for(self):
+        """REWRITTEN AT 2.74, AND IT REVERSES PART OF WHAT IT SAID. Every recitation was one
+        screen. Harry, 9 December 2026: "the Tashahhud and salawat are currently on one 1 page
+        each, split into 2, this will allow the text to be bigger visually, better for
+        learning." So those two are exactly two pages that between them carry every line, in
+        order, and every other recitation is still one screen -- written out here by name, not
+        read from pages.SPLIT_PAGES, so the test cannot agree with a constant that drifts."""
+        split = {"tashahhud": 2, "salawat": 2}
         pack = available_packs(ASSETS)["en"]
         for unit in CONTENT.units.values():
             pages = build_pages(PrayerSession(unit, CONTENT).pages, CONTENT, pack)
             for page in pages:
-                self.assertEqual(1, page.pages_in_step, f"{unit.id}/{page.ref} is split")
                 if page.latin:
+                    self.assertEqual(1, page.pages_in_step)
                     continue                      # the intention: one sentence, not from the file
-                self.assertEqual(len(CONTENT.arabic[page.step.recitation]), len(page.arabic))
-                self.assertEqual(0, page.first_segment)
+                key = page.step.recitation
+                self.assertEqual(split.get(key, 1), page.pages_in_step,
+                                 f"{unit.id}/{page.ref} is in {page.pages_in_step} pages")
+                if key not in split:
+                    self.assertEqual(len(CONTENT.arabic[key]), len(page.arabic))
+                    self.assertEqual(0, page.first_segment)
+            for key in split:
+                for at, page in enumerate(pages):
+                    if page.step.recitation == key and page.page_in_step == 0:
+                        pair = pages[at:at + split[key]]
+                        lines = [line for p in pair for line in p.arabic]
+                        self.assertEqual(CONTENT.arabic[key], lines,
+                                         f"{unit.id}/{key}: the pages do not carry every line in order")
 
     def test_hands_are_down_after_bowing(self):
         """Standing after bowing, and the takbir down into sujood, use the side view with the
@@ -1407,6 +1425,179 @@ class TheVolumeLivesOnTheOutputTest(unittest.TestCase):
         in. It must behave like the old releases rather than like full volume."""
         self.assertIsNone(self.audio.THE_OUTPUT)
         self.assertEqual(40, self.audio.launch_volume(40))
+
+
+class RingHoldTest(unittest.TestCase):
+    """2.74. The middle button held down asks the front button's question.
+
+    Harry, 9 December 2026: "pressing and holding the middle button triggers a shutdown ...
+    change it so pressing and holding the middle button is the same as pressing and holding
+    the physical sleep button instead".
+
+    The positions are the captured middle press (1904) and the captured climb, from
+    GestureRingTest. The TIMES are not captured -- nobody has measured how the D01 reports a
+    held button -- so these test the rule, not the ring.
+    """
+
+    def gesture(self):
+        from salaah.buttons import Gesture
+        return Gesture()
+
+    def down(self, g, y, at):
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY
+        g.event(EV_KEY, BTN_TOUCH, 1, at)
+        if y is not None:
+            g.event(EV_ABS, ABS_Y, y, at)
+
+    def up(self, g):
+        from salaah.buttons import BTN_TOUCH, EV_KEY
+        return g.event(EV_KEY, BTN_TOUCH, 0)
+
+    def test_the_middle_held_for_two_seconds_is_a_hold_once(self):
+        from salaah.buttons import HOLD, HOLD_FOR
+        g = self.gesture()
+        self.down(g, 1904, 100.0)
+        self.assertIsNone(g.due(100.0 + HOLD_FOR - 0.05), "a hold reported before its time")
+        self.assertEqual(HOLD, g.due(100.0 + HOLD_FOR), "two seconds on the middle is not a hold")
+        self.assertIsNone(g.due(100.0 + HOLD_FOR + 1), "one hold reported twice")
+
+    def test_letting_go_of_a_hold_says_nothing(self):
+        """Or the box would open and be answered by the same finger."""
+        from salaah.buttons import HOLD_FOR
+        g = self.gesture()
+        self.down(g, 1904, 0.0)
+        g.due(HOLD_FOR + 0.1)
+        self.assertIsNone(self.up(g), "letting go of a hold was also a select")
+
+    def test_a_short_press_is_still_select_and_never_a_hold(self):
+        from salaah.buttons import NEXT
+        g = self.gesture()
+        self.down(g, 1904, 0.0)
+        self.assertIsNone(g.due(0.3))
+        self.assertEqual(NEXT, self.up(g))
+        self.assertIsNone(g.due(10.0), "a finished press became a hold afterwards")
+
+    def test_a_silent_middle_press_held_is_a_hold_too(self):
+        """EV_ABS comes only when Y changes, so the second middle press in a row sends no
+        position at all -- see Gesture.ended(). A hold on it must still count."""
+        from salaah.buttons import HOLD, HOLD_FOR, NEXT
+        g = self.gesture()
+        self.down(g, 1904, 0.0)
+        self.assertEqual(NEXT, self.up(g))
+        self.down(g, None, 5.0)
+        self.assertEqual(HOLD, g.due(5.0 + HOLD_FOR))
+
+    def test_a_volume_button_held_is_not_a_hold(self):
+        """A slow swipe must never open the shutdown question."""
+        from salaah.buttons import HOLD_FOR
+        from salaah.buttons import ABS_Y, EV_ABS
+        g = self.gesture()
+        self.down(g, 1012, 0.0)
+        self.assertIsNone(g.due(HOLD_FOR + 1), "a volume button held opened the question")
+        g2 = self.gesture()
+        self.down(g2, 1904, 0.0)
+        g2.event(EV_ABS, ABS_Y, 2600)
+        self.assertIsNone(g2.due(HOLD_FOR + 1), "a contact that moved became a hold")
+
+    def test_a_dropped_sync_cancels_a_hold_in_progress(self):
+        from salaah.buttons import HOLD_FOR
+        g = self.gesture()
+        self.down(g, 1904, 0.0)
+        g.dropped()
+        self.assertIsNone(g.due(HOLD_FOR + 1), "a hold survived the kernel throwing events away")
+
+
+class RingFacesTest(GestureRingDevicesTest):
+    """2.74. Every face of the BOUND ring is held; KEY_POWER on any of them is the hold.
+
+    THE ADDRESSES ARE PLACEHOLDERS, as in GestureRingDevicesTest. The second face is a
+    supposition -- see BluetoothButtons._sibling for what is measured and what is not."""
+
+    RING = "aa:bb:cc:11:22:33"
+
+    def buttons(self, found, ring=""):
+        from salaah import buttons as mod
+        actions, devices = [], []
+        b = mod.BluetoothButtons(actions.append, devices.append, ring=ring)
+        fake = SimpleNamespace(list_devices=lambda: list(found),
+                               InputDevice=lambda p: found[p])
+        self.addCleanup(lambda: sys.modules.pop("evdev", None))
+        sys.modules["evdev"] = fake
+        return b, actions, devices
+
+    def mat(self, ring=RING):
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY, KEY_POWER
+        found = {
+            "/dev/input/event11": PretendDevice(
+                "D01 Pro", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]}, uniq=self.RING),
+            "/dev/input/event14": PretendDevice(
+                "D01 Pro Keyboard", caps={EV_KEY: [KEY_POWER, 115, 114]}, uniq=self.RING),
+            "/dev/input/event13": PretendDevice(
+                "XinYi Consumer Control", caps={EV_KEY: [114, 115, KEY_POWER]},
+                uniq="aa:bb:cc:44:55:66"),
+        }
+        b, actions, devices = self.buttons(found, ring=ring)
+        b._scan()
+        return found, b, actions, devices
+
+    def key(self, code, value):
+        from salaah.buttons import EV_KEY
+        return SimpleNamespace(type=EV_KEY, code=code, value=value)
+
+    def test_the_rings_other_face_is_held_and_the_speaker_is_not(self):
+        found, b, _, devices = self.mat()
+        self.assertIn("/dev/input/event14", b._grabbed,
+                      "the ring's other face was let go, so its keys reach logind")
+        self.assertNotIn("/dev/input/event13", b._devices,
+                         "the speaker's keys are being taken again -- the 2.68 rule broke")
+        self.assertEqual(["D01 Pro"], devices[-1], "the ring's second face shows as a device")
+
+    def test_key_power_from_the_ring_is_the_hold_and_nothing_else_is(self):
+        from salaah.buttons import HOLD, KEY_POWER
+        found, b, actions, _ = self.mat()
+        face = found["/dev/input/event14"]
+        face.queue = [self.key(115, 1), self.key(115, 0), self.key(KEY_POWER, 1),
+                      self.key(KEY_POWER, 0)]
+        b._pump({face.fd: ("/dev/input/event14", face)}, [face.fd])
+        self.assertEqual([HOLD], actions, "the ring's power key did not ask the question, "
+                                          "or its other keys did something too")
+
+    def test_key_power_on_the_gesture_face_is_the_hold_as_well(self):
+        from salaah.buttons import HOLD, KEY_POWER
+        found, b, actions, _ = self.mat()
+        face = found["/dev/input/event11"]
+        face.queue = [self.key(KEY_POWER, 1)]
+        b._pump({face.fd: ("/dev/input/event11", face)}, [face.fd])
+        self.assertEqual([HOLD], actions)
+
+    def test_a_ring_with_no_address_holds_no_other_faces(self):
+        """An unbound mat learns its ring's address in the same scan (see _is_ours), so its
+        faces are known from then on. A ring that reports NO address is never learnt from,
+        and then there is no way to know which other devices are its faces -- so none are
+        held. (This test first asserted the unbound case, which was wrong: binding happens
+        before the narrowing, in the same scan.)"""
+        from salaah.buttons import ABS_Y, EV_ABS, EV_KEY, KEY_POWER
+        found = {
+            "/dev/input/event11": PretendDevice(
+                "D01 Pro", caps={EV_KEY: [330], EV_ABS: [0, ABS_Y]}, uniq=""),
+            "/dev/input/event14": PretendDevice(
+                "D01 Pro Keyboard", caps={EV_KEY: [KEY_POWER]}, uniq=""),
+        }
+        b, _, _ = self.buttons(found, ring="")
+        b._scan()
+        self.assertNotIn("/dev/input/event14", b._devices)
+
+    def test_the_reader_asks_for_holds_as_it_goes(self):
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, HOLD, HOLD_FOR
+        found, b, actions, _ = self.mat()
+        ring = found["/dev/input/event11"]
+        ring.queue = [SimpleNamespace(type=EV_KEY, code=BTN_TOUCH, value=1),
+                      SimpleNamespace(type=EV_ABS, code=ABS_Y, value=1904)]
+        b._pump({ring.fd: ("/dev/input/event11", ring)}, [ring.fd])
+        self.assertEqual([], actions)
+        b._gestures["/dev/input/event11"].began_at -= HOLD_FOR
+        b._pump({}, [])
+        self.assertEqual([HOLD], actions, "the reader never asked whether the press had become a hold")
 
 
 class GestureRingTest(unittest.TestCase):
@@ -7045,10 +7236,18 @@ class TransliterationTest(unittest.TestCase):
     transliteration of arabic in their own language. salaah is prayed in arabic this way the
     user can speak the words."
 
-    THIS CONTENT IS A MACHINE-MADE DRAFT AND THE TESTS BELOW SAY SO ON PURPOSE. A wrong
-    translation misleads somebody's understanding; a wrong transliteration puts wrong words in
-    their mouth while they pray. Nine faults were found and fixed while generating it, and
-    every one of them read perfectly well in English -- see tools/make_transliteration.py.
+    WHERE IT CAME FROM, TWICE. At 2.72 it was a machine draft, and nine faults were found and
+    fixed while generating it, every one of which read perfectly well in English. On 5
+    December 2026 Harry replaced it, writing every line by ear against his own recordings:
+    "there could never be an 'authentic' transliteration... who decided this transliteration
+    is more 'authentic'?" He was right, and his version is better for the job -- it marks
+    stress, uses the stopping endings that are actually said, and catches assimilation no
+    script could. tools/land_transliteration.py standardises it to his own conventions.
+
+    IT IS STILL A PLACEHOLDER, in his words, "until someone with a better learned ear than us
+    reviews it". A wrong translation misleads somebody's understanding; a wrong
+    transliteration puts wrong words in their mouth while they pray. The tests below keep that
+    status written down.
     """
 
     @classmethod
@@ -7065,31 +7264,63 @@ class TransliterationTest(unittest.TestCase):
                          "a recitation has Arabic with no transliteration beside it, or the "
                          "other way about")
 
-    def test_it_lines_up_word_for_word_with_the_arabic_and_with_the_timings(self):
-        """THE RED WORD RIDES ON THIS. The highlight is driven by the word timings in
-        assets/audio/*.json, and it points at the Nth word. If the Arabic has nine words on a
-        line and the transliteration has eight, every word after the gap is lit wrong -- and
-        wrong in a way that looks fine unless you are reading both.
+    def test_every_arabic_word_knows_which_groups_to_light(self):
+        """THE RED WORD RIDES ON THIS, AND THE RULE IT REPLACES WAS WRONG.
 
-        A translation cannot be checked this way, which is why it never was: the meaning of a
-        verse does not have one English word per Arabic word. A transliteration DOES, by
-        definition, and that makes it the first text on this screen whose alignment is a fact
-        rather than a guess.
+        Until 5 December this asserted one Latin word per Arabic word. That held for the
+        machine draft, which followed the script, and it failed 42 of 75 lines the moment
+        somebody wrote the prayer the way it is SAID: "wa" comes off the word it is written on
+        ("wa ta-AA-laa" for وَتَعَالَى) and words run together ("Bis-mil-LAA-hir" for بِسۡمِ
+        ٱللَّهِ). Forcing the transliteration back onto the script's boundaries would have
+        made it read worse aloud, which is the one thing it is for.
+
+        So the guarantee moved. Every Arabic word must have a stored span of groups, the span
+        must be inside the line, and the timings must still match the Arabic -- the highlight
+        counts Arabic words by time and then looks the groups up here.
         """
         said = self.pack["transliteration"]
+        lights = self.pack["transliterationLights"]
         for key, segments in self.arabic.items():
-            timings = json.loads((ASSETS.parent / "assets" / "audio" / f"{key}.json")
-                                 .read_text(encoding="utf-8"))
-            self.assertEqual(len(segments), len(said[key]),
-                             f"{key}: {len(said[key])} transliterated lines for "
-                             f"{len(segments)} of Arabic")
+            timings = json.loads((ASSETS / "audio" / f"{key}.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(segments), len(said[key]), f"{key}: a line is missing")
+            self.assertEqual(len(segments), len(lights[key]), f"{key}: a line has no map")
             for n, (arabic, latin) in enumerate(zip(segments, said[key])):
-                self.assertEqual(len(arabic.split()), len(latin.split()),
-                                 f"{key}[{n}] has {len(arabic.split())} Arabic words and "
-                                 f"{len(latin.split())} transliterated: the highlight would "
-                                 f"light the wrong word from here on")
+                spans = lights[key][n]
+                groups = len(latin.split())
+                self.assertEqual(len(arabic.split()), len(spans),
+                                 f"{key}[{n}]: {len(arabic.split())} Arabic words but "
+                                 f"{len(spans)} spans -- a word would light nothing")
+                for w, (first, stop) in enumerate(spans):
+                    self.assertTrue(0 <= first < stop <= groups,
+                                    f"{key}[{n}] word {w} points at groups {first}..{stop} of "
+                                    f"a line with {groups}")
                 self.assertEqual(len(arabic.split()), len(timings["segments"][n]["words"]),
                                  f"{key}[{n}]: the word timings no longer match the Arabic")
+
+    def test_the_stored_map_is_the_one_the_aligner_works_out_today(self):
+        """THE MAP CANNOT BE LEFT BEHIND BY AN EDIT. Change one line of the transliteration by
+        hand and the stored spans become numbers for a line that no longer exists -- lighting
+        groups by position in text they were never worked out for, which looks fine until you
+        read both columns. Recomputing here means the edit fails the build until the map is
+        landed again with it."""
+        import sys as _sys
+        _sys.path.insert(0, str(ASSETS.parent / "tools"))
+        import align_transliteration
+        fresh, failed = align_transliteration.every_line(self.pack["transliteration"])
+        self.assertEqual([], failed, "the aligner can no longer place every word")
+        self.assertEqual(fresh, self.pack["transliterationLights"],
+                         "the stored map is stale: run tools/land_transliteration.py again")
+
+    def test_it_has_no_apostrophes_anywhere(self):
+        """Harry, 5 December 2026: "ayn - drop the apostrophe, just keep the hyphens,
+        standardise it and make consistent through out." He had marked the ʿayn six times out
+        of forty-six. One rule applied everywhere beats a better rule applied a sixth of the
+        time, and the recording carries the sound either way. Tested so a hand edit cannot
+        quietly bring the inconsistency back."""
+        for key, lines in self.pack["transliteration"].items():
+            for n, line in enumerate(lines):
+                for mark in "'’‘ʿʾ`":
+                    self.assertNotIn(mark, line, f"{key}[{n}]: {line}")
 
     def test_nothing_is_empty(self):
         for key, lines in self.pack["transliteration"].items():
@@ -7123,6 +7354,11 @@ class TransliterationTest(unittest.TestCase):
             self.assertEqual("a qualified reviewer", load_pack(signed).reviewed_by,
                              "a signed pack is loaded as though nobody had signed it, so the "
                              "notice would stay up forever")
+        self.assertEqual(raw["transliterationLights"],
+                         load_pack(ASSETS / "content" / "packs" / "en" / "pack.json")
+                         .transliteration_lights,
+                         "the map is in the file but not in the loaded pack, so the screen "
+                         "would fall back to lighting in proportion")
 
     def test_it_is_not_taken_from_a_source_we_may_not_use(self):
         """`sources.json` names Tanzil's Qur'an transliteration, whose permission for this
@@ -7130,12 +7366,15 @@ class TransliterationTest(unittest.TestCase):
         than half of this: about seven of the 26 recitations are Qur'an and the rest are
         wordings Harry typed to match his recordings.
 
-        So this is generated from the Arabic already bundled here. The test exists because
+        So it was written here: first by tools/make_transliteration.py, then by Harry by ear
+        against his own recordings, which is what the pack holds now. The test exists because
         "where did this text come from" is the question that matters most about it and the
         answer must stay written down.
         """
-        self.assertIn("make_transliteration", self.pack["transliterationSource"])
-        self.assertNotIn("tanzil", self.pack["transliterationSource"].lower())
+        source = self.pack["transliterationSource"]
+        self.assertIn("by ear", source)
+        self.assertIn("own recordings", source)
+        self.assertNotIn("tanzil", source.lower())
 
 
 class SayingsInOtherLanguagesTest(unittest.TestCase):

@@ -113,6 +113,12 @@ def measure_the_board(board) -> tuple[float, float, tuple[float, ...]]:
 FALLBACK = (0.48, 0.85, (0.125, 0.3125, 0.5, 0.6875, 0.875))
 
 
+#: The side panel's "1 / 17": its size in the panel's own units (it was the status lines' 28,
+#: bold; the title is 40) and how far it drops to sit where "First try" was. 2.74.
+PROGRESS_SIZE = 36
+PROGRESS_DROP = 30
+
+
 @dataclass(frozen=True)
 class Item:
     key: str
@@ -415,11 +421,23 @@ class WordStrip(QtWidgets.QWidget):
 
 
 class ItemPreview(QtWidgets.QFrame):
+    #: How tall the picture is for its width -- see hasHeightForWidth. 2.74.
+    TALL_FOR_WIDE = 0.8
+
     def __init__(self, window):
         super().__init__()
         self.win = window
         self.kind = "scroll"
         self.setMinimumHeight(window.px(200))
+        # AS TALL AS ITS WIDTH CALLS FOR, not as tall as the panel has spare -- see the panel.
+        # The two methods below do it on their own; a size policy set here as well was taken
+        # out again when sabotaging it changed nothing.
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return max(self.minimumHeight(), int(width * self.TALL_FOR_WIDE))
 
     def show_kind(self, kind) -> None:
         self.kind = kind
@@ -747,24 +765,38 @@ class Screen(QtWidgets.QWidget):
         self.title.setObjectName("gameTitle")
         self.title.setWordWrap(True)
         layout.addWidget(self.title)
+        # "1 / 17" BIGGER AND ONE LINE LOWER, where "First try" used to be, since 2.74.
+        # Harry, 9 December 2026: "get rid of first try text, no need for it. make 1/17 text
+        # bigger and move down where first try text was." The spacing is that line.
+        layout.addSpacing(self.win.side_px(PROGRESS_DROP))
         self.progress = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
-        self.progress.setObjectName("gameStatus")
+        # ITS OWN NAME, so the panel's stylesheet can size it apart from the other status
+        # lines -- see follow_theme. A setFont() here does nothing: the stylesheet wins.
+        self.progress.setObjectName("gameCount")
         layout.addWidget(self.progress)
         # The running score, which Harry asked the 7in to keep: "the hint screen can keep
         # score." It borrows the sentence the end of the game already uses rather than
         # inventing one, so a whole new line arrives on this screen in ten languages without a
         # word of it being new. It stays hidden until a round has actually been finished --
         # "First try: 0 / 0" is not a score, it is an arithmetic accident.
-        self.score = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
-        self.score.setObjectName("gameStatus")
-        layout.addWidget(self.score)
+        #
+        # GONE AT 2.74, at Harry's asking: "get rid of first try text, no need for it." The
+        # score is still kept and still said at the end (pillar_match.complete_score); only
+        # the running line on the panel goes. This reverses the 2.3x decision above.
+        #
+        # THE NAME DIRECTLY UNDER THE PICTURE, AND THE HINT A LITTLE HIGHER, also 2.74: "move
+        # the name of the hint icon to directly below the picture and move hint text slightly
+        # upwards." The picture is as tall as its width allows rather than taking all the
+        # spare height -- that is what left a band of nothing between it and its name -- and
+        # the spare is shared out below the name: three parts above the hint, one under it.
         self.preview = ItemPreview(self.win)
-        layout.addWidget(self.preview, 1)
+        layout.addWidget(self.preview)
         # What the thing is called, in the mat's language. A picture of Harry's own lettering
         # rather than a label -- WordArt says why. It sits directly under the picture of the
         # thing, which is where it sat on the card he drew it on.
         self.item_name = WordStrip(self.win)
         layout.addWidget(self.item_name)
+        layout.addStretch(3)
         self.question = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
         self.question.setObjectName("gameStatus")
         self.question.setWordWrap(True)
@@ -773,6 +805,7 @@ class Screen(QtWidgets.QWidget):
         self.feedback.setObjectName("gameStatus")
         self.feedback.setWordWrap(True)
         layout.addWidget(self.feedback)
+        layout.addStretch(1)
         controls = QtWidgets.QHBoxLayout()
         controls.setSpacing(self.win.side_px(10))
         self.new_button = QtWidgets.QPushButton()
@@ -810,8 +843,6 @@ class Screen(QtWidgets.QWidget):
             self.question.setText(t("pillar_match.complete"))
             self.feedback.setText(t("pillar_match.complete_score",
                                     score=str(game.first_try), of=str(game.rounds)))
-            self.score.clear()
-            self.score.setVisible(False)
             self.preview.hide()
         else:
             self.preview.show()
@@ -838,12 +869,6 @@ class Screen(QtWidgets.QWidget):
             # teachable. Do not quietly "fix" this by hiding the word again.
             self.item_name.show_key(game.item.key)
             self.question.setText(t("pillar_match.question"))
-            # Rounds FINISHED, which is `at` -- not at + 1, which is the one being played and
-            # has not been scored yet. Shown from the second item onwards.
-            done = game.at + (1 if game.locked else 0)
-            self.score.setVisible(done > 0)
-            self.score.setText(t("pillar_match.complete_score",
-                                 score=str(game.first_try), of=str(done)) if done else "")
             if game.last == "correct":
                 # The pillar they CHOSE, not the item's first one. The mosque belongs to
                 # three; telling a child who put it on Zakah that it belongs to Salaah would
@@ -855,8 +880,10 @@ class Screen(QtWidgets.QWidget):
             else:
                 self.feedback.setText(t("pillar_match.instruction"))
         self.title.setFont(self._font(self.title.text(), 31, True))
-        self.progress.setFont(self._font(self.progress.text(), 20, True))
-        self.score.setFont(self._font(self.score.text(), 20, True))
+        # (No setFont for the progress: the panel's stylesheet sizes it -- QLabel#gameCount.
+        # The 20 that stood here never reached the screen either; the stylesheet's #gameStatus
+        # rule overrode it, which is how 2.74's first attempt at "bigger" changed nothing and
+        # the test said so.)
         self.question.setFont(self._font(self.question.text(), 23, True))
         self.feedback.setFont(self._font(self.feedback.text(), 19, True))
         self.new_button.setFont(self._font(self.new_button.text(), 20, True))
@@ -902,6 +929,8 @@ class Screen(QtWidgets.QWidget):
             f"QPushButton:pressed {{ background: {c.pressed}; color: {c.ink}; }}"
             f"QLabel#gameTitle {{ font-size: {title}px; font-weight: bold; }}"
             f"QLabel#gameStatus {{ font-size: {body}px; }}"
+            f"QLabel#gameCount {{ font-size: {self.win.side_px(PROGRESS_SIZE)}px; "
+            f"font-weight: bold; }}"
             f"QPushButton {{ font-size: {label}px; font-weight: bold; }}")
         self.retell()
         self.board.update()

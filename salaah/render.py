@@ -608,6 +608,28 @@ def lay_out_words(lines: list[str], width: int, family: str, px: int, weight: in
     return placed, height
 
 
+def centre_lines(placed: list[PlacedWord], width: int) -> list[PlacedWord]:
+    """Each drawn line moved to the middle of [width], keeping its words' order and spacing.
+
+    2.74, for the prayer screen. Harry, 9 December 2026: "try centering text on screen when
+    possible, both screens words should be like pages of a book on either side, centered and
+    equal distance." A line is the words that share a y -- wrapping is untouched, only where
+    each finished line sits across the column moves.
+    """
+    lines: dict[int, list[PlacedWord]] = {}
+    for word in placed:
+        lines.setdefault(word.y, []).append(word)
+    out = []
+    for word in placed:
+        row = lines[word.y]
+        left = min(w.x for w in row)
+        right = max(w.x + w.width for w in row)
+        shift = (width - (right - left)) // 2 - left
+        out.append(PlacedWord(word.text, word.line, word.x + shift, word.y, word.width,
+                              word.height))
+    return out
+
+
 class TextBox(QtWidgets.QWidget):
     """Draws a few lines of text, as large as will fit, centred in the box."""
 
@@ -624,6 +646,9 @@ class TextBox(QtWidgets.QWidget):
         self.rtl = rtl
         self.weight = weight
         self.by_word = by_word          # lay out word by word, so one can be highlighted
+        #: Every line centred across the box, not only a lone one -- see centre_lines. Off by
+        #: default; the prayer screen turns it on. 2.74.
+        self.centred = False
         self.highlight: tuple[int, int] | None = None   # (line, word being recited)
         self.highlight_color: str | None = None   # None: the theme's red
         self.lines: list[str] = []
@@ -747,7 +772,9 @@ class TextBox(QtWidgets.QWidget):
             placed, total = lay_out_words(self.lines, self.width(), self.family, px, self.weight,
                                           self.rtl, self.gap)
             top = max(0, (self.height() - total) // 2)
-            if self.one_line and placed:             # a line on its own sits in the middle
+            if self.centred and placed:
+                placed = centre_lines(placed, self.width())
+            elif self.one_line and placed:           # a line on its own sits in the middle
                 left = min(w.x for w in placed)
                 right = max(w.x + w.width for w in placed)
                 shift = (self.width() - (right - left)) // 2 - left
@@ -802,6 +829,12 @@ class ParallelText(QtWidgets.QWidget):
     ROW_GAP = 0.22          # between verses, as a share of the Arabic size
     SLACK = 0.98
     RULE = 2                # the thin line down the middle, at 1080p
+    #: How big a TRANSLITERATION may grow, as a share of the Arabic size, where the screen
+    #: has room -- see layout(). 2.74: Harry, 9 December 2026, "during pages where there are
+    #: only a few words like AA-meen could be bigger to mimic the Arabic size visually".
+    #: Latin capitals stand taller than Arabic letters at one pixel size, so matching the
+    #: LOOK is a little under the number, not the number itself.
+    SOUNDS_SHARE = 0.85
 
     def __init__(self, arabic_family: str, latin_family: str, weight: int = 700):
         super().__init__()
@@ -812,8 +845,14 @@ class ParallelText(QtWidgets.QWidget):
         self.arabic: list[str] = []
         self.meaning: list[str] = []
         self.meaning_rtl = False
+        #: Per row, per Arabic word, which groups of the left column to light -- see lit_meaning.
+        self.lights: list | None = None
         self.highlight: tuple[int, int] | None = None
         self.scale = 1.0
+        #: Like pages of a book: each column's lines centred in it, and the shorter side of a
+        #: row centred against the taller. Off by default (the Qur'an reader keeps its edges);
+        #: the prayer screen turns it on. 2.74.
+        self.centred = False
         self._cache = None
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
 
@@ -831,10 +870,14 @@ class ParallelText(QtWidgets.QWidget):
             self._cache = None
             self.update()
 
-    def set_lines(self, arabic: list[str], meaning: list[str], rtl: bool = False) -> None:
+    def set_lines(self, arabic: list[str], meaning: list[str], rtl: bool = False,
+                  lights: list | None = None) -> None:
+        """[lights], for a transliteration: per row, per Arabic word, the [first, stop) groups
+        of the left column to light red. None for a meaning, which lights in proportion."""
         self.arabic = list(arabic)
         self.meaning = list(meaning) + [""] * (len(arabic) - len(meaning))
         self.meaning_rtl = rtl
+        self.lights = list(lights) if lights is not None else None
         self.highlight = None
         self._cache = None
         self.update()
@@ -854,11 +897,12 @@ class ParallelText(QtWidgets.QWidget):
         return max(int(self.LATIN_FLOOR * self.scale),
                    min(int(self.LATIN_CAP * self.scale), int(arabic_px * self.LATIN_RATIO)))
 
-    def _rows(self, px: int):
-        """Every verse laid out at Arabic size [px]: (arabic words, translation words, row
-        height) per verse, and the total height."""
+    def _rows(self, px: int, lpx: int | None = None):
+        """Every verse laid out at Arabic size [px] (and the translation at [lpx], or its
+        usual share of [px]): (arabic words, translation words, row height) per verse, and
+        the total height."""
         wa, wt, _ = self.columns()
-        lpx = self.latin_px(px)
+        lpx = self.latin_px(px) if lpx is None else lpx
         rows, total = [], 0
         for i, line in enumerate(self.arabic):
             ar, ha = lay_out_words([line], wa, self.arabic_family, px, self.weight, True, 0.18)
@@ -872,7 +916,7 @@ class ParallelText(QtWidgets.QWidget):
 
     def layout(self):
         key = (self.width(), self.height(), self.arabic_family, self.meaning_family,
-               self.meaning_rtl, self.scale)
+               self.meaning_rtl, self.scale, self.lights is not None)
         if self._cache is not None and self._cache[0] == key:
             return self._cache[1]
         room = int(self.height() * self.SLACK)
@@ -884,7 +928,27 @@ class ParallelText(QtWidgets.QWidget):
                 best, low = mid, mid + 1
             else:
                 high = mid - 1
-        rows, total = self._rows(best)
+        # THE ARABIC IS SIZED FIRST AND NEVER GIVES UP A PIXEL, and only then does a
+        # transliteration grow into whatever room is left, up to SOUNDS_SHARE of the Arabic.
+        # In that order on purpose: growing the Latin as part of one fit would shrink the
+        # Arabic on every long page to make the short ones look even, which is the wrong way
+        # round on the one screen where the Arabic is what is prayed.
+        #
+        # A transliteration is recognised by carrying a lights map -- a meaning never does --
+        # so the Qur'an reader and the translation keep the share they always had.
+        lpx = self.latin_px(best)
+        if self.lights is not None:
+            top = max(lpx, int(best * self.SOUNDS_SHARE))
+            lo, hi = lpx, top
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                rows_at, tall = self._rows(best, mid)
+                if tall <= room and self.across(rows_at) <= self.columns()[1]:
+                    lpx, lo = mid, mid + 1
+                else:
+                    hi = mid - 1
+        rows, total = self._rows(best, lpx)
+        self._latin = lpx
         result = (best, rows, total)
         self._cache = (key, result)
         return result
@@ -901,20 +965,26 @@ class ParallelText(QtWidgets.QWidget):
         if not arabic_words or not meaning_words:
             return range(0)
         word = min(self.highlight[1], arabic_words - 1)
-        # A TRANSLITERATION NEEDS NO SPECIAL CASE HERE, AND ONE WAS WRITTEN BEFORE THIS WAS
-        # CHECKED. The sum below is a proportion, which is right for a meaning: the two
-        # languages put their words in another order and a different number of them, so one
-        # Arabic word lights a STRETCH of the translation. A transliteration has exactly one
-        # Latin word per Arabic word, so it looked as though it needed an exact branch.
+        # A TRANSLITERATION NOW CARRIES ITS OWN MAP, AND THIS REVERSES A FINDING FROM 2.72.
         #
-        # It does not. When the counts are equal the proportion degenerates to the identity --
-        # start = word * n // n = word, and end = word + 1 -- so the general path already
-        # returns the single right word. The branch that was added here computed the same
-        # answer by another route; sabotaging it changed nothing, which is how it was found.
+        # At 2.72 an "exact" branch was written here, sabotaged, found to change nothing, and
+        # removed: the machine draft had one Latin word per Arabic word, and with equal counts
+        # the proportion below degenerates to the identity. That was true, for that text.
         #
-        # WHAT ACTUALLY GUARANTEES IT is the word count being equal, and that is asserted in
-        # TransliterationTest segment by segment against both the Arabic and the audio
-        # timings. The guarantee lives there rather than in a branch here.
+        # Harry then wrote the transliteration by ear, the way the prayer is SAID, and spoken
+        # Arabic ignores written word boundaries in both directions -- "wa" comes off the word
+        # it is written onto, and "bismi llāhi" runs together into "Bis-mil-LAA-hir". The
+        # counts stopped matching on 42 of 75 lines, and on 40 of them the proportion lights
+        # the wrong group: through the whole of the tashahhud's second half it runs one word
+        # behind the voice. So the map is worked out from the consonants, which survive both
+        # changes, by tools/align_transliteration.py, stored in the pack, and used here.
+        #
+        # The proportion stays for a meaning, which is what it was always right for.
+        if self.lights is not None and row < len(self.lights) and self.lights[row]:
+            spans = self.lights[row]
+            if word < len(spans) and spans[word]:
+                first, stop = spans[word]
+                return range(max(0, first), min(stop, meaning_words))
         start = word * meaning_words // arabic_words
         end = max(start + 1, (word + 1) * meaning_words // arabic_words)
         return range(start, min(end, meaning_words))
@@ -945,27 +1015,53 @@ class ParallelText(QtWidgets.QWidget):
         arabic_font.setPixelSize(px)
         arabic_font.setWeight(QtGui.QFont.Weight(self.weight))
         latin_font = QtGui.QFont(self.meaning_family)
-        latin_font.setPixelSize(self.latin_px(px))
+        latin_font.setPixelSize(self.drawn_latin_px())
         latin_font.setWeight(QtGui.QFont.Weight(400))
         flags = int(Qt.AlignmentFlag.AlignLeft) | int(Qt.AlignmentFlag.AlignVCenter)
         y = max(0, (self.height() - total) // 2)
         for n, (arabic, meaning, height) in enumerate(rows):
+            arabic_dy = meaning_dy = 0
+            if self.centred:
+                arabic = centre_lines(arabic, wa)
+                meaning = centre_lines(meaning, wt)
+                arabic_dy = (height - self.side_height(arabic)) // 2
+                meaning_dy = (height - self.side_height(meaning)) // 2
             p.setFont(arabic_font)
             p.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
             for i, word in enumerate(arabic):
                 lit = self.highlight == (n, i)
                 p.setPen(red if lit else ink)
-                p.drawText(QtCore.QRect(arabic_x + word.x, y + word.y, word.width + 2, word.height),
-                           flags, word.text)
+                p.drawText(QtCore.QRect(arabic_x + word.x, y + arabic_dy + word.y,
+                                        word.width + 2, word.height), flags, word.text)
             p.setFont(latin_font)
             p.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.meaning_rtl
                                  else Qt.LayoutDirection.LeftToRight)
             lit_words = self.lit_meaning(n)
             for i, word in enumerate(meaning):
                 p.setPen(red if i in lit_words else ink)
-                p.drawText(QtCore.QRect(meaning_x + word.x, y + word.y, word.width + 2, word.height),
-                           flags, word.text)
+                p.drawText(QtCore.QRect(meaning_x + word.x, y + meaning_dy + word.y,
+                                        word.width + 2, word.height), flags, word.text)
             y += height + int(px * self.ROW_GAP)
+
+    @staticmethod
+    def across(rows) -> int:
+        """The widest the left column's words reach. A word is never broken, so a single long
+        one set big enough runs past its column -- through the rule and off the screen's edge
+        once centred -- and fitting the height alone would let it. Found by looking at
+        "AA-meen" grown to fill the page and losing its first letter off the left."""
+        return max((w.x + w.width for _, meaning, _ in rows for w in meaning), default=0)
+
+    @staticmethod
+    def side_height(words: list[PlacedWord]) -> int:
+        """How tall one side of a row is drawn: from its first line's top to its last's foot."""
+        if not words:
+            return 0
+        return max(w.y + w.height for w in words) - min(w.y for w in words)
+
+    def drawn_latin_px(self) -> int:
+        """The size the left column is drawn at -- worked out with the Arabic in layout()."""
+        self.layout()
+        return self._latin
 
 
 class RepeatBadge(QtWidgets.QWidget):

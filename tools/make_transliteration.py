@@ -415,6 +415,17 @@ def main() -> int:
 
     pack_path = PACKS / "en" / "pack.json"
     pack = json.loads(pack_path.read_text(encoding="utf-8"))
+    # THE PACK NO LONGER HOLDS THIS DRAFT, AND --write MUST NOT PUT IT BACK. Since 5 December
+    # 2026 it holds Harry's by-ear version, landed by tools/land_transliteration.py, which is
+    # better than this in every way that matters for a learner -- stress, stopping endings,
+    # the assimilation this script cannot do. Running --write out of habit would replace a
+    # day of his listening with machine output and nothing would look wrong on the screen.
+    # This draft lives on only as the bridge tools/align_transliteration.py rebuilds.
+    if not str(pack.get("transliterationSource", "")).startswith("DRAFT, generated"):
+        print("refusing: the en pack holds a transliteration this script did not write.\n"
+              f"  {pack.get('transliterationSource', '')[:120]}...\n"
+              "Use --check to see the draft. Nothing was written.")
+        return 1
     pack["transliteration"] = {k: [" ".join(w) for w in v] for k, v in made.items()}
     pack["hasTransliteration"] = True
     pack["transliterationSource"] = (
