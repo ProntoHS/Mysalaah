@@ -31,6 +31,27 @@ def two_lines(words: str) -> str:
     middle = min(gaps, key=lambda n: abs(n - len(words) / 2))
     return words[:middle] + "\n" + words[middle + 1:]
 
+
+def match_size(again, back) -> None:
+    """Make Search again as big as Back, and Back as big as Search again if its words need more.
+    2.76.
+
+    Harry asked for the same size. Back's size is not its own: MainWindow.match_the_update_button
+    sets its width to the Update button's after the page is shown, so this has to be called AFTER
+    that and takes Back as it finds it rather than from a number or from its sizeHint (which was
+    18 pixels short of it when this was first written -- found by measuring). Search again goes
+    to whatever it asks for each time: setMinimumSize replaces the last call's, so a long word in one
+    language does not leave the buttons wide in the next (tested; clearing it first was tried and
+    changes nothing, sabotaged to find out).
+    """
+    again.ensurePolished()
+    back.ensurePolished()
+    wide = max(back.minimumWidth(), back.sizeHint().width(), again.sizeHint().width())
+    high = max(back.sizeHint().height(), again.sizeHint().height())
+    again.setMinimumSize(wide, high)
+    back.setMinimumSize(wide, high)
+
+
 class PlaceScreen(QtWidgets.QWidget):
     """A postcode, what it would mean, and a way to keep it."""
 
@@ -124,13 +145,13 @@ class PlaceScreen(QtWidgets.QWidget):
         # takes what is left (it has the stretch), so it gives up exactly the height the two
         # taller buttons need and nothing more. See MainWindow.open_place for the sizing.
         feet = QtWidgets.QHBoxLayout()
-        self.save = QtWidgets.QPushButton(two_lines(window.t("place.save")))
+        self.save = QtWidgets.QPushButton(two_lines(window.t("place.save").upper()))
         self.save.setObjectName("wayOutPrimary")
         self.save.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.save.clicked.connect(self.keep)
         feet.addWidget(self.save)
         feet.addStretch(1)
-        self.leave = QtWidgets.QPushButton(window.t("corner.back"))
+        self.leave = QtWidgets.QPushButton(window.t("corner.back").upper())
         self.leave.setObjectName("wayOut")
         self.leave.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         feet.addWidget(self.leave)
@@ -268,6 +289,6 @@ class PlaceScreen(QtWidgets.QWidget):
 
     def retitle(self) -> None:
         self.heading.setText(self.win.t("place.title"))
-        self.leave.setText(self.win.t("corner.back"))
-        self.save.setText(self.win.t("place.save"))
+        self.leave.setText(self.win.t("corner.back").upper())
+        self.save.setText(two_lines(self.win.t("place.save").upper()))
         self.redraw()

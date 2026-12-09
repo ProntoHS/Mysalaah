@@ -11,7 +11,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import __version__
-from .buttons import BACK, HOLD, LOUDER, NEXT, QUIETER, VOLUME_STEP
+from .buttons import BACK, LOUDER, NEXT, QUIETER, SEQUENCE_PRESSES, VOLUME_STEP, VolumeSequence
 from .backlight import Backlight
 from . import audio
 from .audio import Call, Recitation, Timings, clamp_volume
@@ -2008,6 +2008,10 @@ class MainWindow(QtWidgets.QWidget):
         if not self.outputs.set(True):
             print(f"start: {self.outputs.why}", file=sys.stderr)
         self.notice = None          # the update dialog, while one is on screen
+        #: Four alternating volume presses ask the shutdown question -- see on_button. The level
+        #: the first of them found, so the fourth can put the sound back. 2.76.
+        self.volume_sequence = VolumeSequence()
+        self.volume_before_sequence = 0
         self.backlight = Backlight()
         # Every volume slider and every banner on screen, kept so they can be moved and
         # relabelled together: one notion of volume, one notion of what the banner says.
@@ -3200,6 +3204,17 @@ class MainWindow(QtWidgets.QWidget):
                                   border-radius:{px(10)}px;
                                   min-height:{px(110)}px; min-width:{px(110)}px; }}
             QPushButton#wayOut:pressed {{ background:#8E342C; }}
+            /* SEARCH AGAIN, since 2.76: Back's type size and floor in the mat's blue, with a narrow
+               side padding and almost none above and below, because its words go over two lines and must
+               fit inside Back's height; match_size() widens it to
+               Back's width (or its own, if the words need more). Harry's words. */
+            QPushButton#wayOutBlue {{ background:{LAPIS}; color:white; border:none;
+                                      font-size:{px(32)}px; font-weight:bold;
+                                      padding:{px(2)}px {px(14)}px;
+                                      border-radius:{px(10)}px;
+                                      min-height:{px(110)}px; min-width:{px(110)}px; }}
+            QPushButton#wayOutBlue:pressed {{ background:#1C3768; }}
+            QPushButton#wayOutBlue:disabled {{ background:#8B97B5; color:white; }}
             /* The same rectangle in the mat's blue, for the button that does the thing rather
                than leaving: Set Location. 2.74. Its words go over two lines and a size down
                so they fit a box the width of UPDATE -- Harry asked for exactly that. */
@@ -6521,24 +6536,6 @@ class MainWindow(QtWidgets.QWidget):
         # is currently nothing below here for a waking press to fall into. Sabotaging the
         # return changes no test, which is how that was established rather than assumed. It
         # stays because the next screen wired into on_button would be the one it mattered for.
-        # A VOLUME BUTTON HELD FOR THREE SECONDS IS THE FRONT BUTTON HELD, since 2.75 -- the
-        # same question, by the same method. It was the middle button at 2.74 until Harry found
-        # that the ring switches itself off when the middle is held, so the app never heard.
-        # First, before the sleeping-mat rule below, because the front button's hold is asked
-        # on a sleeping mat too: ask_to_shut_down wakes it first.
-        #
-        # EXCEPT DURING A PRAYER, which is my call and not Harry's words, and is one line to
-        # undo. The README's rule for the ring is "a hold is deliberately ignored, because a
-        # palm resting on a ring in sujood looks exactly like one". Asking "shut down?" in the
-        # middle of somebody's sujood would be the worst moment the mat could choose. The
-        # front button still asks during a prayer; only the ring's hold waits. Its release is
-        # swallowed either way (Gesture.ended), so the palm does not turn the page either.
-        if action == HOLD:
-            if self.playing:
-                return
-            self.stir()
-            self.ask_to_shut_down()
-            return
         if self.asleep:
             self.wake()
             return
@@ -6549,6 +6546,7 @@ class MainWindow(QtWidgets.QWidget):
         # meaning volume -- Harry asked for exactly that. See Notice.pick for why the first
         # step lands on the first answer and never on Yes.
         if self.answering_the_shutdown:
+            self.volume_sequence.reset()
             box = self.shutdown_box
             if action in (LOUDER, QUIETER):
                 box.pick(1 if action == LOUDER else -1)
@@ -6563,8 +6561,40 @@ class MainWindow(QtWidgets.QWidget):
         # others is a broken volume button. The ring's top and bottom are volume wherever you
         # are; only its middle is the press the screens below read.
         if action in (LOUDER, QUIETER):
+            # FOUR VOLUME PRESSES IN A ROW, each the opposite of the last, ask the question the
+            # front button asks when it is held -- since 2.76. See buttons.SEQUENCE_PRESSES for
+            # why it is not a hold (the ring cannot say one: a press is a finished swipe and
+            # letting go is silent) and why it is four (Harry: up then down "someone could put
+            # naturally and it will trigger the popup which we dont want. 4 steps is unambigous").
+            #
+            # THE FOUR PRESSES MUST NOT LEAVE THE SOUND ALTERED. The first three move the volume as
+            # they always do, so each press is seen to work; the fourth puts it back to where the
+            # first found it and asks. Up, down, up, down nets zero except at an end of the bar,
+            # where it does not -- hence restoring the level rather than counting on the sum.
+            #
+            # EXCEPT DURING A PRAYER, my call: the README's rule is that the ring's long-hold
+            # kind of press is ignored there, because asking "shut down?" in the middle of
+            # somebody's sujood would be the worst moment the mat could choose. The run is not
+            # even counted, so four presses made during a prayer and carried past its end are not
+            # a question that arrives late. The front button still asks during a prayer.
+            if self.playing:
+                self.volume_sequence.reset()
+            else:
+                step = self.volume_sequence.feed(action, time.monotonic())
+                if step == 1:
+                    self.volume_before_sequence = (
+                        self.settings.volume if self.settings.recitation else 0)
+                elif step >= SEQUENCE_PRESSES:
+                    self.set_volume(clamp_volume(self.volume_before_sequence))
+                    self.show_volume()
+                    popup = getattr(self, "volume_popup", None)
+                    if popup is not None and not sip_deleted(popup):
+                        popup.close()
+                    self.ask_to_shut_down()
+                    return
             self.nudge_volume(VOLUME_STEP if action == LOUDER else -VOLUME_STEP)
             return
+        self.volume_sequence.reset()
         # THE MIDDLE BUTTON HOLDS THE SOUND, outside a prayer. Harry, 3 December 2026: "during
         # playback of quran or radio, the middle button does nothing, which is right but can i
         # make it stop/pause the quran and radio, pressing again will resume it."
@@ -7063,6 +7093,7 @@ class MainWindow(QtWidgets.QWidget):
         # Measured: called before this line the first opening came out 196 and every opening
         # after it 214, which is the sort of fault that looks like a race and is not.
         self.match_the_update_button(self.wifi_screen.leave)
+        self.wifi_screen.match_feet()           # after Back has its width; see match_size
 
     def open_bluetooth(self) -> None:
         """Go to the Bluetooth screen. Not while praying: the big screen is busy and the touch
@@ -7089,6 +7120,7 @@ class MainWindow(QtWidgets.QWidget):
             self.stack.addWidget(page)
         self.stack.setCurrentWidget(self.bt_page)
         self.match_the_update_button(self.bt_screen.leave)   # after the polish; see open_wifi
+        self.bt_screen.match_feet()
 
     def open_sources(self) -> None:
         """Who the words on this mat belong to, in full.

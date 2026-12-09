@@ -1427,115 +1427,98 @@ class TheVolumeLivesOnTheOutputTest(unittest.TestCase):
         self.assertEqual(40, self.audio.launch_volume(40))
 
 
-class RingHoldTest(unittest.TestCase):
-    """2.75. A VOLUME button held for three seconds asks the front button's question.
+class VolumeSequenceTest(unittest.TestCase):
+    """2.76. FOUR VOLUME PRESSES IN A ROW, each the opposite of the one before, ask the front
+    button's question.
 
-    2.74 gave this to the middle button, and Harry found on 9 December 2026 that the ring
-    switches itself off when the middle is held, so the question never appeared. His words:
-    "can you have it so pressing either the volume up or down buttons triggers the popup
-    instead ... hold for 3 seconds". The middle button now holds nothing.
+    REPLACES RingHoldTest (2.75, a volume button held three seconds). Harry captured the ring on
+    9 December 2026: a volume press is a finished 270 ms swipe that is lifted before it ends, and
+    nothing arrives while the button stays down or when it is let go -- so a held button and a
+    tapped one are the same event and no hold can be told. His design instead: "lets go with
+    option 1 but in 4 steps, someone could put volume up then down naturally and it will trigger
+    the popup which we dont want. 4 steps is unambigous."
 
-    The positions are the captured climb (1012 -> 3200) and drop (3200 -> 500), and the
-    captured middle press (1904). The TIMES are not captured -- nobody has measured how the
-    D01 reports a held volume button, and that it rests at the end of its sweep is an
-    inference -- so these test the rule, not the ring.
+    The class is pure: it is given each volume press and when it happened.
     """
 
-    CLIMB = (1012, 1312, 1612, 1912, 2212, 2512, 2812, 3112, 3200)
-    DROP = (3200, 2900, 2600, 2300, 2000, 1700, 1400, 1100, 500)
+    def run_of(self, presses, gap=0.4, start=100.0):
+        from salaah.buttons import VolumeSequence
+        seq, now, got = VolumeSequence(), start, []
+        for action in presses:
+            got.append(seq.feed(action, now))
+            now += gap
+        return got
 
-    def gesture(self):
-        from salaah.buttons import Gesture
-        return Gesture()
+    def test_it_is_four_presses_and_a_second_and_a_half_apart(self):
+        from salaah.buttons import SEQUENCE_GAP, SEQUENCE_PRESSES
+        self.assertEqual(4, SEQUENCE_PRESSES, "Harry asked for four steps")
+        self.assertEqual(1.5, SEQUENCE_GAP)
 
-    def down(self, g, y, at):
-        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY
-        g.event(EV_KEY, BTN_TOUCH, 1, at)
-        if y is not None:
-            g.event(EV_ABS, ABS_Y, y, at)
-
-    def sweep(self, g, ys, at):
-        from salaah.buttons import ABS_Y, EV_ABS
-        self.down(g, ys[0], at)
-        for y in ys[1:]:
-            g.event(EV_ABS, ABS_Y, y)
-
-    def up(self, g):
-        from salaah.buttons import BTN_TOUCH, EV_KEY
-        return g.event(EV_KEY, BTN_TOUCH, 0)
-
-    def test_it_is_three_seconds(self):
-        from salaah.buttons import HOLD_FOR
-        self.assertEqual(3.0, HOLD_FOR, "Harry asked for three seconds")
-
-    def test_either_volume_button_held_is_a_hold_once(self):
-        from salaah.buttons import HOLD, HOLD_FOR
-        for ys in (self.CLIMB, self.DROP):
-            g = self.gesture()
-            self.sweep(g, ys, 100.0)
-            self.assertIsNone(g.due(100.0 + HOLD_FOR - 0.05), "a hold reported before its time")
-            self.assertEqual(HOLD, g.due(100.0 + HOLD_FOR), "three seconds on a volume is not a hold")
-            self.assertIsNone(g.due(100.0 + HOLD_FOR + 1), "one hold reported twice")
-
-    def test_the_middle_held_is_not_a_hold_any_more(self):
-        """The ring switches itself off there; if it ever does not, holding the middle must
-        still ask nothing -- the middle is the one button that is only ever a select."""
-        from salaah.buttons import HOLD_FOR
-        g = self.gesture()
-        self.down(g, 1904, 0.0)
-        self.assertIsNone(g.due(HOLD_FOR + 10), "the middle button held asked the question")
-        g.due(HOLD_FOR + 10)
-        from salaah.buttons import NEXT
-        self.assertEqual(NEXT, self.up(g), "a long middle press stopped being a select")
-
-    def test_a_silent_middle_press_held_is_not_a_hold_either(self):
-        from salaah.buttons import HOLD_FOR, NEXT
-        g = self.gesture()
-        self.down(g, 1904, 0.0)
-        self.assertEqual(NEXT, self.up(g))
-        self.down(g, None, 5.0)
-        self.assertIsNone(g.due(5.0 + HOLD_FOR + 1))
-
-    def test_letting_go_of_a_hold_says_nothing(self):
-        """Or the box would open and be answered -- or the volume changed -- by the same
-        finger."""
-        from salaah.buttons import HOLD_FOR
-        for ys in (self.CLIMB, self.DROP):
-            g = self.gesture()
-            self.sweep(g, ys, 0.0)
-            g.due(HOLD_FOR + 0.1)
-            self.assertIsNone(self.up(g), "letting go of a hold was also a volume change")
-
-    def test_a_tap_on_a_volume_button_is_still_volume_and_never_a_hold(self):
+    def test_up_down_up_down_is_the_fourth_press_of_a_run(self):
         from salaah.buttons import LOUDER, QUIETER
-        for ys, want in ((self.CLIMB, QUIETER), (self.DROP, LOUDER)):
-            g = self.gesture()
-            self.sweep(g, ys, 0.0)
-            self.assertIsNone(g.due(0.3))
-            self.assertEqual(want, self.up(g))
-            self.assertIsNone(g.due(10.0), "a finished press became a hold afterwards")
+        self.assertEqual([1, 2, 3, 4], self.run_of([LOUDER, QUIETER, LOUDER, QUIETER]))
 
-    def test_a_volume_press_held_for_two_seconds_is_still_just_volume(self):
-        """The front button's number must not be this button's."""
-        from salaah.buttons import LOUDER
-        g = self.gesture()
-        self.sweep(g, self.DROP, 0.0)
-        self.assertIsNone(g.due(2.5), "two and a half seconds asked the question")
-        self.assertEqual(LOUDER, self.up(g), "a long press lost its volume change")
+    def test_it_can_start_either_way(self):
+        from salaah.buttons import LOUDER, QUIETER
+        self.assertEqual([1, 2, 3, 4], self.run_of([QUIETER, LOUDER, QUIETER, LOUDER]))
 
-    def test_a_press_that_stopped_after_a_step_is_not_a_hold(self):
-        """It has not swept; it is a half-press, which the dead band already ignores."""
-        from salaah.buttons import HOLD_FOR
-        g = self.gesture()
-        self.sweep(g, self.CLIMB[:3], 0.0)
-        self.assertIsNone(g.due(HOLD_FOR + 1), "a half-pressed volume button asked the question")
+    def test_up_then_down_alone_is_not_it(self):
+        """The whole reason for four: this is something a thumb does without meaning anything."""
+        from salaah.buttons import LOUDER, QUIETER
+        self.assertEqual([1, 2], self.run_of([LOUDER, QUIETER]))
+        self.assertEqual([1, 2, 3], self.run_of([LOUDER, QUIETER, LOUDER]))
 
-    def test_a_dropped_sync_cancels_a_hold_in_progress(self):
-        from salaah.buttons import HOLD_FOR
-        g = self.gesture()
-        self.sweep(g, self.CLIMB, 0.0)
-        g.dropped()
-        self.assertIsNone(g.due(HOLD_FOR + 1), "a hold survived the kernel throwing events away")
+    def test_the_same_button_again_starts_the_run_over_as_itself(self):
+        from salaah.buttons import LOUDER, QUIETER
+        self.assertEqual([1, 1, 1, 1, 1], self.run_of([LOUDER] * 5))
+        self.assertEqual([1, 2, 1, 2, 3, 4], self.run_of([LOUDER, QUIETER, QUIETER, LOUDER, QUIETER, LOUDER]),
+                         "a repeat did not restart the run from itself")
+
+    def test_a_gap_over_a_second_and_a_half_starts_it_over(self):
+        from salaah.buttons import LOUDER, QUIETER, SEQUENCE_GAP, VolumeSequence
+        seq = VolumeSequence()
+        self.assertEqual(1, seq.feed(LOUDER, 10.0))
+        self.assertEqual(2, seq.feed(QUIETER, 10.0 + SEQUENCE_GAP), "exactly the gap is still in time")
+        self.assertEqual(1, seq.feed(LOUDER, 10.0 + SEQUENCE_GAP + SEQUENCE_GAP + 0.01),
+                         "a press too late carried the run on")
+
+    def test_the_gap_is_between_presses_not_across_the_whole_run(self):
+        from salaah.buttons import LOUDER, QUIETER
+        self.assertEqual([1, 2, 3, 4], self.run_of([LOUDER, QUIETER, LOUDER, QUIETER], gap=1.4),
+                         "a slow but steady run was refused")
+
+    def test_the_run_is_cleared_when_it_completes(self):
+        from salaah.buttons import LOUDER, QUIETER
+        self.assertEqual([1, 2, 3, 4, 1, 2], self.run_of([LOUDER, QUIETER, LOUDER, QUIETER, LOUDER, QUIETER]),
+                         "a fifth press carried on from a finished run")
+
+    def test_anything_else_in_between_ends_the_run(self):
+        from salaah.buttons import LOUDER, QUIETER, VolumeSequence
+        seq = VolumeSequence()
+        seq.feed(LOUDER, 1.0)
+        seq.feed(QUIETER, 1.1)
+        seq.feed(LOUDER, 1.2)
+        seq.reset()
+        self.assertEqual(1, seq.feed(QUIETER, 1.3), "a press between did not break the run")
+
+
+class RingNoLongerHoldsTest(unittest.TestCase):
+    """2.76. The ring reports no hold, so the reader asks for none."""
+
+    def test_nothing_in_the_reader_asks_whether_a_press_became_a_hold(self):
+        from salaah import buttons
+        for gone in ("HOLD", "HOLD_FOR"):
+            self.assertFalse(hasattr(buttons, gone), f"buttons.{gone} is back")
+        self.assertFalse(hasattr(buttons.Gesture, "due"))
+        self.assertFalse(hasattr(buttons.BluetoothButtons, "_check_holds"))
+
+    def test_a_long_contact_on_a_volume_button_is_still_only_a_volume_press(self):
+        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, Gesture, LOUDER
+        g = Gesture()
+        g.event(EV_KEY, BTN_TOUCH, 1, 100.0)
+        for y in (3200, 2900, 2600, 2300, 2000, 1700, 1400, 1100, 500):
+            g.event(EV_ABS, ABS_Y, y)
+        self.assertEqual(LOUDER, g.event(EV_KEY, BTN_TOUCH, 0), "a long press stopped being volume")
 
 
 class RingFacesTest(GestureRingDevicesTest):
@@ -1621,19 +1604,6 @@ class RingFacesTest(GestureRingDevicesTest):
         b, _, _ = self.buttons(found, ring="")
         b._scan()
         self.assertNotIn("/dev/input/event14", b._devices)
-
-    def test_the_reader_asks_for_holds_as_it_goes(self):
-        from salaah.buttons import ABS_Y, BTN_TOUCH, EV_ABS, EV_KEY, HOLD, HOLD_FOR
-        found, b, actions, _ = self.mat()
-        ring = found["/dev/input/event11"]
-        ring.queue = [SimpleNamespace(type=EV_KEY, code=BTN_TOUCH, value=1)] + [
-            SimpleNamespace(type=EV_ABS, code=ABS_Y, value=y)
-            for y in (3200, 2900, 2600, 2300, 2000, 1700, 1400, 1100, 500)]
-        b._pump({ring.fd: ("/dev/input/event11", ring)}, [ring.fd])
-        self.assertEqual([], actions)
-        b._gestures["/dev/input/event11"].began_at -= HOLD_FOR
-        b._pump({}, [])
-        self.assertEqual([HOLD], actions, "the reader never asked whether the press had become a hold")
 
 
 class GestureRingTest(unittest.TestCase):

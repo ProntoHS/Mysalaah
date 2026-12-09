@@ -31,15 +31,18 @@ NEXT, BACK = "next", "back"
 #: and the ring's middle button is a NEXT like any other -- the fault being fixed is that the
 #: other two were ALSO NEXT.
 LOUDER, QUIETER = "louder", "quieter"
-#: Added at 2.74 and moved at 2.75: a VOLUME button held down, which asks the same question the
-#: front button asks when it is held -- restart the app, sleep, or shut down. See Gesture.due().
-#: It was the middle button until Harry found, on 9 December 2026, that the ring switches ITSELF
-#: off when its middle button is held, so nothing ever reached the app.
-HOLD = "hold"
-#: How long a volume button has to be held to mean HOLD. Three seconds, Harry's number: longer
-#: than the front button's two (power.HOLD), because a volume button is the one a child's thumb
-#: rests on while turning the sound up, and a tap must never be near it.
-HOLD_FOR = 3.0
+#: THE FOUR-PRESS SEQUENCE, since 2.76: volume, the other volume, the first again, the other again
+#: -- four presses in a row, each the opposite of the one before and each within SEQUENCE_GAP of
+#: it -- asks the question the front button asks when it is held (restart the app, sleep, shut
+#: down). It is not a HOLD because the ring cannot say one. Captured on the mat, 9 December 2026
+#: (evtest on "D01 Pro Stylus"): a volume press is a finished 270 ms swipe that is lifted
+#: (TRACKING_ID -1) before it ends, and nothing at all arrives while the button stays down or when
+#: it is let go. A held button and a tapped one are the same event. The 2.74 hold (middle) and
+#: the 2.75 hold (volume, 3 s) were both built on a guess about the ring that the ring refuted.
+#: Four alternating presses is Harry's design: up-then-down alone is something a thumb does
+#: naturally, and four cannot be done by accident.
+SEQUENCE_PRESSES = 4
+SEQUENCE_GAP = 1.5
 #: KEY_POWER. See BluetoothButtons._sibling -- a ring that sends this on its own is a ring that
 #: can power the Pi off behind the app's back. Since 2.75 it is swallowed, not read: see _pump.
 KEY_POWER = 116
@@ -264,10 +267,6 @@ class Gesture:
         self.touching = False
         #: Whether we are inside the flush that follows a SYN_DROPPED -- see dropped().
         self.resyncing = False
-        #: When the open contact began, on time.monotonic(), and whether it has already been
-        #: reported as a HOLD -- see due().
-        self.began_at: float | None = None
-        self.held = False
         self.forget()
 
     def forget(self) -> None:
@@ -338,13 +337,6 @@ class Gesture:
         if not self.touching:
             return None
         self.touching = False
-        # A CONTACT ALREADY REPORTED AS A HOLD ENDS IN SILENCE. The hold asked the question;
-        # letting go must not also answer it, or the box would open and be committed by the
-        # same finger in one movement.
-        if self.held:
-            self.held = False
-            self.forget()
-            return None
         if self.first is None and self.resting is not None:
             self.first = self.last = self.low = self.high = self.resting
         if self.first is None or self.last is None:
@@ -400,45 +392,7 @@ class Gesture:
     def began(self, at: float | None = None) -> None:
         """A contact has started. Marks it open and clears what the last one saw."""
         self.touching = True
-        self.held = False
-        self.began_at = time.monotonic() if at is None else at
         self.forget()
-
-    def due(self, now: float | None = None) -> str | None:
-        """HOLD, once, when a VOLUME button has been held for HOLD_FOR seconds; else None.
-
-        2.74 asked this of the middle button. Harry, 9 December 2026: holding the middle
-        button switches the ring itself off, so the app never hears of it and the question
-        never appears -- "the ring controlling the shutdown menu is not an important feature".
-        2.75, same day: "can you have it so pressing either the volume up or down buttons
-        triggers the popup instead ... hold for 3 seconds". The middle button no longer holds
-        anything; a tap on a volume button is still volume.
-
-        ASKED BY THE CLOCK, NOT BY AN EVENT. A finger resting on a button sends nothing at all
-        -- that is the whole lesson of ended() -- so a hold cannot be noticed when something
-        arrives; the reader has to ask. It fires WHILE the button is still down, as the front
-        button's hold does, so the box appears under the finger rather than on letting go.
-
-        WHAT A HELD VOLUME BUTTON LOOKS LIKE, which is an INFERENCE from the capture and not a
-        measurement of a hold. A press sweeps Y the whole way in about 270 ms (see the traces
-        in the class note) and then, as far as anything shows, rests there. So a contact that
-        has swept at least SWIPE and is still open after HOLD_FOR is a volume button being
-        held. Either one: the question is the same up or down, and which way is up is the
-        thing the class note says nothing here can know.
-
-        A CONTACT THAT NEVER SWEPT IS NOT ONE. The middle button rests at 1904 and travels
-        nothing, so holding it asks nothing -- which is the point of 2.75 -- and a half-pressed
-        volume button that stopped after a step or two has not travelled SWIPE either.
-        """
-        if not self.touching or self.held or self.began_at is None:
-            return None
-        now = time.monotonic() if now is None else now
-        if now - self.began_at < HOLD_FOR:
-            return None
-        if self.low is None or self.high is None or self.high - self.low < self.SWIPE:
-            return None
-        self.held = True
-        return HOLD
 
     def dropped(self) -> None:
         """The kernel overran its buffer and threw events away. Distrust everything held.
@@ -474,9 +428,6 @@ class Gesture:
         """
         self.forget()
         self.touching = False
-        # No hold state is cleared here: `touching` False already makes due() say nothing, and
-        # began() resets it for the next contact. Two lines that did it were added at 2.74
-        # and taken out again when sabotaging them changed no test -- unreachable, so unclaimed.
         self.resting = None
         self.resyncing = True
 
@@ -519,6 +470,43 @@ class Gesture:
             return
         if isinstance(where, int) and not isinstance(where, bool):
             self.resting = where
+
+
+class VolumeSequence:
+    """Four volume presses in a row, each the opposite of the one before: the ring's way of asking
+    "restart, sleep or shut down?" -- see SEQUENCE_PRESSES for why it is not a hold.
+
+    Pure: it is told each volume press and when it happened, and says how far along the run is.
+    It does not know which way is up and does not need to (which end is which is the one thing
+    the Gesture note says nothing here can know): only that a press went the OTHER way from the
+    last. Starting either way counts. A press the same way, or later than SEQUENCE_GAP after the
+    last, is not a mistake to be forgiven -- it starts the run again, as itself, so a fumble costs
+    one more try and a thumb that merely turns the sound up never gets anywhere near four.
+    """
+
+    def __init__(self) -> None:
+        self.count = 0
+        self._last: str | None = None
+        self._at = 0.0
+
+    def feed(self, action: str, now: float) -> int:
+        """Take a volume press. Returns how many of the run it is (1 to SEQUENCE_PRESSES);
+        on the last one the run is cleared, so the next press starts a new one."""
+        if self.count and action != self._last and now - self._at <= SEQUENCE_GAP:
+            self.count += 1
+        else:
+            self.count = 1
+        self._last, self._at = action, now
+        reached = self.count
+        if reached >= SEQUENCE_PRESSES:
+            self.reset()
+        return reached
+
+    def reset(self) -> None:
+        """Forget the run. Anything that is not a volume press does this: the sequence is
+        four volume presses and nothing in between."""
+        self.count = 0
+        self._last = None
 
 
 class BluetoothButtons:
@@ -808,11 +796,8 @@ class BluetoothButtons:
                 self._stop.wait(0.5)
                 continue
             by_fd = {d.fd: (p, d) for p, d in self._devices.items()}
-            # A TENTH OF A SECOND WHILE A FINGER IS DOWN, so a hold is noticed within 0.1s of
-            # its two seconds rather than up to half a second late; the usual half second
-            # otherwise, so an idle mat is not woken ten times a second for nothing.
             try:
-                ready, _, _ = select.select(list(by_fd), [], [], 0.1 if self._touching() else 0.5)
+                ready, _, _ = select.select(list(by_fd), [], [], 0.5)
             except (OSError, ValueError):
                 ready = []
             self._pump(by_fd, ready)
@@ -856,14 +841,3 @@ class BluetoothButtons:
                         self.on_action(action)
             except OSError:  # device went away (switched off or out of range)
                 self._drop(path)
-        self._check_holds()
-
-    def _check_holds(self, now: float | None = None) -> None:
-        """Ask every open contact whether it has become a hold. See Gesture.due()."""
-        for gesture in list(self._gestures.values()):
-            action = gesture.due(now)
-            if action:
-                self.on_action(action)
-
-    def _touching(self) -> bool:
-        return any(g.touching for g in self._gestures.values())

@@ -23,6 +23,7 @@ signal rather than poked at from underneath.
 from __future__ import annotations
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
+from .placescreen import match_size, two_lines
 from .keys import Keyboard
 from .network import Wifi
 
@@ -192,8 +193,14 @@ class WifiScreen(QtWidgets.QWidget):
         # the left-to-right languages, to keep company with a Back button it has to share a
         # row with.
         feet.setContentsMargins(self.win.px(48), self.win.px(14), 0, 0)
-        self.again = QtWidgets.QPushButton(self.win.t("wifi.again"))
-        self.again.setObjectName("pill")
+        # SEARCH / AGAIN, since 2.76: the size of Back, in the mat's blue with white words, upper
+        # case, over two lines at Back's own type size. Harry, 9 December 2026: "make the search
+        # again button same size as back button but blue with white font, bottom left location,
+        # split over 2 sentences, uppercase, same font size at back button text." Bottom left it
+        # already was. The size is matched to Back's in match_size rather than written as a
+        # number, so it holds in every language.
+        self.again = QtWidgets.QPushButton(two_lines(self.win.t("wifi.again").upper()))
+        self.again.setObjectName("wayOutBlue")
         self.again.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.again.clicked.connect(self.look)
         feet.addWidget(self.again)
@@ -384,13 +391,17 @@ class WifiScreen(QtWidgets.QWidget):
         if not self.network_rows():
             self.look()
 
+    def match_feet(self) -> None:
+        """Search again the size of Back. Called by MainWindow after Back has been sized."""
+        match_size(self.again, self.leave)
+
     def shutdown(self) -> None:
         if self.busy():
             self.errand.wait(2000)
 
     def retitle(self) -> None:
         self.heading.setText(self.win.t("wifi.title"))
-        self.again.setText(self.win.t("wifi.again"))
+        self.again.setText(two_lines(self.win.t("wifi.again").upper()))
         self.leave.setText(self.win.t("corner.back").upper())
         self.give_up.setText(self.win.t("wifi.cancel"))
         self.join.setText(self.win.t("wifi.join"))

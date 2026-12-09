@@ -16369,44 +16369,59 @@ class TheRingAnswersTheShutdownTest(unittest.TestCase):
         return w
 
     def held(self, w):
-        from salaah.buttons import HOLD
-        w.on_button(HOLD)
+        """The ring's way of asking, since 2.76: four volume presses, each the opposite of the
+        last. (Named held() from 2.74/2.75, when it was a hold; the ring cannot report one.)"""
+        from salaah.buttons import LOUDER, QUIETER
+        for action in (LOUDER, QUIETER, LOUDER, QUIETER):
+            w.on_button(action)
         settle()
-        self.assertTrue(w.answering_the_shutdown, "a volume button held did not ask")
+        self.assertTrue(w.answering_the_shutdown, "four volume presses did not ask")
         return w.shutdown_box
 
-    def test_the_hold_asks_the_front_buttons_question(self):
+    def test_the_sequence_asks_the_front_buttons_question(self):
         w = self.window()
         box = self.held(w)
         labels = [b.text() for b in box.choices]
         self.assertEqual([w.t("shutdown.restart"), w.t("shutdown.sleep"), w.t("shutdown.yes")],
                          labels, "not the same three answers the front button offers")
 
-    def test_a_hold_during_a_prayer_is_a_palm_in_sujood_and_asks_nothing(self):
-        """The README's rule for the ring: a hold is a palm resting on it in sujood. The front
-        button still asks during a prayer; the ring's hold does not."""
-        from salaah.buttons import HOLD
+    def test_the_sequence_during_a_prayer_asks_nothing(self):
+        """The README's rule for the ring: its kind of press is ignored in a prayer, where a palm
+        or a thumb may rest on it in sujood. The front button still asks during a prayer; the
+        ring's four presses do not, and are not even counted."""
+        from salaah.buttons import LOUDER, QUIETER
         w = self.window()
         w.start("dhuhr", w.school.prayers["dhuhr"][0])
         settle()
         self.assertTrue(w.playing)
         page = w.session.position
-        w.on_button(HOLD)
+        for action in (LOUDER, QUIETER, LOUDER, QUIETER):
+            w.on_button(action)
         settle()
-        self.assertFalse(w.answering_the_shutdown, "a palm in sujood asked to shut the mat down")
-        self.assertEqual(page, w.session.position, "the hold turned the page")
+        self.assertFalse(w.answering_the_shutdown, "four presses in sujood asked to shut the mat down")
+        self.assertEqual(page, w.session.position, "the presses turned the page")
+        self.assertEqual(0, w.volume_sequence.count, "a prayer's presses were counted")
         w.ask_to_shut_down()                      # the front button's road is untouched
         self.assertTrue(w.answering_the_shutdown)
 
-    def test_the_hold_asks_on_a_sleeping_mat_too(self):
-        """As the front button's does: ask_to_shut_down wakes the mat first. The sleeping
-        rule -- a press only wakes -- must not swallow it."""
+    def test_the_first_press_on_a_sleeping_mat_only_wakes_it_and_is_not_counted(self):
+        """The sleeping rule: a press only wakes. It is not the first of the four, so a mat woken
+        by a volume button and then asked four more times asks, and one asked three does not."""
+        from salaah.buttons import LOUDER, QUIETER
         w = self.window()
         w.asleep = True
         woken = []
         w.wake = lambda: (woken.append(True), setattr(w, "asleep", False))
-        self.held(w)
+        w.on_button(LOUDER)
         self.assertEqual([True], woken)
+        self.assertEqual(0, w.volume_sequence.count, "the waking press was counted")
+        for action in (QUIETER, LOUDER, QUIETER):
+            w.on_button(action)
+        settle()
+        self.assertFalse(w.answering_the_shutdown, "the waking press counted as the first of four")
+        w.on_button(LOUDER)
+        settle()
+        self.assertTrue(w.answering_the_shutdown)
 
     def test_the_volume_buttons_step_through_the_answers_and_round_the_end(self):
         from salaah.buttons import LOUDER, QUIETER
@@ -32585,3 +32600,333 @@ class TheEditsOf275Test(unittest.TestCase):
                     self.assertGreaterEqual(b.width(), b.sizeHint().width(), f"{b.text()!r} cut off")
                     self.assertTrue(QtGui.QKeySequence.mnemonic(b.text()).isEmpty(), b.text())
                 self.assertLessEqual(box.width(), w.width(), "wider than the screen")
+
+
+class TheEditsOf276Test(unittest.TestCase):
+    """2.76. Harry, 9 December 2026, after capturing the ring: "lets go with option 1 but in 4
+    steps, someone could put volume up then down naturally and it will trigger the popup which
+    we dont want. 4 steps is unambigous. also have minor edits". The minor edits are the
+    Location page's words and the Search again button."""
+
+    def window(self, lang="en", **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": True, "place": "Bury",
+                                   "lang": lang, "volume": 60, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        self.halted = []
+        w.shut_the_mat_down = lambda: self.halted.append(True)
+        w.sleep = lambda: None
+        w.restart_the_app = lambda: None
+        return w
+
+    class Clock:
+        """time with a monotonic() we can move, so a gap between presses can be made."""
+        def __init__(self):
+            import time as real
+            self.real, self.now = real, 1000.0
+        def monotonic(self):
+            return self.now
+        def __getattr__(self, name):
+            return getattr(self.real, name)
+
+    def press(self, w, clock, actions, gap=0.3):
+        from unittest import mock
+        with mock.patch("salaah.ui.time", clock):
+            for action in actions:
+                w.on_button(action)
+                clock.now += gap
+
+    # --- the four presses --------------------------------------------------------------
+
+    def test_four_alternating_presses_ask_either_way_round(self):
+        from salaah.buttons import LOUDER, QUIETER
+        for order in ((LOUDER, QUIETER, LOUDER, QUIETER), (QUIETER, LOUDER, QUIETER, LOUDER)):
+            with self.subTest(order[0]):
+                w = self.window()
+                self.press(w, self.Clock(), order)
+                settle()
+                self.assertTrue(w.answering_the_shutdown)
+
+    def test_up_then_down_alone_asks_nothing(self):
+        """Harry's reason for four: "someone could put volume up then down naturally"."""
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        self.press(w, self.Clock(), (LOUDER, QUIETER))
+        settle()
+        self.assertFalse(w.answering_the_shutdown)
+        self.press(w, self.Clock(), (LOUDER,))
+        self.assertFalse(w.answering_the_shutdown, "three presses asked")
+
+    def test_the_first_three_presses_move_the_volume_as_they_always_did(self):
+        from salaah.buttons import LOUDER, QUIETER, VOLUME_STEP
+        w = self.window()
+        self.press(w, self.Clock(), (LOUDER, QUIETER, LOUDER))
+        self.assertEqual(60 + VOLUME_STEP, w.settings.volume, "a press that is not the last stopped being volume")
+
+    def test_the_fourth_press_leaves_the_volume_where_the_first_found_it(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        self.press(w, self.Clock(), (LOUDER, QUIETER, LOUDER, QUIETER))
+        self.assertEqual(60, w.settings.volume)
+        self.assertTrue(w.settings.recitation)
+
+    def test_even_at_the_top_of_the_bar_where_up_and_down_do_not_cancel(self):
+        """100, up (stays 100), down (95), up (100), down: the sum is not zero. The level is
+        restored, not left to cancel."""
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window(volume=100)
+        self.press(w, self.Clock(), (LOUDER, QUIETER, LOUDER, QUIETER))
+        self.assertEqual(100, w.settings.volume, "the sequence left the volume lower than it found it")
+        w2 = self.window(volume=100)
+        self.press(w2, self.Clock(), (QUIETER, LOUDER, QUIETER, LOUDER))
+        self.assertEqual(100, w2.settings.volume)
+
+    def test_and_from_silence(self):
+        """Recitation off is the bottom of the bar. It comes back off, not at the old level."""
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window(recitation=False)
+        self.press(w, self.Clock(), (LOUDER, QUIETER, LOUDER, QUIETER))
+        self.assertFalse(w.settings.recitation, "the sequence turned the sound on")
+
+    def test_a_gap_over_a_second_and_a_half_between_presses_breaks_the_run(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        clock = self.Clock()
+        self.press(w, clock, (LOUDER, QUIETER, LOUDER), gap=2.0)
+        self.press(w, clock, (QUIETER,))
+        settle()
+        self.assertFalse(w.answering_the_shutdown)
+
+    def test_a_slow_steady_run_is_still_a_run(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        self.press(w, self.Clock(), (LOUDER, QUIETER, LOUDER, QUIETER), gap=1.4)
+        settle()
+        self.assertTrue(w.answering_the_shutdown)
+
+    def test_two_presses_the_same_way_break_it(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        self.press(w, self.Clock(), (LOUDER, LOUDER, QUIETER, LOUDER))
+        settle()
+        self.assertFalse(w.answering_the_shutdown)
+
+    def test_the_middle_button_in_the_middle_of_a_run_breaks_it(self):
+        from salaah.buttons import LOUDER, NEXT, QUIETER
+        w = self.window()
+        self.press(w, self.Clock(), (LOUDER, QUIETER, LOUDER, NEXT, QUIETER))
+        settle()
+        self.assertFalse(w.answering_the_shutdown)
+
+    def test_the_volume_slider_is_put_away_for_the_question(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        w.open_settings()                    # a screen with the speaker key to hang the slider on
+        settle()
+        clock = self.Clock()
+        self.press(w, clock, (LOUDER, QUIETER, LOUDER))
+        settle()
+        popup = getattr(w, "volume_popup", None)
+        self.assertTrue(popup is not None and popup.isVisible(), "no slider to be put away")
+        self.press(w, clock, (QUIETER,))
+        settle()
+        self.assertTrue(w.answering_the_shutdown)
+        from salaah.ui import sip_deleted
+        self.assertTrue(sip_deleted(popup) or not popup.isVisible(),
+                        "the slider sat on top of the question")
+
+    def test_while_the_question_is_up_the_presses_step_through_it_and_are_not_counted(self):
+        """They are the ring's answer: four of them must not halt or re-ask."""
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        clock = self.Clock()
+        self.press(w, clock, (LOUDER, QUIETER, LOUDER, QUIETER))
+        settle()
+        box = w.shutdown_box
+        self.press(w, clock, (LOUDER, QUIETER, LOUDER, QUIETER))
+        settle()
+        self.assertTrue(w.answering_the_shutdown)
+        self.assertIs(box, w.shutdown_box, "the question was asked again over itself")
+        self.assertEqual([], self.halted, "stepping through the answers committed one")
+        self.assertEqual(0, w.volume_sequence.count)
+
+    def test_a_run_begun_before_the_front_button_asked_does_not_finish_after_it(self):
+        """Three presses, then the power button asks the question, the ring answers it (so the
+        run is over), and the next volume press must be a first, not a fourth."""
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        clock = self.Clock()
+        self.press(w, clock, (LOUDER, QUIETER, LOUDER))
+        w.ask_to_shut_down()
+        settle()
+        self.assertTrue(w.answering_the_shutdown)
+        self.press(w, clock, (QUIETER,))            # steps the answers
+        w.shutdown_box.reject()
+        settle()
+        self.assertFalse(w.answering_the_shutdown)
+        self.press(w, clock, (QUIETER,))
+        settle()
+        self.assertFalse(w.answering_the_shutdown, "a run from before the question finished after it")
+
+    def test_it_asks_again_after_the_question_is_gone(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        clock = self.Clock()
+        self.press(w, clock, (LOUDER, QUIETER, LOUDER, QUIETER))
+        settle()
+        w.shutdown_box.reject()
+        settle()
+        self.assertFalse(w.answering_the_shutdown)
+        self.press(w, clock, (QUIETER, LOUDER, QUIETER, LOUDER))
+        settle()
+        self.assertTrue(w.answering_the_shutdown)
+
+    def test_a_prayer_forgets_a_run_begun_before_it(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        clock = self.Clock()
+        self.press(w, clock, (LOUDER, QUIETER, LOUDER))
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        self.press(w, clock, (QUIETER,))
+        settle()
+        self.assertFalse(w.answering_the_shutdown, "a run begun before the prayer finished inside it")
+        self.assertEqual(0, w.volume_sequence.count)
+
+    def test_the_hold_is_gone(self):
+        from salaah import ui
+        self.assertFalse(hasattr(ui, "HOLD"))
+
+    # --- the Location page -------------------------------------------------------------
+
+    def test_back_and_set_location_are_upper_case_in_every_language(self):
+        for lang in sorted(available_packs(ASSETS)):
+            with self.subTest(lang):
+                w = self.window(lang)
+                w.open_settings(); settle(); w.open_place(); settle()
+                s = w.place_screen
+                self.assertEqual(w.t("corner.back").upper(), s.leave.text())
+                self.assertEqual(w.t("place.save").upper(), s.save.text().replace("\n", " "))
+                s.retitle()
+                self.assertEqual(w.t("corner.back").upper(), s.leave.text(), "retitle lost the capitals")
+                self.assertEqual(w.t("place.save").upper(), s.save.text().replace("\n", " "))
+                self.assertIn("\n", s.save.text() if " " in w.t("place.save") else "\n",
+                              "Set Location is no longer over two lines")
+
+    # --- Search again ------------------------------------------------------------------
+
+    def screens(self, w):
+        w.open_settings(); settle(); w.open_wifi(); settle()
+        yield "wifi", w.wifi_screen
+        w.open_settings(); settle(); w.open_bluetooth(); settle()
+        yield "bluetooth", w.bt_screen
+
+    def test_search_again_is_the_size_of_back_in_every_language(self):
+        for lang in sorted(available_packs(ASSETS)):
+            w = self.window(lang)
+            for name, s in self.screens(w):
+                with self.subTest(f"{lang} {name}"):
+                    self.assertEqual(s.leave.size(), s.again.size(), "not the size of Back")
+                    self.assertGreaterEqual(s.again.width(), 100)
+
+    def test_search_again_is_back_s_size_and_not_a_new_one(self):
+        """Back is the Update button's rectangle (2.68). Matching Search again to it must not
+        change it: 214 x 136 in English at this scale, as it was at 2.75."""
+        w = self.window()
+        sizes = {}
+        for name, s in self.screens(w):
+            sizes[name] = (s.leave.width(), s.leave.height())
+        self.assertEqual({"wifi": (214, 136), "bluetooth": (214, 136)}, sizes)
+
+    def test_search_again_is_over_two_lines_in_capitals_in_every_language(self):
+        for lang in sorted(available_packs(ASSETS)):
+            w = self.window(lang)
+            for name, s in self.screens(w):
+                with self.subTest(f"{lang} {name}"):
+                    key = "wifi.again" if name == "wifi" else "bt.again"
+                    self.assertEqual(w.t(key).upper(), s.again.text().replace("\n", " "))
+                    if " " in w.t(key):
+                        self.assertEqual(2, len(s.again.text().split("\n")))
+
+    def test_a_retitled_page_keeps_search_again_in_capitals_over_two_lines(self):
+        w = self.window()
+        for name, s in self.screens(w):
+            with self.subTest(name):
+                key = "wifi.again" if name == "wifi" else "bt.again"
+                s.again.setText("something else")
+                s.retitle()
+                self.assertEqual(w.t(key).upper(), s.again.text().replace("\n", " "))
+                self.assertEqual(2, len(s.again.text().split("\n")), "retitle put it back on one line")
+
+    def test_search_again_is_blue_with_white_words_at_backs_type_size(self):
+        from salaah.ui import LAPIS
+        w = self.window()
+        for name, s in self.screens(w):
+            with self.subTest(name):
+                self.assertEqual("wayOutBlue", s.again.objectName())
+                self.assertEqual(s.leave.font().pixelSize() or s.leave.font().pointSizeF(),
+                                 s.again.font().pixelSize() or s.again.font().pointSizeF(),
+                                 "not Back's type size")
+                img = s.again.grab().toImage()
+                # a pixel well inside the button, clear of its corners and its words
+                self.assertEqual(QtGui.QColor(LAPIS).rgb(), img.pixelColor(8, img.height() // 2).rgb(),
+                                 "not the mat's blue")
+                whites = sum(1 for x in range(img.width()) for y in range(img.height())
+                             if img.pixelColor(x, y).lightness() > 240)
+                self.assertGreater(whites, 150, "no white words on it")
+
+    def test_search_again_is_bottom_left_in_line_with_back(self):
+        w = self.window()
+        for name, s in self.screens(w):
+            with self.subTest(name):
+                a, b = s.again.geometry(), s.leave.geometry()
+                self.assertLess(a.right(), b.left(), "not to the left of Back")
+                self.assertEqual(b.bottom(), a.bottom(), "not on Back's line")
+                self.assertEqual(b.top(), a.top())
+                self.assertLess(a.left(), s.width() // 4, "not on the left")
+
+    def test_the_words_fit_the_button_in_every_language(self):
+        for lang in sorted(available_packs(ASSETS)):
+            w = self.window(lang)
+            for name, s in self.screens(w):
+                with self.subTest(f"{lang} {name}"):
+                    fm = s.again.fontMetrics()
+                    for line in s.again.text().split("\n"):
+                        self.assertLessEqual(fm.horizontalAdvance(line), s.again.width(),
+                                             f"{line!r} runs off the button")
+                    self.assertLessEqual(fm.height() * len(s.again.text().split("\n")), s.again.height())
+
+    def test_a_long_word_widens_both_and_a_shorter_one_brings_them_back(self):
+        """match_size sets the sizes afresh every call, so one language's long word does
+        not leave the buttons wide in the next. (A language is changed by restarting the app, so
+        this stands the long word in for one.)"""
+        w = self.window()
+        w.open_settings(); settle(); w.open_wifi(); settle()
+        s = w.wifi_screen
+        s.again.setText("A VERY VERY VERY LONG LABEL\nOVER TWO LINES")
+        s.match_feet()
+        settle()
+        self.assertGreater(s.again.width(), 214, "the long word did not widen the button")
+        self.assertEqual(s.leave.width(), s.again.width(), "Back did not grow to match")
+        s.retitle()
+        w.match_the_update_button(s.leave)
+        s.match_feet()
+        settle()
+        self.assertEqual((214, 136), (s.leave.width(), s.leave.height()), "Back stayed wide")
+        self.assertEqual(s.leave.size(), s.again.size())
+
+    def test_it_still_searches(self):
+        w = self.window()
+        w.open_settings(); settle(); w.open_wifi(); settle()
+        s = w.wifi_screen
+        seen = []
+        s.look = lambda: seen.append(True)
+        s.again.clicked.disconnect()
+        s.again.clicked.connect(s.look)
+        s.again.click()
+        self.assertEqual([True], seen)
