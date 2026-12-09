@@ -126,11 +126,21 @@ class BluetoothScreen(QtWidgets.QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
         body = QtWidgets.QVBoxLayout()
-        body.setContentsMargins(self.win.px(20), self.win.px(14), self.win.px(20), 0)
+        # NO SIDE MARGINS ON THE BODY EITHER, SINCE 2.75, SO THE SCROLL BAR CAN REACH THE EDGE.
+        # Harry, 9 December 2026: the Wi-Fi scroll bar "is wider than the others, make
+        # consistent". Measured, it is the same 118px as every other bar and the same round
+        # handle -- what differed is WHERE it sat: 20px in from the edge here, hard against the
+        # edge (under the house) on the Qur'an list, the Sources page and the du'a boards. A bar
+        # floating off the edge beside a list that has a margin reads as a fatter bar. So the
+        # list is given the whole width and the things above it, and the rows inside it, carry
+        # the 20px instead -- the same arrangement the Qur'an list has. Both margins, not one:
+        # the bar is on the left in Arabic and Urdu and the margin has to follow it.
+        body.setContentsMargins(0, self.win.px(14), 0, 0)
         body.setSpacing(self.win.px(10))
         lay.addLayout(body, 1)
 
         top = QtWidgets.QHBoxLayout()
+        top.setContentsMargins(self.win.px(20), 0, self.win.px(20), 0)
         self.heading = QtWidgets.QLabel(self.win.t("bt.title"))
         self.heading.setObjectName("h1")
         top.addWidget(self.heading)
@@ -143,6 +153,7 @@ class BluetoothScreen(QtWidgets.QWidget):
         self.saying = QtWidgets.QLabel("")
         self.saying.setObjectName("settingHead")
         self.saying.setWordWrap(True)
+        self.saying.setContentsMargins(self.win.px(20), 0, self.win.px(20), 0)
         body.addWidget(self.saying)
 
         self.scroll = QtWidgets.QScrollArea()
@@ -152,6 +163,7 @@ class BluetoothScreen(QtWidgets.QWidget):
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QtWidgets.QWidget()
         self.rows = QtWidgets.QVBoxLayout(inner)
+        self.rows.setContentsMargins(self.win.px(20), 0, self.win.px(20), 0)
         self.rows.setSpacing(self.win.px(10))
         self.scroll.setWidget(inner)
         body.addWidget(self.scroll, 1)

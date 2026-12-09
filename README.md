@@ -40,11 +40,13 @@ Bluetooth ring or shutter button. It starts by itself when the Pi turns on.
 - **Ring or shutter button:** a click moves to the next step. Volume Down (the second button on
   some remotes) goes back. A press held longer than one second is ignored, so a palm resting on
   the ring in sujood doesn't turn the page.
-- **The D01 ring's middle button, held for two seconds** (since 2.74) asks the same question as
-  holding the power button: Restart app, Sleep or Yes (shut down). The ring's volume buttons step
-  through the three and the middle button chooses; nothing is chosen until a volume button is
-  pressed, and the box answers "no" by itself after ten seconds. **Not during a prayer** — there a
-  hold is a palm in sujood, and it does nothing at all.
+- **Either of the D01 ring's volume buttons, held for three seconds** (since 2.75) asks the same
+  question as holding the power button: Restart app, Sleep or Yes (shut down). A tap is still
+  volume. Once the box is up, the volume buttons step through the three and the middle button
+  chooses; nothing is chosen until a volume button is pressed, and the box answers "no" by itself
+  after ten seconds. **Not during a prayer** — there a hold is a palm in sujood, and it does
+  nothing at all. The middle button is not used for this: the ring switches itself off when its
+  middle button is held, so the app never hears of it.
 - **Power button:** a click puts the mat to sleep — both screens off — and the next click wakes it
   at the main menu, with the 7" back on the Qibla, however it was left. It works from any screen,
   a prayer included, which also makes it the way out of anything that has stopped behaving. See

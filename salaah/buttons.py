@@ -31,14 +31,17 @@ NEXT, BACK = "next", "back"
 #: and the ring's middle button is a NEXT like any other -- the fault being fixed is that the
 #: other two were ALSO NEXT.
 LOUDER, QUIETER = "louder", "quieter"
-#: Added at 2.74: the middle button held down, which asks the same question the front button
-#: asks when it is held -- restart the app, sleep, or shut down. See Gesture.due().
+#: Added at 2.74 and moved at 2.75: a VOLUME button held down, which asks the same question the
+#: front button asks when it is held -- restart the app, sleep, or shut down. See Gesture.due().
+#: It was the middle button until Harry found, on 9 December 2026, that the ring switches ITSELF
+#: off when its middle button is held, so nothing ever reached the app.
 HOLD = "hold"
-#: How long the middle button has to be held to mean HOLD. The front button's number
-#: (power.HOLD), so one gesture means one thing whichever button makes it.
-HOLD_FOR = 2.0
+#: How long a volume button has to be held to mean HOLD. Three seconds, Harry's number: longer
+#: than the front button's two (power.HOLD), because a volume button is the one a child's thumb
+#: rests on while turning the sound up, and a tap must never be near it.
+HOLD_FOR = 3.0
 #: KEY_POWER. See BluetoothButtons._sibling -- a ring that sends this on its own is a ring that
-#: can power the Pi off behind the app's back.
+#: can power the Pi off behind the app's back. Since 2.75 it is swallowed, not read: see _pump.
 KEY_POWER = 116
 
 EV_KEY = 0x01
@@ -402,30 +405,37 @@ class Gesture:
         self.forget()
 
     def due(self, now: float | None = None) -> str | None:
-        """HOLD, once, when the middle button has been held for HOLD_FOR seconds; else None.
+        """HOLD, once, when a VOLUME button has been held for HOLD_FOR seconds; else None.
 
-        2.74. Harry, 9 December 2026: "pressing and holding the middle button triggers a
-        shutdown ... change it so pressing and holding the middle button is the same as
-        pressing and holding the physical sleep button instead".
+        2.74 asked this of the middle button. Harry, 9 December 2026: holding the middle
+        button switches the ring itself off, so the app never hears of it and the question
+        never appears -- "the ring controlling the shutdown menu is not an important feature".
+        2.75, same day: "can you have it so pressing either the volume up or down buttons
+        triggers the popup instead ... hold for 3 seconds". The middle button no longer holds
+        anything; a tap on a volume button is still volume.
 
         ASKED BY THE CLOCK, NOT BY AN EVENT. A finger resting on a button sends nothing at all
         -- that is the whole lesson of ended() -- so a hold cannot be noticed when something
         arrives; the reader has to ask. It fires WHILE the button is still down, as the front
         button's hold does, so the box appears under the finger rather than on letting go.
 
-        THE MIDDLE ONLY, AND STILL. Where the contact started decides it, by the same band
-        ended() uses, and a contact that has moved is a swipe being made slowly, not a hold:
-        a volume swipe must never open the shutdown question.
+        WHAT A HELD VOLUME BUTTON LOOKS LIKE, which is an INFERENCE from the capture and not a
+        measurement of a hold. A press sweeps Y the whole way in about 270 ms (see the traces
+        in the class note) and then, as far as anything shows, rests there. So a contact that
+        has swept at least SWIPE and is still open after HOLD_FOR is a volume button being
+        held. Either one: the question is the same up or down, and which way is up is the
+        thing the class note says nothing here can know.
+
+        A CONTACT THAT NEVER SWEPT IS NOT ONE. The middle button rests at 1904 and travels
+        nothing, so holding it asks nothing -- which is the point of 2.75 -- and a half-pressed
+        volume button that stopped after a step or two has not travelled SWIPE either.
         """
         if not self.touching or self.held or self.began_at is None:
             return None
         now = time.monotonic() if now is None else now
         if now - self.began_at < HOLD_FOR:
             return None
-        start = self.first if self.first is not None else self.resting
-        if start is None or not (self.MIDDLE[0] <= start <= self.MIDDLE[1]):
-            return None
-        if self.low is not None and self.high is not None and self.high - self.low > self.STILL:
+        if self.low is None or self.high is None or self.high - self.low < self.SWIPE:
             return None
         self.held = True
         return HOLD
@@ -656,6 +666,11 @@ class BluetoothButtons:
         ring is right whichever way the capture comes out: they are all the ring, and the
         ring is what Harry asked the mat to take for itself and nothing else.
 
+        2.75: HE THEN FOUND THE RING SWITCHES ITSELF OFF on a held middle button, which is a
+        likelier account of "the popup never appears" than any of the above, and leaves the
+        halt itself unexplained. The faces stay grabbed -- it costs nothing and closes the
+        route if the inference was right -- but KEY_POWER from them is no longer a hold.
+
         By ADDRESS, so it can only ever be the bound ring: a speaker's controls have an
         address of their own and are still let go, which is the 2.68 rule unchanged.
         """
@@ -814,11 +829,15 @@ class BluetoothButtons:
             gesture = self._gestures.get(path)
             try:
                 for ev in dev.read():
-                    # KEY_POWER FROM THE RING IS THE HOLD, on whichever face it arrives -- see
-                    # _sibling. Pressed, not released, and only from a device held as ours.
+                    # KEY_POWER FROM THE RING IS SWALLOWED, on whichever face it arrives -- see
+                    # _sibling. Until 2.74 it was the hold. Since the ring is known to switch
+                    # ITSELF off when its middle button is held, a power key from it is the
+                    # ring going away, and asking "shut down?" of a child as their ring dies
+                    # would be the wrong thing to do with it. It is still grabbed, so it still
+                    # reaches nobody else -- logind included.
                     if ev.type == EV_KEY and ev.code == KEY_POWER and (
                             gesture is not None or path in self._siblings):
-                        action = HOLD if ev.value == 1 else None
+                        action = None
                     # THE RING'S OTHER FACES SAY NOTHING ELSE. Their keys are the same
                     # buttons the gesture face already reads, and reading both would be
                     # the 2.66 fault again: one press, two actions.

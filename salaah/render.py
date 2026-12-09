@@ -937,6 +937,27 @@ class ParallelText(QtWidgets.QWidget):
         # A transliteration is recognised by carrying a lights map -- a meaning never does --
         # so the Qur'an reader and the translation keep the share they always had.
         lpx = self.latin_px(best)
+        # A WORD THAT DOES NOT FIT ITS COLUMN MAKES THE LEFT SIDE SMALLER, SINCE 2.75. Harry,
+        # 9 December 2026: "during the prayer steps, the third slide, the one after Allahu
+        # akbar, the transliteration is cropped, it needs to made smaller in order to fit."
+        # That is "Sub-HAA-na-kal-LAA-hum-ma", one unbroken word wider than its column at the
+        # size the Arabic gives it: it ran off the left edge and into the rule.
+        #
+        # Everything below only GROWS the left side, and the starting size above is a ratio of
+        # the Arabic, so nothing ever checked that the ratio itself fits. It is checked here for
+        # every page, the Qur'an's translation included -- a long word in a Spanish or Russian
+        # meaning crops the same way -- and the size goes down to the largest that fits, never
+        # below half the floor, which is where a word would be too small to read at all.
+        fit = self.columns()[1]
+        if self.across(self._rows(best, lpx)[0]) > fit:
+            lo, hi, small = max(1, int(self.LATIN_FLOOR * self.scale) // 2), lpx - 1, None
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                if self.across(self._rows(best, mid)[0]) <= fit:
+                    small, lo = mid, mid + 1
+                else:
+                    hi = mid - 1
+            lpx = small if small is not None else max(1, int(self.LATIN_FLOOR * self.scale) // 2)
         if self.lights is not None:
             top = max(lpx, int(best * self.SOUNDS_SHARE))
             lo, hi = lpx, top

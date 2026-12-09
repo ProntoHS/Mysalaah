@@ -1077,6 +1077,7 @@ class Notice(QtWidgets.QDialog):
         crown.setContentsMargins(0, 0, 0, 0)
         head = QtWidgets.QLabel(title)
         head.setObjectName("noticeTitle")
+        self.head = head
         crown.addWidget(head)
         crown.addStretch(1)
         # HALF AS BIG AGAIN AS IT FIRST SHIPPED. Harry, 28 November 2026: "can you make the
@@ -1237,6 +1238,12 @@ class Notice(QtWidgets.QDialog):
                  if self.buttons.itemAt(i).widget() is not None]
         room = sum(wants) + self.buttons.spacing() * max(0, len(wants) - 1)
         edge = self.layout().contentsMargins()
+        # AND WIDE ENOUGH FOR ITS TITLE, which does not wrap. "MySalaah ring not connected" is
+        # longer than the 55% a one-line box gets, and was drawn with its last letters cut off
+        # (seen in the 2.75 screenshot, not by a test: nothing asked whether a title fitted).
+        # The title is the only thing in the box that cannot be broken over two lines.
+        if self.head.isVisible() or self.head.text():
+            room = max(room, self.head.sizeHint().width())
         if room:
             if parent is not None:
                 ceiling = int(parent.width() * 0.92)
@@ -2099,6 +2106,7 @@ class MainWindow(QtWidgets.QWidget):
         self.idle.setSingleShot(True)
         self.idle.timeout.connect(self.maybe_sleep)
         self.stir()
+        self.watch_the_ring()
 
     def content_box(self) -> QtCore.QRect:
         """The area the app draws in: the largest box of the right shape that fits.
@@ -2691,7 +2699,7 @@ class MainWindow(QtWidgets.QWidget):
                 self.backlight.settle(5.0)   # a monitor left at zero is the next person's mat
             self.asleep = False
             self.blanked = ()
-        for timer in ("muezzin", "call_watch", "idle"):
+        for timer in ("muezzin", "call_watch", "idle", "ring_timer"):
             if hasattr(self, timer):
                 getattr(self, timer).stop()
         # And the recitation's own clock. It ticks twenty times a second and repaints the page
@@ -6513,18 +6521,18 @@ class MainWindow(QtWidgets.QWidget):
         # is currently nothing below here for a waking press to fall into. Sabotaging the
         # return changes no test, which is how that was established rather than assumed. It
         # stays because the next screen wired into on_button would be the one it mattered for.
-        # THE MIDDLE BUTTON HELD IS THE FRONT BUTTON HELD, since 2.74 -- the same question,
-        # by the same method. First, before the sleeping-mat rule below, because the front
-        # button's hold is asked on a sleeping mat too: ask_to_shut_down wakes it first.
+        # A VOLUME BUTTON HELD FOR THREE SECONDS IS THE FRONT BUTTON HELD, since 2.75 -- the
+        # same question, by the same method. It was the middle button at 2.74 until Harry found
+        # that the ring switches itself off when the middle is held, so the app never heard.
+        # First, before the sleeping-mat rule below, because the front button's hold is asked
+        # on a sleeping mat too: ask_to_shut_down wakes it first.
         #
         # EXCEPT DURING A PRAYER, which is my call and not Harry's words, and is one line to
         # undo. The README's rule for the ring is "a hold is deliberately ignored, because a
-        # palm resting on a ring in sujood looks exactly like one" -- and a resting palm on the
-        # middle button for two seconds is exactly what this gesture is. Asking "shut down?" in
-        # the middle of somebody's sujood would be the worst moment the mat could choose. The
+        # palm resting on a ring in sujood looks exactly like one". Asking "shut down?" in the
+        # middle of somebody's sujood would be the worst moment the mat could choose. The
         # front button still asks during a prayer; only the ring's hold waits. Its release is
-        # swallowed either way (Gesture.ended), so the palm does not turn the page either --
-        # which is what the README promised and the D01 had never actually done.
+        # swallowed either way (Gesture.ended), so the palm does not turn the page either.
         if action == HOLD:
             if self.playing:
                 return
@@ -6589,6 +6597,24 @@ class MainWindow(QtWidgets.QWidget):
             if held is not None:
                 held.carry_on() if held.held else held.hold()
                 return
+            # THE MIDDLE BUTTON STARTS THE RECITATION WHEN NOTHING IS SOUNDING YET, since 2.75.
+            # Harry, 9 December 2026: "during the recitation, the volume buttons and middle
+            # button work as intended but the middle button will only work until the display
+            # is pressed to play, can the middle button start to play if middle button is
+            # pressed first." Until now the press had nothing to hold before the first play and
+            # fell through to a screen that does nothing with it, so the ring only began to work
+            # once a finger had started the recitation.
+            #
+            # It does exactly what touching the play button does -- start_reciting, from the top
+            # of the page in front -- so the two cannot drift. After that the press is the one
+            # above: pause, then resume. Only when the reader is in front, and not while it is
+            # already reciting: a verse still being fetched has nothing sounding to hold, and a
+            # second press must not start it over from the top of the page.
+            reader = getattr(self, "reader", None)
+            if (action == NEXT and reader is not None and self.showing(reader)
+                    and not reader.reciting):
+                reader.start_reciting()
+                return
         if self.qibla_open:
             self.compass_screen.skip()             # a press always goes straight on
             return
@@ -6636,6 +6662,87 @@ class MainWindow(QtWidgets.QWidget):
             self.devices_label.setText(self.devices_text())
         if came and self.asleep:
             self.wake()
+        self.ring_came_back()
+
+    # The ring that is not there ---------------------------------------------------------------
+
+    #: How long after the app starts before it looks for the ring, how long REMIND & DISMISS
+    #: waits before asking again, how soon to look again when the mat was busy, and how long the
+    #: question stays up unanswered. The first two are Harry's: 9 December 2026, "after 10
+    #: seconds a popup should appear ... remind and dismiss ... after 60 seconds".
+    RING_LOOK_AFTER = 10_000
+    RING_REMIND_AFTER = 60_000
+    RING_BUSY_RETRY = 5_000
+    #: MY NUMBER, not his. A question nobody answers must not sit on the screen for ever: a
+    #: mat with a box on it is a mat that never sleeps -- see maybe_sleep -- and a child who
+    #: walks away from it would leave the panels lit all night. Unanswered, it counts as REMIND.
+    RING_ASK_FOR = 30_000
+
+    def watch_the_ring(self) -> None:
+        """Start the clock for the first look. Called once, as the app comes up."""
+        self.ring_dismissed = False         # DISMISS FULLY: until the app next starts
+        self.ring_box = None
+        self.ring_timer = QtCore.QTimer(self)
+        self.ring_timer.setSingleShot(True)
+        self.ring_timer.timeout.connect(self.check_the_ring)
+        self.ring_timer.start(self.RING_LOOK_AFTER)
+
+    def ring_is_missing(self) -> bool:
+        """A ring this mat knows, and cannot see right now.
+
+        A MAT THAT HAS NEVER SEEN A RING IS NOT MISSING ONE. settings.ring is written the first
+        time a ring is met, so an empty one is a mat sold without a ring or one that has not
+        been paired yet, and nagging it on every start would be telling a child's mat it is
+        broken when it is not. That is my call and not Harry's words, and one line to undo.
+        """
+        return bool((self.settings.ring or "").strip()) and not self.ring_names()
+
+    def check_the_ring(self) -> None:
+        """Ask about the ring if it is missing, and the mat is in a state to be asked."""
+        self.ring_timer.stop()
+        if self.ring_dismissed or not self.ring_is_missing():
+            return
+        # NOT OVER A PRAYER, A CALL, A SLEEP OR ANOTHER QUESTION. The box is modal and a prayer
+        # is the one thing on this mat that must not be interrupted by housekeeping. It is not
+        # counted as a reminder: it looks again shortly, and asks when the mat is quiet.
+        if self.playing or self.asleep or self.calling or self.notice is not None:
+            self.ring_timer.start(self.RING_BUSY_RETRY)
+            return
+        self.ask_about_the_ring()
+
+    def ask_about_the_ring(self) -> None:
+        """"MySalaah ring not connected", and two ways to put it off."""
+        self.say("", title="ring.missing", times=1.5)
+        asked = self.notice
+        self.ring_box = asked
+
+        def later() -> None:
+            self.ring_timer.start(self.RING_REMIND_AFTER)
+            asked.reject()
+
+        def never() -> None:
+            self.ring_dismissed = True
+            asked.reject()
+
+        # ONE LINE OF WHAT TO DO ABOUT IT, under the heading Harry asked for. A heading that
+        # only says something is wrong, to a child, is a thing to dismiss. Not a claim about
+        # which button switches the ring on -- nobody has measured that -- only that it
+        # reconnects itself, which buttons.py does: it looks again every two seconds.
+        asked.choose(self.t("ring.missing_hint"), (
+            (self.t("ring.remind").upper().replace("&", "&&"), later, False),
+            (self.t("ring.dismiss").upper(), never, True),
+        ))
+        giving_up = QtCore.QTimer(asked)
+        giving_up.setSingleShot(True)
+        giving_up.timeout.connect(lambda: later() if asked is self.notice else None)
+        giving_up.start(self.RING_ASK_FOR)
+
+    def ring_came_back(self) -> None:
+        """The ring has connected while the question was on screen: take the question away.
+        No reminder is set -- there is nothing left to remind anybody of."""
+        box = getattr(self, "ring_box", None)
+        if box is not None and box is self.notice and not sip_deleted(box) and self.ring_names():
+            box.reject()
 
     def ring_names(self) -> list[str]:
         """The Bluetooth input devices that are a ring rather than a speaker.
@@ -6852,8 +6959,23 @@ class MainWindow(QtWidgets.QWidget):
             button.setMinimumWidth(want)
 
     def open_about(self) -> None:
-        """The About page. A HOLDING PAGE FOR NOW, as asked: a heading, one line saying more is
-        coming, and the way back to Settings. 2.74. Built once and kept, like Wi-Fi's."""
+        """The About page: what the mat is for, how it teaches, and what it does.
+
+        2.74 left a holding page here. Harry, 9 December 2026: "put some basic information of
+        the device's purpose, to help children & adults learn how to pray as well as the
+        different features we have." Built once and kept, like Wi-Fi's.
+
+        THE WORDS ARE MINE AND HIS TO CHANGE. Two short paragraphs and a list, written from
+        what the app actually does -- every line of the list is a thing a person can do on the
+        mat today, and none of them is a promise. They are pack strings (about.*) so that the
+        nine languages that have a pack read it in their own; the nine translations are
+        unreviewed, like every other string added in these releases.
+
+        IT SCROLLS, because in a language with longer words the list does not fit under the
+        heading at 1080p, and a page whose last feature is cut off by the Back button is worse
+        than a bar. The bar is the same one every other list has -- same name, so same width,
+        same round handle, flush with the edge.
+        """
         if self.playing or self.asleep:
             return
         self.stir()
@@ -6864,27 +6986,51 @@ class MainWindow(QtWidgets.QWidget):
             lay.setContentsMargins(0, 0, 0, 0)
             lay.setSpacing(0)
             lay.addWidget(self.make_banner(gear=False, home=True))
-            body = QtWidgets.QVBoxLayout()
+
+            scroll = QtWidgets.QScrollArea()
+            scroll.setObjectName("sourcesScroll")
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            inside = QtWidgets.QWidget()
+            body = QtWidgets.QVBoxLayout(inside)
             body.setContentsMargins(self.px(48), self.px(24), self.px(48), self.px(24))
-            body.setSpacing(self.px(20))
+            body.setSpacing(self.px(14))
             self.about_title = QtWidgets.QLabel(self.t("about.title"))
             self.about_title.setObjectName("h1")
             body.addWidget(self.about_title)
-            self.about_text = QtWidgets.QLabel(self.t("about.soon"))
-            self.about_text.setObjectName("settingHint")
-            self.about_text.setWordWrap(True)
-            body.addWidget(self.about_text)
+            for key in ("about.purpose", "about.how"):
+                para = QtWidgets.QLabel(self.t(key))
+                para.setObjectName("sourceWho")
+                para.setWordWrap(True)
+                body.addWidget(para)
+            body.addSpacing(self.px(6))
+            head = QtWidgets.QLabel(self.t("about.features"))
+            head.setObjectName("settingHead")
+            body.addWidget(head)
+            self.about_features = []
+            for n in range(1, 9):
+                line = QtWidgets.QLabel(f"\u2022  {self.t(f'about.f{n}')}")
+                line.setObjectName("sourceWho")
+                line.setWordWrap(True)
+                body.addWidget(line)
+                self.about_features.append(line)
             body.addStretch(1)
+            scroll.setWidget(inside)
+            self.about_scroll = scroll
+            lay.addWidget(scroll, 1)
+
             feet = QtWidgets.QHBoxLayout()
+            feet.setContentsMargins(self.px(48), self.px(14), self.px(48), self.px(24))
             self.about_leave = no_focus(QtWidgets.QPushButton(self.t("corner.back").upper()))
             self.about_leave.setObjectName("wayOut")
             self.about_leave.clicked.connect(self.open_settings)
             feet.addWidget(self.about_leave)
             feet.addStretch(1)
-            body.addLayout(feet)
-            lay.addLayout(body, 1)
+            lay.addLayout(feet)
             self.about_page = page
             self.stack.addWidget(page)
+        self.about_scroll.verticalScrollBar().setValue(0)
         self.stack.setCurrentWidget(self.about_page)
         self.match_the_update_button(self.about_leave)
 
@@ -8238,14 +8384,24 @@ class MainWindow(QtWidgets.QWidget):
         # 222px in Chinese; two icons and their spacing come to about 88px in total, so the
         # tightest case keeps over 120px of air on each side. The slider does not have to give
         # anything up for them.
-        colour = theme.palette().ink if dark else self.colours().strong
-        quiet = Speaker(self.px(34), QtGui.QColor(colour), loud=False)
-        loud = Speaker(self.px(34), QtGui.QColor(colour), loud=True)
-        self.speaker_icons = getattr(self, "speaker_icons", [])
-        self.speaker_icons += [quiet, loud]
-        row.addWidget(quiet, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(bar, 1 if stretch else 0)
-        row.addWidget(loud, 0, Qt.AlignmentFlag.AlignVCenter)
+        #
+        # NOT IN THE STRIP'S POPUP, SINCE 2.75. Harry, 9 December 2026: "the volume icon that
+        # appears when the speaker button is pressed is too small, in fact remove it, the
+        # speaker is already there, having another icon is useless, leave the slider and
+        # percentage." The popup sits directly over the speaker key and is the only slider
+        # built with dark=True, so it is the only one that loses them; the sliders on the
+        # Settings page have no key beside them to say what they are, and keep theirs.
+        if not dark:
+            colour = self.colours().strong
+            quiet = Speaker(self.px(34), QtGui.QColor(colour), loud=False)
+            loud = Speaker(self.px(34), QtGui.QColor(colour), loud=True)
+            self.speaker_icons = getattr(self, "speaker_icons", [])
+            self.speaker_icons += [quiet, loud]
+            row.addWidget(quiet, 0, Qt.AlignmentFlag.AlignVCenter)
+            row.addWidget(bar, 1 if stretch else 0)
+            row.addWidget(loud, 0, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            row.addWidget(bar, 1 if stretch else 0)
         # AIR BETWEEN THE SPEAKER AND THE FIGURE, since 2.58. The row's own 8px was enough
         # when the figure had a box round it, because the box's padding held them apart; with
         # the box gone and the type at twice the size the glyph and the first digit very

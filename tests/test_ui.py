@@ -9208,36 +9208,26 @@ class BannerTest(unittest.TestCase):
         """
         from salaah.render import Speaker
         w = self.window()
-        sliders = [self.slider_of(w)]
-        def holder(lay, want):
-            """The layout the slider actually sits in. It is a row nested inside the
-            banner's row, so asking the parent WIDGET for its layout finds the wrong one."""
-            for i in range(lay.count()):
-                item = lay.itemAt(i)
-                if item.widget() is want:
-                    return lay
-                if item.layout() is not None:
-                    found = holder(item.layout(), want)
-                    if found is not None:
-                        return found
-            return None
-
-        for slider in sliders:
-            row = holder(slider.parentWidget().layout(), slider)
-            self.assertIsNotNone(row, "the slider is in no layout at all")
-            spot = None
-            for i in range(row.count()):
-                if row.itemAt(i).widget() is slider:
-                    spot = i
-            self.assertIsNotNone(spot, "the slider is not in the row it is drawn in")
-            before = [row.itemAt(i).widget() for i in range(spot)]
-            after = [row.itemAt(i).widget() for i in range(spot + 1, row.count())]
-            quiet = [x for x in before if isinstance(x, Speaker)]
-            loud = [x for x in after if isinstance(x, Speaker)]
-            self.assertEqual(1, len(quiet), "no speaker to the left of the slider")
-            self.assertEqual(1, len(loud), "no speaker to the right of the slider")
-            self.assertFalse(quiet[0].loud, "the left-hand speaker is not the quiet one")
-            self.assertTrue(loud[0].loud, "the right-hand speaker is not the loud one")
+        # REWRITTEN AT 2.75 (Harry, "remove the volume icon in the banner volume popup"): the
+        # popup's slider carries no speakers any more -- test_the_popup_has_no_speaker_icons_in_it
+        # asserts that. The Settings page draws its own slider with words at the ends, so
+        # nothing on the mat shows speakers now except volume_slider(dark=False), which is kept
+        # for anywhere a slider has no speaker key beside it. The ARRANGEMENT is what carries the
+        # meaning, so it is still asserted, on the row that method builds.
+        w = self.window()
+        row = w.volume_slider(dark=False)
+        bar = [row.itemAt(i).widget() for i in range(row.count())
+               if isinstance(row.itemAt(i).widget(), QtWidgets.QSlider)]
+        self.assertEqual(1, len(bar), "the row has no single slider")
+        spot = [row.itemAt(i).widget() for i in range(row.count())].index(bar[0])
+        before = [row.itemAt(i).widget() for i in range(spot)]
+        after = [row.itemAt(i).widget() for i in range(spot + 1, row.count())]
+        quiet = [x for x in before if isinstance(x, Speaker)]
+        loud = [x for x in after if isinstance(x, Speaker)]
+        self.assertEqual(1, len(quiet), "no speaker to the left of the slider")
+        self.assertEqual(1, len(loud), "no speaker to the right of the slider")
+        self.assertFalse(quiet[0].loud, "the left-hand speaker is not the quiet one")
+        self.assertTrue(loud[0].loud, "the right-hand speaker is not the loud one")
 
     def test_the_place_is_not_the_colour_of_the_things_you_press(self):
         """THIS TEST USED TO SAY THE OPPOSITE, and both versions were right in their turn.
@@ -16177,6 +16167,79 @@ class TheMiddleButtonHoldsWhatIsPlayingTest(unittest.TestCase):
         self.assertIsNone(w.radio_screen.playing)
         self.assertFalse(w.radio_screen.player.playing)
 
+    def reader_open(self, w):
+        """The Qur'an reader in front, with the recitation allowed and nothing fetched yet --
+        the state of the mat the moment somebody opens a surah and picks up the ring."""
+        w.open_surah(1)
+        settle()
+        self.assertTrue(w.showing(w.reader), "the reader is not in front, so this proves nothing")
+        w.reader.can_recite = lambda: True
+        w.verses.want = lambda verses: None
+        w.verses.have = lambda number, verse: False
+        w.verses.gave_up_on = lambda number, verse: False
+        return w.reader
+
+    def test_the_middle_button_starts_the_recitation_when_nothing_has_played(self):
+        """2.75. Harry, 9 December 2026: "the middle button will only work until the display
+        is pressed to play, can the middle button start to play if middle button is pressed
+        first." It starts it exactly as the play button does."""
+        from salaah.buttons import NEXT
+        w = self.window()
+        r = self.reader_open(w)
+        self.assertFalse(r.reciting)
+        w.on_button(NEXT)
+        settle()
+        self.assertTrue(r.reciting, "the press did not start the recitation")
+        r.stop_reciting()
+
+    def test_a_second_press_while_it_is_being_fetched_does_not_start_it_over(self):
+        """Reciting, but nothing sounding yet because the verse has not arrived: the press has
+        nothing to hold and must not take the recitation back to the top of the page."""
+        from salaah.buttons import NEXT
+        w = self.window()
+        r = self.reader_open(w)
+        w.on_button(NEXT)
+        starts = []
+        real = r.start_reciting
+        r.start_reciting = lambda: (starts.append(1), real())
+        w.on_button(NEXT)
+        settle()
+        self.assertEqual([], starts, "the second press started it again")
+        self.assertTrue(r.reciting, "the second press stopped it")
+        r.stop_reciting()
+
+    def test_after_it_has_started_the_press_still_pauses_and_resumes(self):
+        """What 2.70 built stays: once something is sounding the press holds it."""
+        from salaah.buttons import NEXT
+        w = self.window()
+        r = self.reader_open(w)
+        self.a_recitation_on(w)
+        w.on_button(NEXT)
+        settle()
+        self.assertTrue(w.recitation.held, "the press did not pause the recitation")
+        w.on_button(NEXT)
+        settle()
+        self.assertFalse(w.recitation.held, "the second press did not resume it")
+
+    def test_the_press_does_not_start_a_recitation_anywhere_but_the_reader(self):
+        from salaah.buttons import NEXT
+        w = self.window()
+        w.open_surah(1)
+        settle()
+        started = []
+        w.reader.start_reciting = lambda: started.append(1)
+        # Left behind: the reader has been opened once, and is not the screen in front. The
+        # radio screen would not do for this -- it takes the press itself, before the reader
+        # is asked -- so the front door and Settings, which hand it on, are the ones that show
+        # whether the reader is asked only when it is in front.
+        for leave in (w.go_home, w.open_settings):
+            leave()
+            settle()
+            self.assertFalse(w.showing(w.reader))
+            w.on_button(NEXT)
+            settle()
+            self.assertEqual([], started, "a press away from the reader started the Qur'an")
+
     def test_a_quiet_screen_is_left_alone(self):
         """Nothing playing means the press does what it always did. Without this the new
         branch could swallow presses on every screen in the app."""
@@ -16309,7 +16372,7 @@ class TheRingAnswersTheShutdownTest(unittest.TestCase):
         from salaah.buttons import HOLD
         w.on_button(HOLD)
         settle()
-        self.assertTrue(w.answering_the_shutdown, "the middle button held did not ask")
+        self.assertTrue(w.answering_the_shutdown, "a volume button held did not ask")
         return w.shutdown_box
 
     def test_the_hold_asks_the_front_buttons_question(self):
@@ -18701,6 +18764,7 @@ class TheVolumeControlOnTheStripTest(unittest.TestCase):
         here would test a slider this app never shows anybody; the only slider that matters is
         the one a press produces.
         """
+        from salaah.ui import sip_deleted
         strip = self.strip_of(w)
         key = [k for k in strip.findChildren(QtWidgets.QPushButton)
                if k.objectName() == "volumeKey"][0]
@@ -18710,21 +18774,44 @@ class TheVolumeControlOnTheStripTest(unittest.TestCase):
         self.addCleanup(lambda: put_away(popup))
         bar = popup.findChildren(QtWidgets.QSlider)[0]
         row = bar.parentWidget()
-        speakers = sorted([s for s in w.speaker_icons
-                           if s.parentWidget() is row], key=lambda s: s.x())
+        speakers = sorted([s for s in getattr(w, "speaker_icons", [])
+                           if not sip_deleted(s) and s.parentWidget() is row], key=lambda s: s.x())
         return bar, row, speakers
 
-    def test_it_sits_the_same_distance_from_each_speaker(self):
+    def test_the_popup_has_no_speaker_icons_in_it(self):
+        """RECORDED REVERSAL, 2.75. This used to be "it sits the same distance from each
+        speaker". Harry, 9 December 2026: "the volume icon that appears when the speaker
+        button is pressed is too small, in fact remove it, the speaker is already there ...
+        leave the slider and percentage." The popup opens over the speaker key, so there is
+        a speaker on the strip already; what it holds now is the slider and the figure."""
+        from salaah.render import Speaker
         for lang in ("en", "ar", "ru"):
             with self.subTest(lang):
                 w = self.window(lang)
-                bar, _, speakers = self.parts(w)
-                self.assertEqual(2, len(speakers), "there are not two speakers to sit between")
-                left = bar.x() - (speakers[0].x() + speakers[0].width())
-                right = speakers[-1].x() - (bar.x() + bar.width())
-                self.assertEqual(left, right,
-                                 f"the slider is {left}px from one speaker and {right} from "
-                                 "the other")
+                bar, row, speakers = self.parts(w)
+                self.assertEqual([], speakers, "a speaker icon is still in the popup")
+                popup = w.volume_popup
+                self.assertEqual([], popup.findChildren(Speaker),
+                                 "a speaker icon is still somewhere in the popup")
+                # AND WHAT IS LEFT IS THE SLIDER AND ITS FIGURE, in that order for the
+                # language's direction -- not an empty popup.
+                figure = [l for l in popup.findChildren(QtWidgets.QLabel)
+                          if l.objectName() == "volumeReadOnDark"]
+                self.assertEqual(1, len(figure), "the percentage was taken away with the icons")
+                self.assertTrue(figure[0].isVisible())
+                self.assertEqual(f"{bar.value()}%", figure[0].text())
+
+    def test_the_slider_on_the_settings_page_keeps_its_speakers(self):
+        """Only the popup loses them. The Settings page draws its own slider (words at the ends), so
+        nothing live uses this form now; it is kept, and kept right, for a slider with no speaker
+        key beside it."""
+        from salaah.render import Speaker
+        w = self.window()
+        before = len(getattr(w, "speaker_icons", []))
+        row = w.volume_slider(dark=False)
+        self.assertEqual(before + 2, len(w.speaker_icons))
+        self.assertEqual(2, sum(isinstance(row.itemAt(i).widget(), Speaker)
+                                for i in range(row.count())))
 
     def test_it_is_larger_than_it_was(self):
         from salaah.ui import VOLUME_KNOB, VOLUME_LINE, VOLUME_WIDTH
@@ -32037,3 +32124,464 @@ class AllEightCompassPointsTest(unittest.TestCase):
             f"only {share:.0%} of the box changes colour when it becomes the right answer; "
             "the drawing is painting an opaque square over the fill")
 
+
+
+class TheEditsOf275Test(unittest.TestCase):
+    """2.75, Harry's list of 9 December 2026 (the second). Each test quotes the line it
+    answers."""
+
+    def window(self, lang="en", **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, "place": "Bury",
+                                   "lang": lang, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def networks(self, n=14):
+        from salaah.network import Network
+        return [Network(name=f"Network number {i}", strength=70, secured=True) for i in range(n)]
+
+    # 1 ---------------------------------------------------------------------------------
+
+    def quiet(self, screen):
+        """Let the scan the screen starts when it is shown finish, so it cannot arrive after
+        the rows a test has put in and clear them."""
+        for _ in range(100):
+            settle()
+            if not screen.busy():
+                break
+            time.sleep(0.05)
+        settle()
+
+    def lists(self, w):
+        """Every screen that is a scrolling list of things, opened and filled so its bar is
+        showing: yields (name, the scroll area) WHILE THAT SCREEN IS IN FRONT -- the bar of a
+        screen that has been left is not showing, which is how the first version of this
+        found nothing to measure."""
+        from salaah.bluetooth import Speaker
+        w.open_wifi()
+        self.quiet(w.wifi_screen)
+        w.wifi_screen.found(self.networks())
+        settle()
+        yield "wifi", w.wifi_screen.scroll
+        w.open_bluetooth()
+        self.quiet(w.bt_screen)
+        w.bt_screen.found([Speaker(mac=f"AA:BB:CC:00:00:{i:02d}", name=f"Speaker {i}", audio=True)
+                           for i in range(14)])
+        settle()
+        yield "bluetooth", w.bt_screen.scroll
+        w.open_sources()
+        settle()
+        yield "sources", [a for a in w.findChildren(QtWidgets.QScrollArea)
+                          if a.objectName() == "sourcesScroll"][0]
+        w.open_corner("quran")
+        settle()
+        yield "quran", [a for a in w.surah_list.findChildren(QtWidgets.QScrollArea)][0]
+
+    def test_every_list_has_the_same_bar_in_the_same_place(self):
+        """"in wifi page, the scroll bar is wider than the others, make consistent, I want a
+        round edge scroll bar like the where the words come from scrollbar."
+
+        MEASURED BEFORE CHANGING: every bar was already the house's width with a round handle.
+        What differed was where the Wi-Fi and Bluetooth bars SAT -- 20px off the edge -- so
+        this checks the three things that make a bar look like the others: its width, its
+        rounded handle, and that it is against the edge of the screen under the house."""
+        for lang in ("en", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang)
+                house = w.home_side()
+                mirrored = w.layoutDirection() == Qt.LayoutDirection.RightToLeft
+                for name, area in self.lists(w):
+                    bar = area.verticalScrollBar()
+                    self.assertTrue(bar.isVisible(), f"{name}: no bar showing, so this proves nothing")
+                    self.assertEqual(house, bar.width(), f"{name}: not the house's width")
+                    left = bar.mapTo(w, QtCore.QPoint(0, 0)).x()
+                    edge = left if mirrored else w.width() - (left + bar.width())
+                    self.assertEqual(0, edge, f"{name}: the bar is {edge}px off the screen's edge")
+
+    def test_the_handle_is_round_on_every_list(self):
+        """The same rounded handle on all of them: the stylesheet gives every scroll area a
+        radius of half the bar, so a list that is not covered shows as a square one."""
+        w = self.window()
+        sheet = w.styleSheet()
+        radius = (w.home_side()) // 2
+        self.assertIn(f"border-radius:{radius}px", sheet.replace(" ", ""),
+                      "the handle is not rounded to half the house's width")
+        # And painted, not merely written. Where the handle's top edge is in the middle of the
+        # bar, the pixel in the same row against the bar's own edge must be paper: a square
+        # handle fills the corner, a round one leaves it. On every list, the Wi-Fi one included.
+        for name, area in self.lists(w):
+            bar = area.verticalScrollBar()
+            img = bar.grab().toImage()
+            mid = img.width() // 2
+            paper = img.pixel(1, img.height() - 2)
+            top = next((y for y in range(img.height()) if img.pixel(mid, y) != paper), None)
+            self.assertIsNotNone(top, f"{name}: no handle is drawn at all")
+            self.assertEqual(paper, img.pixel(1, top + 1),
+                             f"{name}: the handle's corner is filled -- it is square")
+            self.assertNotEqual(paper, img.pixel(mid, top + img.width() // 2),
+                                f"{name}: the handle is not drawn where it should be")
+
+    def test_what_sits_above_the_list_keeps_its_margin(self):
+        """Giving the list the whole width must not take the margin from the heading, the "Not
+        connected" line or the sentence under them -- only the bar goes to the edge."""
+        w = self.window()
+        w.open_wifi()
+        self.quiet(w.wifi_screen)
+        w.wifi_screen.found(self.networks())
+        settle()
+        w.open_bluetooth()
+        self.quiet(w.bt_screen)
+        for name, sc in (("wifi", w.wifi_screen), ("bluetooth", w.bt_screen)):
+            if name == "wifi":
+                w.open_wifi()
+            else:
+                w.open_bluetooth()
+            settle()
+            sc.saying.setText("Looking for something to say, over the width of the whole screen "
+                              "so that it reaches both edges if it is let")
+            settle()
+            for label in (sc.heading, sc.where, sc.saying):
+                # Where its WORDS start: a label's margin is inside its box, so the box itself
+                # may reach the edge while the text does not.
+                left = label.mapTo(w, QtCore.QPoint(0, 0)).x() + label.contentsMargins().left()
+                right = (w.width() - label.mapTo(w, QtCore.QPoint(label.width(), 0)).x()
+                         + label.contentsMargins().right())
+                self.assertGreaterEqual(left, w.px(20), f"{name}: a label touches the left edge")
+                self.assertGreaterEqual(right, w.px(20), f"{name}: a label touches the right edge")
+
+    def test_a_row_never_touches_the_bar(self):
+        """With the list given the whole width the rows carry their own margin, so the bar
+        does not press on them."""
+        w = self.window()
+        w.open_wifi()
+        self.quiet(w.wifi_screen)
+        w.wifi_screen.found(self.networks())
+        settle()
+        area = w.wifi_screen.scroll
+        bar = area.verticalScrollBar()
+        row = w.wifi_screen.network_rows()[0]
+        right = row.mapTo(w, QtCore.QPoint(row.width(), 0)).x()
+        barleft = bar.mapTo(w, QtCore.QPoint(0, 0)).x()
+        self.assertGreaterEqual(barleft - right, w.px(10), "a row touches the scroll bar")
+
+    # 5 ---------------------------------------------------------------------------------
+
+    def every_page_of(self, w, prayer):
+        """Walk the whole prayer, yielding each page while it is on screen."""
+        entry = w.school.prayers[prayer][0]
+        w.open_prayer(prayer)
+        w.start(prayer, entry)
+        settle()
+        for _ in range(400):
+            if w.current_page is None or w.session.finished:
+                break
+            yield w.current_page
+            w.session.next()
+            w.refresh()
+            settle()
+        w.stop()
+        settle()
+
+    def test_no_transliteration_runs_off_its_column(self):
+        """"during the prayer steps, the third slide, the one after Allahu akbar, the
+        transliteration is cropped, it needs to made smaller in order to fit." -- It was
+        "Sub-HAA-na-kal-LAA-hum-ma", one word wider than its column. Every page of every
+        prayer is checked rather than that one, because the next long word will be on another.
+        """
+        for prayer in ("fajr", "dhuhr"):
+            w = self.window(transliteration=True)
+            seen = 0
+            for page in self.every_page_of(w, prayer):
+                par = w.slide.parallel
+                if not par.isVisible() or not par.arabic:
+                    continue
+                seen += 1
+                _, rows, _ = par.layout()
+                self.assertLessEqual(par.across(rows), par.columns()[1],
+                                     f"{prayer}/{page.recitation}: a word runs past the left "
+                                     "column, into the rule or off the screen")
+            self.assertGreater(seen, 10, f"{prayer}: too few pages were checked to mean anything")
+
+    def test_the_page_after_allahu_akbar_is_the_one_that_was_cropped(self):
+        """The page Harry named, on its own, so the fix cannot be lost among the sweep."""
+        w = self.window(transliteration=True)
+        found = None
+        for page in self.every_page_of(w, "fajr"):
+            if page.recitation == "istiftah":
+                par = w.slide.parallel
+                _, rows, _ = par.layout()
+                found = (par.across(rows), par.columns()[1])
+                break
+        self.assertIsNotNone(found, "the page after Allahu akbar was not reached")
+        self.assertLessEqual(found[0], found[1])
+
+    def test_a_word_too_wide_for_the_column_shrinks_rather_than_overflows(self):
+        """The rule itself, on a page built by hand."""
+        from salaah.render import Fonts, ParallelText
+        Fonts.load(ASSETS)
+        t = ParallelText(Fonts.arabic(), Fonts.english_family)
+        t.centred = True
+        t.resize(900, 1000)
+        word = "Sub-HAA-na-kal-LAA-hum-ma-wa-bi-HAM-dik"
+        t.set_lines(["سُبْحَانَكَ"], [word], False, lights=[[[0, 1]]])
+        px, rows, _ = t.layout()
+        self.assertLessEqual(t.across(rows), t.columns()[1], "the long word still overflows")
+        self.assertLess(t.drawn_latin_px(), t.latin_px(px), "it did not shrink below the usual share")
+        # THE LARGEST THAT FITS, not merely one that does -- checked on a MEANING, which has no
+        # growing step after the shrink, so the shrink's own answer is the whole of the size.
+        # (A transliteration is grown again afterwards to the largest that fits, so for it the
+        # shrink only has to find somewhere that fits to start from.) A word shrunk further
+        # than it needed to be is a smaller word than the reader had to be given.
+        meaning = ParallelText(Fonts.arabic(), Fonts.english_family)
+        meaning.resize(900, 1000)
+        meaning.set_lines(["سُبْحَانَكَ"], [word], False)
+        px, rows, _ = meaning.layout()
+        self.assertLessEqual(meaning.across(rows), meaning.columns()[1], "a long meaning overflows")
+        self.assertLess(meaning.drawn_latin_px(), meaning.latin_px(px))
+        rows_more, _ = meaning._rows(px, meaning.drawn_latin_px() + 1)
+        self.assertGreater(meaning.across(rows_more), meaning.columns()[1],
+                           "the word was made smaller than it had to be")
+        # And an impossible word is held at the smallest size anybody could read rather than
+        # shrunk away to nothing to make a number fit.
+        for lights in (None, [[[0, 1]]]):
+            absurd = ParallelText(Fonts.arabic(), Fonts.english_family)
+            absurd.resize(900, 1000)
+            absurd.set_lines(["سُبْحَانَكَ"], [word * 3], False, lights=lights)
+            absurd.layout()
+            self.assertEqual(max(1, int(absurd.LATIN_FLOOR * absurd.scale) // 2),
+                             absurd.drawn_latin_px(), "an impossible word is not held at the floor")
+        short = ParallelText(Fonts.arabic(), Fonts.english_family)
+        short.resize(1900, 1000)
+        short.set_lines(["آمِينَ"], ["AA-meen"], False, lights=[[[0, 1]]])
+        spx, _, _ = short.layout()
+        self.assertGreaterEqual(short.drawn_latin_px(), short.latin_px(spx),
+                                "a word that fits was made smaller too")
+
+    # 6 ---------------------------------------------------------------------------------
+
+    def test_the_about_page_says_what_the_mat_is_for_and_what_it_does(self):
+        """"put some basic information of the devices purpose, to help children & adults learn
+        how to pray as well as the different features we have." """
+        w = self.window()
+        w.open_settings()
+        settle()
+        w.about_button.click()
+        settle()
+        self.assertIs(w.about_page, w.stack.currentWidget())
+        shown = " ".join(l.text() for l in w.about_page.findChildren(QtWidgets.QLabel))
+        for word in ("children", "adults", "pray"):
+            self.assertIn(word, shown, f"the purpose does not mention {word}")
+        self.assertEqual(8, len(w.about_features), "a feature line is missing")
+        for n, line in enumerate(w.about_features, 1):
+            self.assertIn(w.t(f"about.f{n}"), line.text())
+        self.assertNotIn("coming here soon", shown, "the holding line is still there")
+        self.assertNotIn("about.soon", shown, "a retired key is still being asked for")
+        # Opened again, it starts at the top: somebody who scrolled to the end last time must
+        # not find the heading gone.
+        w.resize(1280, 720)           # short enough that the page has somewhere to scroll to
+        settle()
+        bar = w.about_scroll.verticalScrollBar()
+        self.assertGreater(bar.maximum(), 0, "nothing to scroll, so this proves nothing")
+        bar.setValue(bar.maximum())
+        w.about_leave.click()
+        settle()
+        w.open_about()
+        settle()
+        self.assertEqual(0, w.about_scroll.verticalScrollBar().value(), "not back at the top")
+        self.assertEqual(w.t("corner.back").upper(), w.about_leave.text())
+
+    def test_every_language_has_the_about_page_in_its_own_words(self):
+        """Nine packs carry it; Arabic is never given new strings, so it reads the English --
+        which is the rule, and is checked here so it cannot silently become a blank page."""
+        keys = ["about.purpose", "about.how", "about.features"] + [f"about.f{n}" for n in range(1, 9)]
+        en = {k: self.window("en").t(k) for k in keys}
+        for lang in sorted(available_packs(ASSETS)):
+            with self.subTest(lang):
+                w = self.window(lang)
+                for k in keys:
+                    got = w.t(k)
+                    self.assertTrue(got.strip(), f"{lang}: {k} is empty")
+                    self.assertNotEqual(k, got, f"{lang}: {k} shows its own key")
+                    if lang not in ("en", "ar"):
+                        self.assertNotEqual(en[k], got, f"{lang}: {k} is still the English")
+                w.open_settings()
+                settle()
+                w.open_about()
+                settle()
+                # Reachable: scrolled to the end, the last feature is above the Back button.
+                w.about_scroll.verticalScrollBar().setValue(10_000)
+                settle()
+                last = w.about_features[-1]
+                foot = last.mapTo(w, QtCore.QPoint(0, last.height())).y()
+                back = w.about_leave.mapTo(w, QtCore.QPoint(0, 0)).y()
+                self.assertLessEqual(foot, back, f"{lang}: the last feature is under Back")
+
+    # 2 ---------------------------------------------------------------------------------
+
+    def a_ring_that_is_gone(self, w):
+        """A mat that has met its ring, and cannot see it now."""
+        w.settings.ring = "aa:bb:cc:11:22:33"
+        w.on_devices([])
+        settle()
+
+    def test_the_ring_not_found_after_ten_seconds_is_asked_about(self):
+        """"upon start of the app, if the ring is not found, after 10 seconds a popup should
+        appear saying "MySalaah ring not connected" with 2 buttons, 1 will say REMIND &
+        DISMISS, the other will say DISMISS FULLY." """
+        w = self.window()
+        self.assertEqual(10_000, w.RING_LOOK_AFTER)
+        self.assertTrue(w.ring_timer.isActive(), "nothing is counting down to the first look")
+        self.assertEqual(10_000, w.ring_timer.interval())
+        self.a_ring_that_is_gone(w)
+        w.check_the_ring()
+        settle()
+        self.assertIsNotNone(w.notice, "no popup appeared")
+        heads = [l.text() for l in w.notice.findChildren(QtWidgets.QLabel)
+                 if l.objectName() == "noticeTitle"]
+        self.assertEqual(["MySalaah ring not connected"], heads)
+        # "&" in a button's text is Qt's mnemonic marker: written bare it draws as an underline
+        # on the next letter ("REMIND _DISMISS", seen in the 2.75 screenshot). It is written
+        # "&&", which draws as "&", and that is what is asserted about what is DRAWN.
+        shown = [b.text() for b in w.notice.choices]
+        self.assertEqual(["REMIND && DISMISS", "DISMISS FULLY"], shown)
+        self.assertEqual("REMIND & DISMISS", shown[0].replace("&&", "&"))
+        for b in w.notice.choices:
+            self.assertTrue(QtGui.QKeySequence.mnemonic(b.text()).isEmpty(),
+                            f"{b.text()!r} would draw an underline in place of a character")
+        # And the heading is drawn whole: the box was sized for its buttons and a heading wider
+        # than the box had its last letters cut off.
+        head = [l for l in w.notice.findChildren(QtWidgets.QLabel) if l.objectName() == "noticeTitle"][0]
+        self.assertGreaterEqual(head.width(), head.sizeHint().width(), "the heading is cut off")
+        self.assertEqual(w.t("ring.missing_hint"), w.notice.text.text(), "the hint line is missing")
+        self.assertTrue(w.notice.text.text().strip())
+
+    def test_remind_asks_again_after_sixty_seconds_and_dismiss_fully_does_not(self):
+        """"I want remind and dismiss button to display the same pop up again after 60
+        seconds, pressing DISMISS FULLY will dismiss it fully until next reboot of app." """
+        w = self.window()
+        self.a_ring_that_is_gone(w)
+        w.check_the_ring()
+        settle()
+        w.notice.choices[0].click()
+        settle()
+        self.assertIsNone(w.notice, "REMIND & DISMISS did not close the box")
+        self.assertTrue(w.ring_timer.isActive(), "nothing will ask again")
+        self.assertEqual(60_000, w.ring_timer.interval())
+        w.check_the_ring()
+        settle()
+        self.assertIsNotNone(w.notice, "the same popup did not come back")
+        w.notice.choices[1].click()
+        settle()
+        self.assertIsNone(w.notice)
+        self.assertFalse(w.ring_timer.isActive(), "DISMISS FULLY left a clock running")
+        w.check_the_ring()
+        w.ring_timer.timeout.emit()
+        settle()
+        self.assertIsNone(w.notice, "DISMISS FULLY did not stay dismissed")
+
+    def test_a_ring_that_is_there_is_not_asked_about(self):
+        w = self.window()
+        w.settings.ring = "aa:bb:cc:11:22:33"
+        w.on_devices(["D01 Pro"])
+        w.check_the_ring()
+        settle()
+        self.assertIsNone(w.notice)
+
+    def test_a_mat_that_has_never_met_a_ring_is_not_asked(self):
+        """My call: nothing to be missing. One line to undo -- see ring_is_missing."""
+        w = self.window()
+        w.settings.ring = ""
+        w.on_devices([])
+        w.check_the_ring()
+        settle()
+        self.assertIsNone(w.notice)
+
+    def test_the_ring_arriving_takes_the_popup_away_and_sets_no_reminder(self):
+        w = self.window()
+        self.a_ring_that_is_gone(w)
+        w.check_the_ring()
+        settle()
+        self.assertIsNotNone(w.notice)
+        w.on_devices(["D01 Pro"])
+        settle()
+        self.assertIsNone(w.notice, "the ring connected and the popup stayed")
+        self.assertFalse(w.ring_timer.isActive(), "a reminder was set for a ring that is here")
+
+    def test_it_waits_while_the_mat_is_busy_and_does_not_count_that_as_a_reminder(self):
+        w = self.window()
+        self.a_ring_that_is_gone(w)
+        w.start("dhuhr", w.school.prayers["dhuhr"][0])
+        settle()
+        self.assertTrue(w.playing)
+        w.check_the_ring()
+        settle()
+        self.assertIsNone(w.notice, "interrupted a prayer")
+        self.assertTrue(w.ring_timer.isActive())
+        self.assertEqual(w.RING_BUSY_RETRY, w.ring_timer.interval())
+
+    def test_it_does_not_stack_on_a_question_already_on_the_screen(self):
+        w = self.window()
+        self.a_ring_that_is_gone(w)
+        w.say("something else", title="ring.missing", times=1)
+        other = w.notice
+        self.assertIsNotNone(other)
+        w.check_the_ring()
+        settle()
+        self.assertIs(other, w.notice, "replaced the question that was already there")
+        self.assertIsNone(w.ring_box, "asked over another question")
+        self.assertEqual(w.RING_BUSY_RETRY, w.ring_timer.interval())
+
+    def test_a_long_heading_over_short_buttons_is_not_cut_off(self):
+        """The box is sized for its buttons. A heading is the one thing in it that does not wrap,
+        so one longer than the buttons need was drawn with its last letters missing."""
+        from salaah.ui import Notice
+        w = self.window()
+        box = Notice(w, w.px, "A heading that is much longer than the one little button below")
+        self.addCleanup(box.close)
+        box.finish("", "OK")
+        box.show()
+        settle()
+        head = [l for l in box.findChildren(QtWidgets.QLabel) if l.objectName() == "noticeTitle"][0]
+        self.assertGreaterEqual(head.width(), head.sizeHint().width(), "the heading is cut off")
+
+    def test_an_unanswered_popup_gives_itself_up_as_a_reminder(self):
+        """Or a mat left with the box on it would never sleep. My number: RING_ASK_FOR."""
+        from salaah.ui import Notice
+        w = self.window()
+        self.a_ring_that_is_gone(w)
+        w.check_the_ring()
+        settle()
+        box = w.notice
+        timers = [t for t in box.findChildren(QtCore.QTimer) if t.isSingleShot()]
+        self.assertIn(w.RING_ASK_FOR, [t.interval() for t in timers], "nothing closes it unanswered")
+        [t for t in timers if t.interval() == w.RING_ASK_FOR][0].timeout.emit()
+        settle()
+        self.assertIsNone(w.notice)
+        self.assertEqual(60_000, w.ring_timer.interval(), "giving up was not a reminder")
+
+    def test_the_ring_popup_is_in_every_language(self):
+        for lang in sorted(available_packs(ASSETS)):
+            with self.subTest(lang):
+                w = self.window(lang)
+                for k in ("ring.missing", "ring.missing_hint", "ring.remind", "ring.dismiss"):
+                    self.assertNotEqual(k, w.t(k))
+                    self.assertTrue(w.t(k).strip())
+                # And drawn: the heading whole and both buttons whole, in this language.
+                self.a_ring_that_is_gone(w)
+                w.check_the_ring()
+                settle()
+                box = w.notice
+                self.assertIsNotNone(box, "no popup")
+                head = [l for l in box.findChildren(QtWidgets.QLabel)
+                        if l.objectName() == "noticeTitle"][0]
+                self.assertGreaterEqual(head.width(), head.sizeHint().width(), "heading cut off")
+                for b in box.choices:
+                    self.assertGreaterEqual(b.width(), b.sizeHint().width(), f"{b.text()!r} cut off")
+                    self.assertTrue(QtGui.QKeySequence.mnemonic(b.text()).isEmpty(), b.text())
+                self.assertLessEqual(box.width(), w.width(), "wider than the screen")
