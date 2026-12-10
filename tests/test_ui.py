@@ -32930,3 +32930,330 @@ class TheEditsOf276Test(unittest.TestCase):
         s.again.clicked.connect(s.look)
         s.again.click()
         self.assertEqual([True], seen)
+
+
+class TheEditsOf277Test(unittest.TestCase):
+    """2.77. Harry, 10 December 2026, from "edits to be made.txt": the shutdown box's yellow
+    border on every answer, a High Scores label, the arrows to the right edge on the du'a, hadith
+    and Qur'an pages, and the Back buttons of About and Location to the bottom right."""
+
+    def window(self, lang="en", **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": True, "place": "Bury",
+                                   "lang": lang, "volume": 60, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        w.shut_the_mat_down = lambda: None
+        w.sleep = lambda: None
+        w.restart_the_app = lambda: None
+        return w
+
+    # --- 1: the yellow border on all three answers ----------------------------------------
+
+    def yellow_edge(self, box, button) -> bool:
+        """Whether the DRAWN top edge of [button] is the picked yellow -- pixels, because the
+        property was always set and the stylesheet was what lost."""
+        from salaah.ui import PICKED
+        settle()
+        image = box.grab().toImage()
+        top_left = button.mapTo(box, button.rect().topLeft())
+        x, y = top_left.x() + button.width() // 2, top_left.y() + 2
+        want = QtGui.QColor(PICKED)
+        got = QtGui.QColor(image.pixel(x, y))
+        return (got.red(), got.green(), got.blue()) == (want.red(), want.green(), want.blue())
+
+    def test_every_answer_gets_the_yellow_border_when_the_ring_lands_on_it(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        for action in (LOUDER, QUIETER, LOUDER, QUIETER):
+            w.on_button(action)
+        settle()
+        box = w.shutdown_box
+        self.assertEqual(3, len(box.choices))
+        for step in range(3):
+            w.on_button(LOUDER if step == 0 else LOUDER)
+            settle()
+            for n, button in enumerate(box.choices):
+                self.assertEqual(n == box.picked, self.yellow_edge(box, button),
+                                 f"answer {n} with answer {box.picked} picked: the yellow is "
+                                 f"{'missing' if n == box.picked else 'on the wrong one'}")
+
+    def test_picking_an_answer_does_not_change_its_size(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w = self.window()
+        for action in (LOUDER, QUIETER, LOUDER, QUIETER):
+            w.on_button(action)
+        settle()
+        box = w.shutdown_box
+        before = [b.size() for b in box.choices]
+        for _ in range(3):
+            w.on_button(LOUDER)
+            settle()
+            self.assertEqual(before, [b.size() for b in box.choices],
+                             "a button changed size when the ring picked it")
+
+    # --- 2: High Scores over the board ------------------------------------------------------
+
+    def a_maze(self, times, lang="en"):
+        w = self.window(lang=lang)
+        w.resize(1920, 1080)
+        w.side.resize(1080, 1920)
+        w.side.show()
+        settle()
+        w.build_a_game("mosque").pick = lambda _n: 0
+        w.open_a_game("mosque")
+        settle()
+        screen = w.games["mosque"]
+        g = screen.game
+        w.settings.maze_records = (
+            {g.level["name"]: {"maze": g.fingerprint, "times": times}} if times else {})
+        screen.shown_board = None
+        screen._show_the_clock()
+        settle()
+        return w, screen
+
+    def test_high_scores_stands_above_the_scores_when_there_are_some(self):
+        w, screen = self.a_maze([41.6, 58.2, 93.4])
+        title = screen.board_title
+        self.assertTrue(title.isVisible())
+        self.assertEqual(w.t("mosque_maze.high_scores"), title.text())
+        self.assertEqual("High Scores", title.text())
+        self.assertLessEqual(title.geometry().bottom(), screen.board.geometry().top(),
+                             "the label is not above the scores")
+        self.assertGreater(title.geometry().top(), screen.clock.geometry().top(),
+                           "the label is above the clock")
+
+    def test_there_is_no_label_with_nothing_to_label(self):
+        w, screen = self.a_maze([])
+        self.assertFalse(screen.board_title.isVisible(), "High Scores over an empty board")
+        g = screen.game
+        w.settings.maze_records = {g.level["name"]: {"maze": g.fingerprint, "times": [50.0]}}
+        screen.shown_board = None
+        screen._show_the_clock()
+        settle()
+        self.assertTrue(screen.board_title.isVisible(), "no label over a board with one score")
+        w.settings.maze_records = {}
+        screen.shown_board = None
+        screen._show_the_clock()
+        settle()
+        self.assertFalse(screen.board_title.isVisible(), "the label stayed when the scores went")
+
+    def test_the_label_is_in_every_language_and_fits_the_panel(self):
+        from salaah.content import available_packs
+        langs = [p for p in ("en", "fr", "es", "pt", "ur", "hi", "zh", "bn", "ru")]
+        seen = {}
+        for lang in langs:
+            with self.subTest(lang):
+                w, screen = self.a_maze([41.6, 58.2, 93.4], lang=lang)
+                text = screen.board_title.text()
+                self.assertTrue(text, "empty")
+                seen[lang] = text
+                title = screen.board_title
+                self.assertLessEqual(title.sizeHint().width(), title.width(),
+                                     f"{text!r} is cut off")
+                self.assertLessEqual(screen.board_title.geometry().bottom(),
+                                     screen.board.geometry().top())
+                panel = screen.status.parentWidget()
+                for part in (screen.board, screen.board_title, screen.exit_button):
+                    self.assertTrue(panel.rect().contains(part.geometry()),
+                                    f"{part.objectName()} runs off the panel in {lang}")
+                self.assertLessEqual(screen.board.geometry().bottom(),
+                                     screen.catalogue.geometry().top(),
+                                     "the board runs into the items row")
+        self.assertEqual(len(set(seen.values())), len(seen),
+                         "two languages share a string, so one was left in English")
+
+    # --- 3 and 4: the arrows to the edge --------------------------------------------------
+
+    def right_gap(self, w, button) -> int:
+        """Pixels between a button's right-hand edge and the window's."""
+        return w.width() - (button.mapTo(w, button.rect().topLeft()).x() + button.width())
+
+    def left_gap(self, w, button) -> int:
+        return button.mapTo(w, button.rect().topLeft()).x()
+
+    def to_a_board(self, w, which):
+        listing = w.section_lists.get(which)
+        cat = next(item.cats[0] for item in listing.passages.items if item.cats)
+        (w.open_dua_category if which == "duas" else w.open_saying_category)(cat)
+        settle(20)
+        return w.dua_board if which == "duas" else w.hadith_board
+
+    def test_the_arrows_on_the_du_a_and_hadith_pages_stand_at_the_edge(self):
+        """Harry, 10 December 2026: "for all option pages in the hadith or du'aa menu, move <>
+        button to right edge as possible." It was 20px; it is ARROW_EDGE now."""
+        from salaah.render import ARROW_EDGE
+        w = self.window()
+        for which in ("duas", "hadith"):
+            with self.subTest(which):
+                board = self.to_a_board(w, which)
+                self.assertTrue(board.later.isVisible())
+                self.assertEqual(ARROW_EDGE, self.right_gap(w, board.later),
+                                 "the forward arrow is not at the edge")
+                self.assertLess(board.earlier.mapTo(w, board.earlier.rect().topRight()).x(),
+                                board.later.mapTo(w, board.later.rect().topLeft()).x(),
+                                "the pair swapped places")
+
+    def test_the_cards_keep_their_own_margin_when_the_arrows_leave_it(self):
+        w = self.window()
+        board = self.to_a_board(w, "duas")
+        card = board.cards[0]
+        self.assertEqual(20, card.mapTo(w, card.rect().topLeft()).x(),
+                         "the cards moved with the arrows")
+
+    def test_the_arrows_stand_at_the_left_edge_in_urdu_where_the_pair_mirrors(self):
+        from salaah.render import ARROW_EDGE
+        w = self.window(lang="ur")
+        for which in ("duas", "hadith"):
+            with self.subTest(which):
+                board = self.to_a_board(w, which)
+                gaps = sorted((self.left_gap(w, board.earlier), self.left_gap(w, board.later)))
+                self.assertEqual(ARROW_EDGE, gaps[0], "the mirrored pair is not at the edge")
+
+    def test_the_arrows_on_the_quran_reader_stand_at_the_edge(self):
+        """Harry, 10 December 2026: "in the quran recitation pages move <> buttons to the right
+        as possible." Two things were in the way: the page's 16px, and the verse label that sat
+        after the arrows in the same bar."""
+        from salaah.render import ARROW_EDGE
+        w = self.window()
+        w.open_surah(1)
+        settle(20)
+        r = w.reader
+        self.assertEqual(ARROW_EDGE, self.right_gap(w, r.later), "the forward arrow is not at the edge")
+        self.assertLess(r.earlier.mapTo(w, r.earlier.rect().topRight()).x(),
+                        r.later.mapTo(w, r.later.rect().topLeft()).x())
+        for gap, name in ((self.left_gap(w, r.back_button), "Back"),
+                          (self.left_gap(w, r.spread), "the page")):
+            self.assertEqual(16, gap, f"{name} lost its margin when the arrows took the edge")
+        self.assertEqual(16, self.right_gap(w, r.spread),
+                         "the page lost its right-hand margin when the arrows took the edge")
+
+    def test_a_verse_label_cannot_stand_between_the_arrows_and_the_edge(self):
+        w = self.window()
+        w.open_surah(1)
+        settle(20)
+        r = w.reader
+        r.saying.setText("1:7")
+        settle(10)
+        self.assertLessEqual(self.left_gap(w, r.saying) + r.saying.width(),
+                             self.left_gap(w, r.earlier), "the verse label is after the arrows")
+
+    def test_the_quran_arrows_are_at_the_left_edge_in_urdu(self):
+        from salaah.render import ARROW_EDGE
+        w = self.window(lang="ur")
+        w.open_surah(1)
+        settle(20)
+        r = w.reader
+        gaps = sorted((self.left_gap(w, r.earlier), self.left_gap(w, r.later)))
+        self.assertEqual(ARROW_EDGE, gaps[0])
+        self.assertEqual(16, self.right_gap(w, r.spread),
+                         "the page's own margin moved in Urdu")
+        self.assertEqual(16, self.left_gap(w, r.spread),
+                         "the page lost the margin the arrows gave up, in Urdu")
+
+    def test_the_passage_readers_arrows_stand_at_the_edge_too(self):
+        from salaah.render import ARROW_EDGE
+        w = self.window()
+        for which, reader in w.section_readers.items():
+            with self.subTest(which):
+                w.open_passage(which, 0)
+                settle(20)
+                self.assertEqual(ARROW_EDGE, self.right_gap(w, reader.later))
+                shown = [part for part in (reader.arabic, reader.said, reader.meaning)
+                         if part.isVisible()]
+                self.assertTrue(shown, "nothing on the page to measure")
+                for part in shown:
+                    self.assertEqual(16, self.left_gap(w, part), "the text lost its margin")
+                    self.assertEqual(16, self.right_gap(w, part),
+                                     "the text lost its right-hand margin")
+
+    # --- 5 and 6: Back where Update is ----------------------------------------------------
+
+    def corner(self, w, button):
+        """A button's rectangle in window coordinates."""
+        top_left = button.mapTo(w, button.rect().topLeft())
+        return (top_left.x(), top_left.y(), button.width(), button.height())
+
+    def update_rectangle(self, w):
+        w.open_settings()
+        settle(20)
+        return self.corner(w, w.update_button)
+
+    def test_about_back_is_where_the_update_button_is(self):
+        """Harry, 10 December 2026: "in the about MySalaah page move BACK button to the bottom
+        right, same place as update button in settings." Every language: where the pair mirrors,
+        Update is at the other side and so is Back."""
+        for lang in ("en", "fr", "es", "pt", "ur", "hi", "zh", "bn", "ru"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                update = self.update_rectangle(w)
+                w.open_about()
+                settle(20)
+                back = self.corner(w, w.about_leave)
+                self.assertEqual(update[0] + update[2], back[0] + back[2],
+                                 "Back is not on the same edge as Update")
+                self.assertEqual(update[1] + update[3], back[1] + back[3],
+                                 "Back is not as low as Update")
+                # NOT EQUAL, AT LEAST: Back is as wide as its word or Update, whichever is more
+                # (see match_the_update_button), and in Bengali its word is wider.
+                self.assertGreaterEqual(back[2], update[2], "Back is narrower than Update")
+                self.assertEqual(w.height(), back[1] + back[3], "Back is not hard on the bottom")
+
+    def test_location_back_is_where_the_update_button_is_and_set_location_is_where_search_again_is(self):
+        """Harry, 10 December 2026: "in the location page move BACK button to bottom right edge,
+        like update button on settings menu. move set location button to bottom left completely
+        like search again button in bluetooth menu." Every language, so the mirrored ones too."""
+        for lang in ("en", "fr", "es", "pt", "ur", "hi", "zh", "bn", "ru"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                update = self.update_rectangle(w)
+                w.open_bluetooth()
+                settle(20)
+                again = self.corner(w, w.bt_screen.again)
+                bt_back = self.corner(w, w.bt_screen.leave)
+                w.open_place()
+                settle(20)
+                screen = w.place_screen
+                back = self.corner(w, screen.leave)
+                save = self.corner(w, screen.save)
+                self.assertEqual(update[0] + update[2], back[0] + back[2],
+                                 "Back is not on the same edge as Update")
+                self.assertEqual(update[1] + update[3], back[1] + back[3],
+                                 "Back is not as low as Update")
+                self.assertEqual(w.height(), back[1] + back[3], "Back is not hard on the bottom")
+                self.assertEqual((again[0], again[1] + again[3]), (save[0], save[1] + save[3]),
+                                 "Set Location is not where Search again is")
+                self.assertEqual(bt_back[0] + bt_back[2], back[0] + back[2],
+                                 "Back is not on Bluetooth's Back's edge")
+
+    def test_the_keyboard_still_fits_above_the_feet(self):
+        w = self.window()
+        w.open_place()
+        settle(30)
+        screen = w.place_screen
+        keys = screen.keys
+        keys_bottom = keys.mapTo(w, keys.rect().bottomLeft()).y()
+        feet_top = min(screen.save.mapTo(w, screen.save.rect().topLeft()).y(),
+                       screen.leave.mapTo(w, screen.leave.rect().topLeft()).y())
+        self.assertLessEqual(keys_bottom, feet_top, "the keyboard runs into the buttons")
+        self.assertGreater(keys.height(), 400, "the keyboard was squeezed to nothing")
+        self.assertLessEqual(feet_top - keys_bottom, 24,
+                             "a gap opened between the keyboard and the buttons under it")
+
+    def test_the_arrows_are_within_a_few_pixels_of_the_edge_whatever_the_constant_says(self):
+        """The tests above compare with ARROW_EDGE, which a change to ARROW_EDGE moves with
+        them. This is the number Harry asked for: as near as possible."""
+        w = self.window()
+        for which in ("duas", "hadith"):
+            self.assertLessEqual(self.right_gap(w, self.to_a_board(w, which).later), 8, which)
+        w.open_surah(1)
+        settle(20)
+        self.assertLessEqual(self.right_gap(w, w.reader.later), 8, "the Qur'an reader")
+        for which, reader in w.section_readers.items():
+            w.open_passage(which, 0)
+            settle(20)
+            self.assertLessEqual(self.right_gap(w, reader.later), 8, which)

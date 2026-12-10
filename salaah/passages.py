@@ -25,7 +25,7 @@ from pathlib import Path
 from .audio import WHOLE, Span
 from .mosque import MosqueScreen
 from .qt import QtCore, QtWidgets, Qt, Signal
-from .render import ArrowButton, Fonts, TextBox
+from .render import ArrowButton, Fonts, TextBox, arrows_to_the_edge
 
 # The Arabic is never drawn smaller than this (at 1080p), nor larger.
 ARABIC_FLOOR = 34
@@ -301,6 +301,7 @@ class PassageReader(QtWidgets.QWidget):
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(self.win.px(16), self.win.px(8), self.win.px(16), self.win.px(16))
         outer.setSpacing(self.win.px(8))
+        give_back = arrows_to_the_edge(outer, self.win.pack.rtl, self.win, 16)
 
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(self.win.px(12))
@@ -341,23 +342,29 @@ class PassageReader(QtWidgets.QWidget):
         bar.addWidget(self.where)
         bar.addWidget(self.later)
         outer.addLayout(bar)
+        # TO THE EDGE, since 2.77 -- the same asking as the du'a and hadith boards, and the Qur'an
+        # reader. The page keeps what the arrows gave up: see render.arrows_to_the_edge.
+        body = QtWidgets.QVBoxLayout()
+        body.setContentsMargins(*give_back)
+        body.setSpacing(self.win.px(8))
+        outer.addLayout(body, 1)
 
         self.arabic = TextBox(Fonts.arabic(self.win.settings.arabic_font),
                               ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
         self.arabic.scale = self.win.s
-        outer.addWidget(self.arabic, 3)
+        body.addWidget(self.arabic, 3)
 
         self.said = QtWidgets.QLabel()
         self.said.setObjectName("passageSaid")
         self.said.setWordWrap(True)
         self.said.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        outer.addWidget(self.said, 0)
+        body.addWidget(self.said, 0)
 
         self.meaning = QtWidgets.QLabel()
         self.meaning.setObjectName("passageMeaning")
         self.meaning.setWordWrap(True)
         self.meaning.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        outer.addWidget(self.meaning, 0)
+        body.addWidget(self.meaning, 0)
 
         self.saying = False
         self.follow = QtCore.QTimer(self)

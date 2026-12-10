@@ -1059,6 +1059,15 @@ class Notice(QtWidgets.QDialog):
             QDialog#notice QPushButton#quiet:pressed {{ background:#333333; }}
             QDialog#notice QPushButton[picked="true"] {{ border:{px(6)}px solid {PICKED};
                                                         padding:{px(8)}px {px(28)}px; }}
+            /* THE QUIET ANSWERS TOO, since 2.77. Harry, 10 December 2026: "as I cycle through the
+               options only YES has a yellow border around it ... give yellow borders to the
+               other 2." Restart app and Sleep are #quiet, and an id selector outranks the
+               attribute one above, so their own white two-pixel border won and the yellow was
+               never drawn -- the property was set (the test saw it) and the pixels were not.
+               The padding is smaller by the border's extra four pixels, so a button does not
+               change size when it is picked. */
+            QDialog#notice QPushButton#quiet[picked="true"] {{ border:{px(6)}px solid {PICKED};
+                                                        padding:{px(10)}px {px(30)}px; }}
         """)
         self.least = px(620)          # never narrower than this, however short the message
 
@@ -7050,13 +7059,18 @@ class MainWindow(QtWidgets.QWidget):
             self.about_scroll = scroll
             lay.addWidget(scroll, 1)
 
+            # BACK WHERE UPDATE IS, since 2.77. Harry, 10 December 2026: "in the about MySalaah
+            # page move BACK button to the bottom right, same place as update button in settings."
+            # After the stretch, hard against the right-hand edge and the bottom, with the 48 on
+            # the leading side that Wi-Fi and Bluetooth give their feet -- it never touches
+            # Back in English, and is the margin Settings gives Update where the pair mirrors.
             feet = QtWidgets.QHBoxLayout()
-            feet.setContentsMargins(self.px(48), self.px(14), self.px(48), self.px(24))
+            feet.setContentsMargins(self.px(48), self.px(14), 0, 0)
             self.about_leave = no_focus(QtWidgets.QPushButton(self.t("corner.back").upper()))
             self.about_leave.setObjectName("wayOut")
             self.about_leave.clicked.connect(self.open_settings)
-            feet.addWidget(self.about_leave)
             feet.addStretch(1)
+            feet.addWidget(self.about_leave)
             lay.addLayout(feet)
             self.about_page = page
             self.stack.addWidget(page)

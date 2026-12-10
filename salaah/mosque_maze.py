@@ -35,6 +35,10 @@ BOARD_GAP = 26
 #: The three letters beside a time, a size down from it: see the stylesheet for why.
 BOARD_WHO = round(BOARD_TIME * 0.75)
 
+#: "High Scores" over the board, since 2.77: a size under the initials, so the heading reads as a
+#: heading and not as a fourth row.
+BOARD_TITLE = round(BOARD_TIME * 0.6)
+
 #: How long a finger must stay on a row to rub it out. The same two seconds as the settings
 #: reset, and for the same reason -- it cannot be undone, and this panel is at a child's foot
 #: level on a mat they are walking on.
@@ -998,6 +1002,17 @@ class Screen(QtWidgets.QWidget):
                 part.installEventFilter(self)
                 part.setProperty("rank", rank)
             self.board_rows.append((cup, said, who))
+        # "HIGH SCORES" ABOVE THE BOARD, since 2.77, and only while there is a score under it.
+        # Harry, 10 December 2026: "in journey to the mosque game, on the side screen, put a text
+        # label 'High Scores' above the scores (if there is)." This is the one word the board
+        # carries: the cups, the figures and the initials still say the rest, and the three
+        # sentences the paragraph above was written against stay unwritten. It is a new string,
+        # so nine packs have it and the Arabic one -- which is never given new strings -- shows
+        # the English.
+        self.board_title = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
+        self.board_title.setObjectName("mazeBoardTitle")
+        self.board_title.hide()
+        layout.addWidget(self.board_title)
         layout.addWidget(self.board)
 
         # Under the little maze and above the words: what has been picked up so far. It sits
@@ -1253,6 +1268,7 @@ class Screen(QtWidgets.QWidget):
         c = palette()
         theme = getattr(self.win.settings, "theme", "light")
         size = self.win.side_px(BOARD_CUP)
+        self.board_title.setVisible(len(times) > 0)
         for rank, (cup, said, who) in enumerate(self.board_rows):
             if rank >= len(times):
                 cup.hide()
@@ -1326,6 +1342,7 @@ class Screen(QtWidgets.QWidget):
 
         self.catalogue.update()
         self.title.setText(title)
+        self.board_title.setText(self.win.t("mosque_maze.high_scores"))
         self.progress_button.setText(progress)
         self.scene_button.setText(scenery)
         self.status.setText(status)
@@ -1380,6 +1397,8 @@ class Screen(QtWidgets.QWidget):
             # reads as six things rather than three.
             f"QLabel#mazeBoardWho {{ font-size: {self.win.side_px(BOARD_WHO)}px; "
             f"font-weight: bold; letter-spacing: {self.win.side_px(3)}px; }}"
+            f"QLabel#mazeBoardTitle {{ font-size: {self.win.side_px(BOARD_TITLE)}px; "
+            f"font-weight: bold; color: {c.ink}; }}"
             f"QPushButton#gameButton {{ font-size: {label}px; font-weight: bold; }}"
         )
         self.retell()

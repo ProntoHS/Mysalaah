@@ -50,6 +50,34 @@ SCRIPT_FONTS = {
 }
 
 
+#: How far the page arrows stand from the edge of the screen, in the mat's px, since 2.77.
+#: Harry, 10 December 2026: "move <> button to right edge as possible". Not nothing: a button
+#: with rounded corners laid flat against the glass looks cut off, and the banner's own corner
+#: buttons are the only things on this mat that are meant to touch it.
+ARROW_EDGE = 6
+
+
+def arrows_to_the_edge(outer, rtl: bool, window, room: int) -> tuple:
+    """Take the page's margin on the arrows' side down to ARROW_EDGE, and say what to put back.
+
+    [outer] is the page's layout and [room] the margin it was given, in px before scaling. The
+    arrows are the last thing in the bar along the top, so the bar can only reach the edge if the
+    page's own margin there goes -- and Qt will not take a negative margin on a child row to do
+    it for one row alone (it clamps to nothing, found by trying). So the page gives its margin up
+    and everything that is not the bar is handed back the difference: the tuple returned is the
+    (left, top, right, bottom) of a layout to put those things in. In Urdu and Arabic the pair is
+    at the left, and the margin that gives is the left one: Qt's margins are physical, so they do
+    not swap with the layout.
+    """
+    give = max(0, window.px(room) - window.px(ARROW_EDGE))
+    left, top, right, bottom = outer.getContentsMargins()
+    if rtl:
+        outer.setContentsMargins(left - give, top, right, bottom)
+        return (give, 0, 0, 0)
+    outer.setContentsMargins(left, top, right - give, bottom)
+    return (0, 0, give, 0)
+
+
 class ArrowButton(QtWidgets.QPushButton):
     """A square-shouldered chevron, drawn rather than typed.
 

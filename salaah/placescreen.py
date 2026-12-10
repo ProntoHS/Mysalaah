@@ -76,9 +76,20 @@ class PlaceScreen(QtWidgets.QWidget):
         self.towns: list = []
         self.setObjectName("placeScreen")
 
-        lay = QtWidgets.QVBoxLayout(self)
-        lay.setContentsMargins(window.px(20), window.px(14), window.px(20), window.px(10))
+        # THE SCREEN CARRIES NO MARGIN AND THE BODY DOES, since 2.77 -- the arrangement Wi-Fi and
+        # Bluetooth have had since 2.74, and for the same reason: the two buttons along the foot
+        # are to sit where Settings' Update button sits, hard against the bottom and the right-
+        # hand edge, and a margin on the whole screen keeps them 20 and 10 pixels short of both.
+        # Harry, 10 December 2026: "in the location page move BACK button to bottom right edge,
+        # like update button on settings menu. move set location button to bottom left completely
+        # like search again button in bluetooth menu."
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        lay = QtWidgets.QVBoxLayout()
+        lay.setContentsMargins(window.px(20), window.px(14), window.px(20), 0)
         lay.setSpacing(window.px(8))
+        outer.addLayout(lay, 1)
 
         top = QtWidgets.QHBoxLayout()
         top.setSpacing(window.px(24))
@@ -145,6 +156,11 @@ class PlaceScreen(QtWidgets.QWidget):
         # takes what is left (it has the stretch), so it gives up exactly the height the two
         # taller buttons need and nothing more. See MainWindow.open_place for the sizing.
         feet = QtWidgets.QHBoxLayout()
+        # 48 ON THE LEFT, exactly as the Bluetooth and Wi-Fi feet have it: Set Location stands where
+        # Search again stands, and in Urdu and Arabic, where Back swaps over to the leading edge,
+        # it lands inside the same 48 that Settings gives its Update button. Nothing on the right
+        # and nothing underneath: Back is the Update button's place.
+        feet.setContentsMargins(window.px(48), window.px(14), 0, 0)
         self.save = QtWidgets.QPushButton(two_lines(window.t("place.save").upper()))
         self.save.setObjectName("wayOutPrimary")
         self.save.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -155,7 +171,7 @@ class PlaceScreen(QtWidgets.QWidget):
         self.leave.setObjectName("wayOut")
         self.leave.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         feet.addWidget(self.leave)
-        lay.addLayout(feet)
+        outer.addLayout(feet)
         self.redraw()
 
     # -- typing ------------------------------------------------------------------------------

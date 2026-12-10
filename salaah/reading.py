@@ -19,7 +19,8 @@ from __future__ import annotations
 from .audio import WHOLE, Span
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .quran import RTL, Quran, Surah, Verse
-from .render import ArrowButton, ColumnChoice, Fonts, ParallelText, TextBox, TextSize
+from .render import (ArrowButton, ColumnChoice, Fonts, ParallelText, TextBox, TextSize,
+                     arrows_to_the_edge)
 from .theme import palette
 
 # The Arabic is never drawn smaller than this (at 1080p). Fitting more verses on a page by
@@ -644,6 +645,7 @@ class Reader(QtWidgets.QWidget):
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(self.win.px(16), self.win.px(8), self.win.px(16), self.win.px(8))
         outer.setSpacing(self.win.px(8))
+        give_back = arrows_to_the_edge(outer, self.win.pack.rtl, self.win, 16)
 
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(self.win.px(12))
@@ -719,6 +721,13 @@ class Reader(QtWidgets.QWidget):
         # stand it beside two square buttons at the bottom of an open screen, where this sits
         # in a bar with a title, a play button and the page arrows, and a row as tall as a
         # button would push the bar down into the page.
+        # Which verse is sounding. The only sign of it on the twelve verses whose words cannot
+        # be lit, and a useful one on the rest. BEFORE THE ARROWS since 2.77: it used to be added
+        # to the bar last, so a label that is empty most of the time stood between the arrows and
+        # the edge with a gap of its own.
+        self.saying = QtWidgets.QLabel()
+        self.saying.setObjectName("sayingVerse")
+        bar.addWidget(self.saying)
         self.text_size = TextSize(self.win, getattr(self.win.settings, "text_step", 0),
                                   tall=READING_TEXT_SIZE_PX)
         self.text_size.chose.connect(self.resize_text)
@@ -731,17 +740,20 @@ class Reader(QtWidgets.QWidget):
             b.clicked.connect(lambda _=False, f=forward: self.spread.turn(f))
         bar.addWidget(self.earlier)
         bar.addWidget(self.later)
+        # AS FAR TO THE EDGE AS THEY WILL GO, since 2.77. Harry, 10 December 2026: "in the quran
+        # recitation pages move <> buttons to the right as possible." There were two things in
+        # the way: the page's 16px margin, and the verse label added to this bar below, AFTER the
+        # arrows, which sat between them and the edge -- empty most of the time, but taking
+        # its width and a gap. See the move of that label further down.
         outer.addLayout(bar)
-
-        # Which verse is sounding. The only sign of it on the twelve verses whose words cannot
-        # be lit, and a useful one on the rest.
-        self.saying = QtWidgets.QLabel()
-        self.saying.setObjectName("sayingVerse")
-        bar.addWidget(self.saying)
 
         self.spread = Spread(self.win)
         self.spread.turned.connect(self.say_where)
-        outer.addWidget(self.spread, 1)
+        # The page keeps the margin the arrows gave up: see arrows_to_the_edge.
+        under = QtWidgets.QHBoxLayout()
+        under.setContentsMargins(*give_back)
+        under.addWidget(self.spread)
+        outer.addLayout(under, 1)
 
         # Reciting state. at_verse is an index into the surah, not a verse number.
         self.reciting = False

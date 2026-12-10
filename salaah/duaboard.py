@@ -18,7 +18,7 @@ du'as rather than the same ones until the mat is restarted.
 from __future__ import annotations
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
-from .render import ArrowButton, Fonts, TextBox
+from .render import ARROW_EDGE, ArrowButton, Fonts, TextBox
 from .theme import palette
 
 ON_SCREEN = 2          # du'as shown at once: one each side of the rule
@@ -201,7 +201,6 @@ class DuaBoard(QtWidgets.QWidget):
         outer.setSpacing(0)
 
         head = QtWidgets.QHBoxLayout()
-        head.setContentsMargins(window.px(20), window.px(10), window.px(20), 0)
         # The arrows sit at the right-hand end, under Main screen on the strip above, which
         # is where Harry pointed: "place them under the 'Main Screen' button, there is
         # space". The heading is centred on the screen and not on what is left of it, so
@@ -229,6 +228,13 @@ class DuaBoard(QtWidgets.QWidget):
         pair.addWidget(self.earlier)
         pair.addWidget(self.later)
         head.addLayout(pair)
+        # TO THE EDGE, since 2.77. Harry, 10 December 2026: "for all option pages in the hadith or
+        # du'aa menu, move <> button to right edge as possible." Only the pair's side gives its
+        # margin up; the heading is centred on what is left, and the cards below keep theirs. In
+        # Urdu the pair is at the left and the margin that gives is the left one.
+        margins = [window.px(20), window.px(10), window.px(20), 0]
+        margins[0 if window.pack.rtl else 2] = window.px(ARROW_EDGE)
+        head.setContentsMargins(*margins)
         outer.addLayout(head)
 
         self.scroll = QtWidgets.QScrollArea()
