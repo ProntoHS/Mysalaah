@@ -181,7 +181,7 @@ class BluetoothScreen(QtWidgets.QWidget):
         # The cost, which is real and small: "Scan again" moves 28 pixels in from the edge in
         # the left-to-right languages, to keep company with a Back button it has to share a
         # row with.
-        feet.setContentsMargins(self.win.px(48), self.win.px(14), 0, 0)
+        feet.setContentsMargins((self.win.px(48) if self.win.pack.rtl else 0), self.win.px(14), 0, 0)
         # SEARCH / AGAIN, since 2.76: the size of Back, in the mat's blue with white words, upper
         # case, over two lines at Back's own type size. Harry, 9 December 2026: "make the search
         # again button same size as back button but blue with white font, bottom left location,

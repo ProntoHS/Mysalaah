@@ -160,7 +160,7 @@ class PlaceScreen(QtWidgets.QWidget):
         # Search again stands, and in Urdu and Arabic, where Back swaps over to the leading edge,
         # it lands inside the same 48 that Settings gives its Update button. Nothing on the right
         # and nothing underneath: Back is the Update button's place.
-        feet.setContentsMargins(window.px(48), window.px(14), 0, 0)
+        feet.setContentsMargins((window.px(48) if window.pack.rtl else 0), window.px(14), 0, 0)
         self.save = QtWidgets.QPushButton(two_lines(window.t("place.save").upper()))
         self.save.setObjectName("wayOutPrimary")
         self.save.setFocusPolicy(Qt.FocusPolicy.NoFocus)

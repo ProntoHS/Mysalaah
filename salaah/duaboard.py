@@ -18,7 +18,7 @@ du'as rather than the same ones until the mat is restarted.
 from __future__ import annotations
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
-from .render import ARROW_EDGE, ArrowButton, Fonts, TextBox
+from .render import ArrowButton, Fonts, TextBox, edge_px
 from .theme import palette
 
 ON_SCREEN = 2          # du'as shown at once: one each side of the rule
@@ -233,7 +233,7 @@ class DuaBoard(QtWidgets.QWidget):
         # margin up; the heading is centred on what is left, and the cards below keep theirs. In
         # Urdu the pair is at the left and the margin that gives is the left one.
         margins = [window.px(20), window.px(10), window.px(20), 0]
-        margins[0 if window.pack.rtl else 2] = window.px(ARROW_EDGE)
+        margins[0 if window.pack.rtl else 2] = edge_px(window)
         head.setContentsMargins(*margins)
         outer.addLayout(head)
 

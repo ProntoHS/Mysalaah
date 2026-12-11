@@ -2200,6 +2200,156 @@ class ScreenPickingTest(unittest.TestCase):
         self.assertIsNone(side)
 
 
+class TheScreensSettleBeforeTheAppChoosesTest(unittest.TestCase):
+    """2.78. Harry, 10 December 2026: after Reboot app, an update or a language change, about half
+    the time the posture picture came up on the main screen. His log showed the app choosing its
+    screens in the instant it was started, while the desktop was still putting them back."""
+
+    MAIN = ("HDMI-A-1", 1080, 0, 1920, 1200)
+    SIDE = ("HDMI-A-2", 0, 0, 1080, 1920)
+    SIDE_UNTURNED = ("HDMI-A-2", 1920, 0, 1920, 1080)
+
+    def run_the_wait(self, sequence, expected, **kw):
+        """Feeds [sequence] of looks, one per tenth of a second, on a clock that only the wait
+        moves. Returns (settled, seconds taken, looks used, said)."""
+        from salaah import layout
+        clock = [0.0]
+        looks = [0]
+        said = []
+
+        def look():
+            at = min(looks[0], len(sequence) - 1)
+            looks[0] += 1
+            return tuple(sorted(sequence[at]))
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        ok = layout.wait_for_the_screens(look, expected, sleep=sleep, now=lambda: clock[0],
+                                         say=said.append, **kw)
+        return ok, clock[0], looks[0], said
+
+    def test_a_mat_that_expects_nothing_does_not_wait(self):
+        ok, seconds, looks, _ = self.run_the_wait([()], set())
+        self.assertTrue(ok)
+        self.assertEqual(0, seconds)
+
+    def test_both_screens_present_and_still_settle_after_the_stable_time(self):
+        ok, seconds, _, _ = self.run_the_wait([(self.MAIN, self.SIDE)], {"hdmi-a-1", "hdmi-a-2"})
+        self.assertTrue(ok)
+        self.assertAlmostEqual(2.0, seconds, delta=0.2)
+
+    def test_a_seven_inch_that_arrives_late_is_waited_for(self):
+        """The 'posture screen: none' start: the 7in is missing for a few seconds."""
+        late = [(self.MAIN,)] * 30 + [(self.MAIN, self.SIDE)]
+        ok, seconds, _, said = self.run_the_wait(late, {"hdmi-a-1", "hdmi-a-2"})
+        self.assertTrue(ok)
+        self.assertGreaterEqual(seconds, 3.0 + 2.0 - 0.3, "it did not wait for the 7in AND for it to stand still")
+        self.assertTrue(any("hdmi-a-2" in line for line in said))
+
+    def test_a_seven_inch_that_is_there_but_not_yet_turned_upright_is_waited_for(self):
+        """The 'HDMI-A-2 1920x1080 ... (named)' start: there, but still flat."""
+        flat_then_turned = [(self.MAIN, self.SIDE_UNTURNED)] * 15 + [(self.MAIN, self.SIDE)]
+        ok, seconds, _, _ = self.run_the_wait(flat_then_turned, {"hdmi-a-1", "hdmi-a-2"})
+        self.assertTrue(ok)
+        self.assertGreaterEqual(seconds, 1.4 + 2.0 - 0.3, "it believed the layout while it was still changing")
+
+    def test_a_screen_that_never_comes_is_given_up_on(self):
+        ok, seconds, _, said = self.run_the_wait([(self.MAIN,)], {"hdmi-a-1", "hdmi-a-2"})
+        self.assertFalse(ok)
+        self.assertAlmostEqual(20.0, seconds, delta=0.3)
+        self.assertTrue(any("gave up" in line for line in said))
+
+    def test_the_wait_is_cut_short_by_a_different_give_up_time(self):
+        ok, seconds, _, _ = self.run_the_wait([(self.MAIN,)], {"hdmi-a-1", "hdmi-a-2"}, give_up_after=5.0)
+        self.assertFalse(ok)
+        self.assertAlmostEqual(5.0, seconds, delta=0.3)
+
+    def test_what_a_mat_expects(self):
+        from salaah import layout
+        both = layout.expected_outputs("HDMI-A-1", "HDMI-A-2", "", "")
+        self.assertEqual({"hdmi-a-1", "hdmi-a-2"}, both)
+        self.assertEqual({"hdmi-a-1", "hdmi-a-2"}, layout.expected_outputs("", "", "HDMI-A-1", "HDMI-A-2"))
+        self.assertEqual({"hdmi-a-1"}, layout.expected_outputs("HDMI-A-1", "HDMI-A-2", "", "", "off"),
+                         "a mat told to ignore the 7in waits for it anyway")
+        self.assertEqual({"hdmi-a-1"}, layout.expected_outputs("HDMI-A-1", "HDMI-A-2", "", "", "window"))
+        self.assertEqual(set(), layout.expected_outputs("", "", "", ""))
+
+    def test_a_change_after_the_choice_means_start_again_but_not_forever(self):
+        from salaah import layout
+        taken = ((self.MAIN,))
+        fresh = (self.MAIN, self.SIDE)
+        both = {"hdmi-a-1", "hdmi-a-2"}
+        self.assertTrue(layout.should_start_again(taken, fresh, both, restarts=0, since_start=3))
+        self.assertFalse(layout.should_start_again(fresh, fresh, both, restarts=0, since_start=3),
+                         "nothing changed")
+        self.assertFalse(layout.should_start_again(taken, fresh, both, restarts=3, since_start=3),
+                         "no end to the restarts")
+        self.assertTrue(layout.should_start_again(taken, fresh, both, restarts=2, since_start=3))
+        self.assertFalse(layout.should_start_again(taken, fresh, both, restarts=0, since_start=31),
+                         "a layout change an hour in is a sleep or a cable, not an early start")
+
+    def test_with_nothing_expected_only_a_screen_arriving_counts(self):
+        from salaah import layout
+        one, two = (self.MAIN,), (self.MAIN, self.SIDE)
+        self.assertTrue(layout.should_start_again(one, two, set(), restarts=0, since_start=3))
+        self.assertFalse(layout.should_start_again(two, one, set(), restarts=0, since_start=3),
+                         "a cable pulled")
+
+    def test_the_restart_count_is_read_from_the_environment(self):
+        from salaah import layout
+        self.assertEqual(0, layout.restarts_so_far({}))
+        self.assertEqual(2, layout.restarts_so_far({layout.ENVIRONMENT_KEY: "2"}))
+        self.assertEqual(0, layout.restarts_so_far({layout.ENVIRONMENT_KEY: "x"}))
+        self.assertEqual(0, layout.restarts_so_far({layout.ENVIRONMENT_KEY: "-4"}))
+
+    def test_a_screen_that_has_gone_is_a_screen_that_is_not_there(self):
+        from salaah import layout
+
+        class Gone:
+            def name(self):
+                raise RuntimeError("wrapped C/C++ object has been deleted")
+
+            def geometry(self):
+                raise RuntimeError("gone")
+
+        class Here:
+            def name(self):
+                return "HDMI-A-1"
+
+            def geometry(self):
+                class G:
+                    x = lambda s: 0
+                    y = lambda s: 0
+                    width = lambda s: 1920
+                    height = lambda s: 1200
+                return G()
+
+        self.assertEqual((("HDMI-A-1", 0, 0, 1920, 1200),), layout.snapshot([Gone(), Here()]))
+
+    def test_the_app_waits_before_it_chooses_and_watches_after(self):
+        """The order in main(): wait, THEN pick. A source check, because main() cannot be run
+        here without a desktop."""
+        import inspect
+        from salaah import main
+        text = inspect.getsource(main.main)
+        self.assertLess(text.index("layout.wait_for_the_screens"), text.index("pick_screens(app, main_name"),
+                        "the screens are chosen before the app has waited for them")
+        self.assertLess(text.index("pick_screens(app, main_name"), text.index("watch_the_layout("))
+
+    def test_a_miss_does_not_make_the_mat_forget_its_seven_inch(self):
+        from salaah import main
+        from salaah.settings import Settings
+        kept = Settings(main_output="HDMI-A-1", side_output="HDMI-A-2")
+        kept.save = lambda: None
+        big = ScreenPickingTest.Screen("HDMI-A-1", 1920, 1200)
+        main.remember(kept, big, None)
+        self.assertEqual("HDMI-A-2", kept.side_output)
+        small = ScreenPickingTest.Screen("HDMI-A-3", 600, 1024)
+        main.remember(kept, big, small)
+        self.assertEqual("HDMI-A-3", kept.side_output, "a different screen should still replace it")
+
+
 class RememberedScreensTest(unittest.TestCase):
     """The screens that worked are remembered, but a remembered name is dropped once it stops
     making sense: names can come back in a different order after a reboot."""

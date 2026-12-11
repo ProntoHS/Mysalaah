@@ -54,7 +54,16 @@ SCRIPT_FONTS = {
 #: Harry, 10 December 2026: "move <> button to right edge as possible". Not nothing: a button
 #: with rounded corners laid flat against the glass looks cut off, and the banner's own corner
 #: buttons are the only things on this mat that are meant to touch it.
-ARROW_EDGE = 6
+#: 2.78: flush, then. Harry, 10 December: "move > button as far left as possible, there is still a
+#: little gap" -- he meant the edge it stands on, which is the right in English and the left in
+#: Urdu; read that way, and the 6 is gone.
+ARROW_EDGE = 0
+
+
+def edge_px(window) -> int:
+    """ARROW_EDGE in real pixels. window.px never gives less than 1, so a flush edge has to be
+    said as 0 here; px(0) is a one-pixel gap, which is what Harry could still see."""
+    return window.px(ARROW_EDGE) if ARROW_EDGE else 0
 
 
 def arrows_to_the_edge(outer, rtl: bool, window, room: int) -> tuple:
@@ -69,7 +78,7 @@ def arrows_to_the_edge(outer, rtl: bool, window, room: int) -> tuple:
     at the left, and the margin that gives is the left one: Qt's margins are physical, so they do
     not swap with the layout.
     """
-    give = max(0, window.px(room) - window.px(ARROW_EDGE))
+    give = max(0, window.px(room) - edge_px(window))
     left, top, right, bottom = outer.getContentsMargins()
     if rtl:
         outer.setContentsMargins(left - give, top, right, bottom)

@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+import time
 from pathlib import Path
 
+from . import layout
 from .buttons import BluetoothButtons
 from .power import HEADER, SleepSwitch
 from .content import available_packs, load
@@ -73,6 +76,24 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.list_screens:
         return list_screens(app)
+    # WAIT FOR THE SCREENS BEFORE CHOOSING, since 2.78. Harry, 10 December 2026: after Reboot app,
+    # an update or a language change, about half the time the posture picture came up on the main
+    # screen. His log showed why: the app chose its screens in the instant it was started, while
+    # the desktop was still putting them back, and a 7in that is not there yet is a mat with one
+    # screen. See layout.py for the whole story. A mat that has never been told its outputs
+    # waits for nothing; one that has waits up to 20 seconds for them, and no longer than that.
+    expected = layout.expected_outputs(args.main_output, args.side_output, settings.main_output,
+                                       settings.side_output, args.side_screen)
+
+    def look():
+        app.processEvents()
+        return layout.snapshot(app.screens())
+
+    started_at = time.monotonic()
+    layout.wait_for_the_screens(
+        look, expected, sleep=time.sleep, now=time.monotonic,
+        say=lambda line: print(line, file=sys.stderr))
+    taken = layout.snapshot(app.screens())
     main_name, side_name = remembered(app, settings, args.main_output, args.side_output)
     main_screen, side_screen = pick_screens(app, main_name, side_name)
     remember(settings, main_screen, side_screen)
@@ -186,6 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     # Check a moment later that each window really is on its own screen, and say so if not.
     QtCore.QTimer.singleShot(1200, lambda: report_windows(win, main_screen, side_screen))
     win.begin()                     # the Qibla compass first, then the main screen
+    watch_the_layout(app, win, taken, expected, started_at)
     # COUNT WHAT THE PI'S OWN SOFTWARE HAS OUTSTANDING, and only count it. Two minutes from
     # now and once a day after. Started HERE rather than in MainWindow.begin() on purpose: the
     # suite builds hundreds of MainWindows, and not one of them should shell out to apt. This
@@ -349,10 +371,52 @@ def remember(settings, main_screen, side_screen) -> None:
     """Writes the screens that were actually used into Settings, so the next run starts from the
     same place even if the Pi reports them in a different order."""
     main = main_screen.name() if main_screen is not None else ""
-    side = side_screen.name() if side_screen is not None else ""
+    # A MISS IS NOT A FORGETTING, since 2.78. When the 7in simply had not appeared by the time the
+    # app looked, writing "" here made the mat forget it had one, and the next start expected
+    # nothing, waited for nothing, and missed it again. The name stays until a different
+    # screen takes its place.
+    side = side_screen.name() if side_screen is not None else settings.side_output
     if (main, side) != (settings.main_output, settings.side_output):
         settings.main_output, settings.side_output = main, side
         settings.save()
+
+
+def watch_the_layout(app, win, taken: tuple, expected: set, started_at: float) -> None:
+    """For the first half-minute, start over if the screens change under the choice just made.
+
+    The wait before choosing catches the usual case. This is the other one: the screens settled,
+    the app chose, and then the desktop turned the 7in upright or brought it back. Starting over
+    is cheap and is what a restart has always been; layout.should_start_again says when, and
+    never more than three times in a row, counted in the environment because an exec keeps it.
+    """
+    restarts = layout.restarts_so_far()
+    state = {"waiting": False}
+
+    def look_again() -> None:
+        state["waiting"] = False
+        fresh = layout.snapshot(app.screens())
+        if layout.should_start_again(taken, fresh, expected, restarts=restarts,
+                                     since_start=time.monotonic() - started_at):
+            print("screens: the layout changed after the app chose its screens; "
+                  "starting again", file=sys.stderr)
+            os.environ[layout.ENVIRONMENT_KEY] = str(restarts + 1)
+            win.start_again()
+
+    def changed(*_unused) -> None:
+        if not state["waiting"]:
+            state["waiting"] = True
+            QtCore.QTimer.singleShot(int(layout.SETTLED_FOR * 1000), look_again)
+
+    app.screenAdded.connect(changed)
+    app.screenRemoved.connect(changed)
+    for screen in app.screens():
+        try:
+            screen.geometryChanged.connect(changed)
+        except RuntimeError:
+            pass
+    # A start that has stood for the whole watch is a good one: the count of restarts starts over.
+    QtCore.QTimer.singleShot(int(layout.WATCH_FOR * 1000),
+                             lambda: os.environ.pop(layout.ENVIRONMENT_KEY, None))
 
 
 def report_windows(win, main_screen, side_screen) -> None:

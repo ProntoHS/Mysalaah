@@ -33257,3 +33257,95 @@ class TheEditsOf277Test(unittest.TestCase):
             w.open_passage(which, 0)
             settle(20)
             self.assertLessEqual(self.right_gap(w, reader.later), 8, which)
+
+
+
+class TheEditsOf278Test(unittest.TestCase):
+    """2.78. Harry, 10 December 2026: Set Location and Search again hard against the left edge,
+    and the < > arrows flush with the edge they stand on."""
+
+    LANGS = ("en", "fr", "es", "pt", "ur", "hi", "zh", "bn", "ru")
+
+    def window(self, lang="en"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=True, place="Bury", lang=lang, volume=60),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def left_gap(self, w, button) -> int:
+        return button.mapTo(w, button.rect().topLeft()).x()
+
+    def right_gap(self, w, button) -> int:
+        return w.width() - (button.mapTo(w, button.rect().topLeft()).x() + button.width())
+
+    def test_set_location_and_search_again_are_hard_against_the_left_edge(self):
+        """Not 48 in: Harry saw 'still a gap'. In Urdu the row mirrors and Back takes the left,
+        so there the 48 stays, which is where Settings puts its Update."""
+        for lang in self.LANGS:
+            with self.subTest(lang):
+                w = self.window(lang)
+                rtl = w.pack.rtl
+                w.open_place()
+                settle(20)
+                save = self.left_gap(w, w.place_screen.save)
+                w.open_bluetooth()
+                settle(20)
+                bt = self.left_gap(w, w.bt_screen.again)
+                w.open_wifi()
+                settle(20)
+                wifi = self.left_gap(w, w.wifi_screen.again)
+                if rtl:
+                    # The row mirrors: Set Location / Search again go to the right-hand edge
+                    # and Back to the left, inside the 48 Settings gives its Update.
+                    self.assertEqual(0, self.right_gap(w, w.wifi_screen.again), "wifi")
+                    w.open_bluetooth()
+                    settle(20)
+                    self.assertEqual(0, self.right_gap(w, w.bt_screen.again), "bluetooth")
+                    w.open_place()
+                    settle(20)
+                    self.assertEqual(0, self.right_gap(w, w.place_screen.save), "place")
+                    self.assertEqual(w.px(48), self.left_gap(w, w.place_screen.leave))
+                else:
+                    self.assertEqual((0, 0, 0), (save, bt, wifi))
+
+    def test_back_still_stands_on_the_updates_edge_after_the_buttons_moved(self):
+        w = self.window()
+        w.open_settings()
+        settle(20)
+        update = w.update_button
+        edge = self.right_gap(w, update)
+        for opener, screen_name in (("open_place", "place_screen"), ("open_bluetooth", "bt_screen"),
+                                    ("open_wifi", "wifi_screen")):
+            getattr(w, opener)()
+            settle(20)
+            self.assertEqual(edge, self.right_gap(w, getattr(w, screen_name).leave), opener)
+
+    def test_the_arrows_are_flush_with_the_edge(self):
+        """Exactly flush: the number Harry asked for, written here and not taken from the
+        constant, so the constant cannot move it."""
+        w = self.window()
+        for which in ("duas", "hadith"):
+            listing = w.section_lists.get(which)
+            cat = next(item.cats[0] for item in listing.passages.items if item.cats)
+            (w.open_dua_category if which == "duas" else w.open_saying_category)(cat)
+            settle(20)
+            board = w.dua_board if which == "duas" else w.hadith_board
+            self.assertEqual(0, self.right_gap(w, board.later), which)
+        w.open_surah(1)
+        settle(20)
+        self.assertEqual(0, self.right_gap(w, w.reader.later), "the Qur'an reader")
+        for which, reader in w.section_readers.items():
+            w.open_passage(which, 0)
+            settle(20)
+            self.assertEqual(0, self.right_gap(w, reader.later), which)
+
+    def test_the_arrows_are_flush_with_the_left_edge_in_urdu(self):
+        w = self.window("ur")
+        w.open_surah(1)
+        settle(20)
+        self.assertEqual(0, self.left_gap(w, w.reader.later), "the Qur'an reader in Urdu")
