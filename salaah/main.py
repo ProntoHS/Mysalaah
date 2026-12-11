@@ -9,7 +9,8 @@ from pathlib import Path
 
 from . import layout
 from .buttons import BluetoothButtons
-from .power import HEADER, SleepSwitch
+from .power import (HEADER, PIN, PINS, ShutdownIntent, SleepSwitch,
+                    load_carrier_profile)
 from .content import available_packs, load
 from .qibla import NoCompass, find_compass
 from .qt import API, QtCore, QtWidgets
@@ -139,9 +140,25 @@ def main(argv: list[str] | None = None) -> int:
     # one pin whose state the bootloader reads, so the same button can start the mat from a
     # halt -- which is what makes offering a shutdown safe at all. Watching both means the wire
     # can move whenever suits rather than in step with an update. salaah/power.py says more.
+    # WHICH PINS THIS CARRIER HAS, from /etc/mysalaah/carrier.json. A carrier whose BCM3
+    # net does not reach the header (the A5) says watch_pin_3 false, and the app never
+    # opens that pin. The fallback reason is said once, here.
+    profile = load_carrier_profile()
+    if profile.reason:
+        print(f"carrier profile: {profile.reason}; using the legacy defaults "
+              f"(shutdown intent off, watch BCM3)", file=sys.stderr)
+    else:
+        print(f"carrier profile: {profile!r}", file=sys.stderr)
+    if profile.shutdown_intent_bcm22:
+        win.intent = ShutdownIntent()
+        if win.intent.start():
+            print("shutdown intent: BCM22 is low and ready", file=sys.stderr)
+        else:
+            print(f"shutdown intent: {win.intent.why}", file=sys.stderr)
     power = None
     if not args.no_sleep:
-        power = SleepSwitch(win.bridge.power.emit, win.bridge.hold.emit)
+        power = SleepSwitch(win.bridge.power.emit, win.bridge.hold.emit,
+                            pins=PINS if profile.watch_pin_3 else (PIN,))
         if power.start():
             print(f"sleep switch: watching {power.where}", file=sys.stderr)
             if power.why:                 # one pin took, the other did not; say which and why
@@ -208,6 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     QtCore.QTimer.singleShot(1200, lambda: report_windows(win, main_screen, side_screen))
     win.begin()                     # the Qibla compass first, then the main screen
     watch_the_layout(app, win, taken, expected, started_at)
+    keep_windows_in_place(app, win, main_screen, side_screen, started_at)
     # COUNT WHAT THE PI'S OWN SOFTWARE HAS OUTSTANDING, and only count it. Two minutes from
     # now and once a day after. Started HERE rather than in MainWindow.begin() on purpose: the
     # suite builds hundreds of MainWindows, and not one of them should shell out to apt. This
@@ -419,6 +437,41 @@ def watch_the_layout(app, win, taken: tuple, expected: set, started_at: float) -
                              lambda: os.environ.pop(layout.ENVIRONMENT_KEY, None))
 
 
+def keep_windows_in_place(app, win, main_screen, side_screen, started_at: float) -> None:
+    """For the first 40 seconds, every two, put a window back if it has drifted off its screen.
+
+    Harry saw the posture window on the right screen "for a split second before messing up", so
+    the desktop moved it AFTER the app had placed it, and a check at 1.2 seconds can be too
+    early or too late for that. Wayland only: elsewhere a window that is moved stays moved
+    until somebody moves it, and cover() already handles it. Each check is cheap when all is
+    well, and it says so on stderr only when it has something to put back.
+    """
+    if app.platformName() != "wayland":
+        return
+    timer = QtCore.QTimer(win)
+    timer.setInterval(2000)
+
+    def look() -> None:
+        if time.monotonic() - started_at > 40:
+            timer.stop()
+            return
+        for widget, screen in ((win, main_screen), (win.side, side_screen)):
+            if widget is None or screen is None or not still_connected(app, screen):
+                continue
+            try:
+                handle = widget.windowHandle()
+                wrong = handle is not None and handle.screen() is not screen
+            except RuntimeError:
+                continue
+            if wrong:
+                print(f"{widget.windowTitle()!r}: found off {screen.name()}; putting it back",
+                      file=sys.stderr)
+                put_on_screen(app, widget, screen)
+
+    timer.timeout.connect(look)
+    timer.start()
+
+
 def report_windows(win, main_screen, side_screen) -> None:
     """Says which screen each window actually ended up on.
 
@@ -455,7 +508,11 @@ def _report_windows(win, main_screen, side_screen) -> None:
             continue
         handle = widget.windowHandle()
         if handle is not None and handle.screen() is not screen:
-            cover(widget, screen)
+            app = QtWidgets.QApplication.instance()
+            if app.platformName() == "wayland":
+                put_on_screen(app, widget, screen)
+            else:
+                cover(widget, screen)
 
 
 def still_connected(app, screen) -> bool:
@@ -551,9 +608,48 @@ def _fill_screen(app, widget, screen, by_hand: bool = False) -> None:
     app.processEvents()
     widget.showFullScreen()
     app.processEvents()
-    if widget.windowHandle() is not None and widget.windowHandle().screen() is not screen:
-        cover(widget, screen)
+    if not put_on_screen(app, widget, screen):
+        # COVERING BY HAND ONLY WHERE A POSITION MEANS SOMETHING. On Wayland a client cannot
+        # place its window, so the old fallback here turned a full-screen window on the wrong
+        # screen into an ordinary one on the wrong screen (Harry's journal, 11 December 2026:
+        # "posture window on: HDMI-A-1 (wanted HDMI-A-2), 1080x1195"). It is kept for X11.
+        if app.platformName() != "wayland":
+            cover(widget, screen)
+            app.processEvents()
+        else:
+            print(f"{widget.windowTitle()!r}: would not stay on {screen.name()} after "
+                  f"{layout.PUT_BACK_TIMES} tries", file=sys.stderr)
+
+
+def put_on_screen(app, widget, screen) -> bool:
+    """Waits for the desktop to say which screen the window is on, and asks again if it is the
+    wrong one. See layout.settle_on_screen for why."""
+    from .qt import Qt
+
+    def current() -> bool:
         app.processEvents()
+        try:
+            handle = widget.windowHandle()
+            return handle is not None and handle.screen() is screen
+        except RuntimeError:
+            return True            # the screen went: nothing to put the window back on
+
+    def ask_again() -> None:
+        try:
+            widget.showNormal()
+            app.processEvents()
+            handle = widget.windowHandle()
+            if handle is not None:
+                handle.setScreen(screen)
+            app.processEvents()
+            widget.showFullScreen()
+            app.processEvents()
+        except RuntimeError:
+            pass
+
+    return layout.settle_on_screen(
+        current, ask_again, sleep=time.sleep, now=time.monotonic,
+        say=lambda line: print(line, file=sys.stderr), name=repr(widget.windowTitle()))
 
 
 def cover(widget, screen) -> None:

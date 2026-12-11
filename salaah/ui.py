@@ -1994,6 +1994,10 @@ class MainWindow(QtWidgets.QWidget):
         self.outputs = Outputs()
         self.layout = Layout()
         self.halt = Halt()
+        #: The shutdown-intent line to the carrier (BCM22). None unless main() found a carrier
+        #: profile that says there is one: the suite builds a thousand windows and not one of
+        #: them should touch a pin.
+        self.intent = None
         #: The light on the front. Built here so sleep, wake and shutdown can all reach it;
         #: LIT by main.py once the two gpiozero Buttons have taken their pins, because that is
         #: the start-up step that put the light out when it was on GPIO 17. Never started in a
@@ -2498,6 +2502,7 @@ class MainWindow(QtWidgets.QWidget):
         # is the light telling a lie. The boot service drives the pin low at shutdown as well,
         # so the real halt is covered twice over and this one only has to be honest.
         self.show_whether_the_mat_is_awake(False)
+        self.send_the_shutdown_intent()
         if not self.halt.now():
             # Refused: the mat is still running and the person is owed an explanation rather
             # than a button that appeared to do nothing.
@@ -2505,6 +2510,33 @@ class MainWindow(QtWidgets.QWidget):
             print(f"shutdown: {self.halt.why}", file=sys.stderr)
             self.say("", title="shutdown.title")
             self.notice.finish(self.halt.why, self.t("update.close"))
+
+    def send_the_shutdown_intent(self) -> None:
+        """Tell the carrier's supervisor the mat is about to halt, since 2.79.
+
+        Called from the one Yes handler, after the backlight has settled and immediately before
+        the halt command -- and from nowhere else, so sleep, an app restart, a dialog that
+        expires, a reboot and merely opening the dialog send nothing. A mat with no intent line
+        (self.intent is None) does nothing at all here.
+
+        NOTHING HERE MAY STOP THE HALT. The pulse swallows its own failures; this prints what
+        happened, with monotonic times, so the journal can be lined up against the scope.
+        """
+        intent = self.intent
+        if intent is None:
+            return
+        import time
+        try:
+            seen = intent.pulse()
+        except Exception as problem:          # never fatal: see above
+            print(f"shutdown intent: pulse failed unexpectedly ({problem}); halting anyway",
+                  file=sys.stderr)
+            return
+        print(f"shutdown intent: BCM{intent.pin} rising edge requested at {seen['rise']:.3f} "
+              f"({'ok' if seen['rise_ok'] else 'FAILED'}); low requested at {seen['low']:.3f} "
+              f"({'ok' if seen['low_ok'] else 'FAILED'}); halt command next at "
+              f"{time.monotonic():.3f}" + (f" [{seen['why']}]" if seen["why"] else ""),
+              file=sys.stderr)
 
     def screens_to_power_down(self) -> tuple[str, ...]:
         """Which outputs sleep switches OFF, as opposed to darkens.

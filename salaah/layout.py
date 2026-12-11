@@ -153,3 +153,67 @@ def restarts_so_far(environment=None) -> int:
         return max(0, int(environment.get(ENVIRONMENT_KEY, "0")))
     except ValueError:
         return 0
+
+
+# --------------------------------------------------------------------------------------------
+# 2.78b: A WINDOW THAT STARTS ON THE RIGHT SCREEN AND ENDS ON THE WRONG ONE.
+#
+# Harry's journal from the mat, 11 December 2026, after the screens were being chosen correctly
+# every time ("screens: all there and settled", main HDMI-A-1 1920x1200 at 1080,0, posture
+# HDMI-A-2 1080x1920 at 0,0):
+#
+#     posture window on: HDMI-A-2 (wanted HDMI-A-2), 1080x1920        <- most starts
+#     'Salaah (posture)': the desktop would not put it on HDMI-A-2, so it was covered by hand
+#     posture window on: HDMI-A-1 (wanted HDMI-A-2), 1080x1195        <- about one start in three
+#
+# and "it outputs to the correct screen for a split second before messing up". So the choice
+# was right and the window was asked for the right screen; the desktop (a Wayland compositor)
+# put it somewhere else at the last moment. The app then did the worst available thing: it
+# "covered it by hand" -- set a position -- and on Wayland a client cannot set a position, so
+# that turned a full-screen window into an ordinary one on the wrong screen (1080x1195).
+#
+# WHAT THIS DOES INSTEAD: ask again. The screen a window is on is reported by the desktop a
+# moment after the window is mapped, and a request made before the report arrives can be
+# overtaken by it. So the request is made, the report is waited for, and if the window is not
+# where it belongs it is taken out of full screen, pointed at its screen and put back --
+# several times if need be. It cannot be proved from here that the race is this one (there
+# is no Wayland compositor in the place this is built); what is proved is that a window which
+# is somewhere else is asked again, and that the mat says what it saw each time.
+# --------------------------------------------------------------------------------------------
+
+#: How many times a window is put back before the app stops trying.
+PUT_BACK_TIMES = 5
+
+#: How long, after asking, to wait for the desktop to say where the window went.
+LOOK_FOR = 1.0
+
+#: How long the window must stay put for the answer to be believed.
+STAYED_FOR = 0.4
+
+
+def settle_on_screen(current, ask_again, *, sleep, now, attempts: int = PUT_BACK_TIMES,
+                     look_for: float = LOOK_FOR, stayed_for: float = STAYED_FOR,
+                     every: float = 0.05, say=print, name: str = "window") -> bool:
+    """Get a window onto its screen and keep it there for a moment.
+
+    [current] says whether the window is on its screen now. [ask_again] takes it out of full
+    screen, points it at its screen and puts it back. Returns True when the window stayed on
+    its screen for [stayed_for]; False after [attempts] goes without that.
+    """
+    for go in range(attempts):
+        began = now()
+        right_since = None
+        while now() - began < look_for + stayed_for:
+            if current():
+                if right_since is None:
+                    right_since = now()
+                if now() - right_since >= stayed_for:
+                    if go:
+                        say(f"{name}: on its screen after {go + 1} tries")
+                    return True
+            else:
+                right_since = None
+            sleep(every)
+        say(f"{name}: not on its screen (try {go + 1} of {attempts}); putting it back")
+        ask_again()
+    return False

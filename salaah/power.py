@@ -486,6 +486,112 @@ class StatusLed:
         return self.set(False)
 
 
+#: GPIO 22 is the shutdown-intent line to the carrier's supervisor, since 2.79.
+INTENT_PIN = 22
+
+#: The carrier's own description of itself. Image-owned and root-writable, so the app only
+#: reads it. Hardware reply to Software Response 27, 10 December 2026.
+CARRIER_FILE = "/etc/mysalaah/carrier.json"
+
+#: A nominal pulse. The receiver accepts at least 100-250 ms at its pin; the app needs no
+#: real-time scheduling and no retry if it wakes late (Hardware reply to Response 28).
+INTENT_PULSE = 0.150
+
+
+class CarrierProfile:
+    """What the carrier board can do, read from CARRIER_FILE.
+
+    TWO INDEPENDENT BOOLEANS, both required: shutdown_intent_bcm22 (is there a physical link to
+    the supervisor on BCM22) and watch_pin_3 (is the sleep switch's wake pin BCM3 on the
+    header). ANY fault -- no file, no key, unreadable, not an object, a value that is not a
+    JSON Boolean -- sends the WHOLE profile to the legacy Pi 4B defaults (False, True) and says
+    why once. A valid key beside an invalid one is not trusted. The current A5 carrier needs
+    an explicit valid false/false profile to leave both pins alone.
+    """
+
+    def __init__(self, shutdown_intent_bcm22: bool = False, watch_pin_3: bool = True,
+                 reason: str = ""):
+        self.shutdown_intent_bcm22 = shutdown_intent_bcm22
+        self.watch_pin_3 = watch_pin_3
+        #: Empty for a valid profile; otherwise why the defaults are in use.
+        self.reason = reason
+
+    def __repr__(self) -> str:
+        return (f"CarrierProfile(shutdown_intent_bcm22={self.shutdown_intent_bcm22}, "
+                f"watch_pin_3={self.watch_pin_3}, reason={self.reason!r})")
+
+
+def load_carrier_profile(path: str = CARRIER_FILE) -> CarrierProfile:
+    import json
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except FileNotFoundError:
+        return CarrierProfile(reason=f"{path} is not there")
+    except (OSError, ValueError) as problem:
+        return CarrierProfile(reason=f"{path} could not be read ({problem})")
+    if not isinstance(data, dict):
+        return CarrierProfile(reason=f"{path} is not a JSON object")
+    values = []
+    for key in ("shutdown_intent_bcm22", "watch_pin_3"):
+        if key not in data:
+            return CarrierProfile(reason=f"{path} has no {key}")
+        if not isinstance(data[key], bool):
+            return CarrierProfile(reason=f"{path}: {key} is not true or false")
+        values.append(data[key])
+    return CarrierProfile(values[0], values[1])
+
+
+class ShutdownIntent(StatusLed):
+    """The shutdown-intent line to the carrier's supervisor (BCM22).
+
+    ONLY BUILT WHEN THE PROFILE SAYS THERE IS A LINK. With the profile false the app never makes
+    one of these, so it performs no BCM22 operation of any kind -- not at start-up, not at
+    exit, not as cleanup.
+
+    The line idles LOW. start() establishes that. On Yes, pulse() drives it high for about
+    150 ms and low again, and the caller then requests the halt. A pulse that fails part-way
+    still tries to put the line low, says what happened, and never stops the halt: a mat that
+    cannot send its intent must still shut down.
+
+    It is driven with pinctrl, like the status light, for the same reason: pinctrl drives the
+    pin and lets go, so nothing here owns BCM22 against systemd or the supervisor.
+    """
+
+    WHAT = "shutdown intent line"
+
+    def __init__(self, pin: int = INTENT_PIN, command: str = StatusLed.COMMAND, run=subprocess.run):
+        super().__init__(pin=pin, command=command, run=run)
+
+    def start(self) -> bool:
+        """Drive the line low and work out how pinctrl can be run here. False if it cannot."""
+        for prefix in ((self.command,), ("sudo", "-n", self.command)):
+            if self._drive(False, prefix):
+                self.prefix = prefix
+                return True
+        return False
+
+    def pulse(self, hold: float = INTENT_PULSE, clock=None, sleep=None) -> dict:
+        """One low-high-low pulse. Returns what happened, with monotonic times, for the journal.
+
+        {"rise": t, "rise_ok": bool, "low": t, "low_ok": bool, "why": str}. The times are those
+        of the SOFTWARE operations; the scope measures the real pulse.
+        """
+        import time as _time
+        clock = clock or _time.monotonic
+        sleep = sleep or _time.sleep
+        report = {"rise": clock(), "rise_ok": self.set(True), "why": ""}
+        if not report["rise_ok"]:
+            report["why"] = self.why
+        else:
+            sleep(hold)
+        report["low"] = clock()
+        report["low_ok"] = self.set(False)
+        if not report["low_ok"] and not report["why"]:
+            report["why"] = self.why
+        return report
+
+
 class Fan(StatusLed):
     """The case fan on GPIO 14, on while the mat is awake and off while it sleeps.
 

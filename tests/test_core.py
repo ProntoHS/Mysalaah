@@ -2350,6 +2350,266 @@ class TheScreensSettleBeforeTheAppChoosesTest(unittest.TestCase):
         self.assertEqual("HDMI-A-3", kept.side_output, "a different screen should still replace it")
 
 
+class AWindowThatDriftsIsPutBackTest(unittest.TestCase):
+    """2.78b. Harry's journal, 11 December 2026: the screens were chosen right every time, and
+    about one start in three the posture window ended on the main screen anyway, after being
+    "covered by hand" -- which on Wayland leaves an ordinary window on the wrong screen."""
+
+    def run_it(self, where_after, **kw):
+        """[where_after]: for each time the window has been asked, whether it ends up right."""
+        from salaah import layout
+        clock = [0.0]
+        asked = [0]
+        said = []
+
+        def current():
+            if asked[0] == 0:
+                return where_after[0]
+            return where_after[min(asked[0], len(where_after) - 1)]
+
+        def ask_again():
+            asked[0] += 1
+
+        ok = layout.settle_on_screen(current, ask_again, sleep=lambda t: clock.__setitem__(0, clock[0] + t),
+                                     now=lambda: clock[0], say=said.append, **kw)
+        return ok, asked[0], clock[0], said
+
+    def test_a_window_already_on_its_screen_is_left_alone(self):
+        ok, asked, seconds, said = self.run_it([True])
+        self.assertTrue(ok)
+        self.assertEqual(0, asked)
+        self.assertEqual([], said)
+        self.assertLess(seconds, 1.0)
+
+    def test_a_window_on_the_wrong_screen_is_asked_again_until_it_is_right(self):
+        ok, asked, _, said = self.run_it([False, False, True])
+        self.assertTrue(ok)
+        self.assertEqual(2, asked)
+        self.assertTrue(any("putting it back" in line for line in said))
+        self.assertTrue(any("after 3 tries" in line for line in said))
+
+    def test_a_window_that_will_not_stay_is_given_up_on_after_the_tries(self):
+        from salaah import layout
+        ok, asked, _, _ = self.run_it([False])
+        self.assertFalse(ok)
+        self.assertEqual(layout.PUT_BACK_TIMES, asked)
+
+    def test_a_window_that_is_right_for_a_moment_and_then_moves_is_not_believed(self):
+        """The split second: right at first, then the desktop moves it."""
+        from salaah import layout
+        clock = [0.0]
+        said = []
+        asked = [0]
+        # right until 0.2 s after each ask, wrong after, except after the third ask, when it stays
+        last_ask = [0.0]
+
+        def current():
+            if asked[0] >= 3:
+                return True
+            return clock[0] - last_ask[0] < 0.2
+
+        def ask_again():
+            asked[0] += 1
+            last_ask[0] = clock[0]
+
+        ok = layout.settle_on_screen(current, ask_again,
+                                     sleep=lambda t: clock.__setitem__(0, clock[0] + t),
+                                     now=lambda: clock[0], say=said.append)
+        self.assertTrue(ok)
+        self.assertEqual(3, asked[0], "a window that was right for 0.2 s was believed")
+
+    def test_a_window_that_flickers_away_and_back_must_stay_for_the_full_time_after_coming_back(self):
+        from salaah import layout
+        clock = [0.0]
+
+        def current():
+            t = clock[0]
+            return t < 0.3 or t >= 0.6
+
+        ok = layout.settle_on_screen(current, lambda: None,
+                                     sleep=lambda t: clock.__setitem__(0, clock[0] + t),
+                                     now=lambda: clock[0], say=lambda line: None)
+        self.assertTrue(ok)
+        self.assertGreaterEqual(clock[0], 0.95, "believed a window that had only just come back")
+
+    def test_the_main_source_does_not_cover_by_hand_on_wayland(self):
+        import inspect
+        from salaah import main
+        text = inspect.getsource(main._fill_screen)
+        self.assertIn("put_on_screen(app, widget, screen)", text)
+        self.assertIn('app.platformName() != "wayland"', text)
+        self.assertIn("put_on_screen(app, widget, screen)", inspect.getsource(main._report_windows))
+        self.assertIn("keep_windows_in_place(", inspect.getsource(main.main))
+
+
+class TheShutdownIntentTest(unittest.TestCase):
+    """2.79. Hardware replies to Software Responses 27 and 28, 10 December 2026: a BCM22 pulse
+    on Yes, enabled by /etc/mysalaah/carrier.json, otherwise nothing at all."""
+
+    def profile(self, text):
+        import os
+        import tempfile
+        from salaah import power
+        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        handle.write(text)
+        handle.close()
+        self.addCleanup(os.unlink, handle.name)
+        return power.load_carrier_profile(handle.name)
+
+    # --- the profile --------------------------------------------------------------------
+
+    def test_a_valid_profile_is_read_as_written(self):
+        got = self.profile('{"shutdown_intent_bcm22": true, "watch_pin_3": false}')
+        self.assertEqual((True, False, ""), (got.shutdown_intent_bcm22, got.watch_pin_3, got.reason))
+        got = self.profile('{"shutdown_intent_bcm22": false, "watch_pin_3": false}')
+        self.assertEqual((False, False, ""), (got.shutdown_intent_bcm22, got.watch_pin_3, got.reason))
+
+    def test_anything_wrong_falls_back_as_a_unit_to_the_legacy_defaults(self):
+        bad = ['{"shutdown_intent_bcm22": true}',                      # a key missing
+               '{"watch_pin_3": false}',
+               '{"shutdown_intent_bcm22": "true", "watch_pin_3": false}',   # not a Boolean
+               '{"shutdown_intent_bcm22": 1, "watch_pin_3": false}',
+               '{"shutdown_intent_bcm22": true, "watch_pin_3": null}',
+               '[true, false]', '"x"', '{not json', '',
+               '["shutdown_intent_bcm22", "watch_pin_3"]']        # a list that names the keys
+        for text in bad:
+            with self.subTest(text):
+                got = self.profile(text)
+                self.assertEqual((False, True), (got.shutdown_intent_bcm22, got.watch_pin_3),
+                                 "a valid key beside a bad one was trusted")
+                self.assertTrue(got.reason)
+
+    def test_a_missing_file_falls_back(self):
+        from salaah import power
+        got = power.load_carrier_profile("/nonexistent/carrier.json")
+        self.assertEqual((False, True), (got.shutdown_intent_bcm22, got.watch_pin_3))
+        self.assertIn("not there", got.reason)
+
+    # --- the line ---------------------------------------------------------------------
+
+    class Pinctrl:
+        """Records every pinctrl command, fails on request."""
+        def __init__(self, fail_on=()):
+            self.calls = []
+            self.fail_on = set(fail_on)
+
+        def __call__(self, argv, **kw):
+            import subprocess
+            self.calls.append(list(argv))
+            n = len(self.calls)
+            code = 1 if n in self.fail_on else 0
+            return subprocess.CompletedProcess(argv, code, "", "refused" if code else "")
+
+    def intent(self, **kw):
+        from salaah.power import ShutdownIntent
+        fake = self.Pinctrl(**kw)
+        return ShutdownIntent(run=fake), fake
+
+    def test_starting_drives_bcm22_low_and_nothing_else(self):
+        line, fake = self.intent()
+        self.assertTrue(line.start())
+        self.assertEqual([["/usr/bin/pinctrl", "set", "22", "op", "dl"]], fake.calls)
+
+    def test_a_pulse_is_low_high_low_in_that_order_with_the_hold_between(self):
+        line, fake = self.intent()
+        line.start()
+        fake.calls.clear()
+        times = iter([10.0, 10.2])
+        slept = []
+        seen = line.pulse(hold=0.15, clock=lambda: next(times), sleep=slept.append)
+        self.assertEqual([["/usr/bin/pinctrl", "set", "22", "op", "dh"],
+                          ["/usr/bin/pinctrl", "set", "22", "op", "dl"]], fake.calls)
+        self.assertEqual([0.15], slept)
+        self.assertEqual((10.0, True, 10.2, True), (seen["rise"], seen["rise_ok"], seen["low"], seen["low_ok"]))
+
+    def test_a_failed_rising_edge_still_tries_to_put_the_line_low(self):
+        line, fake = self.intent(fail_on={2})            # start() is call 1; the rise is call 2
+        line.start()
+        fake.calls.clear()
+        fake.fail_on = {1}
+        seen = line.pulse(hold=0, sleep=lambda t: None)
+        self.assertFalse(seen["rise_ok"])
+        self.assertTrue(seen["low_ok"])
+        self.assertEqual(2, len(fake.calls), "the line was not driven low after a failed rise")
+        self.assertTrue(seen["why"])
+
+    def test_a_failed_return_low_is_reported(self):
+        line, fake = self.intent()
+        line.start()
+        fake.calls.clear()
+        fake.fail_on = {2}
+        seen = line.pulse(hold=0, sleep=lambda t: None)
+        self.assertTrue(seen["rise_ok"])
+        self.assertFalse(seen["low_ok"])
+
+    # --- the window: where the pulse is and is not sent --------------------------------------
+
+    def source(self, name):
+        import inspect
+        from salaah import ui
+        return inspect.getsource(getattr(ui.MainWindow, name))
+
+    def test_the_pulse_goes_after_the_backlight_settles_and_before_the_halt(self):
+        text = self.source("shut_the_mat_down")
+        self.assertLess(text.index("self.backlight.settle(5.0)"), text.index("self.send_the_shutdown_intent()"))
+        self.assertLess(text.index("self.send_the_shutdown_intent()"), text.index("self.halt.now()"))
+
+    def test_nothing_else_sends_a_pulse(self):
+        """Sleep, restart, cancel, expiry and opening the dialog must not reach the line."""
+        import inspect
+        from salaah import ui
+        whole = inspect.getsource(ui)
+        self.assertEqual(1, whole.count("self.send_the_shutdown_intent()"),
+                         "the pulse is sent from somewhere other than the one Yes handler")
+        self.assertEqual(1, whole.count(".pulse("))
+
+    def test_a_mat_with_no_intent_line_does_nothing_in_the_handler(self):
+        from salaah import ui
+        window = ui.MainWindow.__new__(ui.MainWindow)
+        window.intent = None
+        window.send_the_shutdown_intent()                # must simply return
+
+    def test_the_handler_pulses_prints_and_never_raises(self):
+        import contextlib
+        import io
+        from salaah import ui
+        window = ui.MainWindow.__new__(ui.MainWindow)
+
+        class Boom:
+            pin = 22
+
+            def pulse(self):
+                raise OSError("no")
+
+        window.intent = Boom()
+        out = io.StringIO()
+        with contextlib.redirect_stderr(out):
+            window.send_the_shutdown_intent()
+        self.assertIn("halting anyway", out.getvalue())
+
+        line, fake = self.intent()
+        line.start()
+        window.intent = line
+        out = io.StringIO()
+        with contextlib.redirect_stderr(out):
+            window.send_the_shutdown_intent()
+        self.assertIn("rising edge requested", out.getvalue())
+        self.assertIn("halt command next", out.getvalue())
+
+    def test_main_builds_the_line_only_from_the_profile_and_skips_bcm3_when_told(self):
+        import inspect
+        from salaah import main
+        text = inspect.getsource(main.main)
+        self.assertIn("if profile.shutdown_intent_bcm22:", text)
+        self.assertIn("pins=PINS if profile.watch_pin_3 else (PIN,)", text)
+        self.assertLess(text.index("load_carrier_profile()"), text.index("SleepSwitch("))
+
+    def test_a_window_builds_with_no_intent_line_so_the_suite_touches_no_pin(self):
+        import inspect
+        from salaah import ui
+        self.assertIn("self.intent = None", inspect.getsource(ui.MainWindow.__init__))
+
+
 class RememberedScreensTest(unittest.TestCase):
     """The screens that worked are remembered, but a remembered name is dropped once it stops
     making sense: names can come back in a different order after a reboot."""
