@@ -2610,6 +2610,98 @@ class TheShutdownIntentTest(unittest.TestCase):
         self.assertIn("self.intent = None", inspect.getsource(ui.MainWindow.__init__))
 
 
+class TheKalimaTileMovedTest(unittest.TestCase):
+    """2.80. The tile is part of the DRAWING, so it has to be right in every film: the du'a
+    films must have nothing in the old square, the Knowledge films must have a tile in the
+    new one, in every language and the colour theme."""
+
+    ROOT = Path(__file__).resolve().parent.parent / "assets"
+
+    def films(self, folder):
+        import json
+        meta = json.loads((self.ROOT / folder / "menu.json").read_text(encoding="utf-8"))
+        names = sorted(set(meta["films"].values())) + ["menu-colour.gif"]
+        return meta, names
+
+    def ink_in(self, path, box, frames=(0, 12, 24)):
+        """The fewest 'drawn' pixels found in that box over a few frames: pixels that differ from
+        the film's own background."""
+        import numpy as np
+        from PIL import Image
+        least = None
+        with Image.open(path) as film:
+            for i in frames:
+                film.seek(min(i, film.n_frames - 1))
+                a = np.asarray(film.convert("RGB")).astype(int)
+                ground = a[5, 5]
+                x0, y0, x1, y1 = box
+                part = a[y0:y1, x0:x1]
+                drawn = int((abs(part - ground).sum(axis=2) > 60).sum())
+                least = drawn if least is None else min(least, drawn)
+        return least
+
+    def test_the_dua_films_have_nothing_left_where_the_kalima_tile_was(self):
+        import json
+        old = json.loads(json.dumps([1638, 710, 1949, 1013]))
+        meta, names = self.films("duas-menu")
+        self.assertNotIn("kalima", meta["tiles"])
+        for name in names:
+            with self.subTest(name):
+                most = 0
+                import numpy as np
+                from PIL import Image
+                with Image.open(self.ROOT / "duas-menu" / name) as film:
+                    for i in (0, 10, 20, 30):
+                        film.seek(min(i, film.n_frames - 1))
+                        a = np.asarray(film.convert("RGB")).astype(int)
+                        part = a[old[1]:old[3], old[0]:old[2]]
+                        most = max(most, int((abs(part - a[5, 5]).sum(axis=2) > 60).sum()))
+                self.assertEqual(0, most, f"{name} still draws something where Kalima was")
+
+    def test_the_knowledge_films_draw_a_tile_beside_wudu_in_every_language_and_theme(self):
+        meta, names = self.films("knowledge-menu")
+        self.assertIn("kalima", meta["tiles"])
+        self.assertNotIn("spare1", meta["tiles"])
+        self.assertEqual(["wudu", "kalima"], list(meta["tiles"])[:2])
+        wudu, kalima = meta["tiles"]["wudu"], meta["tiles"]["kalima"]
+        self.assertEqual(wudu[1], kalima[1], "Kalima is not level with Wu'du")
+        self.assertGreater(kalima[0], wudu[2], "Kalima is not to the right of Wu'du")
+        self.assertLess(kalima[0] - wudu[2], 40, "Kalima is not NEXT to Wu'du")
+        for name in names:
+            with self.subTest(name):
+                inner = (kalima[0] + 30, kalima[1] + 30, kalima[2] - 30, kalima[3] - 30)
+                self.assertGreater(self.ink_in(self.ROOT / "knowledge-menu" / name, inner), 800,
+                                   f"{name} has no Kalima tile drawn")
+
+    def test_the_other_knowledge_slots_are_still_empty(self):
+        meta, names = self.films("knowledge-menu")
+        for name in names:
+            with self.subTest(name):
+                box = meta["tiles"]["spare2"]
+                inner = (box[0] + 30, box[1] + 30, box[2] - 30, box[3] - 30)
+                self.assertEqual(0, self.ink_in(self.ROOT / "knowledge-menu" / name, inner))
+
+    def test_the_colour_theme_captions_moved_with_the_tile(self):
+        """The colour theme draws each tile's words as a separate white picture over the film.
+        Left behind, the du'a menu would still say Kalima over an empty square."""
+        import numpy as np
+        from PIL import Image
+        meta, _ = self.films("knowledge-menu")
+        box = meta["tiles"]["kalima"]
+        for lang in meta["films"]:
+            with self.subTest(lang):
+                with Image.open(self.ROOT / "knowledge-menu" / "words" / f"{lang}.png") as w:
+                    know = np.asarray(w.convert("RGBA"))[box[1]:box[3], box[0]:box[2], 3]
+                self.assertGreater(int((know > 0).sum()), 300, "no Kalima caption in Knowledge")
+                with Image.open(self.ROOT / "duas-menu" / "words" / f"{lang}.png") as w:
+                    old = np.asarray(w.convert("RGBA"))[710:1013, 1638:1949, 3]
+                self.assertEqual(0, int((old > 0).sum()), "the du'a menu still carries the caption")
+
+    def test_the_knowledge_menu_has_a_still_for_both_its_tiles(self):
+        for name in ("wudu", "kalima"):
+            self.assertTrue((self.ROOT / "knowledge-menu" / f"{name}.png").is_file(), name)
+
+
 class RememberedScreensTest(unittest.TestCase):
     """The screens that worked are remembered, but a remembered name is dropped once it stops
     making sense: names can come back in a different order after a reboot."""
@@ -6016,17 +6108,15 @@ class WordTimesTest(unittest.TestCase):
 
 
 class DuaCategoriesTest(unittest.TestCase):
-    """The eighteen kinds of du'a: the drawing, the filing and the words for them."""
+    """The seventeen kinds of du'a: the drawing, the filing and the words for them."""
 
     def setUp(self):
-        from salaah.duamenu import CATEGORIES, NOT_A_KIND
+        from salaah.duamenu import CATEGORIES
         self.cats = CATEGORIES
-        # The eighteenth square is the six kalima. It is on the menu, it is drawn, and it is not
-        # a kind of du'a -- it took the place of "General du'as", which was the bin everything
-        # that fitted nowhere went into, and Harry took that out. So it has a tile and no du'as,
-        # and the tests about what is behind a kind have to leave it out or they are asking the
-        # wrong question of it.
-        self.kinds = tuple(c for c in CATEGORIES if c not in NOT_A_KIND)
+        # Seventeen since 2.80: the eighteenth square, the six kalima, was not a kind of du'a and
+        # has moved to the Knowledge menu. Every tile left is a kind, so every test about what
+        # is behind a kind applies to all of them.
+        self.kinds = tuple(CATEGORIES)
         self.assets = Path(__file__).resolve().parent.parent / "assets"
 
     def duas(self):

@@ -1,0 +1,7 @@
+These files were REMOVED from the tree and a zip cannot remove them.
+Delete them in the clone, with git, before committing:
+
+    git rm assets/duas-menu/kalima.png
+
+Leaving any of them behind re-commits a file the app no longer has, and for
+a deleted module that means importing something that is not there.

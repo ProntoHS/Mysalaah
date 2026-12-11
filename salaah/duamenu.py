@@ -26,14 +26,14 @@ from .knowledge import Tile
 CATEGORIES = (
     "morning", "evening", "sleep", "waking", "food", "home",
     "mosque", "travel", "prayer", "protection", "forgiveness", "guidance",
-    "gratitude", "family", "health", "worry", "knowledge", "kalima",
+    "gratitude", "family", "health", "worry", "knowledge",
 )
-# The last tile is not a kind of du'a. It was "General du'as", which was the bin everything
-# that did not fit went into, and Harry took it out; the six kalima have the eighteenth square
-# now and it opens their own screen rather than a list of du'as. It is here rather than in a
-# list of its own because the menu is one drawing cut into eighteen, so the tile exists whatever
-# the app does with it.
-NOT_A_KIND = ("kalima",)
+# SEVENTEEN since 2.80. The eighteenth square was the six kalima, which are not a kind of du'a.
+# Harry, 11 December 2026: "in the du'as section we have 6 Kalima icon, can you remove it and
+# place it in knowledge menu next to wu'du". The tile is now drawn in the Knowledge menu's
+# films and the square here is empty in every language and both themes -- see
+# tools/move_kalima_tile.py. Before that it was "General du'as", the bin everything that did
+# not fit went into, which Harry took out.
 ACROSS = 6
 
 

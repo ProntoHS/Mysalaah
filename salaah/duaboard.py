@@ -119,7 +119,15 @@ class DuaCard(QtWidgets.QFrame):
             shown = self.arabic if arabic_only else self.english
             under = QtWidgets.QHBoxLayout()
             under.setSpacing(window.px(10))
-            under.addWidget(self.button, 0, Qt.AlignmentFlag.AlignTop)
+            # NO PLAY MARK ON A SAYING, since 2.80. Harry, 11 December 2026: "in any hadith
+            # topic, remove the play button, I know this is also a link which shows the same
+            # hadith but on its own, no need for this at all." The whole card is already the
+            # way to the hadith on its own page (see mouseReleaseEvent), so the mark only
+            # duplicated it. The button object stays, hidden and owned by the card, because
+            # the board's player and draw_mark are shared with the du'as; nothing can press
+            # it, and nothing here starts a recording for a saying.
+            self.button.setParent(self)
+            self.button.hide()
             under.addWidget(shown, 1)
             lay.addLayout(under, 1)
             self.meaning.setVisible(False)

@@ -4370,10 +4370,13 @@ class MainWindow(QtWidgets.QWidget):
         # the one-tile sheet does not exist yet and the prayer game has moved under Children.
         # The square it leaves is the drawing's own empty square. When a real Knowledge sheet
         # arrives it goes in over the top with tools/swap_menu_film.py like any other.
-        self.knowledge_menu = DuaMenu(self, names=("wudu",), folder="knowledge-menu",
+        # And the six kalima beside it since 2.80: Harry moved their tile here from the du'a menu,
+        # where it was the eighteenth square and not a kind of du'a. The tile is drawn into the
+        # films by tools/move_kalima_tile.py; the "kalima" box in menu.json is where it sits.
+        self.knowledge_menu = DuaMenu(self, names=("wudu", "kalima"), folder="knowledge-menu",
                                       across=1)
         if self.knowledge_menu.ready and self.wudu_menu is not None:
-            self.knowledge_menu.chose.connect(lambda _: self.open_the_wudu_steps())
+            self.knowledge_menu.chose.connect(self.chose_from_the_knowledge_menu)
             stack.addWidget(self.knowledge_menu)
         else:
             self.knowledge_menu.deleteLater()
@@ -4687,11 +4690,6 @@ class MainWindow(QtWidgets.QWidget):
         if self.playing or self.asleep:
             return
         self.stir()
-        # The eighteenth tile is the six kalima, which are not a kind of du'a and have a screen
-        # of their own.
-        from .duamenu import NOT_A_KIND
-        if cat in NOT_A_KIND:
-            return self.open_section(cat)
         listing = self.section_lists.get("duas")
         named = self.t(f"dua.{cat}")
         if listing is None or not any(cat in item.cats for item in listing.passages.items):
@@ -4727,6 +4725,15 @@ class MainWindow(QtWidgets.QWidget):
         self.hadith_board.to_the_top()
         self.corner_screen.setCurrentWidget(self.hadith_board)
         self.stack.setCurrentWidget(self.corner_page)
+
+    def chose_from_the_knowledge_menu(self, name: str) -> None:
+        """Wu'du opens its steps; the six kalima open their arches."""
+        if self.playing or self.asleep:
+            return
+        self.stir()
+        if name == "kalima":
+            return self.open_section("kalima")
+        self.open_the_wudu_steps()
 
     def open_the_knowledge_menu(self) -> None:
         """Where the Knowledge tile lands: Wu'du, and room for what comes after it."""

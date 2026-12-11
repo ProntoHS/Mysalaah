@@ -1695,11 +1695,10 @@ class ThemeTest(unittest.TestCase):
         w = self.window(theme="light")
         picker = w.theme_picker
         labels = [picker.itemText(i) for i in range(picker.count())]
-        self.assertEqual(["Light: black on white", "Dark: white on black",
-                          "Colour: pictures on black"], labels)
+        self.assertEqual(["Light", "Dark", "Colour"], labels)
         self.assertEqual(["light", "dark", "colour"],
                          [picker.itemData(i) for i in range(picker.count())])
-        self.assertEqual("Light: black on white", picker.currentText(), "the setting it is on")
+        self.assertEqual("Light", picker.currentText(), "the setting it is on")
 
     def test_picking_from_the_dropdown_changes_the_screen(self):
         from salaah import theme
@@ -8114,13 +8113,13 @@ class PassageScreenTest(unittest.TestCase):
     def test_all_ten_are_still_reachable_through_the_kinds(self):
         """Ten du'as went in and ten must come out. Filing them under kinds is no good if one
         of them ends up behind a tile nobody can reach."""
-        from salaah.duamenu import CATEGORIES, NOT_A_KIND
+        from salaah.duamenu import CATEGORIES
         w = self.window()
         w.open_corner("duas")
         settle()
         self.assertIs(w.dua_menu, w.corner_screen.currentWidget())
         seen, drawn = set(), 0
-        for cat in (c for c in CATEGORIES if c not in NOT_A_KIND):
+        for cat in CATEGORIES:
             w.open_dua_category(cat)
             settle()
             if w.corner_screen.currentWidget() is not w.dua_board:
@@ -8130,7 +8129,7 @@ class PassageScreenTest(unittest.TestCase):
             seen.update(item.key for _, item in board.wanted())
         self.assertEqual({d.key for d in w.duas.items}, seen, "a du'a is behind no tile at all")
         self.assertGreaterEqual(len(seen), 48, "du'as have gone missing from the menu")
-        self.assertEqual(2 * len([c for c in CATEGORIES if c not in NOT_A_KIND]), drawn, "every kind should draw exactly two")
+        self.assertEqual(2 * len([c for c in CATEGORIES]), drawn, "every kind should draw exactly two")
 
     def test_the_pages_reach_every_dua_and_not_just_the_first_two(self):
         """Only two of a kind are on screen at a time, so "reachable" means the arrows get to
@@ -8142,10 +8141,10 @@ class PassageScreenTest(unittest.TestCase):
         The pages are walked instead, which is both the shorter test and the stronger claim:
         not eventually, but in order, every time.
         """
-        from salaah.duamenu import CATEGORIES, NOT_A_KIND
+        from salaah.duamenu import CATEGORIES
         w = self.window()
         board = w.dua_board
-        for cat in (c for c in CATEGORIES if c not in NOT_A_KIND):
+        for cat in CATEGORIES:
             with self.subTest(cat):
                 board.show_only(cat)
                 settle()
@@ -9147,7 +9146,7 @@ class SwitchTest(unittest.TestCase):
         said = {b.itemText(i) for b in pickers for i in range(b.count())}
         for face in ("Traditional", "Clear naskh", "Noto naskh"):
             self.assertIn(face, said, "the lettering is not a yes-or-no question")
-        for mode in ("Light: black on white", "Dark: white on black"):
+        for mode in ("Light", "Dark"):
             self.assertIn(mode, said, "the screen mode is not a yes-or-no question")
 
     def test_a_switch_is_one_target_rather_than_two_small_ones(self):
@@ -12751,7 +12750,7 @@ class DuaMenuTest(unittest.TestCase):
         self.assertIs(w.dua_menu, w.corner_screen.currentWidget())
 
     def test_every_kind_is_touchable_and_carries_its_own_picture(self):
-        from salaah.duamenu import CATEGORIES, NOT_A_KIND
+        from salaah.duamenu import CATEGORIES
         w = self.window()
         tiles = {t.name: t for t in w.dua_menu.tiles}
         self.assertEqual(set(CATEGORIES), set(tiles))
@@ -12895,9 +12894,9 @@ class DuaBoardTest(unittest.TestCase):
 
     def test_two_duas_are_shown_one_each_side(self):
         """Two, no more: the whole point of the size they are drawn at."""
-        from salaah.duamenu import CATEGORIES, NOT_A_KIND
+        from salaah.duamenu import CATEGORIES
         w = self.window()
-        for cat in (c for c in CATEGORIES if c not in NOT_A_KIND):
+        for cat in CATEGORIES:
             board = self.board(w, cat)
             left = [board.left.itemAt(i).widget() for i in range(board.left.count())]
             right = [board.right.itemAt(i).widget() for i in range(board.right.count())]
@@ -13028,10 +13027,10 @@ class DuaBoardTest(unittest.TestCase):
 
     def test_no_kind_scrolls_at_all(self):
         """Now that the Arabic sizes itself to its box, nothing should ever need scrolling."""
-        from salaah.duamenu import CATEGORIES, NOT_A_KIND
+        from salaah.duamenu import CATEGORIES
         w = self.window()
         scrolls = []
-        for cat in (c for c in CATEGORIES if c not in NOT_A_KIND):
+        for cat in CATEGORIES:
             board = self.board(w, cat)
             if board.scroll.verticalScrollBar().maximum() > 0:
                 scrolls.append(cat)
@@ -17932,21 +17931,26 @@ class DuaMenuSwapTest(unittest.TestCase):
                          f"{len(stranded)} du'a(s) are filed under General only, so the square "
                          f"went and took them with it")
 
-    def test_the_six_kalima_square_is_there_in_its_place(self):
+    def test_the_six_kalima_square_is_not_on_the_dua_menu_any_more(self):
+        """Moved to the Knowledge menu at 2.80, beside Wu'du."""
         w = self.window()
         w.chose_on_the_small_screen("duas")
         settle()
-        tiles = {t.name: t for t in w.dua_menu.tiles}
-        self.assertIn("kalima", tiles, "there is no 6 Kalima square on the du'a menu")
-        self.assertTrue(tiles["kalima"].path.is_file(),
-                        f"its picture is missing: {tiles['kalima'].path}")
+        self.assertNotIn("kalima", {t.name for t in w.dua_menu.tiles},
+                         "the 6 Kalima square is still on the du'a menu")
+
+    def test_the_six_kalima_square_is_on_the_knowledge_menu_with_its_picture(self):
+        w = self.window()
+        tiles = {t.name: t for t in w.knowledge_menu.tiles}
+        self.assertIn("kalima", tiles)
+        self.assertTrue(tiles["kalima"].path.is_file(), f"its picture is missing: {tiles['kalima'].path}")
         self.assertTrue(tiles["kalima"].isEnabled())
 
     def test_touching_it_lands_on_the_six_arches_and_not_on_a_list_of_duas(self):
         w = self.window()
-        w.chose_on_the_small_screen("duas")
+        w.open_corner("knowledge")
         settle()
-        next(t for t in w.dua_menu.tiles if t.name == "kalima").click()
+        next(t for t in w.knowledge_menu.tiles if t.name == "kalima").click()
         settle()
         self.assertIn("kalima", w.arch_menus, "the kalima mosque was never built")
         self.assertIs(w.arch_menus["kalima"], w.corner_screen.currentWidget(),
@@ -17956,16 +17960,6 @@ class DuaMenuSwapTest(unittest.TestCase):
         self.assertEqual(["1", "2", "3", "4", "5", "6"],
                          [a.prayer for a in w.arch_menus["kalima"].mosque.arches],
                          "six arches is the whole point of the screen")
-
-    def test_a_kind_that_is_not_a_kind_is_never_looked_for_among_the_duas(self):
-        """open_dua_category filters the long list by the tile's name. Left to do that with
-        kalima it would find nothing filed under it and land on the empty page, under the
-        heading '6 Kalima' -- which looks like a section of the mat that was never finished."""
-        w = self.window()
-        w.open_dua_category("kalima")
-        settle()
-        self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget(),
-                         "the kalima went looking for du'as and found the empty page")
 
 
 class EveryWayBackTest(unittest.TestCase):
@@ -18142,10 +18136,10 @@ class SayingsMenuTest(unittest.TestCase):
         w.open_corner("duas")
         settle()
         rows = rows_of(w.dua_menu.tiles)
-        self.assertEqual(3, len(rows), f"the eighteen came out in {len(rows)} rows")
+        self.assertEqual(3, len(rows), f"the seventeen came out in {len(rows)} rows")
         for n, row in enumerate(rows):
-            self.assertEqual(6, len(row), f"row {n + 1} has {len(row)}")
-        self.assertEqual(18, len(w.dua_menu.tiles))
+            self.assertEqual(6 if n < 2 else 5, len(row), f"row {n + 1} has {len(row)}")
+        self.assertEqual(17, len(w.dua_menu.tiles))
 
     def test_every_heading_opens_sayings_filed_under_that_heading(self):
         from salaah.duamenu import SAYINGS
@@ -18239,19 +18233,15 @@ class SayingsBoardTest(unittest.TestCase):
                         "the two cards are not side by side")
         self.assertIsNotNone(board.rule, "there is no rule between the columns")
 
-    def test_the_play_mark_sits_beside_the_translation(self):
+    def test_a_saying_has_no_play_mark_since_2_80(self):
+        """Harry, 11 December 2026: "in any hadith topic, remove the play button"."""
         w = self.window()
         for card in w.hadith_board.cards:
             with self.subTest(card.item.ref):
                 self.assertTrue(card.sayings)
-                mark = card.button.mapTo(card, QtCore.QPoint(0, 0)).y()
-                words = card.english.mapTo(card, QtCore.QPoint(0, 0)).y()
-                self.assertLess(abs(mark - words), card.height() * 0.2,
-                                "the mark is not alongside the translation")
-                self.assertLess(card.button.geometry().right(), card.english.geometry().left(),
-                                "the mark is not to the left of the words it belongs to")
-                self.assertLess(card.name.geometry().bottom(), card.button.geometry().top(),
-                                "the heading is not above the two of them")
+                self.assertFalse(card.button.isVisibleTo(card))
+                self.assertLess(card.name.geometry().bottom(), card.english.geometry().top(),
+                                "the heading is not above the words")
 
     def test_it_is_the_same_size_mark_as_the_duas(self):
         w = self.window()
@@ -19599,7 +19589,7 @@ class WuduScreensTest(unittest.TestCase):
                       "the Knowledge tile does not open Knowledge")
         self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget(),
                          "Knowledge lands on the page that says it is coming")
-        self.assertEqual(["wudu"], [t.name for t in w.knowledge_menu.tiles])
+        self.assertEqual(["wudu", "kalima"], [t.name for t in w.knowledge_menu.tiles])
 
         w.knowledge_menu.chose.emit("wudu")
         settle()
@@ -22255,11 +22245,11 @@ class WalkingTheBoardsTest(unittest.TestCase):
     def test_the_duas_walk_the_same_way(self):
         """Harry asked for the sayings first and the du'as a version later: "do the same with
         the du'as section aswell add the <> same as hadith section"."""
-        from salaah.duamenu import CATEGORIES, NOT_A_KIND
+        from salaah.duamenu import CATEGORIES
         w = self.window()
         board = w.dua_board
         self.assertIsNotNone(board.earlier, "the du'a board has no arrows")
-        for cat in (c for c in CATEGORIES if c not in NOT_A_KIND):
+        for cat in CATEGORIES:
             with self.subTest(cat):
                 w.open_dua_category(cat)
                 settle()
@@ -27913,7 +27903,7 @@ class MoreGamesTest(unittest.TestCase):
         win.open_corner("knowledge")
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
-        self.assertEqual(["wudu"], named)
+        self.assertEqual(["wudu", "kalima"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.wudu_menu,
@@ -33349,3 +33339,141 @@ class TheEditsOf278Test(unittest.TestCase):
         w.open_surah(1)
         settle(20)
         self.assertEqual(0, self.left_gap(w, w.reader.later), "the Qur'an reader in Urdu")
+
+
+class TheEditsOf280Test(unittest.TestCase):
+    """2.80. Harry, 11 December 2026: no play button on a hadith, the Six Kalima tile moved from
+    the du'a menu to the Knowledge menu beside Wu'du, plain names for the screen mode, and the
+    Qur'an's recited word going back to ordinary ink."""
+
+    def window(self, lang="en", theme="light"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=True, place="Bury", lang=lang, volume=60),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    # --- 1: hadith play button -----------------------------------------------------------
+
+    def test_a_hadith_card_has_no_play_button_and_a_dua_card_still_has_one(self):
+        w = self.window()
+        listing = w.section_lists["hadith"]
+        cat = next(item.cats[0] for item in listing.passages.items if item.cats)
+        w.open_saying_category(cat)
+        settle(20)
+        self.assertTrue(w.hadith_board.cards, "no hadith cards to look at")
+        for card in w.hadith_board.cards:
+            self.assertFalse(card.button.isVisibleTo(card), "a hadith card has a play button")
+        duas = w.section_lists["duas"]
+        cat = next(item.cats[0] for item in duas.passages.items if item.cats)
+        w.open_dua_category(cat)
+        settle(20)
+        self.assertTrue(w.dua_board.cards)
+        for card in w.dua_board.cards:
+            self.assertTrue(card.button.isVisibleTo(card), "a du'a card lost its play button")
+
+    def test_a_hadith_card_still_opens_the_hadith_on_its_own(self):
+        w = self.window()
+        listing = w.section_lists["hadith"]
+        cat = next(item.cats[0] for item in listing.passages.items if item.cats)
+        w.open_saying_category(cat)
+        settle(20)
+        opened = []
+        w.hadith_board.chose.connect(opened.append)
+        card = w.hadith_board.cards[0]
+        card.opened.emit(card.index)
+        self.assertEqual([card.index], opened)
+
+    # --- 2: the Kalima tile ------------------------------------------------------------
+
+    def test_the_dua_menu_has_no_kalima_tile_and_the_knowledge_menu_has_one(self):
+        from salaah import duamenu
+        self.assertNotIn("kalima", duamenu.CATEGORIES)
+        self.assertEqual(17, len(duamenu.CATEGORIES))
+        w = self.window()
+        self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
+        self.assertEqual(["wudu", "kalima"], [t.name for t in w.knowledge_menu.tiles])
+
+    def test_touching_kalima_on_the_knowledge_menu_opens_the_six_arches(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.knowledge_menu.chose.emit("kalima")
+        settle(10)
+        self.assertIs(w.corner_screen.currentWidget(), w.arch_menus["kalima"])
+
+    def test_touching_wudu_on_the_knowledge_menu_still_opens_the_steps(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.knowledge_menu.chose.emit("wudu")
+        settle(10)
+        self.assertIs(w.corner_screen.currentWidget(), w.wudu_menu)
+
+    # --- 3: screen-mode names -----------------------------------------------------------
+
+    def test_screen_mode_names_are_only_names_in_every_language(self):
+        import json
+        packs = Path(__file__).resolve().parent.parent / "assets" / "content" / "packs"
+        seen = {}
+        for pack in sorted(packs.iterdir()):
+            ui = json.loads((pack / "pack.json").read_text(encoding="utf-8")).get("ui", {})
+            if "settings.theme_light" not in ui:
+                continue                # Arabic never had them and never gets new strings
+            names = [ui[f"settings.theme_{m}"] for m in ("light", "dark", "colour")]
+            for name in names:
+                self.assertNotRegex(name, "[:：]", f"{pack.name}: extra information after the name")
+                self.assertTrue(name.strip(), pack.name)
+            self.assertEqual(3, len(set(names)), f"{pack.name}: two modes share a name")
+            seen[pack.name] = names
+        self.assertEqual(["Light", "Dark", "Colour"], seen["en"])
+        self.assertGreaterEqual(len(seen), 9)
+
+    # --- 4: the recited word goes back to ink --------------------------------------------
+
+    def red_mask(self, widget):
+        import numpy as np
+        img = widget.grab().toImage().convertToFormat(QtGui.QImage.Format.Format_RGB32)
+        ptr = img.constBits()
+        ptr.setsize(img.sizeInBytes())
+        a = np.frombuffer(ptr, dtype=np.uint8).reshape(img.height(), img.bytesPerLine() // 4, 4)
+        b, g, r = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+        return (r > 150) & (g < 90) & (b < 90)
+
+    def test_only_the_word_being_recited_is_red_and_the_page_never_fills_up(self):
+        for lang in ("en", ""):
+            with self.subTest("translated" if lang else "arabic only"):
+                w = self.window(lang=lang)
+                w.open_surah(1)
+                settle(20)
+                spread = w.reader.spread
+                spread.highlight_at(1, None)
+                settle(2)
+                before = self.red_mask(spread)
+                lit = []
+                for word in (0, 1, 2, 3):
+                    spread.highlight_at(1, word)
+                    settle(2)
+                    now = self.red_mask(spread) & ~before
+                    self.assertTrue(now.any(), f"word {word} did not go red")
+                    lit.append(now)
+                # Each word's red must be GONE once the voice has moved to the next: a trail of
+                # red behind the voice is how a full page ends up red.
+                for earlier in range(3):
+                    still = int((lit[earlier] & lit[3]).sum())
+                    self.assertLess(still, 0.1 * int(lit[earlier].sum()),
+                                    f"word {earlier} was still red when the voice was on word 3")
+                spread.highlight_at(1, None)
+                settle(2)
+                self.assertFalse((self.red_mask(spread) & ~before).any(),
+                                 "a word stayed red after the voice moved on")
+
+    def test_the_reciter_clears_the_word_between_words_and_at_the_end_of_a_verse(self):
+        import inspect
+        from salaah import reading
+        text = inspect.getsource(reading.Reader.tick)
+        self.assertIn("self.spread.clear_highlight()", text)
