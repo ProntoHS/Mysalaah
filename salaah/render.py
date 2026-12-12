@@ -87,6 +87,24 @@ def arrows_to_the_edge(outer, rtl: bool, window, room: int) -> tuple:
     return (0, 0, give, 0)
 
 
+def back_to_the_edge(outer, rtl: bool, window, room: int) -> tuple:
+    """The same trick for Back, which is the FIRST thing in the bar: take the page's margin on
+    Back's side down to the edge and say what to hand back to everything under the bar. Back is
+    at the left, and at the right in Urdu and Arabic. Harry, 12 December 2026: "move back button
+    far left as possible." The two tuples add, so a page that does both sums them."""
+    give = max(0, window.px(room) - edge_px(window))
+    left, top, right, bottom = outer.getContentsMargins()
+    if rtl:
+        outer.setContentsMargins(left, top, right - give, bottom)
+        return (0, 0, give, 0)
+    outer.setContentsMargins(left - give, top, right, bottom)
+    return (give, 0, 0, 0)
+
+
+def both_edges(a: tuple, b: tuple) -> tuple:
+    return tuple(x + y for x, y in zip(a, b))
+
+
 class ArrowButton(QtWidgets.QPushButton):
     """A square-shouldered chevron, drawn rather than typed.
 

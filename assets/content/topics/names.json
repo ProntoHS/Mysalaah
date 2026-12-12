@@ -2,6 +2,9 @@
  "topic": "names",
  "school": "hanafi",
  "per_page": 6,
+ "layout": "scroll",
+ "images": "names",
+ "picture": "99-names",
  "title": {
   "en": "The 99 names of Allah",
   "fr": "Les 99 noms d'Allah",

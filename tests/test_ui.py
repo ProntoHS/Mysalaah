@@ -33162,9 +33162,10 @@ class TheEditsOf277Test(unittest.TestCase):
         self.assertEqual(ARROW_EDGE, self.right_gap(w, r.later), "the forward arrow is not at the edge")
         self.assertLess(r.earlier.mapTo(w, r.earlier.rect().topRight()).x(),
                         r.later.mapTo(w, r.later.rect().topLeft()).x())
-        for gap, name in ((self.left_gap(w, r.back_button), "Back"),
-                          (self.left_gap(w, r.spread), "the page")):
-            self.assertEqual(16, gap, f"{name} lost its margin when the arrows took the edge")
+        # Back went to the edge too at 2.85 ("move back button far left as possible"), so it has
+        # no margin; the page keeps its 16.
+        self.assertEqual(0, self.left_gap(w, r.back_button), "Back is not at the left edge")
+        self.assertEqual(16, self.left_gap(w, r.spread), "the page lost its margin")
         self.assertEqual(16, self.right_gap(w, r.spread),
                          "the page lost its right-hand margin when the arrows took the edge")
 
@@ -34075,8 +34076,9 @@ class TheEditsOf284Test(unittest.TestCase):
                 self.assertEqual(5, len(board.texts))
                 self.assertEqual("The Five Pillars of Islam", board.title.text())
                 self.assertEqual("Islam is built on five", board.sub.text())
-                for hidden in (screen.earlier, screen.later, screen.where):
-                    self.assertTrue(hidden.isHidden(), "the board has no pages to turn")
+                self.assertTrue(screen.where.isHidden(), "the page counter is gone")
+                self.assertFalse(screen.title.isHidden(), "the title belongs in the top bar")
+                self.assertEqual(board.title.text(), screen.title.text())
                 image = screen.grab().toImage()
                 shot = board.grab().toImage()
                 for fx, fy in ((0.02, 0.5), (0.5, 0.97), (0.98, 0.3)):
@@ -34144,6 +34146,101 @@ class TheEditsOf284Test(unittest.TestCase):
         self.assertFalse(w.topic_screen.later.isHidden())
 
 
+class TheEditsOf285Test(unittest.TestCase):
+    """2.85: Back at the far left, no page counter, arrows that walk the Knowledge section, the 99
+    names as a scrolling picture, the pillars' title in the bar."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def open(self, w, name):
+        return TheEditsOf283Test.open(self, w, name)
+
+    def test_back_sits_at_the_far_left_on_the_qur_an_and_every_topic(self):
+        w = self.window()
+        w.open_surah(1)
+        settle(15)
+        w.reader.resize(1920, 1080)
+        settle(5)
+        self.assertLessEqual(w.reader.back_button.mapTo(w.reader, QtCore.QPoint(0, 0)).x(), 1)
+        for name in ("pillars", "iman", "names"):
+            screen = self.open(w, name)
+            settle(10)
+            self.assertLessEqual(screen.back_button.mapTo(screen, QtCore.QPoint(0, 0)).x(), 1, name)
+
+    def test_back_is_at_the_far_right_where_the_page_runs_right_to_left(self):
+        w = self.window(lang="ur")
+        w.open_surah(1)
+        settle(15)
+        r = w.reader
+        right = r.back_button.mapTo(r, QtCore.QPoint(r.back_button.width(), 0)).x()
+        self.assertGreaterEqual(right, r.width() - 2)
+
+    def test_there_is_no_page_counter_on_any_topic(self):
+        w = self.window()
+        for name in ("pillars", "iman", "fasting", "seerah", "names"):
+            screen = self.open(w, name)
+            self.assertTrue(screen.where.isHidden(), name)
+            self.assertFalse(screen.title.isHidden(), name)
+
+    def test_the_arrows_walk_the_whole_section_in_the_menus_order(self):
+        w = self.window()
+        screen = self.open(w, "pillars")
+        order = ["pillars"]
+        for _ in range(40):
+            if not screen.later.isEnabled():
+                break
+            screen.turn(True)
+            if screen.topic != order[-1]:
+                order.append(screen.topic)
+        self.assertEqual(["pillars", "iman", "fasting", "seerah", "names"], order)
+        self.assertFalse(screen.later.isEnabled(), "after the last topic there is nothing next")
+        # and all the way back
+        back = [screen.topic]
+        for _ in range(60):
+            screen.turn(False)
+            if w.corner_screen.currentWidget() is not screen:
+                break
+            if screen.topic != back[-1]:
+                back.append(screen.topic)
+        self.assertEqual(["names", "seerah", "fasting", "iman", "pillars"], back)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_the_names_picture_follows_the_theme_and_the_language(self):
+        seen = set()
+        for theme in ("light", "dark", "colour"):
+            for lang in ("en", "ar", "ur", "zh"):
+                w = self.window(theme=theme, lang=lang)
+                screen = self.open(w, "names")
+                self.assertTrue(screen.scroller.path.endswith(
+                    f"{theme}/99-names.png" if lang == "en" else f"{theme}/99-names.{lang}.png")
+                    or lang == "en", (theme, lang, screen.scroller.path))
+                self.assertFalse(screen.scroller.source.isNull(), (theme, lang))
+                seen.add(screen.scroller.path)
+        self.assertEqual(12, len(seen), "two themes or languages share one picture")
+
+    def test_a_language_with_no_picture_falls_back_to_english(self):
+        from salaah.topics import picture_for
+        data = {"topic": "names", "images": "names", "picture": "99-names"}
+        path = picture_for(ASSETS, data, "dark", "xx")
+        self.assertTrue(str(path).endswith("dark/99-names.png"))
+        self.assertIsNone(picture_for(ASSETS, data, "nonsense", "en"))
+
+    def test_every_picture_is_one_tall_1920_wide_image(self):
+        from PIL import Image
+        for theme in ("light", "dark", "colour"):
+            for f in sorted((ASSETS / "content" / "topics" / "names" / theme).glob("*.png")):
+                w, h = Image.open(f).size
+                self.assertEqual(1920, w, f.name)
+                self.assertGreater(h, 4000, f.name)
+
+    def test_the_picture_is_scaled_to_the_screens_width(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        pix = screen.scroller.label.pixmap()
+        self.assertAlmostEqual(screen.scroller.viewport().width(), pix.width(), delta=2)
+
+
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
@@ -34196,13 +34293,19 @@ class TheEditsOf283Test(unittest.TestCase):
         for _ in range(count - 1):
             screen.turn(True)
         self.assertEqual(count - 1, screen.at)
-        self.assertFalse(screen.later.isEnabled(), "the last page has no next")
-        screen.turn(True)
-        self.assertEqual(count - 1, screen.at, "next at the end must stay put")
+        self.assertTrue(screen.later.isEnabled(), "after the last page comes the next topic")
+        screen.turn(True)            # since 2.85: off the end is the next topic
+        self.assertEqual("fasting", screen.topic)
+        self.assertEqual(0, screen.at)
+        screen.turn(False)           # and back is the one before, from its last page
+        self.assertEqual("iman", screen.topic)
+        self.assertEqual(count - 1, screen.at)
         for _ in range(count - 1):
             screen.turn(False)
         self.assertEqual(0, screen.at)
         screen.turn(False)
+        self.assertEqual("pillars", screen.topic)
+        screen.turn(False)           # before the first topic is the menu
         settle(10)
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
 
@@ -34243,28 +34346,18 @@ class TheEditsOf283Test(unittest.TestCase):
         self.assertFalse(screen.arabic.isVisibleTo(screen))
         self.assertFalse(screen.how.isVisibleTo(screen))
 
-    def test_the_names_come_six_to_a_page_in_two_columns_and_the_last_page_has_three(self):
+    def test_the_names_are_one_scrolling_picture_not_eighteen_pages(self):
+        """2.85: Harry, "I want a scrollable image instead of 18 pages". Superseded the six-to-a-page
+        layout of 2.83; the data for it is still in names.json."""
         w = self.window()
         screen = self.open(w, "names")
-        self.assertEqual(18, len(screen.pages))
-        self.assertTrue(screen.words.isHidden() or not screen.grid_holder.isHidden() or True)
-        screen.turn(True)
-        settle(5)
-        self.assertEqual(6, len(screen.cells))
-        self.assertFalse(screen.grid_holder.isHidden())
-        positions = {(screen.grid.getItemPosition(i)[0], screen.grid.getItemPosition(i)[1])
-                     for i in range(screen.grid.count())}
-        self.assertEqual({(r, c) for r in range(3) for c in range(2)}, positions)
-        while screen.at < 17:
-            screen.turn(True)
-        self.assertEqual(3, len(screen.cells))
-
-    def test_the_introduction_to_the_names_is_a_page_of_its_own(self):
-        w = self.window()
-        screen = self.open(w, "names")
-        self.assertEqual([], screen.cells)
+        self.assertTrue(screen.scroller.isVisible())
         self.assertTrue(screen.grid_holder.isHidden())
-        self.assertIn("ninety-nine", screen.head.text())
+        self.assertFalse(screen.scroller.source.isNull())
+        bar = screen.scroller.verticalScrollBar()
+        self.assertGreater(bar.maximum(), screen.scroller.viewport().height(),
+                           "the picture is not taller than the screen: nothing to scroll")
+        self.assertEqual("listScroll", screen.scroller.objectName(), "not the app's scrollbar")
 
     def test_nothing_on_any_page_runs_off_the_screen_in_any_language(self):
         """Every page of every topic, against the screen's own edges: the words are fitted

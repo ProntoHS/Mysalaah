@@ -21,7 +21,8 @@ import json
 from pathlib import Path
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
-from .render import ArrowButton, Fonts, TextBox, arrows_to_the_edge
+from .render import (ArrowButton, Fonts, TextBox, arrows_to_the_edge, back_to_the_edge,
+                     both_edges)
 
 TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
 RTL = ("ur",)
@@ -303,6 +304,67 @@ class PillarsBoard(QtWidgets.QWidget):
         QtCore.QTimer.singleShot(0, self.fit)
 
 
+class ScrollingPicture(QtWidgets.QScrollArea):
+    """One tall picture, scrolled with the app's own scrollbar (2.85: the 99 names).
+
+    The picture is 1920 wide and about 5000 tall, drawn for the theme and the language, and it is
+    scaled to the width of the screen with its height following. Its look is the app's own
+    scrollbar style (see QScrollArea#listScroll in ui.py), so it is the one scrollbar used
+    everywhere. Nothing else on the page: the text is in the picture.
+    """
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.setObjectName("listScroll")
+        self.setWidgetResizable(False)
+        self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self.label = QtWidgets.QLabel()
+        self.label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
+        self.setWidget(self.label)
+        self.source = QtGui.QPixmap()
+        self.path = ""
+
+    def show_picture(self, path: Path) -> bool:
+        pixmap = QtGui.QPixmap(str(path))
+        self.path = str(path)
+        self.source = pixmap
+        self.verticalScrollBar().setValue(0)
+        self.rescale()
+        return not pixmap.isNull()
+
+    def rescale(self) -> None:
+        if self.source.isNull():
+            self.label.clear()
+            return
+        width = max(1, self.viewport().width())
+        scaled = self.source.scaledToWidth(width, Qt.TransformationMode.SmoothTransformation)
+        self.label.setPixmap(scaled)
+        self.label.resize(scaled.size())
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.rescale()
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self.rescale()
+
+
+def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
+    """The picture for a "layout": "scroll" topic: assets/content/topics/<images>/<theme>/
+    <name>[.<lang>].png, English (no suffix) where there is none for the language."""
+    folder = assets / "content" / "topics" / data.get("images", data.get("topic", ""))
+    name = data.get("picture", "picture")
+    for stem in (f"{name}.{lang}.png", f"{name}.png"):
+        path = folder / theme / stem
+        if path.is_file():
+            return path
+    return None
+
+
 class TopicScreen(QtWidgets.QWidget):
     """One topic, a page at a time."""
 
@@ -321,7 +383,8 @@ class TopicScreen(QtWidgets.QWidget):
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(window.px(16), window.px(8), window.px(16), window.px(16))
         outer.setSpacing(window.px(8))
-        give_back = arrows_to_the_edge(outer, window.pack.rtl, window, 16)
+        give_back = both_edges(arrows_to_the_edge(outer, window.pack.rtl, window, 16),
+                               back_to_the_edge(outer, window.pack.rtl, window, 16))
 
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(window.px(12))
@@ -397,6 +460,9 @@ class TopicScreen(QtWidgets.QWidget):
         self.board = PillarsBoard(window)
         self.board.hide()
         outer.addWidget(self.board, 1)
+        self.scroller = ScrollingPicture(window)
+        self.scroller.hide()
+        outer.addWidget(self.scroller, 1)
         self.body_widgets = (self.head, self.arabic, self.how, self.words, self.grid_holder, self.ref)
 
     # Language
@@ -415,44 +481,66 @@ class TopicScreen(QtWidgets.QWidget):
         if data is None:
             return False
         self.topic, self.data = topic, data
-        self.pages = pages_of(data)
+        # A picture or a board is one page, whatever the data under it holds
+        self.pages = [data["items"][:1]] if data.get("layout") in ("scroll", "columns") \
+            else pages_of(data)
         self.at = max(0, min(at, len(self.pages) - 1))
         self.show_page()
         return True
+
+    def neighbour(self, forward: bool) -> str | None:
+        """The topic before or after this one in the Knowledge menu's order, or None."""
+        if self.topic not in TOPICS:
+            return None
+        i = TOPICS.index(self.topic) + (1 if forward else -1)
+        return TOPICS[i] if 0 <= i < len(TOPICS) else None
 
     def turn(self, forward: bool) -> None:
         if not self.pages:
             return
         step = 1 if forward else -1
-        if not 0 <= self.at + step < len(self.pages):
-            if not forward:
-                self.back.emit()
+        if 0 <= self.at + step < len(self.pages):
+            self.at += step
+            self.show_page()
             return
-        self.at += step
-        self.show_page()
+        # off the end of this topic: the next topic from its first page, the one before it from
+        # its last, and the menu when there is none before the first
+        other = self.neighbour(forward)
+        if other is not None:
+            self.open(other, 0 if forward else 10 ** 6)
+        elif not forward:
+            self.back.emit()
 
     def show_page(self) -> None:
         if not self.data or not self.pages:
             return
         lang = self.lang()
-        if self.data.get("layout") == "columns":
-            self.show_the_board(lang)
-            return
-        self.board.hide()
-        self.outer.setStretchFactor(self.body, 1)
-        self.setStyleSheet("")
-        self.where.show()
+        self.earlier.setEnabled(True)
+        # THE ARROWS GO FROM TOPIC TO TOPIC at the ends of a topic's pages, since 2.85, and the
+        # "3 / 7" between them is gone: Harry, 12 December 2026, "we dont need the text in between
+        # < and > ... the < & > button will now act moving forward & backwards in knowledge
+        # section."
+        self.later.setEnabled(self.at < len(self.pages) - 1 or self.neighbour(True) is not None)
+        self.where.hide()
+        self.title.setText(said(self.data.get("title", {}), lang))
+        self.title.show()
         self.earlier.show()
         self.later.show()
-        self.title.show()
+        layout = self.data.get("layout")
+        if layout == "columns":
+            self.show_the_board(lang)
+            return
+        if layout == "scroll":
+            self.show_the_scroll(lang)
+            return
+        self.board.hide()
+        self.scroller.hide()
+        self.outer.setStretchFactor(self.body, 1)
+        self.setStyleSheet("")
         direction = Qt.LayoutDirection.RightToLeft if self.rtl_text() \
             else Qt.LayoutDirection.LeftToRight
         for w in (self.head, self.words, self.how, self.ref):
             w.setLayoutDirection(direction)
-        self.title.setText(said(self.data.get("title", {}), lang))
-        self.earlier.setEnabled(True)
-        self.later.setEnabled(self.at < len(self.pages) - 1)
-        self.where.setText(f"{self.at + 1} / {len(self.pages)}")
         page = self.pages[self.at]
         for cell in self.cells:
             self.grid.removeWidget(cell)
@@ -464,13 +552,23 @@ class TopicScreen(QtWidgets.QWidget):
             self.several(page, lang)
         self.fit_the_words()
 
+    def show_the_scroll(self, lang: str) -> None:
+        """One tall picture in a scroll area, for the theme and the language."""
+        for w in self.body_widgets:
+            w.hide()
+        self.board.hide()
+        self.setStyleSheet("")
+        self.outer.setStretchFactor(self.body, 0)
+        path = picture_for(self.win.assets, self.data, self.win.settings.theme or "light", lang)
+        self.scroller.show()
+        if path is not None:
+            self.scroller.show_picture(path)
+
     def show_the_board(self, lang: str) -> None:
         """One black page, no arrows: only Back is left on it."""
         for w in self.body_widgets:
             w.hide()
-        for w in (self.where, self.earlier, self.later, self.title):
-            w.hide()
-        self.title.setText(said(self.data.get("title", {}), lang))
+        self.scroller.hide()
         self.outer.setStretchFactor(self.body, 0)
         self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.board.look()['page']}; }}")
         self.board.show_data(self.data, lang)

@@ -20,7 +20,7 @@ from .audio import WHOLE, Span
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .quran import RTL, Quran, Surah, Verse
 from .render import (ArrowButton, ColumnChoice, Fonts, ParallelText, TextBox, TextSize,
-                     arrows_to_the_edge)
+                     arrows_to_the_edge, back_to_the_edge, both_edges)
 from .theme import palette
 
 # The Arabic is never drawn smaller than this (at 1080p). Fitting more verses on a page by
@@ -677,7 +677,8 @@ class Reader(QtWidgets.QWidget):
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(self.win.px(16), self.win.px(8), self.win.px(16), self.win.px(8))
         outer.setSpacing(self.win.px(8))
-        give_back = arrows_to_the_edge(outer, self.win.pack.rtl, self.win, 16)
+        give_back = both_edges(arrows_to_the_edge(outer, self.win.pack.rtl, self.win, 16),
+                               back_to_the_edge(outer, self.win.pack.rtl, self.win, 16))
 
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(self.win.px(12))
