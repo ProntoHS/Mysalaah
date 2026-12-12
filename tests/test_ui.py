@@ -33599,3 +33599,228 @@ class TheEditsOf280Test(unittest.TestCase):
         from salaah import reading
         text = inspect.getsource(reading.Reader.tick)
         self.assertIn("self.spread.clear_highlight()", text)
+
+
+class TheEditsOf282Test(unittest.TestCase):
+    """Harry, 12 December 2026, on the six kalima pages: the ring starts and stops the
+    recitation; Back, the play button and the arrows are the Qur'an pages' size; Back is as far
+    left as it will go; the translation is three times the size; "1 of 6" is gone; and the
+    words said stay red, all red at the end, as on the Qur'an pages."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    red_mask = TheEditsOf280Test.red_mask
+
+    def kalima(self, w, n=2):
+        w.open_section("kalima")
+        settle(10)
+        w.open_passage("kalima", n)
+        settle(20)
+        reader = w.section_readers["kalima"]
+        reader.match_buttons()
+        settle(5)
+        return reader
+
+    def test_back_the_arrows_and_the_play_button_are_the_quran_pages_size(self):
+        from salaah.reading import RECITE_SHARE
+        for lang in ("en", "fr", "ur"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                reader = self.kalima(w)
+                arrow = reader.earlier.size()
+                self.assertGreater(arrow.height(), 0)
+                self.assertEqual(arrow.height(), reader.back_button.height())
+                self.assertGreaterEqual(reader.back_button.width(), arrow.width())
+                side = int(arrow.height() * RECITE_SHARE)
+                self.assertEqual((side, side), (reader.say_button.width(), reader.say_button.height()))
+                self.assertFalse(reader.say_button.icon().isNull(), "the play mark is not drawn")
+                self.assertEqual("readerBack", reader.back_button.objectName())
+                # the same size as the Qur'an page's own
+                w.open_surah(1)
+                settle(20)
+                self.assertEqual(w.reader.back_button.size(), reader.back_button.size())
+                self.assertEqual(w.reader.recite_button.size(), reader.say_button.size())
+                self.assertEqual(w.reader.earlier.size(), reader.earlier.size())
+
+    def test_back_is_as_far_to_its_edge_as_it_will_go(self):
+        for lang, rtl in (("en", False), ("ur", True)):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                reader = self.kalima(w)
+                box = reader.back_button.geometry()
+                at = reader.back_button.mapTo(reader, QtCore.QPoint(0, 0))
+                if rtl:
+                    self.assertEqual(reader.width(), at.x() + box.width() + 0,
+                                     f"Back stops {reader.width() - at.x() - box.width()}px short of its edge")
+                else:
+                    self.assertEqual(0, at.x(), f"Back is {at.x()}px in from the edge")
+
+    def test_the_page_is_not_pushed_off_by_the_buttons_going_to_the_edge(self):
+        w = self.window()
+        reader = self.kalima(w)
+        self.assertGreaterEqual(reader.arabic.mapTo(reader, QtCore.QPoint(0, 0)).x(), w.px(16) - 1,
+                                "the Arabic runs to the screen's edge")
+
+    def test_there_is_no_one_of_six_text_on_the_kalima_but_the_other_readers_keep_theirs(self):
+        w = self.window()
+        reader = self.kalima(w)
+        self.assertFalse(reader.where.isVisibleTo(reader))
+        self.assertEqual("", reader.where.text())
+        for name in ("duas", "hadith"):
+            other = w.section_readers[name]
+            self.assertTrue(other.where.isVisibleTo(other) or not other.large,
+                            f"the {name} page lost its position text")
+            self.assertEqual("backButton", other.back_button.objectName())
+
+    def test_the_translation_is_three_times_the_size_where_it_fits_and_never_takes_the_page(self):
+        w = self.window()
+        reader = self.kalima(w, 0)
+        self.assertEqual(w.px(90), reader.meaning_px, "the shortest kalima is not three times")
+        for n in range(len(reader.passages.items)):
+            with self.subTest(kalima=n + 1):
+                w.open_passage("kalima", n)
+                settle(10)
+                self.assertGreaterEqual(reader.meaning_px, w.px(30))
+                self.assertLessEqual(reader.meaning_px, w.px(90))
+                self.assertLessEqual(reader.meaning.sizeHint().height(), int(reader.height() * 0.52),
+                                     "the translation takes more than half the page")
+                self.assertGreater(reader.arabic.height(), reader.height() * 0.2,
+                                   "the Arabic was squeezed out by the translation")
+        for lang in ("ur", "zh", "fr"):
+            with self.subTest(lang):
+                w2 = self.window(lang=lang)
+                r2 = self.kalima(w2, 4)
+                self.assertGreaterEqual(r2.meaning_px, w2.px(30))
+
+    def test_the_du_a_and_hadith_readers_keep_their_old_translation_size(self):
+        w = self.window()
+        for name in ("duas", "hadith"):
+            self.assertEqual("passageMeaning", w.section_readers[name].meaning.objectName())
+        self.assertEqual("kalimaMeaning", w.section_readers["kalima"].meaning.objectName())
+
+    def press(self, w, key, auto=False):
+        ev = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier,
+                             "", auto)
+        QtWidgets.QApplication.sendEvent(w, ev)
+        settle(2)
+
+    def stub_audio(self, w, reader):
+        class Voice:
+            available = True
+            busy = False
+            position = staticmethod(lambda: None)
+            play = staticmethod(lambda *a, **k: True)
+            stop = staticmethod(lambda: None)
+        w.recitation = Voice()
+        reader.can_say = lambda: True
+        w.debouncer = type("Every", (), {"accept": lambda s, n: True})()
+
+    def test_the_ring_starts_and_stops_the_kalima(self):
+        w = self.window()
+        reader = self.kalima(w)
+        self.stub_audio(w, reader)
+        for key in (Qt.Key.Key_VolumeUp, Qt.Key.Key_MediaPlay, Qt.Key.Key_Space):
+            with self.subTest(key=key):
+                self.assertFalse(reader.saying)
+                self.press(w, key)
+                self.assertTrue(reader.saying, "the ring did not start it")
+                self.press(w, key)
+                self.assertFalse(reader.saying, "the ring did not stop it")
+        # held down is one press, not many
+        self.press(w, Qt.Key.Key_VolumeUp)
+        self.press(w, Qt.Key.Key_VolumeUp, auto=True)
+        self.assertTrue(reader.saying, "a held ring toggled it again")
+        self.press(w, Qt.Key.Key_VolumeUp)
+        self.assertFalse(reader.saying)
+
+    def test_the_ring_does_nothing_to_the_kalima_from_anywhere_else(self):
+        w = self.window()
+        reader = self.kalima(w)
+        self.stub_audio(w, reader)
+        w.go_home()
+        settle(5)
+        self.press(w, Qt.Key.Key_VolumeUp)
+        self.assertFalse(reader.saying, "the ring started a kalima from the home screen")
+        w.open_section("kalima")
+        settle(5)
+        self.press(w, Qt.Key.Key_VolumeUp)
+        self.assertFalse(reader.saying, "the ring started a kalima from the arches")
+        other = w.section_readers["duas"]
+        other.can_say = lambda: True
+        w.open_passage("duas", 0)
+        settle(5)
+        self.press(w, Qt.Key.Key_VolumeUp)
+        self.assertFalse(other.saying, "the ring started a du'a, which was not asked for")
+
+    def test_the_words_said_stay_red_and_the_line_is_red_at_the_end(self):
+        w = self.window()
+        reader = self.kalima(w, 0)
+        item = reader.passages.at(reader.at)
+        self.assertGreaterEqual(len(item.times), 4)
+        self.stub_audio(w, reader)
+        before = int(self.red_mask(reader.arabic).sum())
+        reader.start_saying()
+        self.assertTrue(reader.saying)
+        w.recitation.busy = True
+        seen = []
+        for word in (0, 1, 2, 3):
+            w.recitation.position = lambda t=item.times[word]: (t[0] + 1) / 1000.0
+            reader.tick()
+            settle(2)
+            self.assertEqual((0, word), reader.arabic.progress)
+            seen.append(int(self.red_mask(reader.arabic).sum()) - before)
+        self.assertEqual(seen, sorted(seen), "the red shrank")
+        self.assertGreater(seen[3], seen[0] * 1.3, "nothing piles up behind the voice")
+        # a gap between words keeps it
+        w.recitation.position = lambda: item.times[-1][1] / 1000.0 + 5
+        reader.tick()
+        settle(2)
+        self.assertEqual((0, 3), reader.arabic.progress)
+        # said to the end: all red, then it fades
+        w.recitation.position = lambda: None
+        w.recitation.busy = False
+        reader.tick()
+        settle(2)
+        self.assertFalse(reader.saying)
+        self.assertGreater(int(self.red_mask(reader.arabic).sum()), seen[3] + before,
+                           "the line is not all red at the end")
+        reader.fade_the_red()
+        settle(2)
+        self.assertEqual(before, int(self.red_mask(reader.arabic).sum()), "it never faded")
+
+    def test_stopping_or_saying_it_again_starts_with_a_white_line(self):
+        w = self.window()
+        reader = self.kalima(w, 0)
+        item = reader.passages.at(reader.at)
+        self.stub_audio(w, reader)
+        before = int(self.red_mask(reader.arabic).sum())
+        reader.start_saying()
+        w.recitation.busy = True
+        w.recitation.position = lambda: (item.times[2][0] + 1) / 1000.0
+        reader.tick()
+        settle(2)
+        self.assertGreater(int(self.red_mask(reader.arabic).sum()), before)
+        reader.stop_saying()
+        settle(2)
+        self.assertEqual(before, int(self.red_mask(reader.arabic).sum()), "stopping left it red")
+        reader.start_saying()
+        reader.stop_saying(keep_red=True)
+        reader.start_saying()
+        self.assertIsNone(reader.arabic.progress, "starting again began red")
+        # the fade left over from the last time must not whiten a line that is being said
+        reader.arabic.set_progress((0, 1))
+        reader.fade_the_red()
+        self.assertTrue(reader.saying)
+        self.assertEqual((0, 1), reader.arabic.progress, "the old fade whitened a line being said")
+        reader.stop_saying()
+
+    def test_the_play_mark_turns_to_the_stop_square_while_it_is_said(self):
+        w = self.window()
+        reader = self.kalima(w)
+        self.stub_audio(w, reader)
+        idle = reader.say_button.icon().pixmap(reader.say_button.iconSize()).toImage()
+        reader.start_saying()
+        going = reader.say_button.icon().pixmap(reader.say_button.iconSize()).toImage()
+        self.assertNotEqual(idle, going, "the button did not change to a stop mark")
+        reader.stop_saying()

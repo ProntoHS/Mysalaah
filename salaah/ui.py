@@ -3329,6 +3329,9 @@ class MainWindow(QtWidgets.QWidget):
             QLabel#passageSaid {{ font-size:{px(26)}px; color:{c.stone};
                                   font-style:italic; }}
             QLabel#passageMeaning {{ font-size:{px(30)}px; color:{c.strong}; }}
+            /* The kalima's translation, three times the size where it fits: no font-size here,
+               because PassageReader.fit_the_meaning measures and sets it. 2.82. */
+            QLabel#kalimaMeaning {{ color:{c.strong}; }}
             QScrollArea {{ background:{c.paper}; }}
             QPushButton#surahRow {{ background:{c.paper}; border:{px(2)}px solid {c.line};
                                     border-radius:{px(12)}px; text-align:left; }}
@@ -6933,6 +6936,14 @@ class MainWindow(QtWidgets.QWidget):
                     else:
                         self.game_in_front.press(NEXT if key in NEXT_KEYS else BACK)
                 return True
+            if (not self.playing and not self.asleep and key in NEXT_KEYS
+                    and self.in_front_of_the_kalima()):
+                # THE RING STARTS AND STOPS THE KALIMA, since 2.82. Harry, 12 December 2026: "in
+                # each of the 6 kalima pages, I want the ring to be able to start and stop the
+                # recitation." The ring's button is a NEXT key; one press, one toggle.
+                if not ev.isAutoRepeat() and self.debouncer.accept(time.monotonic()):
+                    self.section_readers["kalima"].toggle_saying()
+                return True
             if self.playing:
                 if ev.isAutoRepeat() and (key in NEXT_KEYS or key in BACK_KEYS):
                     return True
@@ -6949,6 +6960,11 @@ class MainWindow(QtWidgets.QWidget):
                 self.go_home()
                 return True
         return super().eventFilter(obj, ev)
+
+    def in_front_of_the_kalima(self) -> bool:
+        reader = getattr(self, "section_readers", {}).get("kalima")
+        return (reader is not None and self.stack.currentWidget() is self.corner_page
+                and self.corner_screen.currentWidget() is reader)
 
     # Settings
 
