@@ -55,10 +55,11 @@ STOP = "\u25a0"
 #: '1of6' text, just have <> buttons." Only the kalima: the du'a and hadith pages that share this
 #: reader were not asked about.
 KALIMA = "kalima"
-#: The translation under the Arabic, as a multiple of the 30px it was. Three times where it fits;
-#: the longest kalima will not, and a translation that pushes the Arabic off the page is worse
-#: than one that is only twice as big. See PassageReader.fit_the_meaning.
-MEANING_TIMES = 3
+#: The translation under the Arabic, as a multiple of the 30px it was. TWICE since 2.84: Harry,
+#: 12 December 2026, "I had you previously increase the translation text for 6 kalima by 3x, it
+#: should have been 2x." Where it fits; the longest kalima may not, and a translation that pushes
+#: the Arabic off the page is worse than one that is a little smaller. See PassageReader.fit_the_meaning.
+MEANING_TIMES = 2
 MEANING_BASE_PX = 30
 #: How much of the page the translation may take, whatever it is multiplied by.
 MEANING_SHARE = 0.46
@@ -432,7 +433,8 @@ class PassageReader(QtWidgets.QWidget):
         from .theme import palette
         from .ui import play_icon
         side = max(self.win.px(30), int(self.say_button.height() * RECITE_MARK))
-        icon = play_icon(side, palette().ink, stop=self.saying)
+        held = self.saying and getattr(self.win.recitation, "held", False)
+        icon = play_icon(side, palette().ink, pause=self.saying and not held)
         self.say_button.setIcon(QtGui.QIcon(icon))
         self.say_button.setIconSize(icon.size())
 
@@ -488,7 +490,31 @@ class PassageReader(QtWidgets.QWidget):
                     and (self.win.assets / "audio" / item.audio).is_file())
 
     def toggle_saying(self) -> None:
-        self.stop_saying() if self.saying else self.start_saying()
+        """The play button and the ring. On the kalima it is PLAY AND PAUSE, since 2.84, as the
+        Qur'an's ring is: Harry, 12 December 2026, "it should act as play and pause, same as quran
+        recitation". Playing, it holds the voice where it is; held, it lets it go from the same
+        word; and anything else starts from the top. The du'a and hadith pages keep play and stop."""
+        if not self.saying:
+            return self.start_saying()
+        if not self.large:
+            return self.stop_saying()
+        said = self.win.recitation
+        if getattr(said, "held", False):
+            said.carry_on()
+        else:
+            said.hold()
+        self.draw_say_mark()
+        self.say_button.setToolTip(self.win.t("quran.recite" if getattr(said, "held", False)
+                                              else "quran.stop_reciting"))
+
+    def hideEvent(self, ev):
+        """LEAVING THE PAGE STOPS THE VOICE, since 2.84. Harry: "if another menu option is
+        pressed, the audio should stop, at the moment it continues." Whatever the road out -- Back,
+        another tile, the front door, a screen taking over -- the reader stops being visible, and
+        that is the one thing they all have in common."""
+        super().hideEvent(ev)
+        if getattr(self, "saying", False):
+            self.stop_saying()
 
     def start_saying(self) -> None:
         item = self.passages.at(self.at)

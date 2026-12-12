@@ -11898,12 +11898,39 @@ class TheTopicsOf283Test(unittest.TestCase):
         self.assertEqual("As-Sabur", names[-1]["translit"])
 
     def test_the_pillars_are_five_and_the_articles_of_faith_are_six(self):
-        pillars = [i for i in self.topic("pillars")["items"] if not i.get("wide")]
+        pillars = self.topic("pillars")["columns"]      # one page of five columns since 2.84
         iman = [i for i in self.topic("iman")["items"] if not i.get("wide")]
         self.assertEqual(5, len(pillars))
         self.assertEqual(6, len(iman))
         self.assertIn("Sahih al-Bukhari 8", self.topic("pillars")["items"][0]["ref"])
         self.assertIn("Sahih Muslim 8", self.topic("iman")["items"][0]["ref"])
+
+    def test_the_pillars_are_the_one_page_board_harry_supplied_in_all_nine_languages(self):
+        """2.84: the six pages became one board. The English is the supplied artwork word for
+        word; the five colours are the artwork's."""
+        data = self.topic("pillars")
+        self.assertEqual("columns", data["layout"])
+        self.assertEqual(["Shahada", "Salah", "Zakat", "Sawm", "Hajj"],
+                         [c["name"]["en"] for c in data["columns"]])
+        self.assertEqual(["Faith", "Prayer", "Almsgiving", "Fasting", "Pilgrimage"],
+                         [c["gloss"]["en"] for c in data["columns"]])
+        self.assertEqual(["#FFD43B", "#4DB2FF", "#3EF0B4", "#FF6B8E", "#A78BFF"],
+                         [c["colour"] for c in data["columns"]])
+        self.assertEqual("The Five Pillars of Islam", data["title"]["en"])
+        self.assertEqual("Islam is built on five", data["items"][0]["head"]["en"])
+        self.assertEqual("Sahih al-Bukhari 8", data["items"][0]["ref"])
+        self.assertEqual("The act of fasting during the holy month of Ramadan.",
+                         data["columns"][3]["text"]["en"])
+        self.assertTrue(data["columns"][4]["text"]["en"].startswith("The sacred pilgrimage to Mecca"))
+        langs = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+        for c in data["columns"]:
+            for field in ("name", "gloss", "text"):
+                for lang in langs:
+                    self.assertTrue(c[field].get(lang, "").strip(), (c["name"]["en"], field, lang))
+                self.assertNotIn("ar", c[field], "the Arabic pack gets no new text")
+        # one page: the board is not paged
+        from salaah.topics import pages_of
+        self.assertEqual(1, len(pages_of(data)))
 
     def test_the_hanafi_particulars_are_where_a_scholar_will_look_for_them(self):
         said = " ".join(i["body"]["en"] for i in self.topic("fasting")["items"])

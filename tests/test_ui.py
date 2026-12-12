@@ -8313,10 +8313,19 @@ class FakePlayer:
         self.on = False
         self.played = []
         self.stops = 0
+        self.held = False
 
     @property
     def busy(self):
         return self.on
+
+    def hold(self):
+        self.held = True
+        return True
+
+    def carry_on(self):
+        self.held = False
+        return True
 
     def play(self, path, span, times=1):
         self.played.append(Path(path).name)
@@ -8921,7 +8930,7 @@ class KalimaVoiceTest(unittest.TestCase):
             settle()
             self.assertTrue(w.section_readers["kalima"].can_say(), f"kalima {i + 1}")
 
-    def test_pressing_play_starts_it_and_pressing_stop_ends_it(self):
+    def test_pressing_play_starts_it_then_pauses_it_and_leaving_ends_it(self):
         w = self.window()
         w.open_passage("kalima", 0)
         settle()
@@ -8930,7 +8939,15 @@ class KalimaVoiceTest(unittest.TestCase):
         settle()
         self.assertTrue(r.saying)
         self.assertEqual(["1.mp3"], w.recitation.played)
+        # Since 2.84 the second press PAUSES (it was stop), and the third carries on.
         r.say_button.click()
+        settle()
+        self.assertTrue(r.saying)
+        self.assertTrue(w.recitation.held)
+        r.say_button.click()
+        settle()
+        self.assertFalse(w.recitation.held)
+        r.stop_saying()
         settle()
         self.assertFalse(r.saying)
         self.assertIsNone(r.arabic.highlight)
@@ -10565,24 +10582,52 @@ class AzaanScreenTest(unittest.TestCase):
                   if x.objectName() == "callMeaning"][0]
         self.assertGreater(mine.font().pixelSize(), theirs.font().pixelSize(),
                            "the meanings did not grow with the room")
-        self.assertGreater(max(a.height() for a in big.boxes.values()),
-                           max(a.height() for a in small.boxes.values()),
-                           "the Arabic did not grow with the room")
+        # Since 2.84 Stop has a row of its own across the top, so the rows no longer gain the
+        # height it used to float over; what is pinned instead is that the Arabic did not lose
+        # its legible size to the bigger Stop (CalledWordsTest keeps the 28px floor itself).
+        self.assertGreaterEqual(max(a.height() for a in big.boxes.values()), 52,
+                                "the Arabic was squeezed under its minimum by the Stop row")
 
-    def test_the_floating_stop_never_sits_on_the_words(self):
-        """It is out of the layout, so nothing stops it overlapping except the margin the
-        lines keep for it. Checked in every language, because how wide Stop is depends on the
-        word: Arreter in French, and a phrase in Urdu."""
+    def test_stop_sits_at_the_top_in_the_middle_above_every_word(self):
+        """2.84: "when azaan plays, move STOP BUTTON TO THE TOP". With the 7in it used to float
+        in the top right corner; it now has a row across the top, centred. In every language,
+        because how wide Stop is depends on the word."""
         for lang in sorted(full_packs(available_packs(ASSETS))):
             with self.subTest(lang):
                 w = self.two_screens(lang=lang)
                 box = self.box(w)
                 button = box.stop_button
-                widest = max(a.x() + a.width() for a in box.boxes.values())
-                self.assertLessEqual(widest, button.x(),
-                                     f"{lang}: the Arabic runs under the Stop button")
-                self.assertLessEqual(button.x() + button.width(), box.width(),
-                                     f"{lang}: Stop hangs off the edge of the screen")
+                top_of_words = min(a.mapTo(box, a.rect().topLeft()).y() for a in box.boxes.values())
+                self.assertLessEqual(button.y() + button.height(), top_of_words,
+                                     f"{lang}: Stop is not above the words")
+                self.assertLessEqual(button.y(), box.height() // 6, f"{lang}: Stop is not at the top")
+                middle = button.x() + button.width() / 2
+                self.assertAlmostEqual(box.width() / 2, middle, delta=box.width() * 0.03,
+                                       msg=f"{lang}: Stop is not in the middle")
+                self.assertLessEqual(button.x() + button.width(), box.width())
+
+    def test_the_stop_button_text_and_the_meanings_are_bigger_than_before_2_84(self):
+        w = self.two_screens()
+        box = self.box(w)
+        self.assertGreaterEqual(box.stop_button.font().pixelSize(), w.px(40))
+        said = [x for x in box.findChildren(QtWidgets.QLabel) if x.objectName() == "callMeaning"][0]
+        self.assertGreaterEqual(said.font().pixelSize(), w.px(40))
+
+    def test_the_prayer_title_on_the_small_screen_is_three_times_the_size_and_bold(self):
+        """2.84: 44px became 132px, shrunk only where a name would not fit, never below 44."""
+        seen = []
+        for lang in sorted(full_packs(available_packs(ASSETS))):
+            w = self.two_screens(lang=lang)
+            box = self.box(w)
+            box.fit_the_companion_title()
+            label = box.companion_title
+            size = box.companion_title_px
+            seen.append(size)
+            self.assertGreaterEqual(size, w.px(44), lang)
+            self.assertLessEqual(size, w.px(132), lang)
+            self.assertIn("bold", label.styleSheet(), lang)
+            self.assertLessEqual(label.sizeHint().height(), box.companion.height() // 3 + w.px(60), lang)
+        self.assertEqual(w.px(132), max(seen), "no language got the full three times")
 
     # The words
 
@@ -33675,16 +33720,17 @@ class TheEditsOf282Test(unittest.TestCase):
                             f"the {name} page lost its position text")
             self.assertEqual("backButton", other.back_button.objectName())
 
-    def test_the_translation_is_three_times_the_size_where_it_fits_and_never_takes_the_page(self):
+    def test_the_translation_is_twice_the_size_where_it_fits_and_never_takes_the_page(self):
+        """Three times in 2.82, twice since 2.84."""
         w = self.window()
         reader = self.kalima(w, 0)
-        self.assertEqual(w.px(90), reader.meaning_px, "the shortest kalima is not three times")
+        self.assertEqual(w.px(60), reader.meaning_px, "the shortest kalima is not twice")
         for n in range(len(reader.passages.items)):
             with self.subTest(kalima=n + 1):
                 w.open_passage("kalima", n)
                 settle(10)
                 self.assertGreaterEqual(reader.meaning_px, w.px(30))
-                self.assertLessEqual(reader.meaning_px, w.px(90))
+                self.assertLessEqual(reader.meaning_px, w.px(60))
                 self.assertLessEqual(reader.meaning.sizeHint().height(), int(reader.height() * 0.52),
                                      "the translation takes more than half the page")
                 self.assertGreater(reader.arabic.height(), reader.height() * 0.2,
@@ -33713,12 +33759,26 @@ class TheEditsOf282Test(unittest.TestCase):
             busy = False
             position = staticmethod(lambda: None)
             play = staticmethod(lambda *a, **k: True)
-            stop = staticmethod(lambda: None)
+            held = False
+            stopped = 0
+
+            def stop(self):
+                self.stopped += 1
+                self.held = False
+
+            def hold(self):
+                self.held = True
+                return True
+
+            def carry_on(self):
+                self.held = False
+                return True
         w.recitation = Voice()
         reader.can_say = lambda: True
         w.debouncer = type("Every", (), {"accept": lambda s, n: True})()
 
-    def test_the_ring_starts_and_stops_the_kalima(self):
+    def test_the_ring_starts_and_pauses_the_kalima(self):
+        """2.82 had the ring start and stop; since 2.84 it starts, pauses and carries on."""
         w = self.window()
         reader = self.kalima(w)
         self.stub_audio(w, reader)
@@ -33727,14 +33787,20 @@ class TheEditsOf282Test(unittest.TestCase):
                 self.assertFalse(reader.saying)
                 self.press(w, key)
                 self.assertTrue(reader.saying, "the ring did not start it")
+                self.assertFalse(w.recitation.held)
                 self.press(w, key)
-                self.assertFalse(reader.saying, "the ring did not stop it")
+                self.assertTrue(w.recitation.held, "the ring did not pause it")
+                self.assertTrue(reader.saying, "pausing ended it")
+                self.press(w, key)
+                self.assertFalse(w.recitation.held, "the ring did not carry on")
+                reader.stop_saying()
         # held down is one press, not many
         self.press(w, Qt.Key.Key_VolumeUp)
         self.press(w, Qt.Key.Key_VolumeUp, auto=True)
-        self.assertTrue(reader.saying, "a held ring toggled it again")
+        self.assertFalse(w.recitation.held, "a held ring toggled it again")
         self.press(w, Qt.Key.Key_VolumeUp)
-        self.assertFalse(reader.saying)
+        self.assertTrue(w.recitation.held)
+        reader.stop_saying()
 
     def test_the_ring_does_nothing_to_the_kalima_from_anywhere_else(self):
         w = self.window()
@@ -33817,15 +33883,265 @@ class TheEditsOf282Test(unittest.TestCase):
         self.assertEqual((0, 1), reader.arabic.progress, "the old fade whitened a line being said")
         reader.stop_saying()
 
-    def test_the_play_mark_turns_to_the_stop_square_while_it_is_said(self):
+    def test_the_play_mark_turns_to_the_pause_mark_while_it_is_said(self):
         w = self.window()
         reader = self.kalima(w)
         self.stub_audio(w, reader)
         idle = reader.say_button.icon().pixmap(reader.say_button.iconSize()).toImage()
         reader.start_saying()
         going = reader.say_button.icon().pixmap(reader.say_button.iconSize()).toImage()
-        self.assertNotEqual(idle, going, "the button did not change to a stop mark")
+        self.assertNotEqual(idle, going, "the button did not change to a pause mark")
         reader.stop_saying()
+
+
+class TheEditsOf284Test(unittest.TestCase):
+    """2.84: Harry's five edits of 12 December 2026 -- the azaan screen (tested in AzaanScreenTest),
+    the kalima's pause and its audio stopping when the page is left, the Qur'an's pause mark, the
+    translation at twice rather than three times, and the one-page Five Pillars."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def kalima(self, w, n=0):
+        return TheEditsOf282Test.kalima(self, w, n)
+
+    def stub_audio(self, w, reader):
+        return TheEditsOf282Test.stub_audio(self, w, reader)
+
+    # Items 2 and 3: the pause mark
+
+    def test_the_pause_mark_is_two_bars_and_is_not_the_stop_square_or_the_triangle(self):
+        from salaah.ui import play_icon
+        go = play_icon(120, "#ffffff").toImage()
+        stop = play_icon(120, "#ffffff", stop=True).toImage()
+        pause = play_icon(120, "#ffffff", pause=True).toImage()
+        def on(image, x, y):
+            return image.pixelColor(x, y).alpha() > 40
+        # two separate bars: lit left of centre and right of centre, dark in the middle
+        self.assertTrue(on(pause, 46, 60), "no left bar")
+        self.assertTrue(on(pause, 74, 60), "no right bar")
+        self.assertFalse(on(pause, 60, 60), "the bars run together")
+        self.assertTrue(on(stop, 60, 60), "the stop square has no centre")
+        self.assertNotEqual(pause, stop)
+        self.assertNotEqual(pause, go)
+
+    @staticmethod
+    def bars(pixmap_image):
+        """(left bar lit, middle dark, right bar lit) on the row through the middle of a mark."""
+        im = pixmap_image
+        y = im.height() // 2
+        def lit(f):
+            return im.pixelColor(int(im.width() * f), y).alpha() > 40
+        return lit(0.41), lit(0.5), lit(0.59)
+
+    def test_the_qur_an_recite_button_shows_the_pause_bars_while_reciting_and_not_otherwise(self):
+        w = self.window()
+        w.open_surah(1)
+        settle()
+        reader = w.reader
+        def mark():
+            return reader.recite_button.icon().pixmap(reader.recite_button.iconSize()).toImage()
+        reader.reciting_now = False
+        reader.draw_recite_mark()
+        self.assertNotEqual((True, False, True), self.bars(mark()), "idle shows the pause bars")
+        reader.reciting_now = True
+        reader.draw_recite_mark()
+        self.assertEqual((True, False, True), self.bars(mark()), "reciting does not show pause bars")
+
+    def test_the_kalima_button_shows_pause_while_playing_and_play_when_held(self):
+        w = self.window()
+        reader = self.kalima(w)
+        self.stub_audio(w, reader)
+        def mark():
+            return reader.say_button.icon().pixmap(reader.say_button.iconSize()).toImage()
+        idle = mark()
+        reader.start_saying()
+        playing = mark()
+        self.assertNotEqual(idle, playing)
+        self.assertEqual((True, False, True), self.bars(playing), "playing does not show the pause bars")
+        self.assertNotEqual((True, False, True), self.bars(idle))
+        reader.toggle_saying()
+        self.assertTrue(w.recitation.held)
+        self.assertTrue(reader.saying, "pausing ended the saying")
+        self.assertEqual(idle, mark(), "held does not show the play mark")
+        self.assertNotEqual((True, False, True), self.bars(mark()))
+        reader.toggle_saying()
+        self.assertFalse(w.recitation.held)
+        self.assertEqual(playing, mark(), "carrying on does not show the pause mark again")
+        reader.stop_saying()
+
+    def test_the_touch_button_and_the_ring_do_the_same_thing_on_the_kalima(self):
+        w = self.window()
+        reader = self.kalima(w)
+        self.stub_audio(w, reader)
+        reader.say_button.click()
+        self.assertTrue(reader.saying)
+        self.assertFalse(w.recitation.held)
+        reader.say_button.click()
+        self.assertTrue(w.recitation.held, "the touch button did not pause")
+        reader.say_button.click()
+        self.assertFalse(w.recitation.held, "the touch button did not carry on")
+        reader.stop_saying()
+
+    def test_the_ring_from_a_standing_start_plays_and_stays_playing(self):
+        """The bug of 2.82: one press arrived by two roads, and the second held what the first
+        had started, so it stayed silent until the touch button was pressed."""
+        w = self.window()
+        reader = self.kalima(w)
+        self.stub_audio(w, reader)
+        from salaah.buttons import NEXT
+        w.on_button(NEXT)
+        self.assertTrue(reader.saying, "the ring did not start it")
+        self.assertFalse(w.recitation.held, "the same press held it straight away")
+        reader.stop_saying()
+
+    def test_leaving_the_kalima_by_any_route_stops_the_audio_even_when_it_is_held(self):
+        for route in ("back", "menu", "home", "hide"):
+            for held in (False, True):
+                with self.subTest(route=route, held=held):
+                    w = self.window()
+                    reader = self.kalima(w)
+                    self.stub_audio(w, reader)
+                    reader.start_saying()
+                    if held:
+                        reader.toggle_saying()
+                    before = w.recitation.stopped
+                    if route == "back":
+                        reader.back_button.click()
+                    elif route == "menu":
+                        w.open_the_knowledge_menu()
+                        w.chose_from_the_knowledge_menu("wudu")
+                    elif route == "home":
+                        w.go_home()
+                    else:
+                        reader.hide()
+                    settle(10)
+                    self.assertFalse(reader.saying, "still saying after leaving")
+                    self.assertGreater(w.recitation.stopped, before, "the voice was not stopped")
+
+    def test_the_held_time_is_not_counted_in_the_recitation_clock(self):
+        """The real Recitation, with a fake process and a fake clock: ten seconds held must not
+        move the position."""
+        from unittest import mock
+        from salaah import audio
+        r = audio.Recitation(player="true")
+        class Proc:
+            def poll(self): return None
+            def send_signal(self, sig): pass
+        r._process = Proc()
+        r._span = mock.Mock(start=5.0)
+        now = [100.0]
+        with mock.patch("salaah.audio.time.monotonic", side_effect=lambda: now[0]):
+            r._started = 100.0
+            now[0] = 103.0
+            self.assertAlmostEqual(8.0, r.position())
+            self.assertTrue(r.hold())
+            now[0] = 113.0
+            self.assertAlmostEqual(8.0, r.position(), msg="the position ran on while held")
+            self.assertTrue(r.carry_on())
+            self.assertAlmostEqual(8.0, r.position(), msg="resuming jumped ahead by the time held")
+            now[0] = 114.0
+            self.assertAlmostEqual(9.0, r.position())
+
+    # Item 4
+
+    def test_the_kalima_translation_is_twice_not_three_times(self):
+        from salaah import passages
+        self.assertEqual(2, passages.MEANING_TIMES)
+
+    # Item 5
+
+    def open_pillars(self, w):
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.chose_from_the_knowledge_menu("pillars")
+        settle(15)
+        w.topic_screen.resize(1920, 1080)
+        settle(10)
+        return w.topic_screen
+
+    def test_the_pillars_are_one_page_in_the_look_of_each_theme(self):
+        """Colour: black with five coloured columns. Light: white, grey boxes, black lines. Dark:
+        black, grey boxes, white lines. All three are Harry's artwork."""
+        looks = {"colour": ("#000000", "#FFFFFF"), "light": ("#FFFFFF", "#000000"),
+                 "dark": ("#000000", "#FFFFFF")}
+        for theme, (page, ink) in looks.items():
+            with self.subTest(theme):
+                w = self.window(theme=theme)
+                screen = self.open_pillars(w)
+                board = screen.board
+                self.assertTrue(board.isVisible())
+                self.assertEqual(1, len(screen.pages))
+                self.assertEqual(5, len(board.texts))
+                self.assertEqual("The Five Pillars of Islam", board.title.text())
+                self.assertEqual("Islam is built on five", board.sub.text())
+                for hidden in (screen.earlier, screen.later, screen.where):
+                    self.assertTrue(hidden.isHidden(), "the board has no pages to turn")
+                image = screen.grab().toImage()
+                shot = board.grab().toImage()
+                for fx, fy in ((0.02, 0.5), (0.5, 0.97), (0.98, 0.3)):
+                    self.assertEqual(QtGui.QColor(page).rgb(),
+                                     shot.pixelColor(int(shot.width() * fx), int(shot.height() * fy)).rgb(),
+                                     f"{theme}: the board is not {page} at {fx},{fy}")
+                seen_all = []
+                for i, colour in enumerate(("#FFD43B", "#4DB2FF", "#3EF0B4", "#FF6B8E", "#A78BFF")):
+                    x = int(image.width() * (i + 0.5) / 5)
+                    seen = {image.pixelColor(x, y).name().upper() for y in range(0, image.height(), 6)}
+                    seen_all.append(colour in seen)
+                if theme == "colour":
+                    self.assertTrue(all(seen_all), "the five colours are not all on the glass")
+                else:
+                    self.assertFalse(any(seen_all), f"{theme} shows the coloured columns")
+                    grey = "#AAAAAA" if theme == "light" else "#555555"
+                    seen = {image.pixelColor(int(image.width() * 0.1), y).name().upper()
+                            for y in range(0, image.height(), 3)}
+                    self.assertIn(grey, seen, f"{theme}: no grey boxes")
+                    # the ink: the sentences are drawn in the theme's ink on its page
+                    inks = {shot.pixelColor(x, y).name().upper() for x in range(0, shot.width(), 3)
+                            for y in range(0, shot.height(), 3)}
+                    self.assertIn(ink, inks, f"{theme}: nothing is drawn in {ink}")
+
+    def test_every_sentence_fits_its_column_in_every_language_and_the_lettering_is_legible(self):
+        for lang in ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                screen = self.open_pillars(w)
+                board = screen.board
+                self.assertGreaterEqual(board.text_px, w.px(board.FLOOR_PX))
+                for t in board.texts:
+                    self.assertTrue(t.text().strip())
+                    need = t.heightForWidth(t.width()) if t.hasHeightForWidth() else t.sizeHint().height()
+                    self.assertLessEqual(need, t.height() + w.px(4),
+                                         f"{lang}: a sentence runs out of its column")
+                # Arabic shows the English: the pack gets no new strings
+                if lang == "ar":
+                    self.assertEqual("Shahada", board.names[0].text())
+
+    def test_a_small_screen_makes_the_sentences_smaller_and_they_still_fit(self):
+        w = self.window()
+        screen = self.open_pillars(w)
+        board = screen.board
+        big = board.text_px
+        w.resize(960, 540)
+        settle(20)
+        board.fit()
+        self.assertLess(board.text_px, big, "the sentences did not follow the screen down")
+        self.assertGreaterEqual(board.text_px, w.px(board.FLOOR_PX))
+        for t in board.texts:
+            need = t.heightForWidth(t.width()) if t.hasHeightForWidth() else t.sizeHint().height()
+            self.assertLessEqual(need, t.height() + w.px(4))
+
+    def test_back_leaves_the_board_and_the_next_topic_is_not_left_black(self):
+        w = self.window()
+        screen = self.open_pillars(w)
+        screen.back_button.click()
+        settle(10)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+        w.chose_from_the_knowledge_menu("iman")
+        settle(15)
+        self.assertTrue(w.topic_screen.board.isHidden())
+        self.assertEqual("", w.topic_screen.styleSheet(), "the next topic kept the black page")
+        self.assertFalse(w.topic_screen.later.isHidden())
 
 
 class TheEditsOf283Test(unittest.TestCase):
@@ -33873,9 +34189,9 @@ class TheEditsOf283Test(unittest.TestCase):
 
     def test_the_arrows_walk_the_pages_and_the_first_page_backs_out_to_the_menu(self):
         w = self.window()
-        screen = self.open(w, "pillars")
+        screen = self.open(w, "iman")       # the pillars are one board page since 2.84
         count = len(screen.pages)
-        self.assertEqual(6, count)
+        self.assertEqual(7, count)
         self.assertTrue(screen.later.isEnabled())
         for _ in range(count - 1):
             screen.turn(True)

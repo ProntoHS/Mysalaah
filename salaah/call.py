@@ -30,6 +30,10 @@ from .render import Fonts, TextBox
 # the numbers below are for. The cap is only a backstop now, high enough never to be what
 # decides.
 ARABIC_FLOOR, ARABIC_CAP = 22, 110
+#: The prayer's name on the 7in, as a multiple of the 44px it was. Three times since 2.84: Harry, 12
+#: December 2026, "make the prayer title on the small screen above the animated gif 3x bigger &
+#: bold letters." Shrunk to fit where a long name in a long language would not, never below 44.
+TITLE_TIMES = 3
 BRICK = "#A63D33"
 
 
@@ -221,6 +225,19 @@ class Drawing(QtWidgets.QWidget):
                      (self.height() - fitted.height()) // 2, stencil)
 
 
+class _Watch(QtCore.QObject):
+    """Calls a function whenever the widget it is installed on is resized or shown."""
+
+    def __init__(self, then):
+        super().__init__()
+        self.then = then
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QtCore.QEvent.Type.Resize, QtCore.QEvent.Type.Show):
+            self.then()
+        return False
+
+
 class CallBox(QtWidgets.QDialog):
     """The box that comes up when the call is made.
 
@@ -274,7 +291,7 @@ class CallBox(QtWidgets.QDialog):
         # 1,852px space -- come up with them. On a one-screen mat none of that room exists and
         # both stay where they were.
         cap = ARABIC_CAP + (26 if self.companion is not None else 0)
-        meaning = 34 if self.companion is not None else 26
+        meaning = 40 if self.companion is not None else 26
 
         # No rounded corners and no border: it covers the screen, so there is no edge for them
         # to sit on and a white line down the side of a full screen is just a white line.
@@ -291,10 +308,10 @@ class CallBox(QtWidgets.QDialog):
                "make stop button upper case and same size as update button on settings page
                but keep location top right." The numbers are #updateButton's in ui.py, and
                size_the_stop() then takes the width off the real Update button. */
-            QDialog#callBox QPushButton#callStop {{ font-size:{px(32)}px;
-                                                   padding:{px(13)}px {px(43)}px;
+            QDialog#callBox QPushButton#callStop {{ font-size:{px(40)}px;
+                                                   padding:{px(8)}px {px(43)}px;
                                                    border-radius:{px(10)}px;
-                                                   min-height:{px(110)}px;
+                                                   min-height:{px(90)}px;
                                                    min-width:{px(110)}px; }}
         """)
 
@@ -350,8 +367,15 @@ class CallBox(QtWidgets.QDialog):
             # The lines keep a margin either side as wide as the button, so a long line cannot
             # run under it -- symmetric, so the text stays centred, and affordable because
             # width is the one thing there is plenty of.
-            self.make_stop().setParent(self)
-            self.stop_button.raise_()
+            # STOP AT THE TOP, CENTRED, since 2.84: Harry, 12 December 2026, "when azaan plays,
+            # move STOP BUTTON TO THE TOP". It had floated in the top right corner; it now has a
+            # row of its own across the top, in the middle, where the words start under it. My
+            # reading of "to the top" -- the corner was already the top of the screen -- so it is
+            # one constant, STOP_AT, if he meant something else.
+            top.addStretch(1)
+            top.addWidget(self.make_stop(), 0, Qt.AlignmentFlag.AlignTop)
+            top.addStretch(1)
+            outer.addLayout(top)
 
 
         body = QtWidgets.QHBoxLayout()
@@ -408,8 +432,7 @@ class CallBox(QtWidgets.QDialog):
             # Stop the extra 40 either side was what took the words on a 1280x720 screen to
             # 27px, under the 28 floor CalledWordsTest keeps. put_the_stop_in_the_corner sets
             # Stop px(20) in from the edge; four more keeps the words a hair clear of it.
-            room = self.stop_size().width() + self.win.px(24)
-            lines.setContentsMargins(room, 0, room, 0)
+            lines.setContentsMargins(self.win.px(24), 0, self.win.px(24), 0)
         body.addLayout(lines, 5)
         outer.addLayout(body, 1)
 
@@ -441,7 +464,7 @@ class CallBox(QtWidgets.QDialog):
         panel.setStyleSheet(f"""
             QWidget#callCompanion {{ background:#000000; }}
             QWidget#callCompanion QLabel {{ color:#FFFFFF; background:transparent; }}
-            QLabel#callCompanionTitle {{ font-size:{px(44)}px; font-weight:bold; }}
+            QLabel#callCompanionTitle {{ font-size:{px(TITLE_TIMES * 44)}px; font-weight:bold; }}
         """)
         column = QtWidgets.QVBoxLayout(panel)
         column.setContentsMargins(px(16), px(14), px(16), px(16))
@@ -452,6 +475,12 @@ class CallBox(QtWidgets.QDialog):
         said.setAlignment(Qt.AlignmentFlag.AlignCenter)
         said.setWordWrap(True)
         column.addWidget(said, 0)
+        self.companion_title = said
+        self.companion_title_px = 0
+        # Fitted whenever the panel's size is known or changes: three times the size is wider
+        # than some names in some languages are allowed to be.
+        self.companion_watch = _Watch(lambda: self.fit_the_companion_title())
+        panel.installEventFilter(self.companion_watch)
 
         self.companion_drawing = Drawing(self.adhan.picture(), film=self.adhan.film())
         if self.companion_drawing.there:
@@ -460,6 +489,34 @@ class CallBox(QtWidgets.QDialog):
             self.companion_drawing.hide()
             column.addStretch(1)
         return panel
+
+    def fit_the_companion_title(self) -> None:
+        """The prayer's name as large as three times its old size, or smaller where it would
+        take more than a third of the small screen or break a word across two lines."""
+        label = getattr(self, "companion_title", None)
+        panel = getattr(self, "companion", None)
+        if label is None or panel is None or panel.width() <= 0:
+            return
+        text = label.text()
+        width = max(1, panel.width() - self.win.px(32))
+        allowed = max(1, panel.height() // 3)
+        top, floor = self.win.px(TITLE_TIMES * 44), self.win.px(44)
+        font = QtGui.QFont(label.font())
+        font.setBold(True)
+        size = top
+        while size > floor:
+            font.setPixelSize(size)
+            metrics = QtGui.QFontMetrics(font)
+            box = metrics.boundingRect(QtCore.QRect(0, 0, width, 10 ** 5),
+                                       int(Qt.TextFlag.TextWordWrap), text)
+            widest_word = max((metrics.horizontalAdvance(w) for w in text.split()), default=0)
+            if box.height() <= allowed and widest_word <= width:
+                break
+            size -= max(1, self.win.px(2))
+        size = max(size, floor)
+        if self.companion_title_px != size:
+            self.companion_title_px = size
+            label.setStyleSheet(f"font-size:{size}px; font-weight:bold;")
 
     def lend_the_small_screen(self) -> None:
         """Put the companion on the 7" and start its film."""
@@ -553,18 +610,10 @@ class CallBox(QtWidgets.QDialog):
         return self.stop_button
 
     def put_the_stop_in_the_corner(self) -> None:
-        """Where the button floats rather than sitting in a row of its own.
-
-        Top right, a margin in from both edges: the corner a thumb reaches for, and the one
-        moment anybody wants it is the moment the mat has started calling out loud in a quiet
-        house. Only used where the words have the screen to themselves; with the muezzin here
-        the button sits in the title row as it always did.
-        """
-        if self.companion is None:
-            return
-        gap = self.win.px(20)
-        self.stop_button.move(self.width() - self.stop_button.width() - gap, gap)
-        self.stop_button.raise_()
+        """Nothing to do since 2.84: Stop used to float in the top right corner, and now sits in
+        a row of its own across the top (see __init__). Kept, with its name, because the resize
+        and show handlers and the tests call it."""
+        return
 
     def stop_size(self) -> QtCore.QSize:
         """Update's rectangle, or the button's own if its word needs more."""

@@ -870,7 +870,7 @@ class Reader(QtWidgets.QWidget):
         # doubles with it. Scaling both would draw an icon larger than the square it sits in,
         # and Qt would quietly crop it.
         side = max(self.win.px(30), int(self.recite_button.height() * RECITE_MARK))
-        icon = play_icon(side, palette().ink, stop=self.reciting_now)
+        icon = play_icon(side, palette().ink, pause=self.reciting_now)
         self.recite_button.setIcon(QtGui.QIcon(icon))
         self.recite_button.setIconSize(icon.size())
 

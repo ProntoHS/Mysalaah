@@ -942,7 +942,7 @@ def sun_face(size: int, colour: str) -> QtGui.QPixmap:
     return face
 
 
-def play_icon(size: int, colour: str, stop: bool = False) -> QtGui.QPixmap:
+def play_icon(size: int, colour: str, stop: bool = False, pause: bool = False) -> QtGui.QPixmap:
     """A ring with a play triangle inside it, drawn rather than loaded.
 
     The same mark is wanted beside every du'a and on the Qur'an's recite button, at sizes from a
@@ -951,7 +951,8 @@ def play_icon(size: int, colour: str, stop: bool = False) -> QtGui.QPixmap:
     copies and would go soft on the big screen.
 
     With `stop` it becomes a square in the same ring, so the button does not change shape when
-    the recitation starts.
+    the recitation starts. With `pause` it is two bars in the same ring instead (2.84: Harry,
+    12 December 2026, "use a pause icon instead of the stop icon" on the Qur'an and kalima pages).
     """
     icon = QtGui.QPixmap(size, size)
     icon.fill(Qt.GlobalColor.transparent)
@@ -967,7 +968,11 @@ def play_icon(size: int, colour: str, stop: bool = False) -> QtGui.QPixmap:
     p.drawEllipse(middle, ring, ring)
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(ink)
-    if stop:
+    if pause:
+        bar, gap, tall = size * 0.09, size * 0.09, size * 0.34
+        for x in (middle.x() - gap / 2 - bar, middle.x() + gap / 2):
+            p.drawRect(QtCore.QRectF(x, middle.y() - tall / 2, bar, tall))
+    elif stop:
         side = size * 0.30
         p.drawRect(QtCore.QRectF(middle.x() - side / 2, middle.y() - side / 2, side, side))
     else:
@@ -6698,6 +6703,16 @@ class MainWindow(QtWidgets.QWidget):
             if action == NEXT and radio is not None and self.showing(radio):
                 radio.middle()
                 return
+            # THE KALIMA'S OWN PAGE TAKES THE PRESS FIRST, since 2.84, and as one toggle. The
+            # ring reaches the mat down this road as well as down the key one in eventFilter, and
+            # before this the two met: the key started the recitation and this, finding a voice
+            # sounding, held it in the same breath -- so a press that was meant to start it left it
+            # frozen until the touch button was pressed. Harry, 12 December 2026: "the middle
+            # button does stop and play but when starting will not play until the play touch
+            # button is pressed." One method, one debouncer, so a press that arrives by both roads
+            # is still one press.
+            if action == NEXT and self.ring_on_the_kalima():
+                return
             held = self.sound_to_hold()
             if held is not None:
                 held.carry_on() if held.held else held.hold()
@@ -6965,8 +6980,8 @@ class MainWindow(QtWidgets.QWidget):
                 # THE RING STARTS AND STOPS THE KALIMA, since 2.82. Harry, 12 December 2026: "in
                 # each of the 6 kalima pages, I want the ring to be able to start and stop the
                 # recitation." The ring's button is a NEXT key; one press, one toggle.
-                if not ev.isAutoRepeat() and self.debouncer.accept(time.monotonic()):
-                    self.section_readers["kalima"].toggle_saying()
+                if not ev.isAutoRepeat():
+                    self.ring_on_the_kalima()
                 return True
             if self.playing:
                 if ev.isAutoRepeat() and (key in NEXT_KEYS or key in BACK_KEYS):
@@ -6984,6 +6999,14 @@ class MainWindow(QtWidgets.QWidget):
                 self.go_home()
                 return True
         return super().eventFilter(obj, ev)
+
+    def ring_on_the_kalima(self) -> bool:
+        """One ring press on a kalima page: play, pause, or carry on. True if it was one."""
+        if not self.in_front_of_the_kalima():
+            return False
+        if self.debouncer.accept(time.monotonic()):
+            self.section_readers["kalima"].toggle_saying()
+        return True
 
     def in_front_of_the_kalima(self) -> bool:
         reader = getattr(self, "section_readers", {}).get("kalima")

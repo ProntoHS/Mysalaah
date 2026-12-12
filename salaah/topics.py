@@ -84,6 +84,225 @@ def scripture(assets: Path, ref: list) -> tuple[str, str]:
     return " ".join(r["text"] for r in chosen), " ".join(r.get("said", "") for r in chosen)
 
 
+class PillarsBoard(QtWidgets.QWidget):
+    """The five pillars on one black page, as Harry's artwork lays them out (2.84): a title, the
+    hadith and its reference, a white rule, five coloured columns -- name and gloss in a coloured
+    box, the sentence between two coloured lines, a coloured bar under it -- and a white rule.
+
+    Drawn from widgets, not a picture, so all nine languages and every size of screen get the
+    same page. BLACK IN EVERY THEME: the artwork is, and the colours were chosen for black.
+    """
+
+    FLOOR_PX, TOP_PX = 18, 40
+
+    #: The three looks Harry supplied (12 December 2026): the coloured one for the Colour theme,
+    #: and a black-on-white and a white-on-black one, with grey boxes, for Light and Dark.
+    LOOKS = {
+        "colour": dict(page="#000000", ink="#FFFFFF", sub="#FFD43B", ref="#BBBBBB", rule="#FFFFFF",
+                       head=None, head_edge=None, head_ink="#000000", line=None),
+        "light": dict(page="#FFFFFF", ink="#000000", sub="#000000", ref="#222222", rule="#000000",
+                      head="#AAAAAA", head_edge="#000000", head_ink="#000000", line="#000000"),
+        "dark": dict(page="#000000", ink="#FFFFFF", sub="#FFFFFF", ref="#DDDDDD", rule="#FFFFFF",
+                     head="#555555", head_edge="#FFFFFF", head_ink="#FFFFFF", line="#FFFFFF"),
+    }
+
+    def look(self) -> dict:
+        mode = getattr(self.win.settings, "theme", "light")
+        return self.LOOKS.get(mode, self.LOOKS["light"])
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.setObjectName("pillarsBoard")
+        px = window.px
+        self.text_px = 0
+        col = QtWidgets.QVBoxLayout(self)
+        col.setContentsMargins(px(40), px(6), px(40), px(14))
+        col.setSpacing(px(4))
+        self.title = self.label("pillarsTitle", 0, bold=True)
+        self.sub = self.label("pillarsSub", 0, bold=True)
+        self.hadith = self.label("pillarsHadith", 0)
+        self.hadith.setWordWrap(True)
+        self.ref = self.label("pillarsRef", 0)
+        for w in (self.title, self.sub, self.hadith, self.ref):
+            col.addWidget(w)
+        col.addWidget(self.rule())
+        col.addSpacing(px(6))
+        self.columns = QtWidgets.QHBoxLayout()
+        self.columns.setSpacing(px(14))
+        col.addLayout(self.columns, 1)
+        col.addSpacing(px(6))
+        col.addWidget(self.rule())
+        self.names: list[QtWidgets.QLabel] = []
+        self.glosses: list[QtWidgets.QLabel] = []
+        self.texts: list[QtWidgets.QLabel] = []
+        self.boxes: list[QtWidgets.QFrame] = []
+
+    def label(self, name: str, size: int, bold: bool = False) -> QtWidgets.QLabel:
+        w = QtWidgets.QLabel()
+        w.setObjectName(name)
+        w.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        return w
+
+    def rule(self) -> QtWidgets.QFrame:
+        bar = QtWidgets.QFrame()
+        bar.setObjectName("pillarsRule")
+        bar.setFixedHeight(max(1, self.win.px(14)))
+        bar.setStyleSheet(f"background:{self.look()['rule']}; border-radius:{self.win.px(7)}px;")
+        return bar
+
+    def show_data(self, data: dict, lang: str) -> None:
+        px = self.win.px
+        look = self.look()
+        self.setStyleSheet(f"QWidget#pillarsBoard {{ background:{look['page']}; }} "
+                           f"QWidget#pillarsBoard QWidget {{ background:transparent; }} "
+                           f"QWidget#pillarsBoard QLabel {{ background:transparent; color:{look['ink']}; }}")
+        for r in self.findChildren(QtWidgets.QFrame, "pillarsRule"):
+            r.setStyleSheet(f"background:{look['rule']}; border-radius:{px(7)}px;")
+        intro = data["items"][0]
+        direction = Qt.LayoutDirection.RightToLeft if lang in RTL else Qt.LayoutDirection.LeftToRight
+        self.title.setText(said(data.get("title", {}), lang))
+        self.sub.setText(said(intro.get("head", {}), lang))
+        self.hadith.setText(said(intro.get("body", {}), lang))
+        self.ref.setText(intro.get("ref", ""))
+        for w in (self.title, self.sub, self.hadith, self.ref):
+            w.setLayoutDirection(direction)
+        while self.columns.count():
+            item = self.columns.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self.names, self.glosses, self.texts, self.boxes = [], [], [], []
+        for c in data["columns"]:
+            colour = c["colour"]
+            fill = look["head"] or colour
+            edge = f"border:{px(3)}px solid {look['head_edge']}; " if look["head_edge"] else ""
+            stroke = look["line"] or colour
+            one = QtWidgets.QWidget()
+            one.setObjectName("pillarsColumn")
+            lay = QtWidgets.QVBoxLayout(one)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lay.setSpacing(px(8))
+            head = QtWidgets.QFrame()
+            head.setObjectName("pillarsHead")
+            head.setStyleSheet(f"QFrame#pillarsHead {{ background:{fill}; {edge}"
+                               f"border-radius:{px(12)}px; }} QLabel {{ color:{look['head_ink']}; }}")
+            hl = QtWidgets.QVBoxLayout(head)
+            hl.setContentsMargins(px(4), px(8), px(4), px(8))
+            hl.setSpacing(0)
+            name = self.label("pillarsName", 0, bold=True)
+            gloss = self.label("pillarsGloss", 0)
+            name.setText(said(c["name"], lang))
+            gloss.setText(said(c["gloss"], lang))
+            hl.addWidget(name)
+            hl.addWidget(gloss)
+            lay.addWidget(head, 0)
+            middle = QtWidgets.QHBoxLayout()
+            middle.setSpacing(px(6))
+            for side in (0, 1):
+                line = QtWidgets.QFrame()
+                line.setObjectName("pillarsLine")
+                line.setFixedWidth(max(2, px(4)))
+                line.setStyleSheet(f"background:{stroke}; border-radius:{px(2)}px;")
+                if side == 0:
+                    middle.addWidget(line)
+                    text = self.label("pillarsText", 0)
+                    text.setWordWrap(True)
+                    text.setText(said(c["text"], lang))
+                    text.setLayoutDirection(direction)
+                    middle.addWidget(text, 1)
+                else:
+                    middle.addWidget(line)
+            lay.addLayout(middle, 1)
+            bar = QtWidgets.QFrame()
+            bar.setObjectName("pillarsBar")
+            bar.setFixedHeight(max(1, px(22)))
+            bar.setStyleSheet(f"background:{stroke}; border-radius:{px(8)}px;")
+            lay.addWidget(bar, 0)
+            self.columns.addWidget(one, 1)
+            self.names.append(name)
+            self.glosses.append(gloss)
+            self.texts.append(text)
+            self.boxes.append(head)
+        self.fit()
+
+    def fit(self) -> None:
+        """Sizes follow the page: lettering scaled to the height, and the five sentences set at
+        the one size that lets the longest of them fit its column."""
+        h = self.height()
+        if h <= 0 or not self.texts:
+            return
+        px = self.win.px
+        sizes = {"pillarsTitle": max(px(28), int(h * 0.075)), "pillarsSub": max(px(20), int(h * 0.045)),
+                 "pillarsHadith": max(px(14), int(h * 0.034)), "pillarsRef": max(px(11), int(h * 0.022))}
+        for w in (self.title, self.sub, self.hadith, self.ref):
+            size = sizes[w.objectName()]
+            w.setStyleSheet(f"font-size:{size}px;" + ("font-weight:bold;" if w in (self.title, self.sub) else "")
+                            + (f"color:{self.look()['sub']};" if w is self.sub else "")
+                            + (f"font-style:italic;color:{self.look()['ref']};" if w is self.ref else ""))
+        head_px, gloss_px = max(px(18), int(h * 0.05)), max(px(12), int(h * 0.03))
+        for n, g in zip(self.names, self.glosses):
+            n.setStyleSheet(f"font-size:{head_px}px; font-weight:bold; color:{self.look()['head_ink']};")
+            g.setStyleSheet(f"font-size:{gloss_px}px; color:{self.look()['head_ink']};")
+        # the sentences: the largest size at which every one fits the height of its column
+        # What is left of the page's height once everything that is not a sentence has been
+        # given its own: the heading block, the two rules, the coloured boxes and bars.
+        for w in (self.title, self.sub, self.hadith, self.ref, *self.names, *self.glosses):
+            w.ensurePolished()
+        wide = max(1, self.width() - px(80))
+        used = (self.title.sizeHint().height() + self.sub.sizeHint().height()
+                + self.hadith.heightForWidth(wide) + self.ref.sizeHint().height()
+                + self.names[0].sizeHint().height() + self.glosses[0].sizeHint().height()
+                + px(16) + px(2 * 14) + px(22) + px(8 * 2) + px(30) + px(20))
+        room_h = max(px(40), h - used)
+        # ...and what the layout has really given them, once it has: the estimate above is only
+        # as good as the sizes it adds up, and a sentence that fits the estimate but not the
+        # column is the one thing this page must not do.
+        real = [t.height() for t in self.texts if t.isVisible() and px(40) < t.height() < h]
+        if real:
+            room_h = min(room_h, min(real))
+        room_w = max(1, (self.width() - px(80) - px(14) * 4) // max(1, len(self.texts)) - px(30))
+        top, floor = px(self.TOP_PX), px(self.FLOOR_PX)
+        size = top
+        # Measured on the labels themselves, in the face the app really sets them in: a bare
+        # QFont does not know the Chinese or Devanagari face, and measured Chinese far too wide.
+        while size > floor:
+            fits = True
+            for t in self.texts:
+                t.setStyleSheet(f"font-size:{size}px;")
+                t.ensurePolished()
+                face = QtGui.QFont(t.font())
+                face.setPixelSize(size)       # the app's face at this size, not a stale metric
+                metrics = QtGui.QFontMetrics(face)
+                box = metrics.boundingRect(QtCore.QRect(0, 0, room_w, 10 ** 5),
+                                           int(Qt.TextFlag.TextWordWrap), t.text())
+                widest = max((metrics.horizontalAdvance(w) for w in t.text().split()), default=0) \
+                    if " " in t.text() else 0      # Chinese has no spaces: it breaks anywhere
+                need = box.height()
+                if t.width() > px(40) and t.hasHeightForWidth():
+                    # the label's own answer, which counts its margins and padding as mine does not
+                    need = max(need, t.heightForWidth(t.width()))
+                if need > room_h or widest > room_w:
+                    fits = False
+                    break
+            if fits:
+                break
+            size -= max(1, px(2))
+        size = max(size, floor)
+        self.text_px = size
+        for t in self.texts:
+            t.setStyleSheet(f"font-size:{size}px;")
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.fit()
+        QtCore.QTimer.singleShot(0, self.fit)       # again once the layout has settled
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self.fit()
+        QtCore.QTimer.singleShot(0, self.fit)
+
+
 class TopicScreen(QtWidgets.QWidget):
     """One topic, a page at a time."""
 
@@ -132,6 +351,7 @@ class TopicScreen(QtWidgets.QWidget):
         body.setContentsMargins(*give_back)
         body.setSpacing(window.px(8))
         outer.addLayout(body, 1)
+        self.outer, self.body = outer, body
 
         self.head = QtWidgets.QLabel()
         self.head.setObjectName("topicHead")
@@ -172,6 +392,13 @@ class TopicScreen(QtWidgets.QWidget):
         body.addWidget(self.ref, 0)
         body.addStretch(1)
 
+        # The pillars' one-page board (2.84), shown instead of all of the above when a topic's
+        # file says "layout": "columns".
+        self.board = PillarsBoard(window)
+        self.board.hide()
+        outer.addWidget(self.board, 1)
+        self.body_widgets = (self.head, self.arabic, self.how, self.words, self.grid_holder, self.ref)
+
     # Language
 
     def lang(self) -> str:
@@ -208,6 +435,16 @@ class TopicScreen(QtWidgets.QWidget):
         if not self.data or not self.pages:
             return
         lang = self.lang()
+        if self.data.get("layout") == "columns":
+            self.show_the_board(lang)
+            return
+        self.board.hide()
+        self.outer.setStretchFactor(self.body, 1)
+        self.setStyleSheet("")
+        self.where.show()
+        self.earlier.show()
+        self.later.show()
+        self.title.show()
         direction = Qt.LayoutDirection.RightToLeft if self.rtl_text() \
             else Qt.LayoutDirection.LeftToRight
         for w in (self.head, self.words, self.how, self.ref):
@@ -226,6 +463,19 @@ class TopicScreen(QtWidgets.QWidget):
         else:
             self.several(page, lang)
         self.fit_the_words()
+
+    def show_the_board(self, lang: str) -> None:
+        """One black page, no arrows: only Back is left on it."""
+        for w in self.body_widgets:
+            w.hide()
+        for w in (self.where, self.earlier, self.later, self.title):
+            w.hide()
+        self.title.setText(said(self.data.get("title", {}), lang))
+        self.outer.setStretchFactor(self.body, 0)
+        self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.board.look()['page']}; }}")
+        self.board.show_data(self.data, lang)
+        self.board.show()
+        self.match_buttons()
 
     def single(self, item: dict, lang: str) -> None:
         self.grid_holder.hide()
@@ -306,6 +556,12 @@ class TopicScreen(QtWidgets.QWidget):
             self.words.setStyleSheet(f"font-size:{size}px;")
 
     def match_buttons(self) -> None:
+        if self.board.isVisible() or self.earlier.isHidden():
+            # No arrows on the pillars' board to match: Back is a button of its own size.
+            size = QtCore.QSize(self.win.px(190), self.win.px(64))
+            if self.back_button.size() != size:
+                self.back_button.setFixedSize(size)
+            return
         arrow = self.earlier.size()
         if arrow.width() <= 0 or arrow.height() <= 0:
             return

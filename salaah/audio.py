@@ -248,6 +248,7 @@ class Recitation:
         self._times_left = 0              # repeats still to come after this one
         self._resting_since: float | None = None
         self._held = False                # suspended by the ring's middle button
+        self._held_at = 0.0               # when, so the clock can leave out the time spent held
 
     @property
     def available(self) -> bool:
@@ -291,6 +292,7 @@ class Recitation:
         except (OSError, AttributeError):
             return False
         self._held = True
+        self._held_at = time.monotonic()
         return True
 
     def carry_on(self) -> bool:
@@ -298,6 +300,10 @@ class Recitation:
         if not self._held:
             return False
         self._held = False
+        # THE TIME SPENT HELD IS NOT TIME PLAYED, since 2.84. position() is a clock rather than a
+        # question put to the player, so without this a recitation paused for ten seconds came
+        # back with the red ten seconds ahead of the voice.
+        self._started += time.monotonic() - self._held_at
         if self._process is None or self._process.poll() is not None:
             return False
         try:
@@ -366,7 +372,8 @@ class Recitation:
         if self._span is None:
             return None
         if self.playing:
-            return self._span.start + (time.monotonic() - self._started)
+            now = self._held_at if self._held else time.monotonic()
+            return self._span.start + (now - self._started)
         if self._times_left <= 0:
             return None
         now = time.monotonic()
