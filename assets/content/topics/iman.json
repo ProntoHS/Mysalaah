@@ -1,0 +1,216 @@
+{
+ "topic": "iman",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "The six articles of faith",
+  "fr": "Les six articles de la foi",
+  "es": "Los seis artículos de la fe",
+  "pt": "Os seis artigos da fé",
+  "ru": "Шесть основ веры",
+  "ur": "ایمان کی چھ باتیں",
+  "hi": "ईमान की छह बातें",
+  "bn": "ঈমানের ছয়টি বিষয়",
+  "zh": "六大信条"
+ },
+ "note": {
+  "en": "From the hadith of Jibril. Agreed by every school of Islam.",
+  "fr": "Tiré du hadith de Jibril. Admis par toutes les écoles de l'islam.",
+  "es": "Del hadiz de Yibril. Aceptado por todas las escuelas del Islam.",
+  "pt": "Do hadith de Jibril. Aceito por todas as escolas do Islã.",
+  "ru": "Из хадиса о Джибриле. Признаётся всеми школами ислама.",
+  "ur": "حدیثِ جبریل سے۔ اسلام کے تمام مکاتبِ فکر میں متفق علیہ۔",
+  "hi": "हदीस-ए-जिब्रील से। इस्लाम के सभी मसलकों में मान्य।",
+  "bn": "জিবরীলের হাদীস থেকে। ইসলামের সব মাযহাবে স্বীকৃত।",
+  "zh": "出自吉卜利勒的圣训。伊斯兰各学派一致认同。"
+ },
+ "items": [
+  {
+   "wide": true,
+   "ref": "Sahih Muslim 8",
+   "head": {
+    "en": "What is iman?",
+    "fr": "Qu'est-ce que l'iman ?",
+    "es": "¿Qué es el iman?",
+    "pt": "O que é o iman?",
+    "ru": "Что такое иман?",
+    "ur": "ایمان کیا ہے؟",
+    "hi": "ईमान क्या है?",
+    "bn": "ঈমান কী?",
+    "zh": "什么是伊玛尼（信仰）？"
+   },
+   "body": {
+    "en": "Jibril asked the Prophet about iman. He answered: to believe in Allah, His angels, His books, His messengers, the Last Day, and to believe in the divine decree, its good and its bad.",
+    "fr": "Jibril interrogea le Prophète sur l'iman. Il répondit : croire en Allah, en Ses anges, en Ses livres, en Ses messagers, au Jour dernier, et croire au décret divin, qu'il soit bon ou mauvais.",
+    "es": "Yibril preguntó al Profeta sobre el iman. Él respondió: creer en Allah, en Sus ángeles, en Sus libros, en Sus mensajeros, en el Último Día, y creer en el decreto divino, tanto en lo bueno como en lo malo.",
+    "pt": "Jibril perguntou ao Profeta sobre o iman. Ele respondeu: acreditar em Allah, em Seus anjos, em Seus livros, em Seus mensageiros, no Último Dia, e acreditar no decreto divino, no bom e no mau.",
+    "ru": "Джибриль спросил Пророка об имане. Он ответил: верить в Аллаха, Его ангелов, Его книги, Его посланников, в Последний день и верить в предопределение, как в хорошее, так и в плохое.",
+    "ur": "جبریل علیہ السلام نے نبی صلی اللہ علیہ وسلم سے ایمان کے بارے میں پوچھا۔ آپ نے فرمایا: اللہ، اس کے فرشتوں، اس کی کتابوں، اس کے رسولوں اور آخرت کے دن پر ایمان لانا، اور اچھی بری تقدیر پر ایمان رکھنا۔",
+    "hi": "जिब्रील अलैहिस्सलाम ने नबी सल्लल्लाहु अलैहि व सल्लम से ईमान के बारे में पूछा। आपने फ़रमाया: अल्लाह, उसके फ़रिश्तों, उसकी किताबों, उसके रसूलों और आख़िरत के दिन पर ईमान लाना, और अच्छी-बुरी तक़दीर पर यक़ीन रखना।",
+    "bn": "জিবরীল আলাইহিস সালাম নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লামকে ঈমান সম্পর্কে জিজ্ঞেস করলেন। তিনি বললেন: আল্লাহ, তাঁর ফেরেশতা, তাঁর কিতাব, তাঁর রাসূল ও আখিরাতের দিনের প্রতি ঈমান আনা এবং ভালো-মন্দ তাকদীরে বিশ্বাস করা।",
+    "zh": "吉卜利勒问先知什么是伊玛尼。先知回答：信真主、信祂的天使、信祂的经典、信祂的使者、信末日，并信前定，无论好坏。"
+   }
+  },
+  {
+   "quran": [
+    112,
+    1,
+    1
+   ],
+   "ref": "Qur'an 112:1",
+   "head": {
+    "en": "1. Belief in Allah",
+    "fr": "1. Croire en Allah",
+    "es": "1. Creer en Allah",
+    "pt": "1. Acreditar em Allah",
+    "ru": "1. Вера в Аллаха",
+    "ur": "۱۔ اللہ پر ایمان",
+    "hi": "1. अल्लाह पर ईमान",
+    "bn": "১. আল্লাহর প্রতি ঈমান",
+    "zh": "1. 信真主"
+   },
+   "body": {
+    "en": "Allah is One. He created everything, looks after everything, and has no partner.",
+    "fr": "Allah est Unique. Il a tout créé, s'occupe de tout et n'a pas d'associé.",
+    "es": "Allah es Uno. Creó todo, cuida de todo y no tiene socio.",
+    "pt": "Allah é Único. Ele criou tudo, cuida de tudo e não tem sócio.",
+    "ru": "Аллах Един. Он создал всё, заботится обо всём, и у Него нет сотоварища.",
+    "ur": "اللہ ایک ہے۔ اس نے ہر چیز کو پیدا کیا، وہی سب کی دیکھ بھال کرتا ہے اور اس کا کوئی شریک نہیں۔",
+    "hi": "अल्लाह एक है। उसने हर चीज़ को पैदा किया, वही सबकी देखभाल करता है और उसका कोई साझी नहीं।",
+    "bn": "আল্লাহ এক। তিনি সবকিছু সৃষ্টি করেছেন, সবকিছুর দেখাশোনা করেন এবং তাঁর কোনো শরিক নেই।",
+    "zh": "真主是独一的。祂创造万物、照管万物，没有伙伴。"
+   }
+  },
+  {
+   "arabic": "ٱلْمَلَائِكَةُ",
+   "ref": "Qur'an 2:285",
+   "head": {
+    "en": "2. Belief in the angels",
+    "fr": "2. Croire aux anges",
+    "es": "2. Creer en los ángeles",
+    "pt": "2. Acreditar nos anjos",
+    "ru": "2. Вера в ангелов",
+    "ur": "۲۔ فرشتوں پر ایمان",
+    "hi": "2. फ़रिश्तों पर ईमान",
+    "bn": "২. ফেরেশতাদের প্রতি ঈমান",
+    "zh": "2. 信天使"
+   },
+   "body": {
+    "en": "The angels are created from light. They always obey Allah. Jibril brought the revelation to the prophets.",
+    "fr": "Les anges sont créés de lumière. Ils obéissent toujours à Allah. Jibril a apporté la révélation aux prophètes.",
+    "es": "Los ángeles están creados de luz. Siempre obedecen a Allah. Yibril trajo la revelación a los profetas.",
+    "pt": "Os anjos são criados de luz. Eles sempre obedecem a Allah. Jibril trouxe a revelação aos profetas.",
+    "ru": "Ангелы созданы из света. Они всегда повинуются Аллаху. Джибриль приносил откровение пророкам.",
+    "ur": "فرشتے نور سے پیدا کیے گئے ہیں۔ وہ ہمیشہ اللہ کی فرمانبرداری کرتے ہیں۔ جبریل علیہ السلام انبیاء کے پاس وحی لاتے تھے۔",
+    "hi": "फ़रिश्ते नूर से बनाए गए हैं। वे हमेशा अल्लाह की फ़रमाँबरदारी करते हैं। जिब्रील अलैहिस्सलाम नबियों के पास वही लाते थे।",
+    "bn": "ফেরেশতারা নূর থেকে সৃষ্ট। তাঁরা সবসময় আল্লাহর আনুগত্য করেন। জিবরীল আলাইহিস সালাম নবীদের কাছে ওহী নিয়ে আসতেন।",
+    "zh": "天使由光创造，始终顺从真主。吉卜利勒把启示带给众先知。"
+   }
+  },
+  {
+   "arabic": "ٱلْكُتُبُ",
+   "ref": "Qur'an 2:285",
+   "head": {
+    "en": "3. Belief in the books",
+    "fr": "3. Croire aux livres",
+    "es": "3. Creer en los libros",
+    "pt": "3. Acreditar nos livros",
+    "ru": "3. Вера в священные книги",
+    "ur": "۳۔ کتابوں پر ایمان",
+    "hi": "3. किताबों पर ईमान",
+    "bn": "৩. কিতাবসমূহের প্রতি ঈমান",
+    "zh": "3. 信经典"
+   },
+   "body": {
+    "en": "Allah sent books to guide people, such as the Tawrat, the Zabur and the Injil. The Qur'an is His final book, kept safe.",
+    "fr": "Allah a envoyé des livres pour guider les gens, comme la Torah, les Psaumes et l'Évangile. Le Coran est Son dernier livre, préservé.",
+    "es": "Allah envió libros para guiar a las personas, como la Torá, los Salmos y el Evangelio. El Corán es Su libro final, preservado.",
+    "pt": "Allah enviou livros para guiar as pessoas, como a Torá, os Salmos e o Evangelho. O Alcorão é Seu livro final, preservado.",
+    "ru": "Аллах ниспослал книги, чтобы направлять людей, такие как Таурат, Забур и Инджиль. Коран — Его последняя книга, сохранённая от искажений.",
+    "ur": "اللہ نے لوگوں کی رہنمائی کے لیے کتابیں بھیجیں، جیسے تورات، زبور اور انجیل۔ قرآن اس کی آخری کتاب ہے جو محفوظ ہے۔",
+    "hi": "अल्लाह ने लोगों की रहनुमाई के लिए किताबें भेजीं, जैसे तौरात, ज़बूर और इंजील। क़ुरआन उसकी आख़िरी किताब है, जो महफ़ूज़ है।",
+    "bn": "আল্লাহ মানুষের পথনির্দেশের জন্য কিতাব পাঠিয়েছেন, যেমন তাওরাত, যাবূর ও ইনজীল। কুরআন তাঁর সর্বশেষ কিতাব, যা সংরক্ষিত।",
+    "zh": "真主降示经典来引导世人，如讨拉特、宰逋尔和引支勒。《古兰经》是祂最后的经典，受到保护。"
+   }
+  },
+  {
+   "arabic": "ٱلرُّسُلُ",
+   "ref": "Qur'an 2:285",
+   "head": {
+    "en": "4. Belief in the messengers",
+    "fr": "4. Croire aux messagers",
+    "es": "4. Creer en los mensajeros",
+    "pt": "4. Acreditar nos mensageiros",
+    "ru": "4. Вера в посланников",
+    "ur": "۴۔ رسولوں پر ایمان",
+    "hi": "4. रसूलों पर ईमान",
+    "bn": "৪. রাসূলগণের প্রতি ঈমান",
+    "zh": "4. 信使者"
+   },
+   "body": {
+    "en": "Allah chose prophets from Adam to Muhammad (peace be upon him), the last of them. All called people to worship Allah alone.",
+    "fr": "Allah a choisi des prophètes, d'Adam à Muhammad (paix sur lui), le dernier d'entre eux. Tous ont appelé à adorer Allah seul.",
+    "es": "Allah eligió profetas desde Adán hasta Muhammad (la paz sea con él), el último de ellos. Todos llamaron a adorar solo a Allah.",
+    "pt": "Allah escolheu profetas desde Adão até Muhammad (a paz esteja com ele), o último deles. Todos chamaram a adorar somente Allah.",
+    "ru": "Аллах избрал пророков от Адама до Мухаммада (мир ему), последнего из них. Все они призывали поклоняться одному Аллаху.",
+    "ur": "اللہ نے آدم علیہ السلام سے لے کر محمد صلی اللہ علیہ وسلم تک نبی چنے، جو سب سے آخری نبی ہیں۔ سب نے ایک اللہ کی عبادت کی دعوت دی۔",
+    "hi": "अल्लाह ने आदम अलैहिस्सलाम से लेकर मुहम्मद सल्लल्लाहु अलैहि व सल्लम तक नबी चुने, जो सबसे आख़िरी नबी हैं। सबने एक अल्लाह की इबादत की दावत दी।",
+    "bn": "আল্লাহ আদম আলাইহিস সালাম থেকে মুহাম্মদ সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম পর্যন্ত নবী মনোনীত করেছেন, যিনি সর্বশেষ নবী। সবাই এক আল্লাহর ইবাদতের দিকে ডেকেছেন।",
+    "zh": "真主从阿丹到穆罕默德（愿主赐他平安）拣选了众先知，穆罕默德是最后一位。他们都号召世人只崇拜真主。"
+   }
+  },
+  {
+   "arabic": "ٱلْيَوْمُ ٱلْآخِرُ",
+   "ref": "Qur'an 2:285",
+   "head": {
+    "en": "5. Belief in the Last Day",
+    "fr": "5. Croire au Jour dernier",
+    "es": "5. Creer en el Último Día",
+    "pt": "5. Acreditar no Último Dia",
+    "ru": "5. Вера в Последний день",
+    "ur": "۵۔ آخرت کے دن پر ایمان",
+    "hi": "5. आख़िरत के दिन पर ईमान",
+    "bn": "৫. আখিরাতের প্রতি ঈমান",
+    "zh": "5. 信末日"
+   },
+   "body": {
+    "en": "One day everyone will be raised and judged. The good will enter Paradise, and everyone will see what they did.",
+    "fr": "Un jour, tous seront ressuscités et jugés. Les bons entreront au Paradis, et chacun verra ce qu'il a fait.",
+    "es": "Un día todos serán resucitados y juzgados. Los buenos entrarán al Paraíso, y cada uno verá lo que hizo.",
+    "pt": "Um dia todos serão ressuscitados e julgados. Os bons entrarão no Paraíso, e cada um verá o que fez.",
+    "ru": "Однажды все будут воскрешены и судимы. Праведные войдут в Рай, и каждый увидит свои деяния.",
+    "ur": "ایک دن سب کو اٹھایا جائے گا اور حساب لیا جائے گا۔ نیک لوگ جنت میں جائیں گے اور ہر شخص اپنے اعمال دیکھ لے گا۔",
+    "hi": "एक दिन सबको उठाया जाएगा और हिसाब लिया जाएगा। नेक लोग जन्नत में जाएँगे और हर शख़्स अपने आमाल देख लेगा।",
+    "bn": "একদিন সবাইকে পুনরুত্থিত করা হবে এবং বিচার করা হবে। নেককাররা জান্নাতে প্রবেশ করবে, আর প্রত্যেকে তার কাজ দেখতে পাবে।",
+    "zh": "有一天，所有人都将复活并受审判。行善者将进入乐园，每个人都会看到自己的作为。"
+   }
+  },
+  {
+   "arabic": "ٱلْقَدَرُ",
+   "ref": "Sahih Muslim 8",
+   "head": {
+    "en": "6. Belief in the divine decree (qadr)",
+    "fr": "6. Croire au décret divin (qadar)",
+    "es": "6. Creer en el decreto divino (qadar)",
+    "pt": "6. Acreditar no decreto divino (qadar)",
+    "ru": "6. Вера в предопределение (кадар)",
+    "ur": "۶۔ تقدیر پر ایمان",
+    "hi": "6. तक़दीर पर ईमान",
+    "bn": "৬. তাকদীরের প্রতি ঈমান",
+    "zh": "6. 信前定（盖德尔）"
+   },
+   "body": {
+    "en": "Allah knows everything and nothing happens without His will. A Muslim tries their best, trusts Allah, and stays patient.",
+    "fr": "Allah sait tout et rien n'arrive sans Sa volonté. Le musulman fait de son mieux, place sa confiance en Allah et reste patient.",
+    "es": "Allah lo sabe todo y nada ocurre sin Su voluntad. El musulmán hace lo mejor que puede, confía en Allah y es paciente.",
+    "pt": "Allah sabe tudo e nada acontece sem a Sua vontade. O muçulmano faz o seu melhor, confia em Allah e permanece paciente.",
+    "ru": "Аллах знает всё, и ничто не происходит без Его воли. Мусульманин старается изо всех сил, уповает на Аллаха и терпелив.",
+    "ur": "اللہ ہر چیز جانتا ہے اور اس کی مرضی کے بغیر کچھ نہیں ہوتا۔ مسلمان پوری کوشش کرتا ہے، اللہ پر بھروسا رکھتا ہے اور صبر کرتا ہے۔",
+    "hi": "अल्लाह हर चीज़ जानता है और उसकी मर्ज़ी के बिना कुछ नहीं होता। मुसलमान पूरी कोशिश करता है, अल्लाह पर भरोसा रखता है और सब्र करता है।",
+    "bn": "আল্লাহ সবকিছু জানেন এবং তাঁর ইচ্ছা ছাড়া কিছুই ঘটে না। মুসলিম যথাসাধ্য চেষ্টা করে, আল্লাহর উপর ভরসা রাখে এবং ধৈর্য ধরে।",
+    "zh": "真主知晓一切，没有祂的意欲，什么也不会发生。穆斯林尽力而为、信赖真主并保持耐心。"
+   }
+  }
+ ],
+ "schema": 1
+}

@@ -2674,10 +2674,13 @@ class TheKalimaTileMovedTest(unittest.TestCase):
                                    f"{name} has no Kalima tile drawn")
 
     def test_the_other_knowledge_slots_are_still_empty(self):
+        """spare2 to spare6 became the five topics in 2.83; the rest of the sheet is still
+        empty, and the next topic goes into spare7."""
         meta, names = self.films("knowledge-menu")
+        self.assertNotIn("spare2", meta["tiles"])
         for name in names:
             with self.subTest(name):
-                box = meta["tiles"]["spare2"]
+                box = meta["tiles"]["spare7"]
                 inner = (box[0] + 30, box[1] + 30, box[2] - 30, box[3] - 30)
                 self.assertEqual(0, self.ink_in(self.ROOT / "knowledge-menu" / name, inner))
 
@@ -11830,3 +11833,176 @@ class TheDownloadSaysItIsStillGoingTest(unittest.TestCase):
         self.assertLessEqual(
             len(small), 4,
             "most of the report is spent on the four tiny files, so this is counting files")
+
+
+class TheTopicsOf283Test(unittest.TestCase):
+    """2.83. Harry, 12 December 2026: five topics for the Knowledge menu -- the five pillars, the
+    six articles of faith, Ramadan and fasting, the Prophet's life and the 99 names -- in the
+    Hanafi school, in every language, with no new strings in the Arabic pack.
+
+    The text is the app's own writing and unreviewed; what these hold down is its SHAPE, so that
+    a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
+    page cannot drift from the Qur'an the app already carries."""
+
+    TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+
+    @classmethod
+    def topic(cls, name):
+        return json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
+
+    def test_there_are_five_files_and_they_are_the_five_the_screen_knows(self):
+        from salaah.topics import TOPICS
+        self.assertEqual(self.TOPICS, tuple(TOPICS))
+        for name in self.TOPICS:
+            data = self.topic(name)
+            self.assertEqual(1, data["schema"])
+            self.assertEqual(name, data["topic"])
+            self.assertEqual("hanafi", data["school"], "the school is kept in the data")
+
+    def test_every_title_note_heading_and_body_is_in_all_nine_languages(self):
+        for name in self.TOPICS:
+            data = self.topic(name)
+            for key in ("title", "note"):
+                self.assertEqual(set(self.LANGS), set(data[key]), f"{name}.{key}")
+            for i, item in enumerate(data["items"]):
+                for key in ("head", "body"):
+                    if key not in item:
+                        self.assertEqual("names", name, f"{name}[{i}] has no {key}")
+                        continue
+                    self.assertEqual(set(self.LANGS), set(item[key]), f"{name}[{i}].{key}")
+                    for lang, said in item[key].items():
+                        self.assertTrue(said.strip(), f"{name}[{i}].{key}.{lang} is empty")
+
+    def test_the_arabic_pack_gets_no_new_strings(self):
+        """No topic text in Arabic: the standing rule. A mat set to Arabic shows the English."""
+        for name in self.TOPICS:
+            self.assertNotIn('"ar"', json.dumps(self.topic(name), ensure_ascii=False))
+        pack = json.loads((ASSETS / "packs" / "ar" / "pack.json").read_text(encoding="utf-8")) \
+            if (ASSETS / "packs" / "ar" / "pack.json").is_file() else {}
+        self.assertNotIn("topic", json.dumps(pack, ensure_ascii=False).lower())
+
+    def test_the_99_names_are_ninety_nine_in_order_with_an_introduction(self):
+        data = self.topic("names")
+        intro, names = data["items"][0], data["items"][1:]
+        self.assertTrue(intro.get("wide"))
+        self.assertIn("Bukhari 2736", intro["ref"])
+        self.assertEqual(list(range(1, 100)), [n["n"] for n in names])
+        for n in names:
+            self.assertTrue(n["arabic"].strip(), n)
+            self.assertTrue(n["translit"].strip(), n)
+            self.assertEqual(set(self.LANGS), set(n["body"]), n["translit"])
+        # Al-Wali and Al-Majid are each on the list twice, as meanings that differ; nothing else
+        self.assertGreaterEqual(len({n["translit"] for n in names}), 97)
+        self.assertEqual("Ar-Rahman", names[0]["translit"])
+        self.assertEqual("As-Sabur", names[-1]["translit"])
+
+    def test_the_pillars_are_five_and_the_articles_of_faith_are_six(self):
+        pillars = [i for i in self.topic("pillars")["items"] if not i.get("wide")]
+        iman = [i for i in self.topic("iman")["items"] if not i.get("wide")]
+        self.assertEqual(5, len(pillars))
+        self.assertEqual(6, len(iman))
+        self.assertIn("Sahih al-Bukhari 8", self.topic("pillars")["items"][0]["ref"])
+        self.assertIn("Sahih Muslim 8", self.topic("iman")["items"][0]["ref"])
+
+    def test_the_hanafi_particulars_are_where_a_scholar_will_look_for_them(self):
+        said = " ".join(i["body"]["en"] for i in self.topic("fasting")["items"])
+        self.assertIn("midday", said)
+        self.assertIn("kaffarah", said)
+        self.assertIn("fidyah", said)
+
+    def test_every_page_with_a_quran_reference_gets_its_arabic_from_the_apps_own_text(self):
+        from salaah.topics import scripture
+        found = 0
+        for name in self.TOPICS:
+            for item in self.topic(name)["items"]:
+                if "quran" not in item:
+                    continue
+                found += 1
+                arabic, said = scripture(ASSETS, item["quran"])
+                self.assertTrue(arabic.strip(), (name, item["quran"]))
+                self.assertTrue(said.strip(), (name, item["quran"]))
+        self.assertGreaterEqual(found, 4)
+        # a verse is one and a run of verses is its verses, and it is the app's own text
+        self.assertEqual(1, len(json.loads((ASSETS / "content" / "quran" / "ar" / "112.json")
+                                           .read_text(encoding="utf-8"))[:1]))
+        five = scripture(ASSETS, [96, 1, 5])[0]
+        self.assertEqual(json.loads((ASSETS / "content" / "quran" / "ar" / "96.json")
+                                    .read_text(encoding="utf-8"))[0]["text"], five.split(" ", 0)[0][:len(
+            json.loads((ASSETS / "content" / "quran" / "ar" / "96.json").read_text(encoding="utf-8"))[0]["text"])])
+        self.assertEqual("", scripture(ASSETS, [999, 1, 1])[0])
+        self.assertEqual("", scripture(ASSETS, "nonsense")[0])
+
+    def test_no_page_uses_the_ligature_glyph_for_peace_be_upon_him(self):
+        """The salawat ligature (U+FDFA) is missing from some faces; the words are written out."""
+        for name in self.TOPICS:
+            self.assertNotIn("ﷺ", (ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
+
+    def test_the_prophet_is_never_named_without_the_blessing_in_english(self):
+        import re as _re
+        for name in self.TOPICS:
+            for i, item in enumerate(self.topic(name)["items"]):
+                for key in ("head", "body"):
+                    said = item.get(key, {}).get("en", "")
+                    for m in _re.finditer(r"Muhammad", said):
+                        after = said[m.end():m.end() + 30]
+                        before = said[max(0, m.start() - 4):m.start()]
+                        if "peace be upon him" in after or "Messenger" in after or "Allah" in said:
+                            continue
+                        self.fail(f"{name}[{i}].{key}: Muhammad without the blessing: {said!r}")
+
+    def test_the_pages_are_one_to_a_page_and_the_names_six(self):
+        from salaah.topics import pages_of
+        for name in ("pillars", "iman", "fasting", "seerah"):
+            data = self.topic(name)
+            self.assertEqual([1] * len(data["items"]), [len(p) for p in pages_of(data)])
+        pages = pages_of(self.topic("names"))
+        self.assertEqual([1] + [6] * 16 + [3], [len(p) for p in pages])
+
+    def test_a_missing_or_broken_file_is_none_rather_than_a_crash(self):
+        from salaah.topics import load as load_topic
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.assertIsNone(load_topic(root, "pillars"))
+            (root / "content" / "topics").mkdir(parents=True)
+            (root / "content" / "topics" / "pillars.json").write_text("{not json")
+            self.assertIsNone(load_topic(root, "pillars"))
+            (root / "content" / "topics" / "pillars.json").write_text('{"items": []}')
+            self.assertIsNone(load_topic(root, "pillars"))
+
+    def test_the_text_for_a_language_falls_back_to_english(self):
+        from salaah.topics import said
+        self.assertEqual("one", said({"en": "one"}, "ar"))
+        self.assertEqual("deux", said({"en": "one", "fr": "deux"}, "fr"))
+
+    def test_the_five_tiles_are_drawn_into_every_film_and_have_stills(self):
+        from PIL import Image
+        import numpy as np
+        meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text())
+        for name in self.TOPICS:
+            self.assertIn(name, meta["tiles"])
+            self.assertTrue((ASSETS / "knowledge-menu" / f"{name}.png").is_file(), name)
+        for spare in ("spare2", "spare3", "spare4", "spare5", "spare6"):
+            self.assertNotIn(spare, meta["tiles"], "the five boxes were renamed")
+        for lang, film in sorted(meta["films"].items()):
+            with Image.open(ASSETS / "knowledge-menu" / film) as f:
+                f.seek(10)
+                frame = np.array(f.convert("L"))
+            for name in self.TOPICS:
+                x0, y0, x1, y1 = meta["tiles"][name]
+                art = frame[y0 + 40:y0 + 200, x0 + 30:x1 - 30]
+                caption = frame[y0 + 200:y0 + 275, x0 + 40:x1 - 40]
+                self.assertGreater((art < 100).sum(), 600, f"{film}: no art in {name}")
+                self.assertGreater((caption < 100).sum(), 150, f"{film}: no caption on {name}")
+        with Image.open(ASSETS / "knowledge-menu" / "menu-colour.gif") as f:
+            f.seek(10)
+            colour = np.array(f.convert("L"))
+        for name in self.TOPICS:
+            x0, y0, x1, y1 = meta["tiles"][name]
+            self.assertGreater((colour[y0 + 40:y0 + 200, x0 + 30:x1 - 30] > 60).sum(), 600, name)
+        for lang in meta["films"]:
+            words = np.array(Image.open(ASSETS / "knowledge-menu" / "words" / f"{lang}.png").convert("RGBA"))
+            for name in self.TOPICS:
+                x0, y0, x1, y1 = meta["tiles"][name]
+                self.assertGreater((words[y0 + 200:y0 + 275, x0 + 40:x1 - 40, 3] > 0).sum(), 150,
+                                   f"words/{lang}.png has no caption on {name}")

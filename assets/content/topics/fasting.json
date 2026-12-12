@@ -1,0 +1,305 @@
+{
+ "topic": "fasting",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Ramadan and fasting",
+  "fr": "Le Ramadan et le jeûne",
+  "es": "Ramadán y el ayuno",
+  "pt": "Ramadã e o jejum",
+  "ru": "Рамадан и пост",
+  "ur": "رمضان اور روزہ",
+  "hi": "रमज़ान और रोज़ा",
+  "bn": "রমজান ও রোজা",
+  "zh": "斋月与封斋"
+ },
+ "note": {
+  "en": "The basics, in the Hanafi school. For your own situation, ask a scholar.",
+  "fr": "Les bases, selon l'école hanafite. Pour votre situation, demandez à un savant.",
+  "es": "Lo básico, según la escuela hanafí. Para su caso, consulte a un erudito.",
+  "pt": "O básico, segundo a escola hanafita. Para o seu caso, pergunte a um estudioso.",
+  "ru": "Основы по ханафитскому мазхабу. По своему случаю спросите учёного.",
+  "ur": "بنیادی باتیں، حنفی مسلک کے مطابق۔ اپنے مسئلے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "बुनियादी बातें, हनफ़ी मसलक के मुताबिक़। अपने मसले के लिए किसी आलिम से पूछें।",
+  "bn": "মৌলিক বিষয়, হানাফি মাযহাব অনুযায়ী। নিজের ক্ষেত্রে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据哈乃斐学派的基础知识。具体情况请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Qur'an 2:185",
+   "head": {
+    "en": "The month of Ramadan",
+    "fr": "Le mois de Ramadan",
+    "es": "El mes de Ramadán",
+    "pt": "O mês do Ramadã",
+    "ru": "Месяц Рамадан",
+    "ur": "رمضان کا مہینہ",
+    "hi": "रमज़ान का महीना",
+    "bn": "রমজান মাস",
+    "zh": "斋月"
+   },
+   "body": {
+    "en": "Ramadan is the ninth month of the Islamic calendar. The Qur'an began to be revealed in it, and fasting in it is the fourth pillar of Islam.",
+    "fr": "Le Ramadan est le neuvième mois du calendrier islamique. Le Coran a commencé à y être révélé, et le jeûne y est le quatrième pilier de l'islam.",
+    "es": "Ramadán es el noveno mes del calendario islámico. En él comenzó a revelarse el Corán, y ayunar en él es el cuarto pilar del Islam.",
+    "pt": "O Ramadã é o nono mês do calendário islâmico. Nele começou a ser revelado o Alcorão, e jejuar nele é o quarto pilar do Islã.",
+    "ru": "Рамадан — девятый месяц исламского календаря. В нём начало ниспосылаться Священный Коран, а пост в нём — четвёртый столп ислама.",
+    "ur": "رمضان اسلامی کیلنڈر کا نواں مہینہ ہے۔ اسی میں قرآن نازل ہونا شروع ہوا، اور اس کے روزے اسلام کا چوتھا رکن ہیں۔",
+    "hi": "रमज़ान इस्लामी कैलेंडर का नौवाँ महीना है। इसी में क़ुरआन उतरना शुरू हुआ, और इसके रोज़े इस्लाम का चौथा रुक्न हैं।",
+    "bn": "রমজান ইসলামী পঞ্জিকার নবম মাস। এ মাসেই কুরআন নাজিল শুরু হয়েছে এবং এ মাসের রোজা ইসলামের চতুর্থ স্তম্ভ।",
+    "zh": "斋月是伊斯兰历的第九个月。《古兰经》在这个月开始降示，封斋是伊斯兰的第四大支柱。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:185",
+   "head": {
+    "en": "Who must fast",
+    "fr": "Qui doit jeûner",
+    "es": "Quién debe ayunar",
+    "pt": "Quem deve jejuar",
+    "ru": "Кто обязан поститься",
+    "ur": "روزہ کس پر فرض ہے",
+    "hi": "रोज़ा किस पर फ़र्ज़ है",
+    "bn": "কার উপর রোজা ফরজ",
+    "zh": "谁必须封斋"
+   },
+   "body": {
+    "en": "Every Muslim who has reached adulthood, is of sound mind and is able to fast. Children are encouraged to practise.",
+    "fr": "Tout musulman adulte, sain d'esprit et capable de jeûner. Les enfants sont encouragés à s'y exercer.",
+    "es": "Todo musulmán adulto, de mente sana y capaz de ayunar. Se anima a los niños a practicar.",
+    "pt": "Todo muçulmano adulto, de mente sã e capaz de jejuar. As crianças são incentivadas a praticar.",
+    "ru": "Каждый мусульманин, достигший совершеннолетия, находящийся в здравом уме и способный поститься. Детей поощряют приучаться к посту.",
+    "ur": "ہر وہ مسلمان جو بالغ ہو، عقل مند ہو اور روزہ رکھنے کی طاقت رکھتا ہو۔ بچوں کو مشق کی ترغیب دی جاتی ہے۔",
+    "hi": "हर वह मुसलमान जो बालिग़ हो, अक़्लमंद हो और रोज़ा रखने की ताक़त रखता हो। बच्चों को मश्क़ के लिए हौसला दिया जाता है।",
+    "bn": "প্রত্যেক প্রাপ্তবয়স্ক, সুস্থ মস্তিষ্কের ও রোজা রাখতে সক্ষম মুসলিমের উপর। শিশুদের অভ্যাস করার জন্য উৎসাহ দেওয়া হয়।",
+    "zh": "每个已成年、神志正常且有能力封斋的穆斯林。鼓励儿童练习封斋。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1909",
+   "head": {
+    "en": "Starting and ending",
+    "fr": "Début et fin",
+    "es": "Comienzo y fin",
+    "pt": "Início e fim",
+    "ru": "Начало и конец",
+    "ur": "شروع اور اختتام",
+    "hi": "शुरू और ख़त्म",
+    "bn": "শুরু ও শেষ",
+    "zh": "开始与结束"
+   },
+   "body": {
+    "en": "The Prophet said to start fasting on seeing the new crescent and to stop on seeing the next. If it is hidden, complete thirty days.",
+    "fr": "Le Prophète a dit de commencer à jeûner à la vue du nouveau croissant et d'arrêter à la vue du suivant. S'il est caché, on complète trente jours.",
+    "es": "El Profeta dijo que se empiece a ayunar al ver la luna nueva y se termine al ver la siguiente. Si está oculta, se completan treinta días.",
+    "pt": "O Profeta disse para começar a jejuar ao ver a lua nova e parar ao ver a seguinte. Se estiver oculta, completam-se trinta dias.",
+    "ru": "Пророк сказал начинать пост, увидев новый месяц, и прекращать, увидев следующий. Если он скрыт, нужно завершить тридцать дней.",
+    "ur": "نبی صلی اللہ علیہ وسلم نے فرمایا کہ چاند دیکھ کر روزہ شروع کرو اور اگلا چاند دیکھ کر چھوڑو۔ اگر چاند چھپا رہے تو تیس دن پورے کرو۔",
+    "hi": "नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि चाँद देखकर रोज़ा शुरू करो और अगला चाँद देखकर छोड़ो। चाँद छिपा रहे तो तीस दिन पूरे करो।",
+    "bn": "নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন, চাঁদ দেখে রোজা শুরু করো এবং পরের চাঁদ দেখে শেষ করো। চাঁদ ঢাকা থাকলে ত্রিশ দিন পূর্ণ করো।",
+    "zh": "先知说：见新月就封斋，见下一个新月就开斋；若被云遮蔽，就补足三十天。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1923",
+   "head": {
+    "en": "Suhoor and the intention",
+    "fr": "Le suhoor et l'intention",
+    "es": "El suhur y la intención",
+    "pt": "O suhoor e a intenção",
+    "ru": "Сухур и намерение",
+    "ur": "سحری اور نیت",
+    "hi": "सहरी और नीयत",
+    "bn": "সাহরি ও নিয়ত",
+    "zh": "封斋饭与意念"
+   },
+   "body": {
+    "en": "Eat suhoor before dawn, as the Prophet said there is blessing in it. Make the intention in your heart. In the Hanafi school it is valid until before midday if you have not eaten or drunk.",
+    "fr": "Prenez le suhoor avant l'aube : le Prophète a dit qu'il contient une bénédiction. Faites l'intention dans votre cœur. Chez les hanafites, elle est valable jusqu'avant midi si vous n'avez ni mangé ni bu.",
+    "es": "Tome el suhur antes del alba: el Profeta dijo que hay bendición en él. Haga la intención en el corazón. En la escuela hanafí vale hasta antes del mediodía si no ha comido ni bebido.",
+    "pt": "Faça o suhoor antes do amanhecer: o Profeta disse que há bênção nele. Faça a intenção no coração. Na escola hanafita ela vale até antes do meio-dia se você não comeu nem bebeu.",
+    "ru": "Ешьте сухур до рассвета: Пророк сказал, что в нём благодать. Сделайте намерение сердцем. По ханафитскому мазхабу оно действительно до полудня, если вы ничего не ели и не пили.",
+    "ur": "فجر سے پہلے سحری کھائیں، نبی صلی اللہ علیہ وسلم نے فرمایا کہ اس میں برکت ہے۔ دل میں نیت کریں۔ حنفی مسلک میں اگر کچھ کھایا پیا نہ ہو تو نیت زوالِ آفتاب سے پہلے تک درست ہے۔",
+    "hi": "फ़ज्र से पहले सहरी खाएँ, नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि उसमें बरकत है। दिल में नीयत करें। हनफ़ी मसलक में अगर कुछ खाया-पिया न हो तो नीयत ज़वाल से पहले तक दुरुस्त है।",
+    "bn": "ফজরের আগে সাহরি খান, নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন এতে বরকত আছে। অন্তরে নিয়ত করুন। হানাফি মাযহাবে কিছু খাওয়া-দাওয়া না করে থাকলে নিয়ত দুপুরের আগ পর্যন্ত সঠিক।",
+    "zh": "黎明前吃封斋饭，先知说其中有吉庆。在心中立意。哈乃斐学派认为，若尚未饮食，意念在正午之前有效。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:187",
+   "head": {
+    "en": "From dawn to sunset",
+    "fr": "De l'aube au coucher du soleil",
+    "es": "Del alba al ocaso",
+    "pt": "Do amanhecer ao pôr do sol",
+    "ru": "От рассвета до заката",
+    "ur": "صبحِ صادق سے غروبِ آفتاب تک",
+    "hi": "सुबह सादिक़ से सूरज डूबने तक",
+    "bn": "সুবহে সাদিক থেকে সূর্যাস্ত",
+    "zh": "从黎明到日落"
+   },
+   "body": {
+    "en": "The fast lasts from the true dawn until sunset. No eating, drinking or marital relations. Break it at sunset, ideally with dates and water.",
+    "fr": "Le jeûne dure de l'aube véritable jusqu'au coucher du soleil. Ni nourriture, ni boisson, ni rapports conjugaux. On le rompt au coucher du soleil, de préférence avec des dattes et de l'eau.",
+    "es": "El ayuno dura desde el alba verdadera hasta la puesta del sol. Sin comida, bebida ni relaciones conyugales. Se rompe al ponerse el sol, preferiblemente con dátiles y agua.",
+    "pt": "O jejum dura do amanhecer verdadeiro até o pôr do sol. Sem comida, bebida ou relações conjugais. Rompe-se ao pôr do sol, de preferência com tâmaras e água.",
+    "ru": "Пост длится от истинного рассвета до заката. Нельзя есть, пить и вступать в супружескую близость. Разговляются на закате, желательно финиками и водой.",
+    "ur": "روزہ صبحِ صادق سے غروبِ آفتاب تک ہوتا ہے۔ کھانا، پینا اور ازدواجی تعلق منع ہے۔ غروبِ آفتاب پر افطار کریں، بہتر ہے کھجور اور پانی سے۔",
+    "hi": "रोज़ा सुबह सादिक़ से सूरज डूबने तक होता है। खाना, पीना और पति-पत्नी का संबंध मना है। सूरज डूबने पर इफ़्तार करें, बेहतर है खजूर और पानी से।",
+    "bn": "রোজা সুবহে সাদিক থেকে সূর্যাস্ত পর্যন্ত। পানাহার ও দাম্পত্য সম্পর্ক নিষিদ্ধ। সূর্যাস্তে ইফতার করুন, ভালো হয় খেজুর ও পানি দিয়ে।",
+    "zh": "封斋从真黎明持续到日落，不饮不食、不行房事。日落时开斋，最好用椰枣和水。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1933",
+   "head": {
+    "en": "If you forget",
+    "fr": "Si l'on oublie",
+    "es": "Si se olvida",
+    "pt": "Se esquecer",
+    "ru": "Если забыли",
+    "ur": "اگر بھول جائیں",
+    "hi": "अगर भूल जाएँ",
+    "bn": "যদি ভুলে যান",
+    "zh": "如果忘记了"
+   },
+   "body": {
+    "en": "If someone eats or drinks by forgetting, the fast is not broken. They should complete the fast, as Allah provided it for them.",
+    "fr": "Si quelqu'un mange ou boit par oubli, son jeûne n'est pas rompu. Il doit le terminer, car Allah le lui a accordé.",
+    "es": "Si alguien come o bebe por olvido, su ayuno no se rompe. Debe completarlo, pues Allah se lo proporcionó.",
+    "pt": "Se alguém come ou bebe por esquecimento, o jejum não se quebra. Deve completá-lo, pois Allah o proveu.",
+    "ru": "Если человек поел или попил по забывчивости, его пост не нарушен. Ему следует завершить пост — это Аллах напитал его.",
+    "ur": "اگر کوئی بھول کر کھا پی لے تو اس کا روزہ نہیں ٹوٹتا۔ وہ روزہ پورا کرے، کیونکہ اللہ نے اسے کھلایا پلایا۔",
+    "hi": "अगर कोई भूलकर खा-पी ले तो उसका रोज़ा नहीं टूटता। वह रोज़ा पूरा करे, क्योंकि अल्लाह ने उसे खिलाया-पिलाया।",
+    "bn": "কেউ ভুলে খেয়ে বা পান করে ফেললে তার রোজা ভাঙে না। সে রোজা পূর্ণ করবে, কারণ আল্লাহই তাকে খাইয়েছেন।",
+    "zh": "若有人因忘记而饮食，斋戒不破，应继续完成，因为这是真主赐给他的食物。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:187",
+   "head": {
+    "en": "What breaks the fast",
+    "fr": "Ce qui rompt le jeûne",
+    "es": "Lo que rompe el ayuno",
+    "pt": "O que quebra o jejum",
+    "ru": "Что нарушает пост",
+    "ur": "روزہ کس چیز سے ٹوٹتا ہے",
+    "hi": "रोज़ा किस चीज़ से टूटता है",
+    "bn": "রোজা কীসে ভাঙে",
+    "zh": "什么会破斋"
+   },
+   "body": {
+    "en": "Eating, drinking or marital relations on purpose break the fast. It must be made up later, and in the Hanafi school deliberate breaking also needs expiation (kaffarah). Ask a scholar.",
+    "fr": "Manger, boire ou avoir des rapports conjugaux volontairement rompt le jeûne. Il faut le rattraper, et chez les hanafites la rupture volontaire exige aussi une expiation (kaffara). Demandez à un savant.",
+    "es": "Comer, beber o tener relaciones conyugales a propósito rompe el ayuno. Debe recuperarse, y en la escuela hanafí romperlo deliberadamente exige además expiación (kaffara). Consulte a un erudito.",
+    "pt": "Comer, beber ou ter relações conjugais de propósito quebra o jejum. Deve ser reposto, e na escola hanafita quebrá-lo deliberadamente exige também expiação (kaffara). Pergunte a um estudioso.",
+    "ru": "Намеренная еда, питьё или супружеская близость нарушают пост. Его нужно восполнить, а по ханафитскому мазхабу за умышленное нарушение требуется ещё и искупление (каффара). Спросите учёного.",
+    "ur": "جان بوجھ کر کھانے، پینے یا ازدواجی تعلق سے روزہ ٹوٹ جاتا ہے۔ اس کی قضا لازم ہے، اور حنفی مسلک میں جان بوجھ کر توڑنے پر کفارہ بھی لازم ہے۔ کسی عالم سے پوچھیں۔",
+    "hi": "जान-बूझकर खाने, पीने या पति-पत्नी के संबंध से रोज़ा टूट जाता है। उसकी क़ज़ा लाज़िम है, और हनफ़ी मसलक में जान-बूझकर तोड़ने पर कफ़्फ़ारा भी लाज़िम है। किसी आलिम से पूछें।",
+    "bn": "ইচ্ছাকৃতভাবে পানাহার বা দাম্পত্য সম্পর্কে রোজা ভেঙে যায়। এর কাযা করতে হয়, আর হানাফি মাযহাবে ইচ্ছাকৃত ভাঙলে কাফফারাও আবশ্যক। কোনো আলেমকে জিজ্ঞেস করুন।",
+    "zh": "故意饮食或行房会破斋。必须事后补斋，哈乃斐学派认为故意破斋还须赎罪（卡法拉）。请咨询学者。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:184",
+   "head": {
+    "en": "Who may delay it",
+    "fr": "Qui peut le reporter",
+    "es": "Quién puede aplazarlo",
+    "pt": "Quem pode adiá-lo",
+    "ru": "Кто может отложить",
+    "ur": "کون مؤخر کر سکتا ہے",
+    "hi": "कौन टाल सकता है",
+    "bn": "কে পিছিয়ে দিতে পারে",
+    "zh": "谁可以推迟"
+   },
+   "body": {
+    "en": "The sick, travellers, women in their monthly cycle or after childbirth, and some who are pregnant or nursing may delay and make up the days later. Those who can never fast give fidyah.",
+    "fr": "Les malades, les voyageurs, les femmes pendant leurs règles ou après l'accouchement, et certaines femmes enceintes ou allaitantes peuvent reporter et rattraper plus tard. Ceux qui ne peuvent jamais jeûner donnent la fidya.",
+    "es": "Los enfermos, los viajeros, las mujeres con la menstruación o tras el parto, y algunas embarazadas o lactantes pueden aplazar y recuperar los días después. Quienes nunca pueden ayunar dan fidya.",
+    "pt": "Os doentes, os viajantes, as mulheres no período menstrual ou após o parto, e algumas grávidas ou lactantes podem adiar e repor os dias depois. Quem nunca pode jejuar dá fidya.",
+    "ru": "Больные, путники, женщины во время месячных или после родов, а также некоторые беременные и кормящие могут отложить пост и восполнить дни позже. Те, кто никогда не сможет поститься, дают фидью.",
+    "ur": "بیمار، مسافر، ایامِ حیض یا نفاس والی عورتیں، اور بعض حاملہ یا دودھ پلانے والی عورتیں روزہ مؤخر کر کے بعد میں قضا کر سکتی ہیں۔ جو کبھی روزہ نہ رکھ سکیں وہ فدیہ دیں۔",
+    "hi": "बीमार, मुसाफ़िर, हैज़ या निफ़ास वाली औरतें, और कुछ हामिला या दूध पिलाने वाली औरतें रोज़ा टालकर बाद में क़ज़ा कर सकती हैं। जो कभी रोज़ा न रख सकें वे फ़िदया दें।",
+    "bn": "অসুস্থ, মুসাফির, হায়েয বা নিফাসগ্রস্ত নারী এবং কিছু গর্ভবতী বা দুগ্ধদানকারী নারী রোজা পিছিয়ে পরে কাযা করতে পারেন। যারা কখনো রোজা রাখতে পারবেন না তারা ফিদিয়া দেবেন।",
+    "zh": "病人、旅行者、经期或产后的妇女，以及部分孕妇或哺乳者可以推迟，之后补斋。永远无法封斋的人应交付赎金（菲迪亚）。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1903",
+   "head": {
+    "en": "Fasting of the whole person",
+    "fr": "Le jeûne de toute la personne",
+    "es": "El ayuno de toda la persona",
+    "pt": "O jejum da pessoa inteira",
+    "ru": "Пост всего человека",
+    "ur": "پورے وجود کا روزہ",
+    "hi": "पूरे वजूद का रोज़ा",
+    "bn": "পুরো সত্তার রোজা",
+    "zh": "全身心的封斋"
+   },
+   "body": {
+    "en": "Fasting is also from lies and bad actions. The Prophet said that whoever does not give these up, Allah has no need of his leaving food and drink.",
+    "fr": "Le jeûne concerne aussi les mensonges et les mauvaises actions. Le Prophète a dit que celui qui ne les abandonne pas, Allah n'a que faire de ce qu'il laisse nourriture et boisson.",
+    "es": "El ayuno es también de las mentiras y las malas acciones. El Profeta dijo que a quien no las deje, Allah no necesita que deje la comida y la bebida.",
+    "pt": "O jejum é também das mentiras e das más ações. O Profeta disse que quem não as abandona, Allah não precisa que ele deixe a comida e a bebida.",
+    "ru": "Пост — это ещё и отказ от лжи и дурных поступков. Пророк сказал, что тому, кто их не оставит, Аллах не нуждается в том, чтобы он оставил еду и питьё.",
+    "ur": "روزہ جھوٹ اور برے کاموں سے بھی ہوتا ہے۔ نبی صلی اللہ علیہ وسلم نے فرمایا کہ جو انہیں نہ چھوڑے، اللہ کو اس کے کھانا پینا چھوڑنے کی کوئی حاجت نہیں۔",
+    "hi": "रोज़ा झूठ और बुरे कामों से भी होता है। नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि जो इन्हें न छोड़े, अल्लाह को उसके खाना-पीना छोड़ने की कोई ज़रूरत नहीं।",
+    "bn": "রোজা মিথ্যা ও মন্দ কাজ থেকেও। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন, যে তা ছাড়ে না, তার পানাহার ছাড়ায় আল্লাহর কোনো প্রয়োজন নেই।",
+    "zh": "封斋也包括戒除谎言与恶行。先知说，谁不戒除这些，真主不需要他放弃饮食。"
+   }
+  },
+  {
+   "ref": "Qur'an 97:3",
+   "head": {
+    "en": "The last ten nights",
+    "fr": "Les dix dernières nuits",
+    "es": "Las últimas diez noches",
+    "pt": "As últimas dez noites",
+    "ru": "Последние десять ночей",
+    "ur": "آخری دس راتیں",
+    "hi": "आख़िरी दस रातें",
+    "bn": "শেষ দশ রাত",
+    "zh": "最后十夜"
+   },
+   "body": {
+    "en": "Laylat al-Qadr, the Night of Power, is in the last ten nights of Ramadan. Worship in it is better than a thousand months.",
+    "fr": "Laylat al-Qadr, la Nuit du Destin, se trouve dans les dix dernières nuits de Ramadan. L'adoration y vaut mieux que mille mois.",
+    "es": "Laylat al-Qadr, la Noche del Destino, está en las últimas diez noches de Ramadán. La adoración en ella es mejor que mil meses.",
+    "pt": "Laylat al-Qadr, a Noite do Decreto, está nas últimas dez noites do Ramadã. A adoração nela é melhor do que mil meses.",
+    "ru": "Ляйлят аль-Кадр, Ночь могущества, находится в последние десять ночей Рамадана. Поклонение в ней лучше тысячи месяцев.",
+    "ur": "لیلۃ القدر رمضان کی آخری دس راتوں میں ہے۔ اس رات کی عبادت ہزار مہینوں سے بہتر ہے۔",
+    "hi": "लैलतुल क़द्र रमज़ान की आख़िरी दस रातों में है। इस रात की इबादत हज़ार महीनों से बेहतर है।",
+    "bn": "লাইলাতুল কদর রমজানের শেষ দশ রাতে। এ রাতের ইবাদত হাজার মাসের চেয়েও উত্তম।",
+    "zh": "盖德尔夜在斋月最后十夜之中。这一夜的功修胜过一千个月。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1909",
+   "head": {
+    "en": "Eid al-Fitr",
+    "fr": "L'Aïd al-Fitr",
+    "es": "Eid al-Fitr",
+    "pt": "Eid al-Fitr",
+    "ru": "Ид аль-Фитр",
+    "ur": "عیدالفطر",
+    "hi": "ईदुल फ़ित्र",
+    "bn": "ঈদুল ফিতর",
+    "zh": "开斋节"
+   },
+   "body": {
+    "en": "Ramadan ends with Eid. Before the Eid prayer, give sadaqat al-fitr to the poor so that they can celebrate too.",
+    "fr": "Le Ramadan se termine par l'Aïd. Avant la prière de l'Aïd, donnez la sadaqat al-fitr aux pauvres pour qu'ils puissent aussi fêter.",
+    "es": "Ramadán termina con el Eid. Antes de la oración del Eid, dé la sadaqat al-fitr a los pobres para que ellos también puedan celebrar.",
+    "pt": "O Ramadã termina com o Eid. Antes da oração do Eid, dê a sadaqat al-fitr aos pobres para que eles também possam celebrar.",
+    "ru": "Рамадан завершается праздником Ид. До праздничного намаза отдайте садакат аль-фитр бедным, чтобы и они могли радоваться.",
+    "ur": "رمضان عید پر ختم ہوتا ہے۔ عید کی نماز سے پہلے صدقۂ فطر غریبوں کو دیں تاکہ وہ بھی خوشی منا سکیں۔",
+    "hi": "रमज़ान ईद पर ख़त्म होता है। ईद की नमाज़ से पहले सदक़ा-ए-फ़ित्र ग़रीबों को दें ताकि वे भी ख़ुशी मना सकें।",
+    "bn": "রমজান ঈদে শেষ হয়। ঈদের নামাজের আগে সদকাতুল ফিতর গরিবদের দিন, যাতে তারাও আনন্দ করতে পারে।",
+    "zh": "斋月以开斋节结束。开斋节礼拜之前，要把开斋捐交给穷人，让他们也能欢度节日。"
+   }
+  }
+ ],
+ "schema": 1
+}

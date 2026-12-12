@@ -1,0 +1,1641 @@
+{
+ "topic": "names",
+ "school": "hanafi",
+ "per_page": 6,
+ "title": {
+  "en": "The 99 names of Allah",
+  "fr": "Les 99 noms d'Allah",
+  "es": "Los 99 nombres de Allah",
+  "pt": "Os 99 nomes de Allah",
+  "ru": "99 имён Аллаха",
+  "ur": "اللہ کے ننانوے نام",
+  "hi": "अल्लाह के निन्यानवे नाम",
+  "bn": "আল্লাহর ৯৯টি নাম",
+  "zh": "真主的九十九个尊名"
+ },
+ "note": {
+  "en": "The list reported by at-Tirmidhi. Other lists exist.",
+  "fr": "La liste rapportée par at-Tirmidhi. D'autres listes existent.",
+  "es": "La lista transmitida por at-Tirmidhi. Existen otras listas.",
+  "pt": "A lista transmitida por at-Tirmidhi. Existem outras listas.",
+  "ru": "Список, переданный ат-Тирмизи. Существуют и другие списки.",
+  "ur": "ترمذی کی روایت کردہ فہرست۔ دوسری فہرستیں بھی ہیں۔",
+  "hi": "तिर्मिज़ी की रिवायत की हुई फ़ेहरिस्त। दूसरी फ़ेहरिस्तें भी हैं।",
+  "bn": "তিরমিযির বর্ণিত তালিকা। অন্য তালিকাও আছে।",
+  "zh": "提尔米兹所传述的名单，另有其他名单。"
+ },
+ "items": [
+  {
+   "wide": true,
+   "ref": "Sahih al-Bukhari 2736",
+   "arabic": "اللّٰه",
+   "head": {
+    "en": "Allah has ninety-nine names",
+    "fr": "Allah a quatre-vingt-dix-neuf noms",
+    "es": "Allah tiene noventa y nueve nombres",
+    "pt": "Allah tem noventa e nove nomes",
+    "ru": "У Аллаха девяносто девять имён",
+    "ur": "اللہ کے ننانوے نام ہیں",
+    "hi": "अल्लाह के निन्यानवे नाम हैं",
+    "bn": "আল্লাহর নিরানব্বইটি নাম আছে",
+    "zh": "真主有九十九个尊名"
+   },
+   "body": {
+    "en": "The Prophet (peace be upon him) said that whoever memorises them will enter Paradise. \"Allah\" is the greatest name, and the 99 names follow.",
+    "fr": "Le Prophète (paix sur lui) a dit que celui qui les retient entrera au Paradis. « Allah » est le plus grand nom, et les 99 noms suivent.",
+    "es": "El Profeta (la paz sea con él) dijo que quien los memorice entrará al Paraíso. «Allah» es el nombre más grande y siguen los 99 nombres.",
+    "pt": "O Profeta (a paz esteja com ele) disse que quem os memorizar entrará no Paraíso. «Allah» é o maior nome, e seguem-se os 99 nomes.",
+    "ru": "Пророк (мир ему) сказал, что тот, кто запомнит их, войдёт в Рай. «Аллах» — величайшее имя, а далее следуют 99 имён.",
+    "ur": "نبی صلی اللہ علیہ وسلم نے فرمایا کہ جو انہیں یاد کرے گا جنت میں داخل ہوگا۔ ’اللہ‘ سب سے بڑا نام ہے، پھر ننانوے نام آتے ہیں۔",
+    "hi": "नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि जो इन्हें याद करेगा वह जन्नत में दाख़िल होगा। \"अल्लाह\" सबसे बड़ा नाम है, फिर निन्यानवे नाम आते हैं।",
+    "bn": "নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন, যে এগুলো মুখস্থ করবে সে জান্নাতে প্রবেশ করবে। ‘আল্লাহ’ সবচেয়ে বড় নাম, এরপর ৯৯টি নাম আসে।",
+    "zh": "先知（愿主赐他平安）说，谁记住这些尊名，谁将进入乐园。“真主”是最伟大的尊名，其后是九十九个尊名。"
+   }
+  },
+  {
+   "n": 1,
+   "arabic": "الرَّحْمَن",
+   "translit": "Ar-Rahman",
+   "body": {
+    "en": "The Most Gracious",
+    "fr": "Le Tout Miséricordieux",
+    "es": "El Compasivo",
+    "pt": "O Clemente",
+    "ru": "Милостивый",
+    "ur": "نہایت مہربان",
+    "hi": "बेहद मेहरबान",
+    "bn": "পরম করুণাময়",
+    "zh": "至仁者"
+   }
+  },
+  {
+   "n": 2,
+   "arabic": "الرَّحِيم",
+   "translit": "Ar-Rahim",
+   "body": {
+    "en": "The Most Merciful",
+    "fr": "Le Très Miséricordieux",
+    "es": "El Misericordioso",
+    "pt": "O Misericordioso",
+    "ru": "Милосердный",
+    "ur": "بہت رحم والا",
+    "hi": "बहुत रहम वाला",
+    "bn": "অতি দয়ালু",
+    "zh": "至慈者"
+   }
+  },
+  {
+   "n": 3,
+   "arabic": "الْمَلِك",
+   "translit": "Al-Malik",
+   "body": {
+    "en": "The King",
+    "fr": "Le Roi",
+    "es": "El Rey",
+    "pt": "O Rei",
+    "ru": "Царь",
+    "ur": "بادشاہ",
+    "hi": "बादशाह",
+    "bn": "রাজাধিরাজ",
+    "zh": "万物的主宰"
+   }
+  },
+  {
+   "n": 4,
+   "arabic": "الْقُدُّوس",
+   "translit": "Al-Quddus",
+   "body": {
+    "en": "The Most Holy",
+    "fr": "Le Très Saint",
+    "es": "El Santísimo",
+    "pt": "O Santíssimo",
+    "ru": "Святой",
+    "ur": "نہایت پاک",
+    "hi": "निहायत पाक",
+    "bn": "পরম পবিত্র",
+    "zh": "至圣者"
+   }
+  },
+  {
+   "n": 5,
+   "arabic": "السَّلَام",
+   "translit": "As-Salam",
+   "body": {
+    "en": "The Source of Peace",
+    "fr": "La Paix",
+    "es": "La Paz",
+    "pt": "A Paz",
+    "ru": "Мир",
+    "ur": "سلامتی دینے والا",
+    "hi": "सलामती देने वाला",
+    "bn": "শান্তিদাতা",
+    "zh": "和平之源"
+   }
+  },
+  {
+   "n": 6,
+   "arabic": "الْمُؤْمِن",
+   "translit": "Al-Mu'min",
+   "body": {
+    "en": "The Giver of Security",
+    "fr": "Celui qui donne la sécurité",
+    "es": "El Dador de seguridad",
+    "pt": "O Doador de segurança",
+    "ru": "Дарующий безопасность",
+    "ur": "امن دینے والا",
+    "hi": "अमन देने वाला",
+    "bn": "নিরাপত্তাদাতা",
+    "zh": "赐予安全者"
+   }
+  },
+  {
+   "n": 7,
+   "arabic": "الْمُهَيْمِن",
+   "translit": "Al-Muhaymin",
+   "body": {
+    "en": "The Guardian",
+    "fr": "Le Gardien",
+    "es": "El Guardián",
+    "pt": "O Guardião",
+    "ru": "Хранитель",
+    "ur": "نگہبان",
+    "hi": "निगहबान",
+    "bn": "রক্ষাকর্তা",
+    "zh": "监护者"
+   }
+  },
+  {
+   "n": 8,
+   "arabic": "الْعَزِيز",
+   "translit": "Al-Aziz",
+   "body": {
+    "en": "The Almighty",
+    "fr": "Le Tout-Puissant",
+    "es": "El Poderoso",
+    "pt": "O Todo-Poderoso",
+    "ru": "Могущественный",
+    "ur": "زبردست",
+    "hi": "ज़बरदस्त",
+    "bn": "মহাপরাক্রমশালী",
+    "zh": "万能者"
+   }
+  },
+  {
+   "n": 9,
+   "arabic": "الْجَبَّار",
+   "translit": "Al-Jabbar",
+   "body": {
+    "en": "The Compeller",
+    "fr": "Le Contraignant",
+    "es": "El Irresistible",
+    "pt": "O Irresistível",
+    "ru": "Всесильный",
+    "ur": "بڑی قدرت والا",
+    "hi": "बड़ी क़ुदरत वाला",
+    "bn": "মহাশক্তিধর",
+    "zh": "万能的强制者"
+   }
+  },
+  {
+   "n": 10,
+   "arabic": "الْمُتَكَبِّر",
+   "translit": "Al-Mutakabbir",
+   "body": {
+    "en": "The Supreme in Greatness",
+    "fr": "Le Très Grand",
+    "es": "El Majestuoso",
+    "pt": "O Majestoso",
+    "ru": "Величественный",
+    "ur": "بڑائی والا",
+    "hi": "बड़ाई वाला",
+    "bn": "মহিমান্বিত",
+    "zh": "至尊者"
+   }
+  },
+  {
+   "n": 11,
+   "arabic": "الْخَالِق",
+   "translit": "Al-Khaliq",
+   "body": {
+    "en": "The Creator",
+    "fr": "Le Créateur",
+    "es": "El Creador",
+    "pt": "O Criador",
+    "ru": "Творец",
+    "ur": "پیدا کرنے والا",
+    "hi": "पैदा करने वाला",
+    "bn": "স্রষ্টা",
+    "zh": "创造者"
+   }
+  },
+  {
+   "n": 12,
+   "arabic": "الْبَارِئ",
+   "translit": "Al-Bari'",
+   "body": {
+    "en": "The Maker of Order",
+    "fr": "Le Producteur",
+    "es": "El Hacedor",
+    "pt": "O Formador",
+    "ru": "Создатель",
+    "ur": "وجود بخشنے والا",
+    "hi": "वजूद बख़्शने वाला",
+    "bn": "উদ্ভাবক",
+    "zh": "造化者"
+   }
+  },
+  {
+   "n": 13,
+   "arabic": "الْمُصَوِّر",
+   "translit": "Al-Musawwir",
+   "body": {
+    "en": "The Shaper of Forms",
+    "fr": "Le Formateur",
+    "es": "El Formador",
+    "pt": "O Modelador",
+    "ru": "Придающий облик",
+    "ur": "صورت بنانے والا",
+    "hi": "सूरत बनाने वाला",
+    "bn": "আকৃতিদাতা",
+    "zh": "赋形者"
+   }
+  },
+  {
+   "n": 14,
+   "arabic": "الْغَفَّار",
+   "translit": "Al-Ghaffar",
+   "body": {
+    "en": "The Ever-Forgiving",
+    "fr": "Le Grand Pardonneur",
+    "es": "El Perdonador",
+    "pt": "O Perdoador",
+    "ru": "Прощающий",
+    "ur": "بہت بخشنے والا",
+    "hi": "बहुत बख़्शने वाला",
+    "bn": "মহা ক্ষমাশীল",
+    "zh": "至赦者"
+   }
+  },
+  {
+   "n": 15,
+   "arabic": "الْقَهَّار",
+   "translit": "Al-Qahhar",
+   "body": {
+    "en": "The Subduer",
+    "fr": "Le Dominateur",
+    "es": "El Dominador",
+    "pt": "O Dominador",
+    "ru": "Покоряющий",
+    "ur": "سب پر غالب",
+    "hi": "सब पर ग़ालिब",
+    "bn": "মহাপ্রতাপশালী",
+    "zh": "全能的制服者"
+   }
+  },
+  {
+   "n": 16,
+   "arabic": "الْوَهَّاب",
+   "translit": "Al-Wahhab",
+   "body": {
+    "en": "The Bestower",
+    "fr": "Le Donateur",
+    "es": "El Dadivoso",
+    "pt": "O Doador",
+    "ru": "Дарующий",
+    "ur": "بہت عطا کرنے والا",
+    "hi": "बहुत अता करने वाला",
+    "bn": "মহাদাতা",
+    "zh": "赏赐者"
+   }
+  },
+  {
+   "n": 17,
+   "arabic": "الرَّزَّاق",
+   "translit": "Ar-Razzaq",
+   "body": {
+    "en": "The Provider",
+    "fr": "Le Pourvoyeur",
+    "es": "El Proveedor",
+    "pt": "O Provedor",
+    "ru": "Наделяющий уделом",
+    "ur": "رزق دینے والا",
+    "hi": "रिज़्क़ देने वाला",
+    "bn": "রিজিকদাতা",
+    "zh": "供养者"
+   }
+  },
+  {
+   "n": 18,
+   "arabic": "الْفَتَّاح",
+   "translit": "Al-Fattah",
+   "body": {
+    "en": "The Opener",
+    "fr": "Celui qui ouvre",
+    "es": "El Que abre",
+    "pt": "O Abridor",
+    "ru": "Открывающий",
+    "ur": "کھولنے والا",
+    "hi": "खोलने वाला",
+    "bn": "উন্মোচনকারী",
+    "zh": "开启者"
+   }
+  },
+  {
+   "n": 19,
+   "arabic": "الْعَلِيم",
+   "translit": "Al-Alim",
+   "body": {
+    "en": "The All-Knowing",
+    "fr": "L'Omniscient",
+    "es": "El Omnisciente",
+    "pt": "O Onisciente",
+    "ru": "Всезнающий",
+    "ur": "سب کچھ جاننے والا",
+    "hi": "सब कुछ जानने वाला",
+    "bn": "সর্বজ্ঞ",
+    "zh": "全知者"
+   }
+  },
+  {
+   "n": 20,
+   "arabic": "الْقَابِض",
+   "translit": "Al-Qabid",
+   "body": {
+    "en": "The Withholder",
+    "fr": "Celui qui restreint",
+    "es": "El Que retiene",
+    "pt": "O Que restringe",
+    "ru": "Сжимающий",
+    "ur": "تنگی کرنے والا",
+    "hi": "तंगी करने वाला",
+    "bn": "সংকোচনকারী",
+    "zh": "收缩者"
+   }
+  },
+  {
+   "n": 21,
+   "arabic": "الْبَاسِط",
+   "translit": "Al-Basit",
+   "body": {
+    "en": "The Expander",
+    "fr": "Celui qui étend",
+    "es": "El Que expande",
+    "pt": "O Que expande",
+    "ru": "Расширяющий",
+    "ur": "کشادگی دینے والا",
+    "hi": "कुशादगी देने वाला",
+    "bn": "প্রসারণকারী",
+    "zh": "扩展者"
+   }
+  },
+  {
+   "n": 22,
+   "arabic": "الْخَافِض",
+   "translit": "Al-Khafid",
+   "body": {
+    "en": "The Abaser",
+    "fr": "Celui qui abaisse",
+    "es": "El Que humilla",
+    "pt": "O Que rebaixa",
+    "ru": "Принижающий",
+    "ur": "پست کرنے والا",
+    "hi": "पस्त करने वाला",
+    "bn": "অবনতকারী",
+    "zh": "贬抑者"
+   }
+  },
+  {
+   "n": 23,
+   "arabic": "الرَّافِع",
+   "translit": "Ar-Rafi'",
+   "body": {
+    "en": "The Exalter",
+    "fr": "Celui qui élève",
+    "es": "El Que exalta",
+    "pt": "O Que eleva",
+    "ru": "Возвышающий",
+    "ur": "بلند کرنے والا",
+    "hi": "बुलंद करने वाला",
+    "bn": "উন্নতকারী",
+    "zh": "提升者"
+   }
+  },
+  {
+   "n": 24,
+   "arabic": "الْمُعِز",
+   "translit": "Al-Mu'izz",
+   "body": {
+    "en": "The Giver of Honour",
+    "fr": "Celui qui donne la puissance",
+    "es": "El Que honra",
+    "pt": "O Que dá honra",
+    "ru": "Дарующий величие",
+    "ur": "عزت دینے والا",
+    "hi": "इज़्ज़त देने वाला",
+    "bn": "সম্মানদাতা",
+    "zh": "赐予尊荣者"
+   }
+  },
+  {
+   "n": 25,
+   "arabic": "الْمُذِل",
+   "translit": "Al-Mudhill",
+   "body": {
+    "en": "The Giver of Dishonour",
+    "fr": "Celui qui humilie",
+    "es": "El Que humilla",
+    "pt": "O Que humilha",
+    "ru": "Унижающий",
+    "ur": "ذلت دینے والا",
+    "hi": "ज़िल्लत देने वाला",
+    "bn": "অপমানকারী",
+    "zh": "使卑贱者"
+   }
+  },
+  {
+   "n": 26,
+   "arabic": "السَّمِيع",
+   "translit": "As-Sami'",
+   "body": {
+    "en": "The All-Hearing",
+    "fr": "L'Audient",
+    "es": "El Oyente",
+    "pt": "O Que tudo ouve",
+    "ru": "Всеслышащий",
+    "ur": "سب کچھ سننے والا",
+    "hi": "सब कुछ सुनने वाला",
+    "bn": "সর্বশ্রোতা",
+    "zh": "全听者"
+   }
+  },
+  {
+   "n": 27,
+   "arabic": "الْبَصِير",
+   "translit": "Al-Basir",
+   "body": {
+    "en": "The All-Seeing",
+    "fr": "Le Clairvoyant",
+    "es": "El Vidente",
+    "pt": "O Que tudo vê",
+    "ru": "Всевидящий",
+    "ur": "سب کچھ دیکھنے والا",
+    "hi": "सब कुछ देखने वाला",
+    "bn": "সর্বদ্রষ্টা",
+    "zh": "全观者"
+   }
+  },
+  {
+   "n": 28,
+   "arabic": "الْحَكَم",
+   "translit": "Al-Hakam",
+   "body": {
+    "en": "The Judge",
+    "fr": "L'Arbitre",
+    "es": "El Juez",
+    "pt": "O Juiz",
+    "ru": "Судья",
+    "ur": "فیصلہ کرنے والا",
+    "hi": "फ़ैसला करने वाला",
+    "bn": "বিচারক",
+    "zh": "裁决者"
+   }
+  },
+  {
+   "n": 29,
+   "arabic": "الْعَدْل",
+   "translit": "Al-Adl",
+   "body": {
+    "en": "The Just",
+    "fr": "Le Juste",
+    "es": "El Justo",
+    "pt": "O Justo",
+    "ru": "Справедливый",
+    "ur": "سراپا انصاف",
+    "hi": "सरापा इंसाफ़",
+    "bn": "ন্যায়বিচারক",
+    "zh": "公正者"
+   }
+  },
+  {
+   "n": 30,
+   "arabic": "اللَّطِيف",
+   "translit": "Al-Latif",
+   "body": {
+    "en": "The Subtle, the Kind",
+    "fr": "Le Subtil",
+    "es": "El Sutil",
+    "pt": "O Sutil",
+    "ru": "Тонкий, Добрый",
+    "ur": "نہایت باریک بین، مہربان",
+    "hi": "बारीक-बीं, मेहरबान",
+    "bn": "সূক্ষ্মদর্শী, দয়ালু",
+    "zh": "至微至慈者"
+   }
+  },
+  {
+   "n": 31,
+   "arabic": "الْخَبِير",
+   "translit": "Al-Khabir",
+   "body": {
+    "en": "The All-Aware",
+    "fr": "Le Parfaitement Informé",
+    "es": "El Bien Informado",
+    "pt": "O Bem Informado",
+    "ru": "Ведающий",
+    "ur": "پوری خبر رکھنے والا",
+    "hi": "पूरी ख़बर रखने वाला",
+    "bn": "সর্বজ্ঞাত",
+    "zh": "彻知者"
+   }
+  },
+  {
+   "n": 32,
+   "arabic": "الْحَلِيم",
+   "translit": "Al-Halim",
+   "body": {
+    "en": "The Forbearing",
+    "fr": "Le Longanime",
+    "es": "El Clemente",
+    "pt": "O Clemente",
+    "ru": "Кроткий",
+    "ur": "بردبار",
+    "hi": "बुर्दबार",
+    "bn": "সহনশীল",
+    "zh": "至容者"
+   }
+  },
+  {
+   "n": 33,
+   "arabic": "الْعَظِيم",
+   "translit": "Al-Azim",
+   "body": {
+    "en": "The Magnificent",
+    "fr": "L'Immense",
+    "es": "El Magnífico",
+    "pt": "O Magnífico",
+    "ru": "Великий",
+    "ur": "بڑی عظمت والا",
+    "hi": "बड़ी अज़मत वाला",
+    "bn": "মহান",
+    "zh": "至大者"
+   }
+  },
+  {
+   "n": 34,
+   "arabic": "الْغَفُور",
+   "translit": "Al-Ghafur",
+   "body": {
+    "en": "The Oft-Forgiving",
+    "fr": "Le Pardonneur",
+    "es": "El Perdonador",
+    "pt": "O Muito Perdoador",
+    "ru": "Прощающий",
+    "ur": "بخشنے والا",
+    "hi": "बख़्शने वाला",
+    "bn": "ক্ষমাশীল",
+    "zh": "至宥者"
+   }
+  },
+  {
+   "n": 35,
+   "arabic": "الشَّكُور",
+   "translit": "Ash-Shakur",
+   "body": {
+    "en": "The Appreciative",
+    "fr": "Le Reconnaissant",
+    "es": "El Agradecido",
+    "pt": "O Agradecido",
+    "ru": "Благодарный",
+    "ur": "قدر دان",
+    "hi": "क़द्रदान",
+    "bn": "গুণগ্রাহী",
+    "zh": "感赏者"
+   }
+  },
+  {
+   "n": 36,
+   "arabic": "الْعَلِي",
+   "translit": "Al-Ali",
+   "body": {
+    "en": "The Most High",
+    "fr": "Le Très Haut",
+    "es": "El Altísimo",
+    "pt": "O Altíssimo",
+    "ru": "Всевышний",
+    "ur": "سب سے بلند",
+    "hi": "सबसे बुलंद",
+    "bn": "সর্বোচ্চ",
+    "zh": "至高者"
+   }
+  },
+  {
+   "n": 37,
+   "arabic": "الْكَبِير",
+   "translit": "Al-Kabir",
+   "body": {
+    "en": "The Most Great",
+    "fr": "Le Très Grand",
+    "es": "El Grandioso",
+    "pt": "O Grandioso",
+    "ru": "Великий",
+    "ur": "سب سے بڑا",
+    "hi": "सबसे बड़ा",
+    "bn": "সর্বমহান",
+    "zh": "至大者"
+   }
+  },
+  {
+   "n": 38,
+   "arabic": "الْحَفِيظ",
+   "translit": "Al-Hafiz",
+   "body": {
+    "en": "The Preserver",
+    "fr": "Le Gardien",
+    "es": "El Protector",
+    "pt": "O Preservador",
+    "ru": "Хранитель",
+    "ur": "حفاظت کرنے والا",
+    "hi": "हिफ़ाज़त करने वाला",
+    "bn": "সংরক্ষক",
+    "zh": "保护者"
+   }
+  },
+  {
+   "n": 39,
+   "arabic": "الْمُقِيت",
+   "translit": "Al-Muqit",
+   "body": {
+    "en": "The Sustainer",
+    "fr": "Le Nourricier",
+    "es": "El Sustentador",
+    "pt": "O Sustentador",
+    "ru": "Питающий",
+    "ur": "روزی پہنچانے والا",
+    "hi": "रोज़ी पहुँचाने वाला",
+    "bn": "জীবিকাদাতা",
+    "zh": "供给者"
+   }
+  },
+  {
+   "n": 40,
+   "arabic": "الْحَسِيب",
+   "translit": "Al-Hasib",
+   "body": {
+    "en": "The Reckoner",
+    "fr": "Celui qui suffit",
+    "es": "El Que ajusta cuentas",
+    "pt": "O Que faz as contas",
+    "ru": "Достаточный",
+    "ur": "حساب لینے والا",
+    "hi": "हिसाब लेने वाला",
+    "bn": "হিসাব গ্রহণকারী",
+    "zh": "清算者"
+   }
+  },
+  {
+   "n": 41,
+   "arabic": "الْجَلِيل",
+   "translit": "Al-Jalil",
+   "body": {
+    "en": "The Majestic",
+    "fr": "Le Majestueux",
+    "es": "El Majestuoso",
+    "pt": "O Majestoso",
+    "ru": "Величественный",
+    "ur": "بزرگی والا",
+    "hi": "बुज़ुर्गी वाला",
+    "bn": "মহিমাময়",
+    "zh": "尊严者"
+   }
+  },
+  {
+   "n": 42,
+   "arabic": "الْكَرِيم",
+   "translit": "Al-Karim",
+   "body": {
+    "en": "The Generous",
+    "fr": "Le Généreux",
+    "es": "El Generoso",
+    "pt": "O Generoso",
+    "ru": "Щедрый",
+    "ur": "بڑا کرم کرنے والا",
+    "hi": "बड़ा करम करने वाला",
+    "bn": "মহানুভব",
+    "zh": "慷慨者"
+   }
+  },
+  {
+   "n": 43,
+   "arabic": "الرَّقِيب",
+   "translit": "Ar-Raqib",
+   "body": {
+    "en": "The Watchful",
+    "fr": "Le Vigilant",
+    "es": "El Vigilante",
+    "pt": "O Vigilante",
+    "ru": "Наблюдающий",
+    "ur": "نگران",
+    "hi": "निगरान",
+    "bn": "তত্ত্বাবধায়ক",
+    "zh": "监察者"
+   }
+  },
+  {
+   "n": 44,
+   "arabic": "الْمُجِيب",
+   "translit": "Al-Mujib",
+   "body": {
+    "en": "The Responsive",
+    "fr": "Celui qui exauce",
+    "es": "El Que responde",
+    "pt": "O Que responde",
+    "ru": "Отвечающий",
+    "ur": "دعا قبول کرنے والا",
+    "hi": "दुआ क़बूल करने वाला",
+    "bn": "দোয়া কবুলকারী",
+    "zh": "应答者"
+   }
+  },
+  {
+   "n": 45,
+   "arabic": "الْوَاسِع",
+   "translit": "Al-Wasi'",
+   "body": {
+    "en": "The All-Encompassing",
+    "fr": "Le Vaste",
+    "es": "El Vasto",
+    "pt": "O Vasto",
+    "ru": "Объемлющий",
+    "ur": "وسعت والا",
+    "hi": "वुसअत वाला",
+    "bn": "প্রাচুর্যময়",
+    "zh": "广大者"
+   }
+  },
+  {
+   "n": 46,
+   "arabic": "الْحَكِيم",
+   "translit": "Al-Hakim",
+   "body": {
+    "en": "The All-Wise",
+    "fr": "Le Sage",
+    "es": "El Sabio",
+    "pt": "O Sábio",
+    "ru": "Мудрый",
+    "ur": "حکمت والا",
+    "hi": "हिकमत वाला",
+    "bn": "প্রজ্ঞাময়",
+    "zh": "睿智者"
+   }
+  },
+  {
+   "n": 47,
+   "arabic": "الْوَدُود",
+   "translit": "Al-Wadud",
+   "body": {
+    "en": "The Most Loving",
+    "fr": "Le Très Aimant",
+    "es": "El Amoroso",
+    "pt": "O Amoroso",
+    "ru": "Любящий",
+    "ur": "بہت محبت کرنے والا",
+    "hi": "बहुत मुहब्बत करने वाला",
+    "bn": "পরম স্নেহশীল",
+    "zh": "至爱者"
+   }
+  },
+  {
+   "n": 48,
+   "arabic": "الْمَجِيد",
+   "translit": "Al-Majid",
+   "body": {
+    "en": "The Glorious",
+    "fr": "Le Glorieux",
+    "es": "El Glorioso",
+    "pt": "O Glorioso",
+    "ru": "Славный",
+    "ur": "بڑی شان والا",
+    "hi": "बड़ी शान वाला",
+    "bn": "মহিমান্বিত",
+    "zh": "荣耀者"
+   }
+  },
+  {
+   "n": 49,
+   "arabic": "الْبَاعِث",
+   "translit": "Al-Ba'ith",
+   "body": {
+    "en": "The Resurrector",
+    "fr": "Celui qui ressuscite",
+    "es": "El Que resucita",
+    "pt": "O Que ressuscita",
+    "ru": "Воскрешающий",
+    "ur": "دوبارہ اٹھانے والا",
+    "hi": "दोबारा उठाने वाला",
+    "bn": "পুনরুত্থানকারী",
+    "zh": "复活者"
+   }
+  },
+  {
+   "n": 50,
+   "arabic": "الشَّهِيد",
+   "translit": "Ash-Shahid",
+   "body": {
+    "en": "The Witness",
+    "fr": "Le Témoin",
+    "es": "El Testigo",
+    "pt": "A Testemunha",
+    "ru": "Свидетель",
+    "ur": "ہر چیز کا گواہ",
+    "hi": "हर चीज़ का गवाह",
+    "bn": "সাক্ষী",
+    "zh": "见证者"
+   }
+  },
+  {
+   "n": 51,
+   "arabic": "الْحَق",
+   "translit": "Al-Haqq",
+   "body": {
+    "en": "The Absolute Truth",
+    "fr": "La Vérité",
+    "es": "La Verdad",
+    "pt": "A Verdade",
+    "ru": "Истина",
+    "ur": "سراسر حق",
+    "hi": "सरासर हक़",
+    "bn": "পরম সত্য",
+    "zh": "真理"
+   }
+  },
+  {
+   "n": 52,
+   "arabic": "الْوَكِيل",
+   "translit": "Al-Wakil",
+   "body": {
+    "en": "The Trustee",
+    "fr": "Le Garant",
+    "es": "El Garante",
+    "pt": "O Procurador",
+    "ru": "Попечитель",
+    "ur": "کارساز",
+    "hi": "कारसाज़",
+    "bn": "কর্মবিধায়ক",
+    "zh": "可信托者"
+   }
+  },
+  {
+   "n": 53,
+   "arabic": "الْقَوِي",
+   "translit": "Al-Qawi",
+   "body": {
+    "en": "The All-Strong",
+    "fr": "Le Fort",
+    "es": "El Fuerte",
+    "pt": "O Forte",
+    "ru": "Сильный",
+    "ur": "بڑی قوت والا",
+    "hi": "बड़ी क़ुव्वत वाला",
+    "bn": "মহা শক্তিমান",
+    "zh": "强大者"
+   }
+  },
+  {
+   "n": 54,
+   "arabic": "الْمَتِين",
+   "translit": "Al-Matin",
+   "body": {
+    "en": "The Firm",
+    "fr": "Le Ferme",
+    "es": "El Firme",
+    "pt": "O Firme",
+    "ru": "Непоколебимый",
+    "ur": "نہایت مضبوط",
+    "hi": "निहायत मज़बूत",
+    "bn": "সুদৃঢ়",
+    "zh": "坚定者"
+   }
+  },
+  {
+   "n": 55,
+   "arabic": "الْوَلِي",
+   "translit": "Al-Wali",
+   "body": {
+    "en": "The Protecting Friend",
+    "fr": "Le Protecteur",
+    "es": "El Protector",
+    "pt": "O Protetor",
+    "ru": "Покровитель",
+    "ur": "مددگار",
+    "hi": "मददगार",
+    "bn": "অভিভাবক",
+    "zh": "护佑者"
+   }
+  },
+  {
+   "n": 56,
+   "arabic": "الْحَمِيد",
+   "translit": "Al-Hamid",
+   "body": {
+    "en": "The Praiseworthy",
+    "fr": "Le Digne de louange",
+    "es": "El Digno de alabanza",
+    "pt": "O Digno de louvor",
+    "ru": "Достойный хвалы",
+    "ur": "تعریف کے لائق",
+    "hi": "तारीफ़ के लायक़",
+    "bn": "প্রশংসিত",
+    "zh": "可赞颂者"
+   }
+  },
+  {
+   "n": 57,
+   "arabic": "الْمُحْصِي",
+   "translit": "Al-Muhsi",
+   "body": {
+    "en": "The Counter",
+    "fr": "Celui qui dénombre",
+    "es": "El Que enumera",
+    "pt": "O Que enumera",
+    "ru": "Исчисляющий",
+    "ur": "ہر چیز کا شمار رکھنے والا",
+    "hi": "हर चीज़ का शुमार रखने वाला",
+    "bn": "গণনাকারী",
+    "zh": "计算者"
+   }
+  },
+  {
+   "n": 58,
+   "arabic": "الْمُبْدِئ",
+   "translit": "Al-Mubdi'",
+   "body": {
+    "en": "The Originator",
+    "fr": "Celui qui commence",
+    "es": "El Iniciador",
+    "pt": "O Iniciador",
+    "ru": "Начинающий",
+    "ur": "پہلی بار پیدا کرنے والا",
+    "hi": "पहली बार पैदा करने वाला",
+    "bn": "সূচনাকারী",
+    "zh": "创始者"
+   }
+  },
+  {
+   "n": 59,
+   "arabic": "الْمُعِيد",
+   "translit": "Al-Mu'id",
+   "body": {
+    "en": "The Restorer",
+    "fr": "Celui qui recommence",
+    "es": "El Restaurador",
+    "pt": "O Restaurador",
+    "ru": "Возвращающий",
+    "ur": "دوبارہ پیدا کرنے والا",
+    "hi": "दोबारा पैदा करने वाला",
+    "bn": "পুনঃসৃষ্টিকারী",
+    "zh": "再造者"
+   }
+  },
+  {
+   "n": 60,
+   "arabic": "الْمُحْيِي",
+   "translit": "Al-Muhyi",
+   "body": {
+    "en": "The Giver of Life",
+    "fr": "Celui qui donne la vie",
+    "es": "El Dador de vida",
+    "pt": "O Doador de vida",
+    "ru": "Дарующий жизнь",
+    "ur": "زندگی دینے والا",
+    "hi": "ज़िंदगी देने वाला",
+    "bn": "জীবনদাতা",
+    "zh": "赐生者"
+   }
+  },
+  {
+   "n": 61,
+   "arabic": "الْمُمِيت",
+   "translit": "Al-Mumit",
+   "body": {
+    "en": "The Giver of Death",
+    "fr": "Celui qui donne la mort",
+    "es": "El Dador de muerte",
+    "pt": "O Doador de morte",
+    "ru": "Умерщвляющий",
+    "ur": "موت دینے والا",
+    "hi": "मौत देने वाला",
+    "bn": "মৃত্যুদাতা",
+    "zh": "使死者"
+   }
+  },
+  {
+   "n": 62,
+   "arabic": "الْحَي",
+   "translit": "Al-Hayy",
+   "body": {
+    "en": "The Ever-Living",
+    "fr": "Le Vivant",
+    "es": "El Viviente",
+    "pt": "O Vivo",
+    "ru": "Живой",
+    "ur": "ہمیشہ زندہ",
+    "hi": "हमेशा ज़िंदा",
+    "bn": "চিরঞ্জীব",
+    "zh": "永生者"
+   }
+  },
+  {
+   "n": 63,
+   "arabic": "الْقَيُّوم",
+   "translit": "Al-Qayyum",
+   "body": {
+    "en": "The Self-Sustaining",
+    "fr": "Celui qui subsiste par Lui-même",
+    "es": "El Autosuficiente",
+    "pt": "O Autossustentado",
+    "ru": "Сущий",
+    "ur": "سب کو قائم رکھنے والا",
+    "hi": "सबको क़ायम रखने वाला",
+    "bn": "চিরস্থায়ী",
+    "zh": "自立者"
+   }
+  },
+  {
+   "n": 64,
+   "arabic": "الْوَاجِد",
+   "translit": "Al-Wajid",
+   "body": {
+    "en": "The Finder",
+    "fr": "Celui qui trouve tout",
+    "es": "El Que encuentra",
+    "pt": "O Que encontra",
+    "ru": "Находящий",
+    "ur": "سب کچھ پانے والا",
+    "hi": "सब कुछ पाने वाला",
+    "bn": "সর্বপ্রাপ্ত",
+    "zh": "富有者"
+   }
+  },
+  {
+   "n": 65,
+   "arabic": "الْمَاجِد",
+   "translit": "Al-Majid",
+   "body": {
+    "en": "The Noble",
+    "fr": "Le Noble",
+    "es": "El Noble",
+    "pt": "O Nobre",
+    "ru": "Славный",
+    "ur": "بزرگ",
+    "hi": "बुज़ुर्ग",
+    "bn": "মর্যাদাবান",
+    "zh": "尊贵者"
+   }
+  },
+  {
+   "n": 66,
+   "arabic": "الْوَاحِد",
+   "translit": "Al-Wahid",
+   "body": {
+    "en": "The One",
+    "fr": "L'Unique",
+    "es": "El Uno",
+    "pt": "O Único",
+    "ru": "Единый",
+    "ur": "ایک",
+    "hi": "एक",
+    "bn": "এক",
+    "zh": "唯一者"
+   }
+  },
+  {
+   "n": 67,
+   "arabic": "الْأَحَد",
+   "translit": "Al-Ahad",
+   "body": {
+    "en": "The Only One",
+    "fr": "L'Un",
+    "es": "El Único",
+    "pt": "O Um",
+    "ru": "Единственный",
+    "ur": "یکتا",
+    "hi": "यकता",
+    "bn": "অদ্বিতীয়",
+    "zh": "独一者"
+   }
+  },
+  {
+   "n": 68,
+   "arabic": "الصَّمَد",
+   "translit": "As-Samad",
+   "body": {
+    "en": "The Eternal Refuge",
+    "fr": "Le Soutien universel",
+    "es": "El Eterno",
+    "pt": "O Eterno",
+    "ru": "Вечный",
+    "ur": "بے نیاز",
+    "hi": "बे-नियाज़",
+    "bn": "অমুখাপেক্ষী",
+    "zh": "永恒的依靠者"
+   }
+  },
+  {
+   "n": 69,
+   "arabic": "الْقَادِر",
+   "translit": "Al-Qadir",
+   "body": {
+    "en": "The All-Able",
+    "fr": "Le Capable",
+    "es": "El Capaz",
+    "pt": "O Capaz",
+    "ru": "Могущий",
+    "ur": "پوری قدرت والا",
+    "hi": "पूरी क़ुदरत वाला",
+    "bn": "সর্বশক্তিমান",
+    "zh": "全能者"
+   }
+  },
+  {
+   "n": 70,
+   "arabic": "الْمُقْتَدِر",
+   "translit": "Al-Muqtadir",
+   "body": {
+    "en": "The All-Powerful",
+    "fr": "Le Tout-Puissant",
+    "es": "El Omnipotente",
+    "pt": "O Onipotente",
+    "ru": "Всемогущий",
+    "ur": "سب پر قابو رکھنے والا",
+    "hi": "सब पर क़ाबू रखने वाला",
+    "bn": "পরম ক্ষমতাবান",
+    "zh": "大能者"
+   }
+  },
+  {
+   "n": 71,
+   "arabic": "الْمُقَدِّم",
+   "translit": "Al-Muqaddim",
+   "body": {
+    "en": "The Advancer",
+    "fr": "Celui qui avance",
+    "es": "El Que adelanta",
+    "pt": "O Que adianta",
+    "ru": "Выдвигающий",
+    "ur": "آگے کرنے والا",
+    "hi": "आगे करने वाला",
+    "bn": "অগ্রগামীকারী",
+    "zh": "提前者"
+   }
+  },
+  {
+   "n": 72,
+   "arabic": "الْمُؤَخِّر",
+   "translit": "Al-Mu'akhkhir",
+   "body": {
+    "en": "The Delayer",
+    "fr": "Celui qui retarde",
+    "es": "El Que retrasa",
+    "pt": "O Que atrasa",
+    "ru": "Отдаляющий",
+    "ur": "پیچھے کرنے والا",
+    "hi": "पीछे करने वाला",
+    "bn": "পশ্চাদগামীকারী",
+    "zh": "延后者"
+   }
+  },
+  {
+   "n": 73,
+   "arabic": "الْأَوَّل",
+   "translit": "Al-Awwal",
+   "body": {
+    "en": "The First",
+    "fr": "Le Premier",
+    "es": "El Primero",
+    "pt": "O Primeiro",
+    "ru": "Первый",
+    "ur": "سب سے پہلے",
+    "hi": "सबसे पहले",
+    "bn": "প্রথম",
+    "zh": "最初者"
+   }
+  },
+  {
+   "n": 74,
+   "arabic": "الْآخِر",
+   "translit": "Al-Akhir",
+   "body": {
+    "en": "The Last",
+    "fr": "Le Dernier",
+    "es": "El Último",
+    "pt": "O Último",
+    "ru": "Последний",
+    "ur": "سب کے بعد",
+    "hi": "सबके बाद",
+    "bn": "শেষ",
+    "zh": "最终者"
+   }
+  },
+  {
+   "n": 75,
+   "arabic": "الظَّاهِر",
+   "translit": "Az-Zahir",
+   "body": {
+    "en": "The Manifest",
+    "fr": "L'Apparent",
+    "es": "El Manifiesto",
+    "pt": "O Manifesto",
+    "ru": "Явный",
+    "ur": "ظاہر",
+    "hi": "ज़ाहिर",
+    "bn": "প্রকাশ্য",
+    "zh": "显然者"
+   }
+  },
+  {
+   "n": 76,
+   "arabic": "الْبَاطِن",
+   "translit": "Al-Batin",
+   "body": {
+    "en": "The Hidden",
+    "fr": "Le Caché",
+    "es": "El Oculto",
+    "pt": "O Oculto",
+    "ru": "Скрытый",
+    "ur": "پوشیدہ",
+    "hi": "पोशीदा",
+    "bn": "অপ্রকাশ্য",
+    "zh": "隐微者"
+   }
+  },
+  {
+   "n": 77,
+   "arabic": "الْوَالِي",
+   "translit": "Al-Wali",
+   "body": {
+    "en": "The Governor",
+    "fr": "Le Maître",
+    "es": "El Gobernante",
+    "pt": "O Governante",
+    "ru": "Правитель",
+    "ur": "کارساز و حاکم",
+    "hi": "कारसाज़ व हाकिम",
+    "bn": "শাসক",
+    "zh": "主管者"
+   }
+  },
+  {
+   "n": 78,
+   "arabic": "الْمُتَعَالِي",
+   "translit": "Al-Muta'ali",
+   "body": {
+    "en": "The Most Exalted",
+    "fr": "Le Très Élevé",
+    "es": "El Sublime",
+    "pt": "O Sublime",
+    "ru": "Превознесённый",
+    "ur": "بہت بلند",
+    "hi": "बहुत बुलंद",
+    "bn": "সমুন্নত",
+    "zh": "至高无上者"
+   }
+  },
+  {
+   "n": 79,
+   "arabic": "الْبَر",
+   "translit": "Al-Barr",
+   "body": {
+    "en": "The Source of Goodness",
+    "fr": "Le Bienfaisant",
+    "es": "El Benefactor",
+    "pt": "O Benfeitor",
+    "ru": "Благой",
+    "ur": "بڑا احسان کرنے والا",
+    "hi": "बड़ा एहसान करने वाला",
+    "bn": "পরম হিতৈষী",
+    "zh": "至善者"
+   }
+  },
+  {
+   "n": 80,
+   "arabic": "التَّوَّاب",
+   "translit": "At-Tawwab",
+   "body": {
+    "en": "The Acceptor of Repentance",
+    "fr": "Celui qui accueille le repentir",
+    "es": "El Que acepta el arrepentimiento",
+    "pt": "O Que aceita o arrependimento",
+    "ru": "Принимающий покаяние",
+    "ur": "توبہ قبول کرنے والا",
+    "hi": "तौबा क़बूल करने वाला",
+    "bn": "তওবা কবুলকারী",
+    "zh": "接受忏悔者"
+   }
+  },
+  {
+   "n": 81,
+   "arabic": "الْمُنْتَقِم",
+   "translit": "Al-Muntaqim",
+   "body": {
+    "en": "The Avenger",
+    "fr": "Celui qui châtie",
+    "es": "El Que castiga",
+    "pt": "O Que castiga",
+    "ru": "Воздающий",
+    "ur": "بدلہ لینے والا",
+    "hi": "बदला लेने वाला",
+    "bn": "প্রতিশোধ গ্রহণকারী",
+    "zh": "惩罚者"
+   }
+  },
+  {
+   "n": 82,
+   "arabic": "الْعَفُو",
+   "translit": "Al-Afuw",
+   "body": {
+    "en": "The Pardoner",
+    "fr": "Celui qui efface",
+    "es": "El Indulgente",
+    "pt": "O Indulgente",
+    "ru": "Снисходительный",
+    "ur": "معاف کرنے والا",
+    "hi": "माफ़ करने वाला",
+    "bn": "মার্জনাকারী",
+    "zh": "宽恕者"
+   }
+  },
+  {
+   "n": 83,
+   "arabic": "الرَّءُوف",
+   "translit": "Ar-Ra'uf",
+   "body": {
+    "en": "The Most Kind",
+    "fr": "Le Très Doux",
+    "es": "El Compasivo",
+    "pt": "O Compassivo",
+    "ru": "Сострадательный",
+    "ur": "بڑا شفقت والا",
+    "hi": "बड़ी शफ़क़त वाला",
+    "bn": "পরম স্নেহশীল",
+    "zh": "至怜者"
+   }
+  },
+  {
+   "n": 84,
+   "arabic": "مَالِكُ الْمُلْك",
+   "translit": "Malik-ul-Mulk",
+   "body": {
+    "en": "The Owner of All Sovereignty",
+    "fr": "Le Maître du royaume",
+    "es": "El Dueño de la soberanía",
+    "pt": "O Dono da soberania",
+    "ru": "Владыка владычества",
+    "ur": "سلطنت کا مالک",
+    "hi": "सल्तनत का मालिक",
+    "bn": "সার্বভৌমত্বের মালিক",
+    "zh": "王权的主人"
+   }
+  },
+  {
+   "n": 85,
+   "arabic": "ذُو الْجَلَالِ وَالْإِكْرَام",
+   "translit": "Dhul-Jalali wal-Ikram",
+   "body": {
+    "en": "The Lord of Majesty and Generosity",
+    "fr": "Le Détenteur de la majesté et de la générosité",
+    "es": "El Señor de la majestad y la generosidad",
+    "pt": "O Senhor da majestade e da generosidade",
+    "ru": "Обладатель величия и щедрости",
+    "ur": "جلال و اکرام والا",
+    "hi": "जलाल और इकराम वाला",
+    "bn": "মহিমা ও দানের অধিকারী",
+    "zh": "拥有尊严与恩典者"
+   }
+  },
+  {
+   "n": 86,
+   "arabic": "الْمُقْسِط",
+   "translit": "Al-Muqsit",
+   "body": {
+    "en": "The Equitable",
+    "fr": "L'Équitable",
+    "es": "El Equitativo",
+    "pt": "O Equitativo",
+    "ru": "Справедливый",
+    "ur": "انصاف کرنے والا",
+    "hi": "इंसाफ़ करने वाला",
+    "bn": "ন্যায়পরায়ণ",
+    "zh": "主持公道者"
+   }
+  },
+  {
+   "n": 87,
+   "arabic": "الْجَامِع",
+   "translit": "Al-Jami'",
+   "body": {
+    "en": "The Gatherer",
+    "fr": "Celui qui rassemble",
+    "es": "El Que reúne",
+    "pt": "O Que reúne",
+    "ru": "Собирающий",
+    "ur": "سب کو جمع کرنے والا",
+    "hi": "सबको जमा करने वाला",
+    "bn": "একত্রকারী",
+    "zh": "召集者"
+   }
+  },
+  {
+   "n": 88,
+   "arabic": "الْغَنِي",
+   "translit": "Al-Ghani",
+   "body": {
+    "en": "The Self-Sufficient",
+    "fr": "Le Riche par Soi-même",
+    "es": "El Autosuficiente",
+    "pt": "O Autossuficiente",
+    "ru": "Самодостаточный",
+    "ur": "بے نیاز",
+    "hi": "बे-नियाज़",
+    "bn": "অভাবমুক্ত",
+    "zh": "无求者"
+   }
+  },
+  {
+   "n": 89,
+   "arabic": "الْمُغْنِي",
+   "translit": "Al-Mughni",
+   "body": {
+    "en": "The Enricher",
+    "fr": "Celui qui enrichit",
+    "es": "El Que enriquece",
+    "pt": "O Que enriquece",
+    "ru": "Обогащающий",
+    "ur": "بے نیاز کرنے والا",
+    "hi": "बे-नियाज़ करने वाला",
+    "bn": "অভাবমোচনকারী",
+    "zh": "使富足者"
+   }
+  },
+  {
+   "n": 90,
+   "arabic": "الْمَانِع",
+   "translit": "Al-Mani'",
+   "body": {
+    "en": "The Preventer",
+    "fr": "Celui qui empêche",
+    "es": "El Que impide",
+    "pt": "O Que impede",
+    "ru": "Удерживающий",
+    "ur": "روکنے والا",
+    "hi": "रोकने वाला",
+    "bn": "প্রতিরোধকারী",
+    "zh": "阻止者"
+   }
+  },
+  {
+   "n": 91,
+   "arabic": "الضَّار",
+   "translit": "Ad-Darr",
+   "body": {
+    "en": "The Distresser",
+    "fr": "Celui qui afflige",
+    "es": "El Que aflige",
+    "pt": "O Que aflige",
+    "ru": "Посылающий вред",
+    "ur": "نقصان پہنچانے پر قادر",
+    "hi": "नुक़सान पहुँचाने पर क़ादिर",
+    "bn": "ক্ষতির মালিক",
+    "zh": "降灾者"
+   }
+  },
+  {
+   "n": 92,
+   "arabic": "النَّافِع",
+   "translit": "An-Nafi'",
+   "body": {
+    "en": "The Benefactor",
+    "fr": "Celui qui avantage",
+    "es": "El Que beneficia",
+    "pt": "O Que beneficia",
+    "ru": "Дарующий пользу",
+    "ur": "نفع دینے والا",
+    "hi": "नफ़ा देने वाला",
+    "bn": "উপকারদাতা",
+    "zh": "赐福者"
+   }
+  },
+  {
+   "n": 93,
+   "arabic": "النُّور",
+   "translit": "An-Nur",
+   "body": {
+    "en": "The Light",
+    "fr": "La Lumière",
+    "es": "La Luz",
+    "pt": "A Luz",
+    "ru": "Свет",
+    "ur": "نور",
+    "hi": "नूर",
+    "bn": "আলো",
+    "zh": "光明"
+   }
+  },
+  {
+   "n": 94,
+   "arabic": "الْهَادِي",
+   "translit": "Al-Hadi",
+   "body": {
+    "en": "The Guide",
+    "fr": "Le Guide",
+    "es": "El Guía",
+    "pt": "O Guia",
+    "ru": "Ведущий верным путём",
+    "ur": "ہدایت دینے والا",
+    "hi": "हिदायत देने वाला",
+    "bn": "পথপ্রদর্শক",
+    "zh": "引导者"
+   }
+  },
+  {
+   "n": 95,
+   "arabic": "الْبَدِيع",
+   "translit": "Al-Badi'",
+   "body": {
+    "en": "The Incomparable Originator",
+    "fr": "Le Créateur sans précédent",
+    "es": "El Creador sin precedente",
+    "pt": "O Criador sem precedente",
+    "ru": "Творец без образца",
+    "ur": "بے مثال بنانے والا",
+    "hi": "बे-मिसाल बनाने वाला",
+    "bn": "অনুপম স্রষ্টা",
+    "zh": "独创者"
+   }
+  },
+  {
+   "n": 96,
+   "arabic": "الْبَاقِي",
+   "translit": "Al-Baqi",
+   "body": {
+    "en": "The Everlasting",
+    "fr": "Le Permanent",
+    "es": "El Eterno",
+    "pt": "O Perene",
+    "ru": "Вечно Сущий",
+    "ur": "ہمیشہ باقی رہنے والا",
+    "hi": "हमेशा बाक़ी रहने वाला",
+    "bn": "চিরস্থায়ী",
+    "zh": "永存者"
+   }
+  },
+  {
+   "n": 97,
+   "arabic": "الْوَارِث",
+   "translit": "Al-Warith",
+   "body": {
+    "en": "The Inheritor of All",
+    "fr": "L'Héritier",
+    "es": "El Heredero",
+    "pt": "O Herdeiro",
+    "ru": "Наследующий всё",
+    "ur": "سب کا وارث",
+    "hi": "सबका वारिस",
+    "bn": "চূড়ান্ত উত্তরাধিকারী",
+    "zh": "继承者"
+   }
+  },
+  {
+   "n": 98,
+   "arabic": "الرَّشِيد",
+   "translit": "Ar-Rashid",
+   "body": {
+    "en": "The Guide to the Right Path",
+    "fr": "Celui qui guide sur la bonne voie",
+    "es": "El Guía al buen camino",
+    "pt": "O Guia ao caminho certo",
+    "ru": "Наставляющий на путь",
+    "ur": "سیدھی راہ دکھانے والا",
+    "hi": "सीधी राह दिखाने वाला",
+    "bn": "সঠিক পথের নির্দেশক",
+    "zh": "引领正道者"
+   }
+  },
+  {
+   "n": 99,
+   "arabic": "الصَّبُور",
+   "translit": "As-Sabur",
+   "body": {
+    "en": "The Patient",
+    "fr": "Le Patient",
+    "es": "El Paciente",
+    "pt": "O Paciente",
+    "ru": "Терпеливый",
+    "ur": "بہت صبر والا",
+    "hi": "बहुत सब्र वाला",
+    "bn": "পরম ধৈর্যশীল",
+    "zh": "至忍者"
+   }
+  }
+ ],
+ "schema": 1
+}

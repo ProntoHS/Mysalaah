@@ -1,0 +1,186 @@
+{
+ "topic": "pillars",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "The five pillars of Islam",
+  "fr": "Les cinq piliers de l'islam",
+  "es": "Los cinco pilares del Islam",
+  "pt": "Os cinco pilares do Islã",
+  "ru": "Пять столпов ислама",
+  "ur": "اسلام کے پانچ ارکان",
+  "hi": "इस्लाम के पाँच स्तंभ",
+  "bn": "ইসলামের পাঁচ স্তম্ভ",
+  "zh": "伊斯兰五大支柱"
+ },
+ "note": {
+  "en": "Agreed by every school of Islam.",
+  "fr": "Admis par toutes les écoles de l'islam.",
+  "es": "Aceptado por todas las escuelas del Islam.",
+  "pt": "Aceito por todas as escolas do Islã.",
+  "ru": "Признаётся всеми богословскими школами ислама.",
+  "ur": "اسلام کے تمام مکاتبِ فکر میں متفق علیہ۔",
+  "hi": "इस्लाम के सभी मसलकों में मान्य।",
+  "bn": "ইসলামের সব মাযহাবে স্বীকৃত।",
+  "zh": "伊斯兰各学派一致认同。"
+ },
+ "items": [
+  {
+   "wide": true,
+   "ref": "Sahih al-Bukhari 8",
+   "head": {
+    "en": "Islam is built on five",
+    "fr": "L'islam est bâti sur cinq",
+    "es": "El Islam se construye sobre cinco",
+    "pt": "O Islã é construído sobre cinco",
+    "ru": "Ислам построен на пяти",
+    "ur": "اسلام کی بنیاد پانچ چیزوں پر ہے",
+    "hi": "इस्लाम की बुनियाद पाँच चीज़ों पर है",
+    "bn": "ইসলাম পাঁচটি বিষয়ের উপর প্রতিষ্ঠিত",
+    "zh": "伊斯兰建立在五件事之上"
+   },
+   "body": {
+    "en": "The Prophet (peace be upon him) said that Islam is built on five: the declaration of faith, prayer, zakat, Hajj, and fasting in Ramadan.",
+    "fr": "Le Prophète (paix sur lui) a dit que l'islam est bâti sur cinq : l'attestation de foi, la prière, la zakat, le Hajj et le jeûne du Ramadan.",
+    "es": "El Profeta (la paz sea con él) dijo que el Islam se construye sobre cinco: el testimonio de fe, la oración, el zakat, el Hajj y el ayuno de Ramadán.",
+    "pt": "O Profeta (a paz esteja com ele) disse que o Islã é construído sobre cinco: o testemunho de fé, a oração, o zakat, o Hajj e o jejum do Ramadã.",
+    "ru": "Пророк (мир ему) сказал, что ислам построен на пяти: свидетельстве веры, молитве, закяте, хадже и посте в Рамадан.",
+    "ur": "نبی صلی اللہ علیہ وسلم نے فرمایا کہ اسلام کی بنیاد پانچ چیزوں پر ہے: کلمۂ شہادت، نماز، زکوٰۃ، حج اور رمضان کے روزے۔",
+    "hi": "नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि इस्लाम की बुनियाद पाँच चीज़ों पर है: कलिमा-ए-शहादत, नमाज़, ज़कात, हज और रमज़ान के रोज़े।",
+    "bn": "নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন, ইসলাম পাঁচটি বিষয়ের উপর প্রতিষ্ঠিত: কালিমা শাহাদাত, নামাজ, যাকাত, হজ এবং রমজানের রোজা।",
+    "zh": "先知（愿主赐他平安）说，伊斯兰建立在五件事之上：作证言、礼拜、天课、朝觐和斋月封斋。"
+   }
+  },
+  {
+   "arabic": "أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا ٱللَّٰهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ ٱللَّٰهِ",
+   "ref": "Sahih al-Bukhari 8",
+   "head": {
+    "en": "1. Shahadah: the declaration of faith",
+    "fr": "1. La Shahada : l'attestation de foi",
+    "es": "1. La Shahada: el testimonio de fe",
+    "pt": "1. A Shahada: o testemunho de fé",
+    "ru": "1. Шахада: свидетельство веры",
+    "ur": "۱۔ شہادت: ایمان کی گواہی",
+    "hi": "1. शहादा: ईमान की गवाही",
+    "bn": "১. শাহাদাহ: ঈমানের সাক্ষ্য",
+    "zh": "1. 作证言：信仰的宣告"
+   },
+   "body": {
+    "en": "To say, and believe, that there is no god but Allah and that Muhammad is His Messenger. It is the doorway into Islam.",
+    "fr": "Dire, et croire, qu'il n'y a de dieu qu'Allah et que Muhammad est Son Messager. C'est la porte d'entrée de l'islam.",
+    "es": "Decir, y creer, que no hay más dios que Allah y que Muhammad es Su Mensajero. Es la puerta de entrada al Islam.",
+    "pt": "Dizer, e acreditar, que não há deus senão Allah e que Muhammad é Seu Mensageiro. É a porta de entrada do Islã.",
+    "ru": "Сказать и верить, что нет божества, кроме Аллаха, и что Мухаммад — Его Посланник. Это дверь в ислам.",
+    "ur": "زبان سے کہنا اور دل سے ماننا کہ اللہ کے سوا کوئی معبود نہیں اور محمد صلی اللہ علیہ وسلم اس کے رسول ہیں۔ یہ اسلام کا دروازہ ہے۔",
+    "hi": "ज़बान से कहना और दिल से मानना कि अल्लाह के सिवा कोई माबूद नहीं और मुहम्मद सल्लल्लाहु अलैहि व सल्लम उसके रसूल हैं। यह इस्लाम का दरवाज़ा है।",
+    "bn": "মুখে বলা এবং অন্তরে বিশ্বাস করা যে আল্লাহ ছাড়া কোনো উপাস্য নেই এবং মুহাম্মদ সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম তাঁর রাসূল। এটি ইসলামের প্রবেশদ্বার।",
+    "zh": "口头宣告并内心相信：万物非主，唯有真主；穆罕默德是祂的使者。这是进入伊斯兰的大门。"
+   }
+  },
+  {
+   "arabic": "ٱلصَّلَاةُ",
+   "ref": "Qur'an 2:43",
+   "head": {
+    "en": "2. Salah: the five daily prayers",
+    "fr": "2. La Salat : les cinq prières quotidiennes",
+    "es": "2. La Salah: las cinco oraciones diarias",
+    "pt": "2. A Salah: as cinco orações diárias",
+    "ru": "2. Намаз: пять ежедневных молитв",
+    "ur": "۲۔ نماز: روزانہ پانچ نمازیں",
+    "hi": "2. नमाज़: रोज़ की पाँच नमाज़ें",
+    "bn": "২. সালাত: দৈনিক পাঁচ ওয়াক্ত নামাজ",
+    "zh": "2. 礼拜：每日五次礼拜"
+   },
+   "body": {
+    "en": "Praying five times a day, Fajr, Dhuhr, Asr, Maghrib and Isha, facing the Kaaba in Makkah. It keeps a Muslim close to Allah all day.",
+    "fr": "Prier cinq fois par jour, Fajr, Dhuhr, Asr, Maghrib et Isha, face à la Kaaba à La Mecque. Elle garde le musulman proche d'Allah tout au long de la journée.",
+    "es": "Rezar cinco veces al día, Fajr, Dhuhr, Asr, Maghrib e Isha, mirando hacia la Kaaba en La Meca. Mantiene al musulmán cerca de Allah durante todo el día.",
+    "pt": "Rezar cinco vezes por dia, Fajr, Dhuhr, Asr, Maghrib e Isha, voltado para a Caaba em Meca. Mantém o muçulmano perto de Allah durante todo o dia.",
+    "ru": "Молиться пять раз в день — Фаджр, Зухр, Аср, Магриб и Иша — обратившись к Каабе в Мекке. Молитва приближает мусульманина к Аллаху в течение всего дня.",
+    "ur": "دن میں پانچ وقت نماز پڑھنا: فجر، ظہر، عصر، مغرب اور عشاء، مکہ مکرمہ میں کعبہ کی طرف رخ کر کے۔ یہ مسلمان کو سارا دن اللہ کے قریب رکھتی ہے۔",
+    "hi": "दिन में पाँच वक़्त नमाज़ पढ़ना: फ़ज्र, ज़ुहर, अस्र, मग़रिब और इशा, मक्का में काबा की तरफ़ रुख़ करके। यह मुसलमान को सारा दिन अल्लाह के क़रीब रखती है।",
+    "bn": "দিনে পাঁচবার নামাজ পড়া: ফজর, যোহর, আসর, মাগরিব ও এশা, মক্কার কাবার দিকে মুখ করে। এটি মুসলিমকে সারাদিন আল্লাহর কাছাকাছি রাখে।",
+    "zh": "每天礼拜五次：晨礼、晌礼、晡礼、昏礼和宵礼，面向麦加的克尔白。礼拜使穆斯林整天亲近真主。"
+   }
+  },
+  {
+   "arabic": "ٱلزَّكَاةُ",
+   "ref": "Qur'an 9:103",
+   "head": {
+    "en": "3. Zakat: giving to those in need",
+    "fr": "3. La Zakat : donner à ceux qui sont dans le besoin",
+    "es": "3. El Zakat: dar a quienes lo necesitan",
+    "pt": "3. O Zakat: dar a quem precisa",
+    "ru": "3. Закят: помощь нуждающимся",
+    "ur": "۳۔ زکوٰۃ: حاجت مندوں کو دینا",
+    "hi": "3. ज़कात: ज़रूरतमंदों को देना",
+    "bn": "৩. যাকাত: অভাবীদের দান করা",
+    "zh": "3. 天课：施济有需要的人"
+   },
+   "body": {
+    "en": "Giving 2.5% of savings above a minimum amount (the nisab) that has been kept for a full lunar year, to those in need. It purifies wealth.",
+    "fr": "Donner 2,5 % des économies dépassant un minimum (le nisab) conservées pendant une année lunaire complète, à ceux qui sont dans le besoin. Elle purifie les biens.",
+    "es": "Dar el 2,5 % de los ahorros que superan un mínimo (el nisab) y se han conservado durante un año lunar completo, a quienes lo necesitan. Purifica la riqueza.",
+    "pt": "Dar 2,5% das economias acima de um mínimo (o nisab) mantidas por um ano lunar completo, a quem precisa. Purifica a riqueza.",
+    "ru": "Отдавать 2,5 % сбережений сверх минимума (нисаба), хранившихся полный лунный год, нуждающимся. Закят очищает имущество.",
+    "ur": "جو بچت نصاب سے زیادہ ہو اور پورا قمری سال گزر چکا ہو، اس کا ڈھائی فیصد حاجت مندوں کو دینا۔ یہ مال کو پاک کرتی ہے۔",
+    "hi": "जो बचत निसाब से ज़्यादा हो और जिस पर पूरा चंद्र वर्ष गुज़र चुका हो, उसका ढाई प्रतिशत ज़रूरतमंदों को देना। यह माल को पाक करती है।",
+    "bn": "নিসাবের বেশি যে সঞ্চয় পূর্ণ এক চন্দ্রবছর ধরে আছে, তার আড়াই শতাংশ অভাবীদের দেওয়া। এটি সম্পদকে পবিত্র করে।",
+    "zh": "将满一个太阴年且超过起征点（尼萨布）的积蓄的2.5%施济给有需要的人。天课能净化财产。"
+   }
+  },
+  {
+   "arabic": "ٱلصَّوْمُ",
+   "ref": "Qur'an 2:183",
+   "head": {
+    "en": "4. Sawm: fasting in Ramadan",
+    "fr": "4. Le Sawm : le jeûne du Ramadan",
+    "es": "4. El Sawm: el ayuno de Ramadán",
+    "pt": "4. O Sawm: o jejum do Ramadã",
+    "ru": "4. Сават: пост в Рамадан",
+    "ur": "۴۔ صوم: رمضان کے روزے",
+    "hi": "4. सौम: रमज़ान के रोज़े",
+    "bn": "৪. সাওম: রমজানের রোজা",
+    "zh": "4. 斋戒：斋月封斋"
+   },
+   "body": {
+    "en": "Fasting from dawn to sunset in the month of Ramadan: no food, drink or marital relations. It teaches patience and self-control.",
+    "fr": "Jeûner de l'aube au coucher du soleil pendant le mois de Ramadan : ni nourriture, ni boisson, ni rapports conjugaux. Il enseigne la patience et la maîtrise de soi.",
+    "es": "Ayunar desde el alba hasta la puesta del sol durante el mes de Ramadán: sin comida, bebida ni relaciones conyugales. Enseña paciencia y autocontrol.",
+    "pt": "Jejuar do amanhecer ao pôr do sol durante o mês do Ramadã: sem comida, bebida ou relações conjugais. Ensina paciência e autocontrole.",
+    "ru": "Поститься от рассвета до заката в месяц Рамадан: без еды, питья и супружеской близости. Пост учит терпению и самообладанию.",
+    "ur": "رمضان کے مہینے میں صبحِ صادق سے غروبِ آفتاب تک کھانے، پینے اور ازدواجی تعلق سے رکنا۔ یہ صبر اور ضبطِ نفس سکھاتا ہے۔",
+    "hi": "रमज़ान के महीने में सुबह सादिक़ से सूरज डूबने तक खाने, पीने और पति-पत्नी के संबंध से रुकना। यह सब्र और ख़ुद पर क़ाबू सिखाता है।",
+    "bn": "রমজান মাসে সুবহে সাদিক থেকে সূর্যাস্ত পর্যন্ত পানাহার ও দাম্পত্য সম্পর্ক থেকে বিরত থাকা। এটি ধৈর্য ও আত্মসংযম শেখায়।",
+    "zh": "在斋月里，从黎明到日落不饮不食、不行房事。封斋培养耐心与自制。"
+   }
+  },
+  {
+   "arabic": "ٱلْحَجُّ",
+   "ref": "Qur'an 3:97",
+   "head": {
+    "en": "5. Hajj: the pilgrimage to Makkah",
+    "fr": "5. Le Hajj : le pèlerinage à La Mecque",
+    "es": "5. El Hajj: la peregrinación a La Meca",
+    "pt": "5. O Hajj: a peregrinação a Meca",
+    "ru": "5. Хадж: паломничество в Мекку",
+    "ur": "۵۔ حج: مکہ مکرمہ کا سفرِ حج",
+    "hi": "5. हज: मक्का की यात्रा",
+    "bn": "৫. হজ: মক্কায় তীর্থযাত্রা",
+    "zh": "5. 朝觐：前往麦加"
+   },
+   "body": {
+    "en": "The pilgrimage to the Kaaba in Makkah, once in a lifetime, in the month of Dhul Hijjah, for every Muslim who is able to go.",
+    "fr": "Le pèlerinage à la Kaaba à La Mecque, une fois dans la vie, au mois de Dhul Hijja, pour tout musulman qui en a les moyens.",
+    "es": "La peregrinación a la Kaaba en La Meca, una vez en la vida, en el mes de Dhul Hiyya, para todo musulmán que pueda ir.",
+    "pt": "A peregrinação à Caaba em Meca, uma vez na vida, no mês de Dhul Hijjah, para todo muçulmano que tenha condições de ir.",
+    "ru": "Паломничество к Каабе в Мекке, один раз в жизни, в месяц Зуль-хиджа, для каждого мусульманина, у которого есть возможность.",
+    "ur": "ذوالحجہ کے مہینے میں مکہ مکرمہ میں کعبہ کا حج، عمر میں ایک بار، ہر اس مسلمان پر جو اس کی استطاعت رکھتا ہو۔",
+    "hi": "ज़िलहिज्जा के महीने में मक्का में काबा का हज, उम्र में एक बार, हर उस मुसलमान पर जो इसकी इस्तिताअत रखता हो।",
+    "bn": "জিলহজ মাসে মক্কায় কাবার হজ, জীবনে একবার, প্রত্যেক সামর্থ্যবান মুসলিমের উপর।",
+    "zh": "在尔历十二月前往麦加朝觐克尔白，有能力的穆斯林一生一次。"
+   }
+  }
+ ],
+ "schema": 1
+}

@@ -1,0 +1,410 @@
+{
+ "topic": "seerah",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "The life of the Prophet",
+  "fr": "La vie du Prophète",
+  "es": "La vida del Profeta",
+  "pt": "A vida do Profeta",
+  "ru": "Жизнь Пророка",
+  "ur": "سیرتِ نبوی",
+  "hi": "नबी की सीरत",
+  "bn": "নবীজির জীবনী",
+  "zh": "先知的生平"
+ },
+ "note": {
+  "en": "Dates are approximate (CE).",
+  "fr": "Les dates sont approximatives (EC).",
+  "es": "Las fechas son aproximadas (d. C.).",
+  "pt": "As datas são aproximadas (d.C.).",
+  "ru": "Даты приблизительные (н. э.).",
+  "ur": "تاریخیں تقریباً ہیں (عیسوی)۔",
+  "hi": "तारीख़ें अंदाज़न हैं (ईसवी)।",
+  "bn": "তারিখগুলো আনুমানিক (খ্রিষ্টাব্দ)।",
+  "zh": "年份为大约时间（公元）。"
+ },
+ "items": [
+  {
+   "head": {
+    "en": "Birth, about 570",
+    "fr": "Naissance, vers 570",
+    "es": "Nacimiento, hacia el 570",
+    "pt": "Nascimento, por volta de 570",
+    "ru": "Рождение, около 570",
+    "ur": "ولادت، تقریباً ۵۷۰ء",
+    "hi": "जन्म, लगभग 570",
+    "bn": "জন্ম, আনুমানিক ৫৭০",
+    "zh": "出生，约570年"
+   },
+   "body": {
+    "en": "Muhammad (peace be upon him) was born in Makkah in the Year of the Elephant. His father Abdullah had died before his birth.",
+    "fr": "Muhammad (paix sur lui) naquit à La Mecque, l'année de l'Éléphant. Son père Abdallah était mort avant sa naissance.",
+    "es": "Muhammad (la paz sea con él) nació en La Meca en el Año del Elefante. Su padre Abdullah había muerto antes de su nacimiento.",
+    "pt": "Muhammad (a paz esteja com ele) nasceu em Meca no Ano do Elefante. Seu pai Abdullah morrera antes do seu nascimento.",
+    "ru": "Мухаммад (мир ему) родился в Мекке в Год слона. Его отец Абдуллах умер до его рождения.",
+    "ur": "محمد صلی اللہ علیہ وسلم مکہ مکرمہ میں عام الفیل میں پیدا ہوئے۔ آپ کے والد عبداللہ آپ کی ولادت سے پہلے وفات پا چکے تھے۔",
+    "hi": "मुहम्मद सल्लल्लाहु अलैहि व सल्लम मक्का में आमुल-फ़ील में पैदा हुए। आपके वालिद अब्दुल्लाह आपकी पैदाइश से पहले इंतिक़ाल कर चुके थे।",
+    "bn": "মুহাম্মদ সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম হাতির বছরে মক্কায় জন্মগ্রহণ করেন। তাঁর জন্মের আগেই পিতা আবদুল্লাহ ইন্তেকাল করেছিলেন।",
+    "zh": "穆罕默德（愿主赐他平安）生于麦加象年。他的父亲阿卜杜拉在他出生前已去世。"
+   }
+  },
+  {
+   "head": {
+    "en": "Childhood",
+    "fr": "L'enfance",
+    "es": "La infancia",
+    "pt": "A infância",
+    "ru": "Детство",
+    "ur": "بچپن",
+    "hi": "बचपन",
+    "bn": "শৈশব",
+    "zh": "童年"
+   },
+   "body": {
+    "en": "His mother Aminah died when he was six, and his grandfather Abdul Muttalib cared for him. Then his uncle Abu Talib raised him.",
+    "fr": "Sa mère Amina mourut quand il avait six ans, et son grand-père Abdul Muttalib s'occupa de lui. Ensuite son oncle Abou Talib l'éleva.",
+    "es": "Su madre Amina murió cuando él tenía seis años y su abuelo Abdul Muttalib cuidó de él. Luego su tío Abu Talib lo crio.",
+    "pt": "Sua mãe Amina morreu quando ele tinha seis anos e seu avô Abdul Muttalib cuidou dele. Depois seu tio Abu Talib o criou.",
+    "ru": "Мать Амина умерла, когда ему было шесть лет, и о нём заботился дед Абдульмуталиб. Затем его воспитывал дядя Абу Талиб.",
+    "ur": "چھ سال کی عمر میں والدہ آمنہ کا انتقال ہو گیا تو دادا عبدالمطلب نے پرورش کی۔ پھر چچا ابو طالب نے آپ کو پالا۔",
+    "hi": "छह साल की उम्र में वालिदा आमिना का इंतिक़ाल हो गया तो दादा अब्दुल मुत्तलिब ने परवरिश की। फिर चाचा अबू तालिब ने आपको पाला।",
+    "bn": "ছয় বছর বয়সে মা আমিনা মারা যান, তখন দাদা আবদুল মুত্তালিব তাঁর দেখাশোনা করেন। এরপর চাচা আবু তালিব তাঁকে লালন-পালন করেন।",
+    "zh": "他六岁时母亲阿米娜去世，祖父阿卜杜勒·穆塔利卜照顾他，后来由叔父艾布·塔利卜抚养。"
+   }
+  },
+  {
+   "head": {
+    "en": "Al-Amin, the trustworthy",
+    "fr": "Al-Amin, le digne de confiance",
+    "es": "Al-Amin, el digno de confianza",
+    "pt": "Al-Amin, o confiável",
+    "ru": "Аль-Амин, верный",
+    "ur": "الامین، امانت دار",
+    "hi": "अल-अमीन, अमानतदार",
+    "bn": "আল-আমীন, বিশ্বস্ত",
+    "zh": "艾敏，可信赖者"
+   },
+   "body": {
+    "en": "Even before prophethood, the people of Makkah called him Al-Amin because he was honest and kept every trust. He worked as a trader.",
+    "fr": "Avant même la prophétie, les gens de La Mecque l'appelaient Al-Amin car il était honnête et tenait chaque dépôt. Il était commerçant.",
+    "es": "Incluso antes de la profecía, la gente de La Meca lo llamaba Al-Amin porque era honesto y cumplía toda confianza. Trabajaba como comerciante.",
+    "pt": "Mesmo antes da profecia, o povo de Meca o chamava de Al-Amin porque era honesto e guardava toda confiança. Trabalhava como comerciante.",
+    "ru": "Ещё до пророчества жители Мекки называли его Аль-Амин, потому что он был честен и хранил любое доверенное. Он занимался торговлей.",
+    "ur": "نبوت سے پہلے بھی اہلِ مکہ آپ کو امین کہتے تھے کیونکہ آپ سچے تھے اور ہر امانت لوٹاتے تھے۔ آپ تجارت کرتے تھے۔",
+    "hi": "नबूवत से पहले भी मक्का वाले आपको अमीन कहते थे क्योंकि आप सच्चे थे और हर अमानत लौटाते थे। आप तिजारत करते थे।",
+    "bn": "নবুওয়াতের আগেও মক্কার লোকেরা তাঁকে আল-আমীন বলত, কারণ তিনি সত্যবাদী ছিলেন এবং সব আমানত ফেরত দিতেন। তিনি ব্যবসা করতেন।",
+    "zh": "在受命为先知之前，麦加人就称他为“艾敏”，因为他诚实守信。他从事商业。"
+   }
+  },
+  {
+   "head": {
+    "en": "Marriage to Khadijah",
+    "fr": "Le mariage avec Khadija",
+    "es": "El matrimonio con Jadiya",
+    "pt": "O casamento com Khadija",
+    "ru": "Брак с Хадиджей",
+    "ur": "حضرت خدیجہؓ سے نکاح",
+    "hi": "हज़रत ख़दीजा से निकाह",
+    "bn": "খাদিজার সঙ্গে বিবাহ",
+    "zh": "与赫蒂彻结婚"
+   },
+   "body": {
+    "en": "At 25 he married Khadijah, a respected businesswoman. She supported him all her life and was the first to believe in him.",
+    "fr": "À 25 ans il épousa Khadija, une femme d'affaires respectée. Elle le soutint toute sa vie et fut la première à croire en lui.",
+    "es": "A los 25 años se casó con Jadiya, una respetada mujer de negocios. Lo apoyó toda su vida y fue la primera en creer en él.",
+    "pt": "Aos 25 anos casou-se com Khadija, uma respeitada empresária. Ela o apoiou por toda a vida e foi a primeira a acreditar nele.",
+    "ru": "В 25 лет он женился на Хадидже, уважаемой деловой женщине. Она поддерживала его всю жизнь и первой поверила в него.",
+    "ur": "پچیس سال کی عمر میں آپ نے ایک معزز تاجر خاتون حضرت خدیجہ رضی اللہ عنہا سے نکاح کیا۔ وہ عمر بھر آپ کا ساتھ دیتی رہیں اور سب سے پہلے ایمان لائیں۔",
+    "hi": "पच्चीस साल की उम्र में आपने एक मोहतरम ताजिर ख़ातून हज़रत ख़दीजा रज़ियल्लाहु अन्हा से निकाह किया। वे उम्र भर आपका साथ देती रहीं और सबसे पहले ईमान लाईं।",
+    "bn": "পঁচিশ বছর বয়সে তিনি সম্মানিত ব্যবসায়ী নারী খাদিজা রাদিয়াল্লাহু আনহাকে বিয়ে করেন। তিনি আজীবন তাঁর পাশে ছিলেন এবং সর্বপ্রথম ঈমান আনেন।",
+    "zh": "二十五岁时他娶了受人尊敬的女商人赫蒂彻。她一生支持他，并第一个信仰他。"
+   }
+  },
+  {
+   "head": {
+    "en": "The first revelation, 610",
+    "fr": "La première révélation, 610",
+    "es": "La primera revelación, 610",
+    "pt": "A primeira revelação, 610",
+    "ru": "Первое откровение, 610",
+    "ur": "پہلی وحی، ۶۱۰ء",
+    "hi": "पहली वही, 610",
+    "bn": "প্রথম ওহী, ৬১০",
+    "zh": "第一次启示，610年"
+   },
+   "body": {
+    "en": "At 40, in the cave of Hira, Jibril came to him and said: Read. This was the beginning of the Qur'an.",
+    "fr": "À 40 ans, dans la grotte de Hira, Jibril vint à lui et dit : Lis. Ce fut le début du Coran.",
+    "es": "A los 40 años, en la cueva de Hira, Yibril vino a él y dijo: Lee. Fue el comienzo del Corán.",
+    "pt": "Aos 40 anos, na caverna de Hira, Jibril veio a ele e disse: Lê. Foi o início do Alcorão.",
+    "ru": "В сорок лет в пещере Хира к нему пришёл Джибриль и сказал: Читай. Так началось ниспослание Корана.",
+    "ur": "چالیس سال کی عمر میں غارِ حرا میں جبریل علیہ السلام آئے اور کہا: پڑھو۔ یہیں سے قرآن کا نزول شروع ہوا۔",
+    "hi": "चालीस साल की उम्र में ग़ार-ए-हिरा में जिब्रील अलैहिस्सलाम आए और कहा: पढ़ो। यहीं से क़ुरआन का उतरना शुरू हुआ।",
+    "bn": "চল্লিশ বছর বয়সে হেরা গুহায় জিবরীল আলাইহিস সালাম এসে বললেন: পড়ো। এখান থেকেই কুরআন নাজিল শুরু হয়।",
+    "zh": "四十岁时，在希拉山洞中，吉卜利勒来到他面前说：你读吧。《古兰经》由此开始降示。"
+   },
+   "ref": "Qur'an 96:1-5",
+   "quran": [
+    96,
+    1,
+    5
+   ]
+  },
+  {
+   "head": {
+    "en": "Calling people to Islam",
+    "fr": "L'appel à l'islam",
+    "es": "La llamada al Islam",
+    "pt": "O chamado ao Islã",
+    "ru": "Призыв к исламу",
+    "ur": "اسلام کی دعوت",
+    "hi": "इस्लाम की दावत",
+    "bn": "ইসলামের দাওয়াত",
+    "zh": "号召世人信奉伊斯兰"
+   },
+   "body": {
+    "en": "First quietly, then openly, he called the people of Makkah to worship Allah alone. Khadijah, Abu Bakr, Ali and Zayd were among the first to accept.",
+    "fr": "D'abord discrètement, puis ouvertement, il appela les gens de La Mecque à adorer Allah seul. Khadija, Abou Bakr, Ali et Zayd furent parmi les premiers à accepter.",
+    "es": "Primero en silencio y luego abiertamente, llamó a la gente de La Meca a adorar solo a Allah. Jadiya, Abu Bakr, Ali y Zayd fueron de los primeros en aceptar.",
+    "pt": "Primeiro em silêncio, depois abertamente, chamou o povo de Meca a adorar somente Allah. Khadija, Abu Bakr, Ali e Zayd estavam entre os primeiros a aceitar.",
+    "ru": "Сначала тайно, затем открыто он призывал жителей Мекки поклоняться одному Аллаху. Хадиджа, Абу Бакр, Али и Зейд были среди первых, кто принял ислам.",
+    "ur": "پہلے خاموشی سے، پھر کھلے عام آپ نے اہلِ مکہ کو ایک اللہ کی عبادت کی دعوت دی۔ خدیجہ، ابوبکر، علی اور زید سب سے پہلے ایمان لانے والوں میں تھے۔",
+    "hi": "पहले ख़ामोशी से, फिर खुलकर आपने मक्का वालों को एक अल्लाह की इबादत की दावत दी। ख़दीजा, अबू बक्र, अली और ज़ैद सबसे पहले ईमान लाने वालों में थे।",
+    "bn": "প্রথমে গোপনে, পরে প্রকাশ্যে তিনি মক্কাবাসীকে এক আল্লাহর ইবাদতের দিকে ডাকেন। খাদিজা, আবু বকর, আলী ও যায়েদ প্রথম ঈমান আনয়নকারীদের মধ্যে ছিলেন।",
+    "zh": "他先是秘密、后来公开地号召麦加人只崇拜真主。赫蒂彻、艾布·伯克尔、阿里和宰德是最早接受的人。"
+   }
+  },
+  {
+   "head": {
+    "en": "Years of hardship",
+    "fr": "Années d'épreuves",
+    "es": "Años de dificultades",
+    "pt": "Anos de dificuldades",
+    "ru": "Годы испытаний",
+    "ur": "آزمائش کے سال",
+    "hi": "आज़माइश के साल",
+    "bn": "পরীক্ষার বছরগুলো",
+    "zh": "艰难的岁月"
+   },
+   "body": {
+    "en": "The Muslims were mocked, hurt and boycotted for three years. Some migrated to Abyssinia, where a just king gave them safety.",
+    "fr": "Les musulmans furent moqués, maltraités et boycottés pendant trois ans. Certains émigrèrent en Abyssinie, où un roi juste leur donna sécurité.",
+    "es": "Los musulmanes fueron burlados, agredidos y boicoteados durante tres años. Algunos emigraron a Abisinia, donde un rey justo les dio seguridad.",
+    "pt": "Os muçulmanos foram ridicularizados, feridos e boicotados por três anos. Alguns emigraram para a Abissínia, onde um rei justo lhes deu segurança.",
+    "ru": "Мусульман высмеивали, обижали и бойкотировали три года. Некоторые переселились в Абиссинию, где справедливый царь дал им защиту.",
+    "ur": "مسلمانوں کا مذاق اڑایا گیا، انہیں ستایا گیا اور تین سال تک ان کا بائیکاٹ کیا گیا۔ کچھ حبشہ ہجرت کر گئے جہاں ایک عادل بادشاہ نے انہیں پناہ دی۔",
+    "hi": "मुसलमानों का मज़ाक़ उड़ाया गया, उन्हें सताया गया और तीन साल तक उनका बहिष्कार किया गया। कुछ हब्शा चले गए जहाँ एक इंसाफ़पसंद बादशाह ने उन्हें पनाह दी।",
+    "bn": "মুসলিমদের উপহাস, নির্যাতন ও তিন বছর বয়কট করা হয়। কেউ কেউ আবিসিনিয়ায় হিজরত করেন, যেখানে একজন ন্যায়পরায়ণ বাদশাহ তাদের আশ্রয় দেন।",
+    "zh": "穆斯林遭到嘲笑、伤害，并被抵制了三年。一些人迁往阿比西尼亚，那里的公正国王保护了他们。"
+   }
+  },
+  {
+   "head": {
+    "en": "The Year of Sorrow, 619",
+    "fr": "L'année de la tristesse, 619",
+    "es": "El Año de la Tristeza, 619",
+    "pt": "O Ano da Tristeza, 619",
+    "ru": "Год скорби, 619",
+    "ur": "عام الحزن، ۶۱۹ء",
+    "hi": "आमुल-हुज़्न, 619",
+    "bn": "দুঃখের বছর, ৬১৯",
+    "zh": "悲伤之年，619年"
+   },
+   "body": {
+    "en": "Khadijah and Abu Talib both died in the same year. In Ta'if he was turned away and stoned, yet he prayed for them and did not curse them.",
+    "fr": "Khadija et Abou Talib moururent la même année. À Taïf il fut rejeté et lapidé, pourtant il pria pour eux et ne les maudit pas.",
+    "es": "Jadiya y Abu Talib murieron el mismo año. En Taif fue rechazado y apedreado, y aun así rezó por ellos y no los maldijo.",
+    "pt": "Khadija e Abu Talib morreram no mesmo ano. Em Taif foi rejeitado e apedrejado, mas rezou por eles e não os amaldiçoou.",
+    "ru": "Хадиджа и Абу Талиб умерли в один и тот же год. В Таифе его прогнали и забросали камнями, но он молился за них и не проклял их.",
+    "ur": "اسی سال خدیجہ اور ابو طالب دونوں وفات پا گئے۔ طائف میں آپ کو نکال دیا گیا اور پتھر مارے گئے، پھر بھی آپ نے ان کے لیے دعا کی اور بددعا نہ دی۔",
+    "hi": "उसी साल ख़दीजा और अबू तालिब दोनों वफ़ात पा गए। ताइफ़ में आपको निकाल दिया गया और पत्थर मारे गए, फिर भी आपने उनके लिए दुआ की और बददुआ नहीं दी।",
+    "bn": "একই বছর খাদিজা ও আবু তালিব দুজনেই ইন্তেকাল করেন। তায়েফে তাঁকে তাড়িয়ে দেওয়া হয় ও পাথর মারা হয়, তবুও তিনি তাদের জন্য দোয়া করেন, অভিশাপ দেননি।",
+    "zh": "同一年赫蒂彻和艾布·塔利卜相继去世。在塔伊夫他被赶走并遭石击，但他为他们祈祷，没有诅咒他们。"
+   }
+  },
+  {
+   "head": {
+    "en": "The night journey",
+    "fr": "Le voyage nocturne",
+    "es": "El viaje nocturno",
+    "pt": "A viagem noturna",
+    "ru": "Ночное путешествие",
+    "ur": "اسراء و معراج",
+    "hi": "इसरा और मेराज",
+    "bn": "ইসরা ও মিরাজ",
+    "zh": "夜行与登霄"
+   },
+   "body": {
+    "en": "In one night Allah took him from Makkah to Jerusalem, then up through the heavens. The five daily prayers were given on this journey.",
+    "fr": "En une nuit Allah l'emmena de La Mecque à Jérusalem, puis à travers les cieux. Les cinq prières quotidiennes furent prescrites lors de ce voyage.",
+    "es": "En una noche Allah lo llevó de La Meca a Jerusalén y luego a través de los cielos. Las cinco oraciones diarias fueron prescritas en este viaje.",
+    "pt": "Numa noite Allah o levou de Meca a Jerusalém e depois através dos céus. As cinco orações diárias foram prescritas nesta viagem.",
+    "ru": "За одну ночь Аллах перенёс его из Мекки в Иерусалим, а затем вознёс через небеса. Пять ежедневных молитв были предписаны в этом путешествии.",
+    "ur": "ایک ہی رات میں اللہ نے آپ کو مکہ سے بیت المقدس اور پھر آسمانوں کی سیر کرائی۔ اسی سفر میں پانچ نمازیں عطا ہوئیں۔",
+    "hi": "एक ही रात में अल्लाह ने आपको मक्का से बैतुल मक़दिस और फिर आसमानों की सैर कराई। इसी सफ़र में पाँच नमाज़ें अता हुईं।",
+    "bn": "এক রাতেই আল্লাহ তাঁকে মক্কা থেকে বায়তুল মাকদিস, তারপর আসমানসমূহে নিয়ে যান। এই সফরেই পাঁচ ওয়াক্ত নামাজ দেওয়া হয়।",
+    "zh": "一夜之间，真主带他从麦加到耶路撒冷，又升越诸天。五次礼拜就是在这次旅程中制定的。"
+   },
+   "ref": "Qur'an 17:1",
+   "quran": [
+    17,
+    1,
+    1
+   ]
+  },
+  {
+   "head": {
+    "en": "The Hijrah, 622",
+    "fr": "L'Hégire, 622",
+    "es": "La Hégira, 622",
+    "pt": "A Hégira, 622",
+    "ru": "Хиджра, 622",
+    "ur": "ہجرت، ۶۲۲ء",
+    "hi": "हिजरत, 622",
+    "bn": "হিজরত, ৬২২",
+    "zh": "迁徙，622年"
+   },
+   "body": {
+    "en": "When the Makkans plotted against him, he migrated with Abu Bakr to Madinah, where he was welcomed. The Islamic calendar begins with this year.",
+    "fr": "Lorsque les Mecquois complotèrent contre lui, il émigra avec Abou Bakr à Médine, où il fut accueilli. Le calendrier islamique commence avec cette année.",
+    "es": "Cuando los mequíes conspiraron contra él, emigró con Abu Bakr a Medina, donde fue recibido con alegría. El calendario islámico comienza con este año.",
+    "pt": "Quando os mequenses conspiraram contra ele, emigrou com Abu Bakr para Medina, onde foi bem recebido. O calendário islâmico começa com este ano.",
+    "ru": "Когда курайшиты задумали убить его, он вместе с Абу Бакром переселился в Медину, где его радушно приняли. С этого года начинается исламский календарь.",
+    "ur": "جب اہلِ مکہ نے آپ کے خلاف سازش کی تو آپ ابوبکر کے ساتھ مدینہ منورہ ہجرت کر گئے جہاں آپ کا استقبال کیا گیا۔ اسلامی سنہ اسی سال سے شروع ہوتا ہے۔",
+    "hi": "जब मक्का वालों ने आपके ख़िलाफ़ साज़िश की तो आप अबू बक्र के साथ मदीना हिजरत कर गए जहाँ आपका इस्तिक़बाल हुआ। इस्लामी सन् इसी साल से शुरू होता है।",
+    "bn": "মক্কাবাসী যখন তাঁর বিরুদ্ধে ষড়যন্ত্র করল, তিনি আবু বকরের সঙ্গে মদিনায় হিজরত করেন, যেখানে তাঁকে স্বাগত জানানো হয়। ইসলামী সন এই বছর থেকেই শুরু।",
+    "zh": "当麦加人密谋加害他时，他与艾布·伯克尔迁往麦地那，受到热烈欢迎。伊斯兰历从这一年开始。"
+   }
+  },
+  {
+   "head": {
+    "en": "Life in Madinah",
+    "fr": "La vie à Médine",
+    "es": "La vida en Medina",
+    "pt": "A vida em Medina",
+    "ru": "Жизнь в Медине",
+    "ur": "مدینہ کی زندگی",
+    "hi": "मदीना की ज़िंदगी",
+    "bn": "মদিনার জীবন",
+    "zh": "麦地那的生活"
+   },
+   "body": {
+    "en": "He built the mosque, made brothers of the migrants and the helpers, and set up a fair community. Battles such as Badr, Uhud and the Trench were fought to defend it.",
+    "fr": "Il construisit la mosquée, fit des émigrés et des auxiliaires des frères, et fonda une communauté juste. Des batailles comme Badr, Uhud et le Fossé furent menées pour la défendre.",
+    "es": "Construyó la mezquita, hizo hermanos a los emigrantes y a los auxiliares, y creó una comunidad justa. Se libraron batallas como Badr, Uhud y el Foso para defenderla.",
+    "pt": "Construiu a mesquita, fez irmãos dos emigrantes e dos auxiliares e criou uma comunidade justa. Batalhas como Badr, Uhud e a Trincheira foram travadas para defendê-la.",
+    "ru": "Он построил мечеть, сделал братьями переселенцев и помощников и создал справедливую общину. Для её защиты велись сражения при Бадре, Ухуде и Рву.",
+    "ur": "آپ نے مسجد بنائی، مہاجرین اور انصار کو بھائی بھائی بنایا اور ایک عادلانہ معاشرہ قائم کیا۔ اس کے دفاع کے لیے بدر، احد اور خندق کی جنگیں لڑی گئیں۔",
+    "hi": "आपने मस्जिद बनाई, मुहाजिरीन और अंसार को भाई-भाई बनाया और एक इंसाफ़ पर क़ायम समाज बनाया। इसकी हिफ़ाज़त के लिए बद्र, उहुद और ख़ंदक़ की जंगें लड़ी गईं।",
+    "bn": "তিনি মসজিদ নির্মাণ করেন, মুহাজির ও আনসারকে ভাই ভাই করে দেন এবং একটি ন্যায়ভিত্তিক সমাজ গড়েন। এর রক্ষায় বদর, উহুদ ও খন্দকের যুদ্ধ হয়।",
+    "zh": "他建造了清真寺，使迁士与辅士结为兄弟，建立了公正的社会。为保卫它，发生了白德尔、伍侯德和壕沟之战。"
+   }
+  },
+  {
+   "head": {
+    "en": "Hudaybiyyah and Makkah, 628–630",
+    "fr": "Houdaybiya et La Mecque, 628–630",
+    "es": "Hudaybiya y La Meca, 628–630",
+    "pt": "Hudaybiyyah e Meca, 628–630",
+    "ru": "Худайбия и Мекка, 628–630",
+    "ur": "حدیبیہ اور فتحِ مکہ، ۶۲۸–۶۳۰ء",
+    "hi": "हुदैबिया और फ़तह-ए-मक्का, 628-630",
+    "bn": "হুদাইবিয়া ও মক্কা বিজয়, ৬২৮–৬৩০",
+    "zh": "侯德比亚与征服麦加，628–630年"
+   },
+   "body": {
+    "en": "A peace treaty at Hudaybiyyah opened the way. Two years later he entered Makkah with an army and forgave its people, saying that today no blame is upon them.",
+    "fr": "Un traité de paix à Houdaybiya ouvrit la voie. Deux ans plus tard il entra à La Mecque avec une armée et pardonna à ses habitants.",
+    "es": "Un tratado de paz en Hudaybiya abrió el camino. Dos años después entró en La Meca con un ejército y perdonó a su gente.",
+    "pt": "Um tratado de paz em Hudaybiyyah abriu o caminho. Dois anos depois entrou em Meca com um exército e perdoou o seu povo.",
+    "ru": "Мирный договор в Худайбии открыл путь. Два года спустя он вошёл в Мекку с войском и простил её жителей.",
+    "ur": "حدیبیہ کے صلح نامے نے راستہ کھولا۔ دو سال بعد آپ لشکر کے ساتھ مکہ میں داخل ہوئے اور اہلِ مکہ کو معاف فرما دیا۔",
+    "hi": "हुदैबिया के सुलह-नामे ने रास्ता खोला। दो साल बाद आप लश्कर के साथ मक्का में दाख़िल हुए और मक्का वालों को माफ़ कर दिया।",
+    "bn": "হুদাইবিয়ার সন্ধি পথ খুলে দেয়। দুই বছর পর তিনি সেনাবাহিনী নিয়ে মক্কায় প্রবেশ করেন এবং সবাইকে ক্ষমা করে দেন।",
+    "zh": "侯德比亚和约开辟了道路。两年后他率军进入麦加，并宽恕了当地人民。"
+   }
+  },
+  {
+   "head": {
+    "en": "The Farewell Hajj, 632",
+    "fr": "Le pèlerinage d'adieu, 632",
+    "es": "La peregrinación de despedida, 632",
+    "pt": "A peregrinação de despedida, 632",
+    "ru": "Прощальный хадж, 632",
+    "ur": "حجۃ الوداع، ۶۳۲ء",
+    "hi": "हज्जतुल विदा, 632",
+    "bn": "বিদায় হজ, ৬৩২",
+    "zh": "辞朝，632年"
+   },
+   "body": {
+    "en": "At Arafah he spoke to over a hundred thousand Muslims: all people are equal, protect each other's lives and rights, and hold to the Qur'an. The religion was completed.",
+    "fr": "À Arafat il s'adressa à plus de cent mille musulmans : tous les hommes sont égaux, protégez la vie et les droits les uns des autres, et attachez-vous au Coran. La religion fut parachevée.",
+    "es": "En Arafat habló a más de cien mil musulmanes: todas las personas son iguales, protejan la vida y los derechos de los demás y aférrense al Corán. La religión fue completada.",
+    "pt": "Em Arafat falou a mais de cem mil muçulmanos: todas as pessoas são iguais, protejam a vida e os direitos uns dos outros e apeguem-se ao Alcorão. A religião foi completada.",
+    "ru": "На Арафате он обратился к более чем ста тысячам мусульман: все люди равны, берегите жизнь и права друг друга и держитесь Корана. Религия была завершена.",
+    "ur": "عرفات میں آپ نے ایک لاکھ سے زیادہ مسلمانوں سے خطاب فرمایا: سب انسان برابر ہیں، ایک دوسرے کی جان اور حقوق کی حفاظت کرو اور قرآن کو تھامے رکھو۔ دین مکمل ہو گیا۔",
+    "hi": "अरफ़ात में आपने एक लाख से ज़्यादा मुसलमानों से ख़िताब किया: सब इंसान बराबर हैं, एक-दूसरे की जान और हुक़ूक़ की हिफ़ाज़त करो और क़ुरआन को थामे रखो। दीन मुकम्मल हो गया।",
+    "bn": "আরাফাতে তিনি এক লাখেরও বেশি মুসলিমের সামনে ভাষণ দেন: সব মানুষ সমান, একে অপরের জীবন ও অধিকার রক্ষা করো এবং কুরআনকে আঁকড়ে ধরো। দ্বীন পূর্ণ হলো।",
+    "zh": "在阿拉法特山，他向十多万穆斯林演讲：人人平等，要保护彼此的生命与权利，并坚守《古兰经》。宗教得以完成。"
+   },
+   "ref": "Qur'an 5:3",
+   "quran": [
+    5,
+    3,
+    3
+   ]
+  },
+  {
+   "head": {
+    "en": "His passing, 632",
+    "fr": "Son décès, 632",
+    "es": "Su fallecimiento, 632",
+    "pt": "Seu falecimento, 632",
+    "ru": "Его кончина, 632",
+    "ur": "وصال، ۶۳۲ء",
+    "hi": "वफ़ात, 632",
+    "bn": "ওফাত, ৬৩২",
+    "zh": "归真，632年"
+   },
+   "body": {
+    "en": "A few months later he fell ill and passed away in Madinah, aged 63, in the year 11 after the Hijrah. He is buried beside his mosque.",
+    "fr": "Quelques mois plus tard il tomba malade et mourut à Médine, à 63 ans, en l'an 11 après l'Hégire. Il est enterré à côté de sa mosquée.",
+    "es": "Unos meses después enfermó y falleció en Medina, a los 63 años, en el año 11 después de la Hégira. Está enterrado junto a su mezquita.",
+    "pt": "Alguns meses depois adoeceu e faleceu em Medina, aos 63 anos, no ano 11 após a Hégira. Está sepultado ao lado da sua mesquita.",
+    "ru": "Несколько месяцев спустя он заболел и скончался в Медине в возрасте 63 лет, в 11 году хиджры. Он похоронен рядом со своей мечетью.",
+    "ur": "چند ماہ بعد آپ بیمار ہوئے اور ۶۳ سال کی عمر میں ہجرت کے گیارہویں سال مدینہ منورہ میں وصال فرما گئے۔ آپ اپنی مسجد کے پہلو میں آرام فرما ہیں۔",
+    "hi": "कुछ महीने बाद आप बीमार हुए और 63 साल की उम्र में हिजरत के ग्यारहवें साल मदीना में वफ़ात पा गए। आप अपनी मस्जिद के पहलू में आराम फ़रमा हैं।",
+    "bn": "কয়েক মাস পর তিনি অসুস্থ হয়ে পড়েন এবং হিজরির ১১ সনে ৬৩ বছর বয়সে মদিনায় ওফাত লাভ করেন। তিনি তাঁর মসজিদের পাশে সমাহিত আছেন।",
+    "zh": "几个月后他患病，于伊斯兰历11年在麦地那归真，享年六十三岁，安葬在他的清真寺旁。"
+   }
+  },
+  {
+   "head": {
+    "en": "A mercy to the worlds",
+    "fr": "Une miséricorde pour les mondes",
+    "es": "Una misericordia para los mundos",
+    "pt": "Uma misericórdia para os mundos",
+    "ru": "Милость для миров",
+    "ur": "رحمۃٌ للعالمین",
+    "hi": "रहमतुल-लिल-आलमीन",
+    "bn": "বিশ্বজগতের জন্য রহমত",
+    "zh": "给全世界的恩惠"
+   },
+   "body": {
+    "en": "Allah describes him as a mercy to all the worlds and as having a great character. He was kind to children, gentle with animals, and just to everyone.",
+    "fr": "Allah le décrit comme une miséricorde pour tous les mondes et d'un grand caractère. Il était bon avec les enfants, doux avec les animaux et juste envers tous.",
+    "es": "Allah lo describe como una misericordia para todos los mundos y de gran carácter. Era bondadoso con los niños, gentil con los animales y justo con todos.",
+    "pt": "Allah o descreve como uma misericórdia para todos os mundos e de grande caráter. Era bondoso com as crianças, gentil com os animais e justo com todos.",
+    "ru": "Аллах называет его милостью для миров и человеком великого нрава. Он был добр к детям, мягок с животными и справедлив ко всем.",
+    "ur": "اللہ نے آپ کو تمام جہانوں کے لیے رحمت اور اخلاقِ عظیم والا فرمایا۔ آپ بچوں پر شفیق، جانوروں پر نرم اور سب کے ساتھ انصاف کرنے والے تھے۔",
+    "hi": "अल्लाह ने आपको तमाम जहानों के लिए रहमत और अख़लाक़-ए-अज़ीम वाला फ़रमाया। आप बच्चों पर शफ़ीक़, जानवरों पर नरम और सबके साथ इंसाफ़ करने वाले थे।",
+    "bn": "আল্লাহ তাঁকে সমগ্র জগতের জন্য রহমত এবং মহান চরিত্রের অধিকারী বলেছেন। তিনি শিশুদের প্রতি স্নেহশীল, প্রাণীদের প্রতি কোমল এবং সবার প্রতি ন্যায়বান ছিলেন।",
+    "zh": "真主称他为给全世界的恩惠，并具有伟大的品德。他善待儿童，温和对待动物，对所有人公正。"
+   },
+   "ref": "Qur'an 21:107",
+   "arabic": "وَمَا أَرْسَلْنَاكَ إِلَّا رَحْمَةً لِلْعَالَمِينَ"
+  }
+ ],
+ "schema": 1
+}

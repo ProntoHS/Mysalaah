@@ -39,6 +39,7 @@ from .journey_jigsaw import Screen as JourneyJigsawScreen
 from .mosque_maze import Screen as MosqueMazeScreen
 from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
+from .topics import TOPICS, TopicScreen
 from .wudu import WORDS_PX as WUDU_WORDS_PX, Steps, WuduStep
 from .radio import RadioScreen, Stations
 from .local import LocalScreen, Nearby
@@ -721,6 +722,10 @@ NIGHT_TEXT = "#E6E7E3"
 # Settings screen, the update messages -- fall back to English through the pack fallback that
 # has always been there, so nothing goes blank.
 ARABIC_ONLY = "ar"
+
+#: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
+#: topics (2.83). Each is a box in assets/knowledge-menu/menu.json.
+KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -3332,6 +3337,10 @@ class MainWindow(QtWidgets.QWidget):
             /* The kalima's translation, three times the size where it fits: no font-size here,
                because PassageReader.fit_the_meaning measures and sets it. 2.82. */
             QLabel#kalimaMeaning {{ color:{c.strong}; }}
+            QWidget#topicScreen {{ background:{c.paper}; }}
+            QLabel#topicHead {{ font-size:{px(52)}px; font-weight:bold; color:{c.strong}; }}
+            QLabel#topicRef {{ font-size:{px(24)}px; color:{c.stone}; font-style:italic; }}
+            QFrame#topicCell {{ border:{px(2)}px solid {c.stone}; border-radius:{px(10)}px; }}
             QScrollArea {{ background:{c.paper}; }}
             QPushButton#surahRow {{ background:{c.paper}; border:{px(2)}px solid {c.line};
                                     border-radius:{px(12)}px; text-align:left; }}
@@ -4376,14 +4385,21 @@ class MainWindow(QtWidgets.QWidget):
         # And the six kalima beside it since 2.80: Harry moved their tile here from the du'a menu,
         # where it was the eighteenth square and not a kind of du'a. The tile is drawn into the
         # films by tools/move_kalima_tile.py; the "kalima" box in menu.json is where it sits.
-        self.knowledge_menu = DuaMenu(self, names=("wudu", "kalima"), folder="knowledge-menu",
-                                      across=1)
+        # And the five topics since 2.83, after them in the order they were drawn: the pillars,
+        # the six articles of faith, Ramadan, the Prophet's life and the 99 names. Six across, as
+        # the sheet is, so that is how the tiles are laid out here.
+        self.knowledge_menu = DuaMenu(self, names=KNOWLEDGE_TILES, folder="knowledge-menu",
+                                      across=6)
         if self.knowledge_menu.ready and self.wudu_menu is not None:
             self.knowledge_menu.chose.connect(self.chose_from_the_knowledge_menu)
             stack.addWidget(self.knowledge_menu)
         else:
             self.knowledge_menu.deleteLater()
             self.knowledge_menu = None
+
+        self.topic_screen = TopicScreen(self)
+        self.topic_screen.back.connect(self.open_the_knowledge_menu)
+        stack.addWidget(self.topic_screen)
 
         self.wudu_step = WuduStep(self)
         self.wudu_step.back.connect(self.open_the_wudu_steps)
@@ -4736,7 +4752,15 @@ class MainWindow(QtWidgets.QWidget):
         self.stir()
         if name == "kalima":
             return self.open_section("kalima")
+        if name in TOPICS:
+            return self.open_topic(name)
         self.open_the_wudu_steps()
+
+    def open_topic(self, name: str) -> None:
+        """One of the five Knowledge topics, from its first page."""
+        if self.topic_screen.open(name):
+            self.corner_screen.setCurrentWidget(self.topic_screen)
+            self.stack.setCurrentWidget(self.corner_page)
 
     def open_the_knowledge_menu(self) -> None:
         """Where the Knowledge tile lands: Wu'du, and room for what comes after it."""

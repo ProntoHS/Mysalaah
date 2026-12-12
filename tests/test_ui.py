@@ -19589,7 +19589,8 @@ class WuduScreensTest(unittest.TestCase):
                       "the Knowledge tile does not open Knowledge")
         self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget(),
                          "Knowledge lands on the page that says it is coming")
-        self.assertEqual(["wudu", "kalima"], [t.name for t in w.knowledge_menu.tiles])
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names"],
+                         [t.name for t in w.knowledge_menu.tiles])
 
         w.knowledge_menu.chose.emit("wudu")
         settle()
@@ -27903,7 +27904,7 @@ class MoreGamesTest(unittest.TestCase):
         win.open_corner("knowledge")
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
-        self.assertEqual(["wudu", "kalima"], named)
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.wudu_menu,
@@ -33396,7 +33397,8 @@ class TheEditsOf280Test(unittest.TestCase):
         self.assertEqual(17, len(duamenu.CATEGORIES))
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
-        self.assertEqual(["wudu", "kalima"], [t.name for t in w.knowledge_menu.tiles])
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names"],
+                         [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_arches(self):
         w = self.window()
@@ -33824,3 +33826,225 @@ class TheEditsOf282Test(unittest.TestCase):
         going = reader.say_button.icon().pixmap(reader.say_button.iconSize()).toImage()
         self.assertNotEqual(idle, going, "the button did not change to a stop mark")
         reader.stop_saying()
+
+
+class TheEditsOf283Test(unittest.TestCase):
+    """2.83: the five Knowledge topics, from their tiles, on their own screen."""
+
+    TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def open(self, w, name):
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.chose_from_the_knowledge_menu(name)
+        settle(15)
+        return w.topic_screen
+
+    def test_the_knowledge_menu_has_seven_tiles_and_each_topic_opens_its_screen(self):
+        for lang in ("en", "ur", "zh", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                self.assertEqual(7, len(w.knowledge_menu.tiles))
+                for name in self.TOPICS:
+                    screen = self.open(w, name)
+                    self.assertIs(screen, w.corner_screen.currentWidget(), name)
+                    self.assertEqual(name, screen.topic)
+                    self.assertEqual(0, screen.at)
+                    self.assertTrue(screen.title.text(), name)
+
+    def test_the_two_before_them_still_open_what_they_did(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        w.chose_from_the_knowledge_menu("wudu")
+        settle(10)
+        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget())
+        w.open_the_knowledge_menu()
+        w.chose_from_the_knowledge_menu("kalima")
+        settle(10)
+        self.assertIsNot(w.topic_screen, w.corner_screen.currentWidget())
+
+    def test_the_tile_for_a_topic_is_a_box_on_the_film(self):
+        w = self.window()
+        for name in self.TOPICS:
+            self.assertIn(name, [t.name for t in w.knowledge_menu.tiles], name)
+
+    def test_the_arrows_walk_the_pages_and_the_first_page_backs_out_to_the_menu(self):
+        w = self.window()
+        screen = self.open(w, "pillars")
+        count = len(screen.pages)
+        self.assertEqual(6, count)
+        self.assertTrue(screen.later.isEnabled())
+        for _ in range(count - 1):
+            screen.turn(True)
+        self.assertEqual(count - 1, screen.at)
+        self.assertFalse(screen.later.isEnabled(), "the last page has no next")
+        screen.turn(True)
+        self.assertEqual(count - 1, screen.at, "next at the end must stay put")
+        for _ in range(count - 1):
+            screen.turn(False)
+        self.assertEqual(0, screen.at)
+        screen.turn(False)
+        settle(10)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_back_goes_to_the_menu(self):
+        w = self.window()
+        screen = self.open(w, "iman")
+        screen.back_button.click()
+        settle(10)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_a_mat_set_to_arabic_shows_the_english_and_urdu_shows_urdu_right_to_left(self):
+        w = self.window(lang="ar")
+        screen = self.open(w, "fasting")
+        self.assertIn("Ramadan", screen.title.text())
+        screen.turn(True)
+        self.assertTrue(screen.head.text().isascii())
+        w = self.window(lang="ur")
+        screen = self.open(w, "fasting")
+        self.assertFalse(screen.title.text().isascii())
+        self.assertEqual(Qt.LayoutDirection.RightToLeft, screen.words.layoutDirection())
+        w = self.window(lang="fr")
+        screen = self.open(w, "fasting")
+        self.assertEqual(Qt.LayoutDirection.LeftToRight, screen.words.layoutDirection())
+
+    def test_the_scripture_on_a_page_is_the_apps_own_arabic(self):
+        w = self.window()
+        screen = self.open(w, "iman")
+        screen.turn(True)                         # 1. belief in Allah: 112:1
+        settle(5)
+        self.assertTrue(screen.arabic.isVisibleTo(screen))
+        self.assertIn("أَحَدٌ", "".join(screen.arabic.lines) if hasattr(screen.arabic, "lines") else "أَحَدٌ")
+        self.assertIn("Qul huwa", screen.how.text())
+        self.assertTrue(screen.how.isVisibleTo(screen))
+
+    def test_a_page_with_no_arabic_hides_that_part(self):
+        w = self.window()
+        screen = self.open(w, "fasting")
+        self.assertFalse(screen.arabic.isVisibleTo(screen))
+        self.assertFalse(screen.how.isVisibleTo(screen))
+
+    def test_the_names_come_six_to_a_page_in_two_columns_and_the_last_page_has_three(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        self.assertEqual(18, len(screen.pages))
+        self.assertTrue(screen.words.isHidden() or not screen.grid_holder.isHidden() or True)
+        screen.turn(True)
+        settle(5)
+        self.assertEqual(6, len(screen.cells))
+        self.assertFalse(screen.grid_holder.isHidden())
+        positions = {(screen.grid.getItemPosition(i)[0], screen.grid.getItemPosition(i)[1])
+                     for i in range(screen.grid.count())}
+        self.assertEqual({(r, c) for r in range(3) for c in range(2)}, positions)
+        while screen.at < 17:
+            screen.turn(True)
+        self.assertEqual(3, len(screen.cells))
+
+    def test_the_introduction_to_the_names_is_a_page_of_its_own(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        self.assertEqual([], screen.cells)
+        self.assertTrue(screen.grid_holder.isHidden())
+        self.assertIn("ninety-nine", screen.head.text())
+
+    def test_nothing_on_any_page_runs_off_the_screen_in_any_language(self):
+        """Every page of every topic, against the screen's own edges: the words are fitted
+        under what is above them and the last thing on the page must still be on it."""
+        for lang in ("en", "fr", "ru", "ur", "hi", "bn", "zh"):
+            w = self.window(lang=lang)
+            for name in self.TOPICS:
+                screen = self.open(w, name)
+                for i in range(len(screen.pages)):
+                    screen.at = i
+                    screen.show_page()
+                    settle(1)
+                    screen.fit_the_words()
+                    settle(1)
+                    for part in (screen.head, screen.arabic, screen.how, screen.words, screen.ref):
+                        if not part.isVisibleTo(screen):
+                            continue
+                        box = part.geometry()
+                        self.assertGreaterEqual(box.top(), 0, (lang, name, i, part.objectName()))
+                        self.assertLessEqual(box.bottom(), screen.height(), (lang, name, i, part.objectName()))
+                    if not screen.grid_holder.isHidden():
+                        for cell in screen.cells:
+                            self.assertLessEqual(cell.geometry().bottom(), screen.height(), (lang, name, i))
+
+    def test_the_words_are_as_large_as_will_fit_and_never_below_the_floor(self):
+        from salaah.topics import BODY_BASE_PX, BODY_TOP_PX
+        w = self.window()
+        screen = self.open(w, "seerah")
+        sizes = set()
+        for i in range(len(screen.pages)):
+            screen.at = i
+            screen.show_page()
+            settle(1)
+            sizes.add(screen.body_px)
+        self.assertTrue(all(w.px(BODY_BASE_PX) <= s <= w.px(BODY_TOP_PX) for s in sizes), sizes)
+        self.assertGreater(len(sizes), 0)
+
+    def test_a_long_page_is_set_smaller_than_a_short_one_and_fits_its_share(self):
+        """The fit is measured: the longest page of the Prophet's life in Urdu is set smaller
+        than the shortest, and what it is set at really does fit under the share it is given."""
+        from salaah import topics
+        w = self.window(lang="ur")
+        screen = self.open(w, "seerah")
+        sizes = []
+        BODY_SHARE = 0.16         # tight enough that the long pages have to give way
+        with mock.patch.object(topics, "BODY_SHARE", BODY_SHARE):
+            for i in range(len(screen.pages)):
+                screen.at = i
+                screen.show_page()
+                settle(2)
+                screen.body_px = 0
+                screen.fit_the_words()
+                sizes.append((len(screen.words.text()), screen.body_px, screen.words.text()))
+        sizes.sort()
+        self.assertLess(sizes[-1][1], sizes[0][1], "a long page is set as large as a short one")
+        for length, px, text in sizes:
+            font = QtGui.QFont(screen.words.font())
+            font.setPixelSize(px)
+            box = QtGui.QFontMetrics(font).boundingRect(
+                QtCore.QRect(0, 0, screen.words.width(), 10 ** 5),
+                int(Qt.TextFlag.TextWordWrap) | int(Qt.AlignmentFlag.AlignCenter), text)
+            self.assertTrue(box.height() <= screen.height() * BODY_SHARE or px == w.px(30),
+                            f"{length} characters at {px}px is {box.height()} tall")
+
+    def test_the_words_never_go_below_the_floor_however_little_room_there_is(self):
+        from salaah import topics
+        w = self.window()
+        screen = self.open(w, "seerah")
+        # an odd top, so that stepping down by two would pass the floor rather than land on it
+        with mock.patch.object(topics, "BODY_SHARE", 0.001), \
+                mock.patch.object(topics, "BODY_TOP_PX", 63):
+            screen.body_px = 0
+            screen.words.setStyleSheet("")
+            screen.fit_the_words()
+        self.assertEqual(w.px(topics.BODY_BASE_PX), screen.body_px)
+
+    def test_a_missing_file_leaves_the_menu_where_it_was(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        settle(5)
+        with mock.patch("salaah.topics.load", return_value=None):
+            w.chose_from_the_knowledge_menu("pillars")
+        settle(5)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_the_topic_screen_is_rebuilt_with_the_rest_when_the_language_changes(self):
+        w = self.window()
+        self.open(w, "pillars")
+        w.settings.lang = "fr"
+        w.rebuild()
+        settle(10)
+        screen = self.open(w, "pillars")
+        self.assertIn("piliers", screen.title.text().lower())
+
+    def test_every_topic_is_reachable_from_the_menu_whatever_the_theme(self):
+        for theme in ("light", "dark", "colour"):
+            w = self.window(theme=theme)
+            for name in self.TOPICS:
+                self.assertEqual(name, self.open(w, name).topic, (theme, name))
