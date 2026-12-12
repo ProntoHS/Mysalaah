@@ -353,6 +353,48 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.rescale()
 
 
+class FittedPicture(QtWidgets.QLabel):
+    """One picture drawn whole and as large as the page allows, never scrolled (2.86: the six
+    articles). The page behind it takes the picture's own background colour, so a screen of a
+    different shape than the picture's 16:9 shows no border of another colour."""
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setMinimumSize(1, 1)
+        self.source = QtGui.QPixmap()
+        self.path = ""
+
+    def show_picture(self, path: Path) -> bool:
+        self.path = str(path)
+        self.source = QtGui.QPixmap(str(path))
+        self.rescale()
+        return not self.source.isNull()
+
+    def background(self) -> str:
+        if self.source.isNull():
+            return "#000000"
+        return QtGui.QColor(self.source.toImage().pixel(2, 2)).name()
+
+    def rescale(self) -> None:
+        if self.source.isNull():
+            self.clear()
+            return
+        self.setStyleSheet(f"background:{self.background()};")
+        self.setPixmap(self.source.scaled(max(1, self.width()), max(1, self.height()),
+                                          Qt.AspectRatioMode.KeepAspectRatio,
+                                          Qt.TransformationMode.SmoothTransformation))
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.rescale()
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self.rescale()
+
+
 def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
     """The picture for a "layout": "scroll" topic: assets/content/topics/<images>/<theme>/
     <name>[.<lang>].png, English (no suffix) where there is none for the language."""
@@ -463,6 +505,9 @@ class TopicScreen(QtWidgets.QWidget):
         self.scroller = ScrollingPicture(window)
         self.scroller.hide()
         outer.addWidget(self.scroller, 1)
+        self.fitted = FittedPicture(window)
+        self.fitted.hide()
+        outer.addWidget(self.fitted, 1)
         self.body_widgets = (self.head, self.arabic, self.how, self.words, self.grid_holder, self.ref)
 
     # Language
@@ -482,7 +527,7 @@ class TopicScreen(QtWidgets.QWidget):
             return False
         self.topic, self.data = topic, data
         # A picture or a board is one page, whatever the data under it holds
-        self.pages = [data["items"][:1]] if data.get("layout") in ("scroll", "columns") \
+        self.pages = [data["items"][:1]] if data.get("layout") in ("scroll", "columns", "picture") \
             else pages_of(data)
         self.at = max(0, min(at, len(self.pages) - 1))
         self.show_page()
@@ -531,10 +576,15 @@ class TopicScreen(QtWidgets.QWidget):
             self.show_the_board(lang)
             return
         if layout == "scroll":
+            self.fitted.hide()
             self.show_the_scroll(lang)
+            return
+        if layout == "picture":
+            self.show_the_picture(lang)
             return
         self.board.hide()
         self.scroller.hide()
+        self.fitted.hide()
         self.outer.setStretchFactor(self.body, 1)
         self.setStyleSheet("")
         direction = Qt.LayoutDirection.RightToLeft if self.rtl_text() \
@@ -551,6 +601,19 @@ class TopicScreen(QtWidgets.QWidget):
         else:
             self.several(page, lang)
         self.fit_the_words()
+
+    def show_the_picture(self, lang: str) -> None:
+        """One whole picture for the theme and the language, with no scrollbar."""
+        for w in self.body_widgets:
+            w.hide()
+        self.board.hide()
+        self.scroller.hide()
+        self.outer.setStretchFactor(self.body, 0)
+        path = picture_for(self.win.assets, self.data, self.win.settings.theme or "light", lang)
+        self.fitted.show()
+        if path is not None:
+            self.fitted.show_picture(path)
+            self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.fitted.background()}; }}")
 
     def show_the_scroll(self, lang: str) -> None:
         """One tall picture in a scroll area, for the theme and the language."""
@@ -569,6 +632,7 @@ class TopicScreen(QtWidgets.QWidget):
         for w in self.body_widgets:
             w.hide()
         self.scroller.hide()
+        self.fitted.hide()
         self.outer.setStretchFactor(self.body, 0)
         self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.board.look()['page']}; }}")
         self.board.show_data(self.data, lang)

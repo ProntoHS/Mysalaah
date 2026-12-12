@@ -5209,7 +5209,7 @@ class MainWindow(QtWidgets.QWidget):
         faster during a prayer than it does anywhere else.
         """
         minutes = getattr(self.settings, "sleep_after", 0)
-        if minutes and self.playing:
+        if minutes and (self.playing or self.recitation_is_held()):
             minutes = max(minutes, PRAYER_QUIET_MINUTES)
         if minutes and hasattr(self, "idle"):
             self.idle.start(int(minutes * 60_000))
@@ -5229,11 +5229,21 @@ class MainWindow(QtWidgets.QWidget):
         # Somebody listening to a surah is not idle. Going to sleep over the recitation would
         # be the rudest possible moment to do it -- and that holds during a prayer too, which
         # is why this check comes after the prayer stopped being exempt rather than before.
-        if (hasattr(self, "reader") and self.reader.reciting) or self.saying_a_passage():
+        # ...BUT NOT A PAUSED ONE, since 2.86. Harry, 12 December 2026: "I was on quran recitation
+        # and paused it and walked away, it did not go to sleep mode, it should after 3 mins? I
+        # have something similar in salaah steps, replicate that rule here." A held voice is
+        # silence, and silence on a mat nobody is at is what drains the battery. It gets the
+        # prayer's three minutes as a floor (see stir), and sleep() lets go of the held voice.
+        if ((hasattr(self, "reader") and self.reader.reciting) or self.saying_a_passage()) \
+                and not self.recitation_is_held():
             return self.stir()
         if self.playing and self.something_is_sounding():
             return self.stir()
         self.sleep()
+
+    def recitation_is_held(self) -> bool:
+        """Is the voice paused -- held by the ring or the button, not playing and not stopped?"""
+        return bool(getattr(getattr(self, "recitation", None), "held", False))
 
     def something_is_sounding(self) -> bool:
         """Whether a noise is coming out of the mat right now.

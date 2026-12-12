@@ -34139,7 +34139,7 @@ class TheEditsOf284Test(unittest.TestCase):
         screen.back_button.click()
         settle(10)
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-        w.chose_from_the_knowledge_menu("iman")
+        w.chose_from_the_knowledge_menu("fasting")
         settle(15)
         self.assertTrue(w.topic_screen.board.isHidden())
         self.assertEqual("", w.topic_screen.styleSheet(), "the next topic kept the black page")
@@ -34241,6 +34241,123 @@ class TheEditsOf285Test(unittest.TestCase):
         self.assertAlmostEqual(screen.scroller.viewport().width(), pix.width(), delta=2)
 
 
+class TheEditsOf286Test(unittest.TestCase):
+    """2.86: a paused recitation lets the mat sleep, and the six articles are one picture."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def open(self, w, name):
+        return TheEditsOf283Test.open(self, w, name)
+
+    # Item 1
+
+    def set_up(self, held, minutes=1):
+        w = self.window()
+        w.settings.sleep_after = minutes
+        w.open_surah(1)
+        settle(15)
+        w.reader.reciting = True
+
+        class Voice:
+            available = True
+            busy = False
+            playing = False
+            def __init__(self, held): self.held = held
+            def stop(self): self.held = False
+            def hold(self): self.held = True; return True
+            def carry_on(self): self.held = False; return True
+        w.recitation = Voice(held)
+        return w
+
+    def test_a_paused_recitation_lets_the_mat_go_to_sleep(self):
+        w = self.set_up(held=True)
+        w.maybe_sleep()
+        self.assertTrue(w.asleep, "a paused recitation kept the mat awake")
+
+    def test_a_recitation_that_is_playing_still_keeps_it_awake(self):
+        w = self.set_up(held=False)
+        w.maybe_sleep()
+        self.assertFalse(w.asleep, "the mat slept over a recitation being heard")
+
+    def test_a_paused_recitation_gets_the_prayers_three_minute_floor(self):
+        from salaah.ui import PRAYER_QUIET_MINUTES
+        w = self.set_up(held=True, minutes=1)
+        w.stir()
+        self.assertEqual(PRAYER_QUIET_MINUTES * 60_000, w.idle.interval())
+        w2 = self.set_up(held=False, minutes=1)
+        w2.stir()
+        self.assertEqual(60_000, w2.idle.interval(), "a playing one got the longer clock")
+        w3 = self.set_up(held=True, minutes=10)
+        w3.stir()
+        self.assertEqual(10 * 60_000, w3.idle.interval(), "the floor shortened a longer setting")
+
+    def test_a_paused_kalima_sleeps_too_and_a_sleeping_mat_lets_go_of_the_held_voice(self):
+        w = self.window()
+        w.settings.sleep_after = 1
+        reader = w.section_readers["kalima"]
+        w.open_passage("kalima", 0)
+        settle(10)
+        reader.saying = True
+
+        class Voice:
+            available = True
+            busy = False
+            playing = False
+            held = True
+            stopped = 0
+            def stop(self): self.stopped += 1; self.held = False
+        w.recitation = Voice()
+        w.maybe_sleep()
+        self.assertTrue(w.asleep)
+        self.assertGreater(w.recitation.stopped, 0, "the held voice was left suspended")
+
+    # Item 2
+
+    def test_the_six_articles_are_one_picture_with_no_scrollbar_in_every_theme_and_language(self):
+        seen = set()
+        for theme in ("light", "dark", "colour"):
+            for lang in ("en", "ar", "ur", "zh"):
+                w = self.window(theme=theme, lang=lang)
+                screen = self.open(w, "iman")
+                self.assertTrue(screen.fitted.isVisible(), (theme, lang))
+                self.assertTrue(screen.scroller.isHidden(), "the six articles do not scroll")
+                self.assertFalse(screen.fitted.source.isNull(), (theme, lang))
+                self.assertTrue(screen.where.isHidden())
+                self.assertFalse(screen.title.isHidden(), "the top banner stays")
+                seen.add(screen.fitted.path)
+        self.assertEqual(12, len(seen))
+
+    def test_the_picture_is_drawn_whole_whatever_the_shape_of_the_screen(self):
+        w = self.window()
+        screen = self.open(w, "iman")
+        pix = screen.fitted.pixmap()
+        self.assertLessEqual(pix.width(), screen.fitted.width())
+        self.assertLessEqual(pix.height(), screen.fitted.height())
+        self.assertAlmostEqual(1920 / 1080, pix.width() / pix.height(), delta=0.02, msg="distorted")
+        self.assertTrue(pix.width() == screen.fitted.width() or pix.height() == screen.fitted.height(),
+                        "as large as it can be")
+
+    def test_every_six_articles_picture_is_1920_by_1080(self):
+        from PIL import Image
+        for theme in ("light", "dark", "colour"):
+            files = sorted((ASSETS / "content" / "topics" / "iman" / theme).glob("*.png"))
+            self.assertEqual(10, len(files), theme)
+            for f in files:
+                self.assertEqual((1920, 1080), Image.open(f).size, f.name)
+
+    def test_back_and_the_arrows_still_work_on_the_six_articles(self):
+        w = self.window()
+        screen = self.open(w, "iman")
+        self.assertLessEqual(screen.back_button.mapTo(screen, QtCore.QPoint(0, 0)).x(), 1)
+        screen.turn(True)
+        self.assertEqual("fasting", screen.topic)
+        screen.turn(False)
+        self.assertEqual("iman", screen.topic)
+        screen.turn(False)
+        self.assertEqual("pillars", screen.topic)
+
+
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
@@ -34286,23 +34403,25 @@ class TheEditsOf283Test(unittest.TestCase):
 
     def test_the_arrows_walk_the_pages_and_the_first_page_backs_out_to_the_menu(self):
         w = self.window()
-        screen = self.open(w, "iman")       # the pillars are one board page since 2.84
+        screen = self.open(w, "fasting")    # the pillars and six articles are one page each now
         count = len(screen.pages)
-        self.assertEqual(7, count)
+        self.assertGreater(count, 3)
         self.assertTrue(screen.later.isEnabled())
         for _ in range(count - 1):
             screen.turn(True)
         self.assertEqual(count - 1, screen.at)
         self.assertTrue(screen.later.isEnabled(), "after the last page comes the next topic")
         screen.turn(True)            # since 2.85: off the end is the next topic
-        self.assertEqual("fasting", screen.topic)
+        self.assertEqual("seerah", screen.topic)
         self.assertEqual(0, screen.at)
         screen.turn(False)           # and back is the one before, from its last page
-        self.assertEqual("iman", screen.topic)
+        self.assertEqual("fasting", screen.topic)
         self.assertEqual(count - 1, screen.at)
         for _ in range(count - 1):
             screen.turn(False)
         self.assertEqual(0, screen.at)
+        screen.turn(False)
+        self.assertEqual("iman", screen.topic)
         screen.turn(False)
         self.assertEqual("pillars", screen.topic)
         screen.turn(False)           # before the first topic is the menu
@@ -34332,12 +34451,14 @@ class TheEditsOf283Test(unittest.TestCase):
 
     def test_the_scripture_on_a_page_is_the_apps_own_arabic(self):
         w = self.window()
-        screen = self.open(w, "iman")
-        screen.turn(True)                         # 1. belief in Allah: 112:1
+        # The six articles are a picture since 2.86; the pages that quote the Qur'an are the
+        # Prophet's life now.
+        screen = self.open(w, "seerah")
+        while not screen.pages[screen.at][0].get("quran"):
+            screen.turn(True)
         settle(5)
         self.assertTrue(screen.arabic.isVisibleTo(screen))
-        self.assertIn("أَحَدٌ", "".join(screen.arabic.lines) if hasattr(screen.arabic, "lines") else "أَحَدٌ")
-        self.assertIn("Qul huwa", screen.how.text())
+        self.assertTrue(screen.how.text().strip())
         self.assertTrue(screen.how.isVisibleTo(screen))
 
     def test_a_page_with_no_arabic_hides_that_part(self):

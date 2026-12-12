@@ -212,5 +212,8 @@
    }
   }
  ],
+ "layout": "picture",
+ "images": "iman",
+ "picture": "six-articles",
  "schema": 1
 }
