@@ -687,6 +687,10 @@ class TextBox(QtWidgets.QWidget):
         #: default; the prayer screen turns it on. 2.74.
         self.centred = False
         self.highlight: tuple[int, int] | None = None   # (line, word being recited)
+        #: The furthest word recited so far, (line, word), counted inclusively. Every word up to
+        #: it stays lit, so a page turns red as it is read. None: no trail (every screen but the
+        #: Qur'an reader, which sets it). 2.81
+        self.progress: tuple[int, int] | None = None
         self.highlight_color: str | None = None   # None: the theme's red
         self.lines: list[str] = []
         self.scale = 1.0
@@ -714,11 +718,17 @@ class TextBox(QtWidgets.QWidget):
     def set_lines(self, lines: list[str]) -> None:
         self.lines = [x for x in lines if x]
         self.highlight = None
+        self.progress = None
         self.update()
 
     def set_highlight(self, where: tuple[int, int] | None) -> None:
         if where != self.highlight:
             self.highlight = where
+            self.update()
+
+    def set_progress(self, where: tuple[int, int] | None) -> None:
+        if where != self.progress:
+            self.progress = where
             self.update()
 
     SLACK = 0.88   # never fill the box right to its edge; set per box below
@@ -824,7 +834,8 @@ class TextBox(QtWidgets.QWidget):
             for word in placed:
                 n = counts.get(word.line, 0)
                 counts[word.line] = n + 1
-                lit = self.highlight == (word.line, n)
+                lit = self.highlight == (word.line, n) or (
+                    self.progress is not None and (word.line, n) <= self.progress)
                 p.setPen(lit_ink if lit else ink)
                 p.drawText(QtCore.QRect(word.x, top + word.y, word.width + 2, word.height),
                            int(Qt.AlignmentFlag.AlignLeft) | int(Qt.AlignmentFlag.AlignVCenter), word.text)
@@ -885,6 +896,9 @@ class ParallelText(QtWidgets.QWidget):
         #: Per row, per Arabic word, which groups of the left column to light -- see lit_meaning.
         self.lights: list | None = None
         self.highlight: tuple[int, int] | None = None
+        #: The furthest Arabic word recited, (row, word), inclusive; everything up to it, and
+        #: the stretch of the meaning that goes with it, stays red. None: no trail. 2.81
+        self.progress: tuple[int, int] | None = None
         self.scale = 1.0
         #: Like pages of a book: each column's lines centred in it, and the shorter side of a
         #: row centred against the taller. Off by default (the Qur'an reader keeps its edges);
@@ -916,6 +930,7 @@ class ParallelText(QtWidgets.QWidget):
         self.meaning_rtl = rtl
         self.lights = list(lights) if lights is not None else None
         self.highlight = None
+        self.progress = None
         self._cache = None
         self.update()
 
@@ -923,6 +938,24 @@ class ParallelText(QtWidgets.QWidget):
         if where != self.highlight:
             self.highlight = where
             self.update()
+
+    def set_progress(self, where: tuple[int, int] | None) -> None:
+        if where != self.progress:
+            self.progress = where
+            self.update()
+
+    def read_meaning(self, row: int) -> set:
+        """The words of the meaning that go with every Arabic word recited so far in this row."""
+        if self.progress is None or row > self.progress[0]:
+            return set()
+        if not self.meaning[row:row + 1]:
+            return set()
+        if row < self.progress[0]:
+            return set(range(len(wrappable(self.meaning[row]))))
+        got: set = set()
+        for word in range(self.progress[1] + 1):
+            got.update(self.lit_meaning(row, word))
+        return got
 
     def columns(self) -> tuple[int, int, int]:
         """Width of the Arabic column, of the translation column, and the gap between."""
@@ -1011,18 +1044,21 @@ class ParallelText(QtWidgets.QWidget):
         self._cache = (key, result)
         return result
 
-    def lit_meaning(self, row: int) -> range:
+    def lit_meaning(self, row: int, at: int | None = None) -> range:
         """Which translation words to light while the Arabic is on its highlighted word: the
-        same stretch of the verse, in proportion."""
-        if self.highlight is None or self.highlight[0] != row:
-            return range(0)
+        same stretch of the verse, in proportion. [at] asks about another Arabic word of the
+        row instead, which is how the trail of read words is worked out."""
+        if at is None:
+            if self.highlight is None or self.highlight[0] != row:
+                return range(0)
+            at = self.highlight[1]
         # Counted the same way the words were laid out, or the red would land on the wrong
         # piece: Chinese is placed character by character, not word by word.
         arabic_words = len(wrappable(self.arabic[row]))
         meaning_words = len(wrappable(self.meaning[row]))
         if not arabic_words or not meaning_words:
             return range(0)
-        word = min(self.highlight[1], arabic_words - 1)
+        word = min(at, arabic_words - 1)
         # A TRANSLITERATION NOW CARRIES ITS OWN MAP, AND THIS REVERSES A FINDING FROM 2.72.
         #
         # At 2.72 an "exact" branch was written here, sabotaged, found to change nothing, and
@@ -1087,14 +1123,15 @@ class ParallelText(QtWidgets.QWidget):
             p.setFont(arabic_font)
             p.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
             for i, word in enumerate(arabic):
-                lit = self.highlight == (n, i)
+                lit = self.highlight == (n, i) or (
+                    self.progress is not None and (n, i) <= self.progress)
                 p.setPen(red if lit else ink)
                 p.drawText(QtCore.QRect(arabic_x + word.x, y + arabic_dy + word.y,
                                         word.width + 2, word.height), flags, word.text)
             p.setFont(latin_font)
             p.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.meaning_rtl
                                  else Qt.LayoutDirection.LeftToRight)
-            lit_words = self.lit_meaning(n)
+            lit_words = set(self.lit_meaning(n)) | self.read_meaning(n)
             for i, word in enumerate(meaning):
                 p.setPen(red if i in lit_words else ink)
                 p.drawText(QtCore.QRect(meaning_x + word.x, y + meaning_dy + word.y,

@@ -33433,7 +33433,10 @@ class TheEditsOf280Test(unittest.TestCase):
         self.assertEqual(["Light", "Dark", "Colour"], seen["en"])
         self.assertGreaterEqual(len(seen), 9)
 
-    # --- 4: the recited word goes back to ink --------------------------------------------
+    # --- 4: the words recited STAY red, so the page fills up (2.81) ----------------------
+    # 2.80 read "once it turns red it stays red" as a complaint and took the trail away. It was
+    # the request: Harry, 12 December 2026, with a photo -- "the previous words spoken are still
+    # white, they should be red, the same across all 3 themes".
 
     def red_mask(self, widget):
         import numpy as np
@@ -33444,7 +33447,7 @@ class TheEditsOf280Test(unittest.TestCase):
         b, g, r = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
         return (r > 150) & (g < 90) & (b < 90)
 
-    def test_only_the_word_being_recited_is_red_and_the_page_never_fills_up(self):
+    def test_every_word_recited_stays_red_and_the_page_fills_up(self):
         for lang in ("en", ""):
             with self.subTest("translated" if lang else "arabic only"):
                 w = self.window(lang=lang)
@@ -33454,23 +33457,142 @@ class TheEditsOf280Test(unittest.TestCase):
                 spread.highlight_at(1, None)
                 settle(2)
                 before = self.red_mask(spread)
-                lit = []
+                seen = []
                 for word in (0, 1, 2, 3):
                     spread.highlight_at(1, word)
                     settle(2)
-                    now = self.red_mask(spread) & ~before
-                    self.assertTrue(now.any(), f"word {word} did not go red")
-                    lit.append(now)
-                # Each word's red must be GONE once the voice has moved to the next: a trail of
-                # red behind the voice is how a full page ends up red.
+                    seen.append(self.red_mask(spread) & ~before)
+                    self.assertTrue(seen[-1].any(), f"word {word} did not go red")
+                sizes = [int(m.sum()) for m in seen]
+                self.assertEqual(sizes, sorted(sizes), "the red shrank while the voice moved on")
+                self.assertGreater(sizes[3], sizes[0] * 1.2, "nothing is piling up behind the voice")
                 for earlier in range(3):
-                    still = int((lit[earlier] & lit[3]).sum())
-                    self.assertLess(still, 0.1 * int(lit[earlier].sum()),
-                                    f"word {earlier} was still red when the voice was on word 3")
+                    kept = int((seen[earlier] & seen[3]).sum())
+                    self.assertGreater(kept, 0.8 * int(seen[earlier].sum()),
+                                       f"word {earlier} went white again when the voice moved on")
+                # A gap between words, or the end of a verse, must not take the trail away.
                 spread.highlight_at(1, None)
                 settle(2)
-                self.assertFalse((self.red_mask(spread) & ~before).any(),
-                                 "a word stayed red after the voice moved on")
+                self.assertGreaterEqual(int((self.red_mask(spread) & ~before).sum()), sizes[3],
+                                        "the trail went when the voice paused")
+
+    def test_the_verses_before_it_are_red_all_through(self):
+        w = self.window(lang="en")
+        w.open_surah(1)
+        settle(20)
+        spread = w.reader.spread
+        base = int(self.red_mask(spread).sum())
+        spread.highlight_at(3, 0)
+        settle(2)
+        grown = int(self.red_mask(spread).sum())
+        spread.clear_progress()
+        spread.highlight_at(0, 0)
+        settle(2)
+        first_only = int(self.red_mask(spread).sum())
+        self.assertGreater(grown, first_only * 3,
+                           "verses 1 to 3 are not red when the voice is on verse 4")
+        self.assertGreater(first_only, base)
+        # ...and the meaning too, which is the left half: the half-width column is the Arabic
+        spread.clear_progress()
+        spread.parallel.set_highlight((3, 0))
+        settle(2)
+        left_of = lambda m: int(m[:, : m.shape[1] // 3].sum())
+        only_this = left_of(self.red_mask(spread))
+        spread.set_progress_at(3, 0)
+        settle(2)
+        with_trail = left_of(self.red_mask(spread))
+        self.assertGreater(with_trail, only_this * 3,
+                           "the translations of verses 1 to 3 did not go red with their Arabic")
+
+    def test_with_the_page_split_in_two_the_first_box_is_red_to_the_end_once_the_voice_is_in_the_second(self):
+        w = self.window(lang="")
+        w.open_surah(1)
+        settle(20)
+        spread = w.reader.spread
+        spread.highlight_at(5, 0)
+        settle(2)
+        self.assertGreater(int(self.red_mask(spread.right).sum()), 0)
+        self.assertGreaterEqual(spread.right.progress[0], 4, "the first box is not read to the end")
+        self.assertEqual((1, 0), spread.left.progress,
+                         "the second box has not got the voice's place")
+
+    def test_the_page_goes_white_when_recitation_is_stopped_or_started_again(self):
+        w = self.window(lang="en")
+        w.open_surah(1)
+        settle(20)
+        reader = w.reader
+        spread = reader.spread
+        before = int(self.red_mask(spread).sum())
+        spread.highlight_at(2, 1)
+        settle(2)
+        self.assertGreater(int(self.red_mask(spread).sum()), before)
+        reader.stop_reciting()
+        settle(2)
+        self.assertEqual(before, int(self.red_mask(spread).sum()), "stopping left the page red")
+        spread.highlight_at(2, 1)
+        settle(2)
+        spread.show_page()
+        settle(2)
+        self.assertEqual(before, int(self.red_mask(spread).sum()), "a fresh page came up red")
+
+    def test_starting_again_begins_with_a_white_page(self):
+        w = self.window(lang="en")
+        w.open_surah(1)
+        settle(20)
+        reader = w.reader
+        spread = reader.spread
+        before = int(self.red_mask(spread).sum())
+        spread.read_everything()
+        settle(2)
+        self.assertGreater(int(self.red_mask(spread).sum()), before * 5)
+        reader.can_recite = lambda: True
+        reader.begin_verse = lambda: None
+        reader.follow.start = lambda: None
+        reader.start_reciting()
+        settle(2)
+        self.assertEqual(before, int(self.red_mask(spread).sum()),
+                         "the page was still red from last time when it began")
+        reader.reciting = False
+
+    def test_reading_to_the_end_leaves_the_whole_page_red_and_then_fades(self):
+        w = self.window(lang="en")
+        w.open_surah(1)
+        settle(20)
+        reader = w.reader
+        spread = reader.spread
+        before = int(self.red_mask(spread.parallel).sum())
+        reader.reciting = True
+        reader.stop_reciting(keep_red=True)
+        settle(2)
+        full = int(self.red_mask(spread.parallel).sum())
+        self.assertGreater(full, before * 5, "the finished page is not red")
+        reader.fade_the_red()
+        settle(2)
+        self.assertEqual(before, int(self.red_mask(spread.parallel).sum()), "it never faded")
+        # started again in the meantime: the fade must leave it alone
+        reader.stop_reciting(keep_red=True)
+        reader.reciting = True
+        reader.fade_the_red()
+        settle(2)
+        self.assertEqual(full, int(self.red_mask(spread.parallel).sum()),
+                         "the fade whitened a page that is being read")
+
+    def test_only_the_quran_reader_keeps_a_trail(self):
+        from salaah.render import TextBox
+        w = self.window()
+        duas = w.section_lists["duas"]
+        cat = next(item.cats[0] for item in duas.passages.items if item.cats)
+        w.open_dua_category(cat)
+        settle(20)
+        boxes = [c.words for c in w.dua_board.cards]
+        self.assertTrue(boxes, "no du'a cards to look at")
+        for box in boxes:
+            box.set_highlight((0, 2))
+            self.assertIsNone(getattr(box, "progress", None), "a du'a box keeps a trail")
+        plain = TextBox(w, 10, 40)
+        plain.set_highlight((0, 1))
+        plain.set_highlight((0, 2))
+        self.assertIsNone(plain.progress, "an ordinary box keeps a trail")
 
     def test_the_reciter_clears_the_word_between_words_and_at_the_end_of_a_verse(self):
         import inspect

@@ -557,6 +557,37 @@ class Spread(QtWidgets.QWidget):
         self.left.set_highlight(None)
         self.right.set_highlight(None)
 
+    def clear_progress(self) -> None:
+        """Forget the trail of words already read, so the page goes back to white."""
+        self.parallel.set_progress(None)
+        self.left.set_progress(None)
+        self.right.set_progress(None)
+
+    def read_everything(self) -> None:
+        """The whole page has been read: every word red."""
+        for box in (self.parallel, self.left, self.right):
+            box.set_progress((10 ** 6, 0))
+
+    def set_progress_at(self, row: int, word: int) -> None:
+        """Every word up to word [word] of the verse in row [row] has been recited, so keeps its
+        red. With one column the row is the verse. Split down the middle, the right box holds
+        the first half, so once the voice is in the left box the right one is read to the end."""
+        if self.translated:
+            self.parallel.set_progress((row, word))
+            return
+        half = (len(self.verses_on_page()) + 1) // 2
+        everything = (10 ** 6, 0)
+        if row < half:
+            self.right.set_progress((row, word))
+            self.left.set_progress(None)
+        else:
+            self.right.set_progress(everything)
+            self.left.set_progress((row - half, word))
+
+    def verses_on_page(self) -> list:
+        start, end = self.pages[max(0, min(self.at, len(self.pages) - 1))]
+        return self.verses[start:end]
+
     def highlight_at(self, index: int, word: int | None) -> None:
         """Light word [word] of the verse at [index], wherever on the spread it has landed.
 
@@ -570,6 +601,7 @@ class Spread(QtWidgets.QWidget):
         if not start <= index < end:
             return self.clear_highlight()
         row = index - start
+        self.set_progress_at(row, word)
         if self.translated:
             self.left.set_highlight(None)
             self.right.set_highlight(None)
@@ -916,6 +948,7 @@ class Reader(QtWidgets.QWidget):
             return
         start, _end = self.spread.pages[max(0, min(self.spread.at, len(self.spread.pages) - 1))]
         self.reciting = True
+        self.spread.clear_progress()
         self.at_verse = start
         self.reciting_now = True
         self.draw_recite_mark()
@@ -923,7 +956,7 @@ class Reader(QtWidgets.QWidget):
         self.begin_verse()
         self.follow.start()
 
-    def stop_reciting(self, said: str = "") -> None:
+    def stop_reciting(self, said: str = "", keep_red: bool = False) -> None:
         """Stop, and leave [said] in the bar. Stopping used to clear the bar unconditionally,
         which wiped the very message explaining why it had stopped -- so it reads what it is
         told to read, and the default is nothing."""
@@ -932,10 +965,24 @@ class Reader(QtWidgets.QWidget):
         self.waiting = False
         self.win.recitation.stop()
         self.spread.clear_highlight()
+        if keep_red:
+            self.spread.read_everything()
+            # Read to the end: leave the page red for a moment, then back to white -- unless
+            # somebody has started it again in the meantime.
+            QtCore.QTimer.singleShot(self.RED_AFTER_THE_END, self.fade_the_red)
+        else:
+            self.spread.clear_progress()
         self.saying.setText(said)
         self.reciting_now = False
         self.draw_recite_mark()
         self.recite_button.setToolTip(self.win.t("quran.recite"))
+
+    #: How long the finished page stays red, in milliseconds. 2.81
+    RED_AFTER_THE_END = 2500
+
+    def fade_the_red(self) -> None:
+        if not self.reciting:
+            self.spread.clear_progress()
 
     def begin_verse(self) -> None:
         """Ask for this verse's recording and the few after it, and play as soon as it lands."""
@@ -982,7 +1029,7 @@ class Reader(QtWidgets.QWidget):
             self.at_verse += 1              # that verse is done; on to the next
             self.spread.clear_highlight()
             if self.at_verse >= len(self.spread.verses):
-                return self.stop_reciting()
+                return self.stop_reciting(keep_red=True)
             return self.begin_verse()
         if position is None:
             return
