@@ -21,10 +21,16 @@ import json
 from pathlib import Path
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
-from .render import (ArrowButton, Fonts, TextBox, arrows_to_the_edge, back_to_the_edge,
-                     both_edges)
+from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
+                     back_to_the_edge, both_edges)
 
 TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
+#: The Knowledge menu's order, which is the order < and > walk (2.87). Wu'du and the six kalima
+#: are not topic screens but they are in the menu, and a < that stops at the pillars when the
+#: menu has two tiles before them is a < that skips them.
+ORDER = ("wudu", "kalima") + TOPICS
+NAMES = 99
+ACROSS = 5
 RTL = ("ur",)
 ARABIC_FLOOR = 34
 ARABIC_CAP = 120
@@ -70,6 +76,19 @@ def pages_of(data: dict) -> list[list[dict]]:
 def said(table: dict, lang: str) -> str:
     """The text for a language, English where this file has none (as it has none for "ar")."""
     return table.get(lang) or table.get("en", "")
+
+
+def banner_title(assets: Path, name: str, lang: str, fallback: str = "") -> str:
+    """The title for a Knowledge page that has no file of its own (Wu'du), from
+    assets/content/topics/banner-titles.json: English for a language with none -- the Arabic
+    pack gets no new strings, so a mat in Arabic reads English here as it does on the topics --
+    and [fallback] if the file is missing."""
+    try:
+        table = json.loads((assets / "content" / "topics" / "banner-titles.json")
+                           .read_text(encoding="utf-8")).get(name, {})
+    except (OSError, ValueError):
+        table = {}
+    return said(table, lang) or fallback
 
 
 def scripture(assets: Path, ref: list) -> tuple[str, str]:
@@ -304,6 +323,63 @@ class PillarsBoard(QtWidgets.QWidget):
         QtCore.QTimer.singleShot(0, self.fit)
 
 
+def tiles_index(assets: Path, theme: str, lang: str) -> dict | None:
+    """Where the ninety-nine tiles stand in the long picture for this theme and language
+    (2.87), read off assets/content/topics/names/tiles.json: the picture's size, the five columns
+    (x, width), the twenty rows (y, height) and whether the grid runs right to left. English where
+    the language has no entry."""
+    try:
+        index = json.loads((assets / "content" / "topics" / "names" / "tiles.json")
+                           .read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return index.get(f"{theme}/{lang}") or index.get(f"{theme}/en")
+
+
+def name_at(grid: dict | None, x: float, y: float, pad: int = 8) -> int | None:
+    """Which of the ninety-nine names the point (x, y) of the long picture falls in, or None.
+
+    In the PICTURE's own pixels, not the screen's: the screen scales the picture to its width,
+    so the caller turns a touch into picture pixels first and this is the same question on every
+    screen. [pad] makes each tile a little larger than its border, into the gap between tiles
+    (which is 18 px), so a finger that lands on the edge still counts; it is under half the gap,
+    so no touch can belong to two names.
+    """
+    if not grid:
+        return None
+    row = next((i for i, (top, high) in enumerate(grid["rows"])
+                if top - pad <= y <= top + high + pad), None)
+    col = next((i for i, (left, wide) in enumerate(grid["cols"])
+                if left - pad <= x <= left + wide + pad), None)
+    if row is None or col is None:
+        return None
+    n = row * ACROSS + (ACROSS - 1 - col if grid.get("rtl") else col) + 1
+    return n if 1 <= n <= NAMES else None
+
+
+class TapLabel(QtWidgets.QLabel):
+    """A label that says where it was tapped. A press that moves further than [slop] before it
+    lets go is a drag and not a tap."""
+
+    tapped = Signal(object)
+
+    def __init__(self, slop: int = 16):
+        super().__init__()
+        self.slop = slop
+        self.down = None
+
+    def mousePressEvent(self, ev):
+        self.down = ev.position().toPoint()
+        super().mousePressEvent(ev)
+
+    def mouseReleaseEvent(self, ev):
+        here = ev.position().toPoint()
+        if self.down is not None and (here - self.down).manhattanLength() <= self.slop:
+            self.tapped.emit(here)
+        self.down = None
+        super().mouseReleaseEvent(ev)
+
+
 class ScrollingPicture(QtWidgets.QScrollArea):
     """One tall picture, scrolled with the app's own scrollbar (2.85: the 99 names).
 
@@ -311,7 +387,15 @@ class ScrollingPicture(QtWidgets.QScrollArea):
     scaled to the width of the screen with its height following. Its look is the app's own
     scrollbar style (see QScrollArea#listScroll in ui.py), so it is the one scrollbar used
     everywhere. Nothing else on the page: the text is in the picture.
+
+    2.87: IT TAKES ITSELF DOWN THE PAGE, as "where the words come from" does -- Harry, 12
+    December 2026: "I want to implement an auto scroll like the one we have for where the words
+    come from section in settings" -- with the same crawl (TakesItselfToTheBottom), started afresh
+    each time the picture is shown, and the same rule: the first touch ends it for good. And each
+    tile is a button: `tapped` carries the number of the name that was touched.
     """
+
+    tapped = Signal(int)
 
     def __init__(self, window):
         super().__init__()
@@ -321,19 +405,43 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
-        self.label = QtWidgets.QLabel()
+        self.label = TapLabel(window.px(16))
         self.label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
+        self.label.tapped.connect(self.touched)
         self.setWidget(self.label)
         self.source = QtGui.QPixmap()
         self.path = ""
+        self.grid: dict | None = None
+        self.crawl = None
 
-    def show_picture(self, path: Path) -> bool:
+    def show_picture(self, path: Path, grid: dict | None = None, crawl: bool = True) -> bool:
         pixmap = QtGui.QPixmap(str(path))
         self.path = str(path)
         self.source = pixmap
+        self.grid = grid
         self.verticalScrollBar().setValue(0)
         self.rescale()
+        if crawl:
+            self.start_the_crawl()
         return not pixmap.isNull()
+
+    def start_the_crawl(self) -> None:
+        """A new crawl from the top, in place of whatever the last one was doing."""
+        from .ui import TakesItselfToTheBottom      # ui imports this module, so not at the top
+        if self.crawl is not None:
+            self.crawl.stop()
+            self.crawl.deleteLater()
+        self.crawl = TakesItselfToTheBottom(self)
+
+    def touched(self, where) -> None:
+        """A tap on the picture, in the label's pixels: turn it into the picture's and ask which
+        tile that is."""
+        if self.source.isNull() or self.label.width() <= 0:
+            return
+        scale = self.source.width() / self.label.width()
+        n = name_at(self.grid, where.x() * scale, where.y() * scale)
+        if n is not None:
+            self.tapped.emit(n)
 
     def rescale(self) -> None:
         if self.source.isNull():
@@ -395,6 +503,139 @@ class FittedPicture(QtWidgets.QLabel):
         self.rescale()
 
 
+class TappablePicture(FittedPicture):
+    """A fitted picture with touch targets drawn on it (2.87: the six kalima).
+
+    [tiles] are rectangles in the PICTURE's own pixels -- (x, y, width, height) -- and `tapped`
+    carries the number, from 1, of the one that was touched. The picture is drawn aspect-fit in
+    the middle of the label, so a touch is turned into picture pixels the way it was drawn
+    rather than being compared with the label's own size, which on a screen of another shape
+    would be off by the bars either side. A tile lights while a finger is on it.
+    """
+
+    tapped = Signal(int)
+
+    PAD = 7             # of the picture's pixels, into the gap: under half of it
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.tiles: list[tuple] = []
+        self.down = -1
+        self.lit = -1
+
+    def placement(self) -> tuple[float, float, float]:
+        """Where the picture is drawn: the left, the top and the scale from picture to screen."""
+        shown = self.pixmap()
+        if self.source.isNull() or shown is None or shown.isNull():
+            return 0.0, 0.0, 1.0
+        wide, high = shown.deviceIndependentSize().width(), shown.deviceIndependentSize().height()
+        return (self.width() - wide) / 2, (self.height() - high) / 2, wide / self.source.width()
+
+    def tile_at(self, pos) -> int:
+        left, top, scale = self.placement()
+        if scale <= 0:
+            return -1
+        x, y = (pos.x() - left) / scale, (pos.y() - top) / scale
+        for i, (tx, ty, tw, th) in enumerate(self.tiles):
+            if tx - self.PAD <= x <= tx + tw + self.PAD and ty - self.PAD <= y <= ty + th + self.PAD:
+                return i
+        return -1
+
+    def mousePressEvent(self, ev):
+        self.down = self.lit = self.tile_at(ev.position().toPoint())
+        self.update()
+        super().mousePressEvent(ev)
+
+    def mouseReleaseEvent(self, ev):
+        was, self.down, self.lit = self.down, -1, -1
+        self.update()
+        if was >= 0 and self.tile_at(ev.position().toPoint()) == was:
+            self.tapped.emit(was + 1)
+        super().mouseReleaseEvent(ev)
+
+    def paintEvent(self, ev):
+        super().paintEvent(ev)
+        if self.lit < 0 or self.lit >= len(self.tiles):
+            return
+        left, top, scale = self.placement()
+        x, y, w, h = self.tiles[self.lit]
+        painter = QtGui.QPainter(self)
+        light = QtGui.QColor(self.background()).lightness() > 128
+        painter.fillRect(QtCore.QRectF(left + x * scale, top + y * scale, w * scale, h * scale),
+                         QtGui.QColor(0, 0, 0, 40) if light else QtGui.QColor(255, 255, 255, 50))
+
+
+KALIMA_FOLDER = ("content", "topics", "kalima")
+
+
+def kalima_picture(assets: Path, theme: str) -> Path | None:
+    """The picture of the six kalima for a theme: one drawing, English, for every language (Harry,
+    12 December 2026: the six kalima do not need a language pack, "this will be the default for
+    all languages")."""
+    path = assets.joinpath(*KALIMA_FOLDER) / theme / "six-kalimas.png"
+    return path if path.is_file() else None
+
+
+def kalima_tiles(assets: Path) -> list[tuple]:
+    """The six columns as (x, y, width, height) in the picture's pixels, from six-kalimas.json."""
+    try:
+        data = json.loads((assets.joinpath(*KALIMA_FOLDER) / "six-kalimas.json")
+                          .read_text(encoding="utf-8"))
+        return [tuple(int(v) for v in t) for t in data["tiles"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+class KalimaPicture(QtWidgets.QWidget):
+    """The six kalima as one picture with six touchable columns, in place of the mosque's six
+    arches (2.87). Harry, 12 December 2026: "I want to remove the main 6 kalima page with the 6
+    doors and instead replace it with the image supplied in the zip ... I want each tile to be
+    clickable and proceed to the page that was already wired previously."
+
+    Back, the title and < > are the same bar the other Knowledge pages wear. `chose` carries the
+    kalima's number, from 1, and the window opens the page it has always opened for it.
+    """
+
+    chose = Signal(int)
+    back = Signal()
+    step = Signal(bool)
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.setObjectName("kalimaPicture")
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        self.banner = Banner(window, window.t("corner.kalima"))
+        self.banner.back.connect(self.back.emit)
+        self.banner.step.connect(self.step.emit)
+        lay.addWidget(self.banner)
+        self.picture = TappablePicture(window)
+        self.picture.tiles = kalima_tiles(window.assets)
+        self.picture.tapped.connect(self.chose.emit)
+        lay.addWidget(self.picture, 1)
+        self.show_it()
+
+    @property
+    def ready(self) -> bool:
+        return bool(self.picture.tiles) and any(
+            kalima_picture(self.win.assets, t) for t in ("colour", "light", "dark"))
+
+    def show_it(self) -> None:
+        theme = self.win.settings.theme or "light"
+        path = kalima_picture(self.win.assets, theme)
+        if path is None:
+            return
+        if self.picture.path != str(path):
+            self.picture.show_picture(path)
+        self.setStyleSheet(f"QWidget#kalimaPicture {{ background:{self.picture.background()}; }}")
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self.show_it()
+
+
 def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
     """The picture for a "layout": "scroll" topic: assets/content/topics/<images>/<theme>/
     <name>[.<lang>].png, English (no suffix) where there is none for the language."""
@@ -411,11 +652,16 @@ class TopicScreen(QtWidgets.QWidget):
     """One topic, a page at a time."""
 
     back = Signal()
+    #: Off the end of a topic into a neighbour that is not a topic screen: Wu'du or the six
+    #: kalima, which the window opens. Carries the name the Knowledge menu knows it by.
+    elsewhere = Signal(str)
 
     def __init__(self, window):
         super().__init__()
         self.win = window
         self.topic = ""
+        self.viewing = 0            # which of the 99 names is up full size, or 0
+        self.scroll_at = 0          # where the long picture was when a name was opened
         self.data: dict | None = None
         self.pages: list[list[dict]] = []
         self.at = 0
@@ -433,7 +679,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.back_button = QtWidgets.QPushButton(window.t("corner.back").upper())
         self.back_button.setObjectName("readerBack")
         self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.back_button.clicked.connect(self.back.emit)
+        self.back_button.clicked.connect(self.pressed_back)
         bar.addWidget(self.back_button)
         self.title = QtWidgets.QLabel()
         self.title.setObjectName("readerTitle")
@@ -505,9 +751,14 @@ class TopicScreen(QtWidgets.QWidget):
         self.scroller = ScrollingPicture(window)
         self.scroller.hide()
         outer.addWidget(self.scroller, 1)
+        self.scroller.tapped.connect(self.show_a_tile)
         self.fitted = FittedPicture(window)
         self.fitted.hide()
         outer.addWidget(self.fitted, 1)
+        # One name at full size, opened from the long picture (2.87)
+        self.tile_view = FittedPicture(window)
+        self.tile_view.hide()
+        outer.addWidget(self.tile_view, 1)
         self.body_widgets = (self.head, self.arabic, self.how, self.words, self.grid_holder, self.ref)
 
     # Language
@@ -535,13 +786,26 @@ class TopicScreen(QtWidgets.QWidget):
 
     def neighbour(self, forward: bool) -> str | None:
         """The topic before or after this one in the Knowledge menu's order, or None."""
-        if self.topic not in TOPICS:
+        if self.topic not in ORDER:
             return None
-        i = TOPICS.index(self.topic) + (1 if forward else -1)
-        return TOPICS[i] if 0 <= i < len(TOPICS) else None
+        i = ORDER.index(self.topic) + (1 if forward else -1)
+        return ORDER[i] if 0 <= i < len(ORDER) else None
+
+    def pressed_back(self) -> None:
+        """Back: out of a name to the long picture when one is up, else out of the topic."""
+        if self.viewing:
+            self.leave_the_tile()
+        else:
+            self.back.emit()
 
     def turn(self, forward: bool) -> None:
         if not self.pages:
+            return
+        if self.viewing:
+            # < and > walk the names while one is open full size
+            n = self.viewing + (1 if forward else -1)
+            if 1 <= n <= NAMES:
+                self.show_a_tile(n)
             return
         step = 1 if forward else -1
         if 0 <= self.at + step < len(self.pages):
@@ -551,8 +815,10 @@ class TopicScreen(QtWidgets.QWidget):
         # off the end of this topic: the next topic from its first page, the one before it from
         # its last, and the menu when there is none before the first
         other = self.neighbour(forward)
-        if other is not None:
+        if other in TOPICS:
             self.open(other, 0 if forward else 10 ** 6)
+        elif other is not None:
+            self.elsewhere.emit(other)
         elif not forward:
             self.back.emit()
 
@@ -560,6 +826,8 @@ class TopicScreen(QtWidgets.QWidget):
         if not self.data or not self.pages:
             return
         lang = self.lang()
+        self.viewing = 0
+        self.tile_view.hide()
         self.earlier.setEnabled(True)
         # THE ARROWS GO FROM TOPIC TO TOPIC at the ends of a topic's pages, since 2.85, and the
         # "3 / 7" between them is gone: Harry, 12 December 2026, "we dont need the text in between
@@ -622,10 +890,50 @@ class TopicScreen(QtWidgets.QWidget):
         self.board.hide()
         self.setStyleSheet("")
         self.outer.setStretchFactor(self.body, 0)
-        path = picture_for(self.win.assets, self.data, self.win.settings.theme or "light", lang)
+        theme = self.win.settings.theme or "light"
+        path = picture_for(self.win.assets, self.data, theme, lang)
         self.scroller.show()
         if path is not None:
-            self.scroller.show_picture(path)
+            self.scroller.show_picture(path, tiles_index(self.win.assets, theme, lang))
+
+    # One name at full size (2.87)
+
+    def tile_for(self, n: int) -> Path | None:
+        """The full-size picture of name [n]: assets/content/topics/names/tiles/<theme>/<lang>/
+        NN.png, in English where the language has none."""
+        theme = self.win.settings.theme or "light"
+        folder = self.win.assets / "content" / "topics" / "names" / "tiles" / theme
+        for lang in (self.lang(), "en"):
+            path = folder / lang / f"{n:02d}.png"
+            if path.is_file():
+                return path
+        return None
+
+    def show_a_tile(self, n: int) -> None:
+        """Name [n] at full size, in place of the long picture. The long picture stays where it
+        was, so Back lands on the same name it left."""
+        path = self.tile_for(n)
+        if path is None or not 1 <= n <= NAMES:
+            return
+        if not self.viewing:
+            self.scroll_at = self.scroller.verticalScrollBar().value()
+        self.viewing = n
+        self.scroller.hide()
+        self.tile_view.show()
+        self.tile_view.show_picture(path)
+        self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.tile_view.background()}; }}")
+        self.earlier.setEnabled(n > 1)
+        self.later.setEnabled(n < NAMES)
+
+    def leave_the_tile(self) -> None:
+        """Back from a name to the long picture, at the place it was left."""
+        self.viewing = 0
+        self.tile_view.hide()
+        self.setStyleSheet("")
+        self.scroller.show()
+        self.scroller.verticalScrollBar().setValue(self.scroll_at)
+        self.earlier.setEnabled(True)
+        self.later.setEnabled(self.neighbour(True) is not None)
 
     def show_the_board(self, lang: str) -> None:
         """One black page, no arrows: only Back is left on it."""

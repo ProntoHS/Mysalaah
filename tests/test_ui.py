@@ -164,6 +164,20 @@ def put_away(popup):
         pass            # Qt took it away first, which is the usual case
 
 
+
+def arches_for_the_kalima(case) -> None:
+    """Build the window with the six kalima on the mosque's arches, as before 2.87.
+
+    Since 2.87 the six kalima are chosen off a picture (topics.KalimaPicture); the arches are what
+    a mat falls back to when its update brought the code and not the pictures. The tests of the
+    arches are tests of that fallback, so they ask for it by saying the picture is not there.
+    """
+    patch = mock.patch("salaah.topics.KalimaPicture.ready", new_callable=mock.PropertyMock,
+                       return_value=False)
+    patch.start()
+    case.addCleanup(patch.stop)
+
+
 def shut(w):
     """Close a window and the 7in screen that belongs to it.
 
@@ -8721,6 +8735,7 @@ class ArchMenuTest(unittest.TestCase):
     """The kalima sub menu: the same mosque as the front door, with six arches for a menu."""
 
     def window(self, **settings):
+        arches_for_the_kalima(self)
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(**{"theme": "light", "recitation": False, **settings}),
                        scale=1.0, save_settings=False, aspect=None, side=True)
@@ -10113,6 +10128,7 @@ class TwoMosquesTest(unittest.TestCase):
     and the dome land once each screen has laid itself out, banner and all."""
 
     def window(self):
+        arches_for_the_kalima(self)
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme="light", recitation=False, place="Bury"),
                        scale=1.0, save_settings=False, aspect=None, side=True)
@@ -11306,6 +11322,7 @@ class NewMosqueArtTest(unittest.TestCase):
     """The two new drawings: five named arches and six numbered ones, with the sky knocked out."""
 
     def window(self, mode="dark"):
+        arches_for_the_kalima(self)
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme=mode, recitation=False, place="Bury"),
                        scale=1.0, save_settings=False, aspect=None)
@@ -17951,6 +17968,7 @@ class DuaMenuSwapTest(unittest.TestCase):
     altogether and land on the six arches."""
 
     def window(self):
+        arches_for_the_kalima(self)
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme="dark", recitation=False, place="Bury"),
                        scale=1.0, save_settings=False, aspect=None, side=True)
@@ -21482,6 +21500,7 @@ class KalimaMenuTest(unittest.TestCase):
     """
 
     def window(self, lang="en"):
+        arches_for_the_kalima(self)
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme="dark", lang=lang, recitation=False, place="Bury"),
                        scale=1.0, save_settings=False, aspect=None)
@@ -21836,6 +21855,7 @@ class EveryMosqueOpensOnTheRightSkyTest(unittest.TestCase):
         return mock.patch("salaah.ui.datetime", Frozen)
 
     def window(self, tick=True):
+        arches_for_the_kalima(self)
         held = self.frozen()
         held.start()
         self.addCleanup(held.stop)
@@ -33446,13 +33466,14 @@ class TheEditsOf280Test(unittest.TestCase):
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names"],
                          [t.name for t in w.knowledge_menu.tiles])
 
-    def test_touching_kalima_on_the_knowledge_menu_opens_the_six_arches(self):
+    def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
+        """WAS ...opens_the_six_arches: since 2.87 the six are chosen off one picture."""
         w = self.window()
         w.open_the_knowledge_menu()
         settle(10)
         w.knowledge_menu.chose.emit("kalima")
         settle(10)
-        self.assertIs(w.corner_screen.currentWidget(), w.arch_menus["kalima"])
+        self.assertIs(w.corner_screen.currentWidget(), w.kalima_picture)
 
     def test_touching_wudu_on_the_knowledge_menu_still_opens_the_steps(self):
         w = self.window()
@@ -34204,7 +34225,9 @@ class TheEditsOf285Test(unittest.TestCase):
             if screen.topic != back[-1]:
                 back.append(screen.topic)
         self.assertEqual(["names", "seerah", "fasting", "iman", "pillars"], back)
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+        # 2.87: the < from the first topic goes on to the six kalima, which are before it in the
+        # menu, rather than out to the menu
+        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
 
     def test_the_names_picture_follows_the_theme_and_the_language(self):
         seen = set()
@@ -34424,9 +34447,9 @@ class TheEditsOf283Test(unittest.TestCase):
         self.assertEqual("iman", screen.topic)
         screen.turn(False)
         self.assertEqual("pillars", screen.topic)
-        screen.turn(False)           # before the first topic is the menu
+        screen.turn(False)           # before the first topic are the six kalima (2.87)
         settle(10)
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
 
     def test_back_goes_to_the_menu(self):
         w = self.window()
@@ -34578,3 +34601,423 @@ class TheEditsOf283Test(unittest.TestCase):
             w = self.window(theme=theme)
             for name in self.TOPICS:
                 self.assertEqual(name, self.open(w, name).topic, (theme, name))
+
+
+def tap(widget, x, y, to=None, release=True) -> None:
+    """A press at (x, y) of [widget] and a release at [to] (the same place if none): a tap, or
+    with [to] a long way off, a drag. Spelled out rather than QTest, as QtTest_click is."""
+    def event(kind, at, buttons):
+        here = QtCore.QPointF(*at)
+        return QtGui.QMouseEvent(kind, here, QtCore.QPointF(widget.mapToGlobal(here.toPoint())),
+                                 Qt.MouseButton.LeftButton, buttons, Qt.KeyboardModifier.NoModifier)
+    QtWidgets.QApplication.sendEvent(widget, event(QtCore.QEvent.Type.MouseButtonPress, (x, y),
+                                                   Qt.MouseButton.LeftButton))
+    if release:
+        QtWidgets.QApplication.sendEvent(widget, event(QtCore.QEvent.Type.MouseButtonRelease,
+                                                       to or (x, y), Qt.MouseButton.NoButton))
+
+
+class TheEditsOf287Test(unittest.TestCase):
+    """2.87: the 99 names take themselves down the page and each tile opens full size, Wu'du wears
+    the Five Pillars' banner, and the six kalima are one picture with six touchable columns."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def open(self, w, name):
+        return TheEditsOf283Test.open(self, w, name)
+
+    @staticmethod
+    def grid(w, lang=None):
+        from salaah.topics import tiles_index
+        return tiles_index(ASSETS, w.settings.theme, lang or w.settings.lang or "en")
+
+    def label_point(self, screen, n, lang):
+        """Where name n is on the label of the long picture, worked out from the artwork's fixed
+        grid (24 + 378 a column, 234 a row) and not from the index under test, for the column."""
+        row, col = divmod(n - 1, 5)
+        if lang in ("ar", "ur"):
+            col = 4 - col
+        grid = self.grid(screen.win, lang)
+        y_src = grid["rows"][row][0] + 108
+        x_src = 24 + 378 * col + 180
+        scale = screen.scroller.label.width() / screen.scroller.source.width()
+        return int(x_src * scale), int(y_src * scale)
+
+    # The 99 names: the crawl
+
+    def test_the_names_take_themselves_down_the_page_when_opened(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        crawl = screen.scroller.crawl
+        self.assertIsNotNone(crawl, "the page has no crawl")
+        crawl.set_off()
+        self.assertTrue(crawl.clock.isActive())
+        bar = screen.scroller.verticalScrollBar()
+        self.assertGreater(bar.maximum(), 3000)
+        for _ in range(100):
+            crawl.crawl()
+        self.assertGreater(bar.value(), 100, "the page did not move")
+
+    def test_the_crawl_arrives_at_the_foot_and_stops_there(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        crawl = screen.scroller.crawl
+        crawl.set_off()
+        bar = screen.scroller.verticalScrollBar()
+        for _ in range(6000):
+            if not crawl.clock.isActive():
+                break
+            crawl.crawl()
+        self.assertEqual(bar.maximum(), bar.value())
+        self.assertFalse(crawl.clock.isActive())
+
+    def test_a_touch_ends_the_crawl_for_good(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        crawl = screen.scroller.crawl
+        crawl.set_off()
+        for _ in range(20):
+            crawl.crawl()
+        tap(screen.scroller.viewport(), 50, 50, release=False)
+        self.assertFalse(crawl.clock.isActive())
+        was = screen.scroller.verticalScrollBar().value()
+        crawl.set_off()
+        self.assertFalse(crawl.clock.isActive(), "it set off again after being touched")
+        self.assertEqual(was, screen.scroller.verticalScrollBar().value())
+
+    def test_it_starts_again_from_the_top_each_time_the_page_is_opened(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        first = screen.scroller.crawl
+        first.set_off()
+        for _ in range(50):
+            first.crawl()
+        tap(screen.scroller.viewport(), 50, 50, release=False)
+        self.open(w, "fasting")
+        screen = self.open(w, "names")
+        self.assertIsNot(first, screen.scroller.crawl)
+        self.assertEqual(0, screen.scroller.verticalScrollBar().value())
+        self.assertFalse(screen.scroller.crawl.taken_over)
+
+    def test_it_is_the_same_crawl_the_credits_page_uses(self):
+        from salaah.ui import CREDITS_CRAWL, TakesItselfToTheBottom
+        w = self.window()
+        screen = self.open(w, "names")
+        self.assertIsInstance(screen.scroller.crawl, TakesItselfToTheBottom)
+        self.assertEqual(CREDITS_CRAWL, screen.scroller.crawl.speed)
+
+    # The 99 names: the tiles
+
+    def test_each_tile_opens_its_own_full_size_picture_in_every_theme_and_language(self):
+        for theme in ("light", "dark", "colour"):
+            for lang in ("en", "ar", "zh"):
+                w = self.window(theme=theme, lang=lang)
+                screen = self.open(w, "names")
+                for n in (1, 2, 5, 6, 50, 99):
+                    with self.subTest((theme, lang, n)):
+                        x, y = self.label_point(screen, n, lang)
+                        tap(screen.scroller.label, x, y)
+                        self.assertEqual(n, screen.viewing)
+                        self.assertTrue(screen.tile_view.path.endswith(f"tiles/{theme}/{lang}/{n:02d}.png"),
+                                        screen.tile_view.path)
+                        self.assertFalse(screen.tile_view.isHidden())
+                        self.assertTrue(screen.scroller.isHidden(), "the long picture is still up")
+                        screen.pressed_back()
+
+    def test_in_arabic_the_first_name_is_the_right_hand_tile(self):
+        w = self.window(lang="ar")
+        screen = self.open(w, "names")
+        x, y = self.label_point(screen, 1, "ar")
+        self.assertGreater(x, screen.scroller.label.width() * 0.7)
+        tap(screen.scroller.label, x, y)
+        self.assertEqual(1, screen.viewing)
+
+    def test_a_drag_is_not_a_tap(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        x, y = self.label_point(screen, 7, "en")
+        tap(screen.scroller.label, x, y, to=(x, y + 300))
+        self.assertEqual(0, screen.viewing)
+        self.assertTrue(screen.tile_view.isHidden())
+
+    def test_the_heading_the_gaps_and_the_empty_place_open_nothing(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        label = screen.scroller.label
+        scale = label.width() / screen.scroller.source.width()
+        grid = self.grid(w)
+        for name, (x, y) in {
+            "the heading": (900, 100),
+            "between two columns": (393, grid["rows"][2][0] + 100),
+            "between two rows": (200, grid["rows"][2][0] + 216 + 9),
+            "the fifth place of the last row": (1700, grid["rows"][19][0] + 108),
+        }.items():
+            with self.subTest(name):
+                tap(label, int(x * scale), int(y * scale))
+                self.assertEqual(0, screen.viewing)
+
+    def test_back_from_a_name_returns_to_the_picture_at_the_place_it_was_left(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        screen.scroller.verticalScrollBar().setValue(1500)
+        screen.show_a_tile(30)
+        settle(5)
+        screen.scroller.verticalScrollBar().setValue(0)         # whatever happened meanwhile
+        screen.back_button.click()
+        settle(5)
+        self.assertEqual(0, screen.viewing)
+        self.assertTrue(screen.tile_view.isHidden())
+        self.assertFalse(screen.scroller.isHidden())
+        self.assertEqual(1500, screen.scroller.verticalScrollBar().value())
+        self.assertIs(screen, w.corner_screen.currentWidget(), "Back from a name left the topic")
+        screen.back_button.click()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(), "Back from the picture did not leave")
+
+    def test_the_arrows_step_through_the_names_while_one_is_open(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        screen.show_a_tile(1)
+        self.assertFalse(screen.earlier.isEnabled(), "nothing before the first name")
+        self.assertTrue(screen.later.isEnabled())
+        screen.later.click()
+        self.assertEqual(2, screen.viewing)
+        self.assertTrue(screen.tile_view.path.endswith("02.png"))
+        screen.earlier.click()
+        self.assertEqual(1, screen.viewing)
+        screen.show_a_tile(99)
+        self.assertFalse(screen.later.isEnabled(), "nothing after the ninety-ninth")
+        self.assertTrue(screen.earlier.isEnabled())
+        screen.turn(True)
+        self.assertEqual(99, screen.viewing)
+        screen.earlier.click()
+        self.assertEqual(98, screen.viewing)
+        screen.back_button.click()
+        self.assertEqual(0, screen.viewing)
+        self.assertTrue(screen.earlier.isEnabled())
+        self.assertFalse(screen.later.isEnabled(), "after the names there is nothing next")
+
+    def test_the_full_size_picture_is_drawn_whole_and_as_large_as_the_page_allows(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        screen.show_a_tile(7)
+        settle(10)
+        shown, view = screen.tile_view.pixmap(), screen.tile_view
+        self.assertAlmostEqual(16 / 9, shown.width() / shown.height(), delta=0.02, msg="it was squashed")
+        self.assertTrue(shown.width() >= view.width() - 2 or shown.height() >= view.height() - 2,
+                        "it could be larger")
+        self.assertLessEqual(shown.width(), view.width())
+        self.assertLessEqual(shown.height(), view.height())
+
+    def test_a_language_with_no_pictures_shows_the_english_name(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        screen.lang = lambda: "xx"
+        self.assertTrue(str(screen.tile_for(5)).endswith("tiles/light/en/05.png"))
+
+    def test_opening_the_topic_again_starts_on_the_long_picture(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        screen.show_a_tile(12)
+        screen = self.open(w, "names")
+        self.assertEqual(0, screen.viewing)
+        self.assertFalse(screen.scroller.isHidden())
+        self.assertTrue(screen.tile_view.isHidden())
+
+    # Wu'du
+
+    def test_wudu_wears_the_banner_the_pillars_wear(self):
+        for lang in ("en", "es", "ur", "zh", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                w.open_the_wudu_steps()
+                settle(15)
+                menu = w.wudu_menu
+                self.assertIs(menu, w.corner_screen.currentWidget())
+                bar = menu.banner
+                self.assertIsNotNone(bar)
+                self.assertTrue(bar.isVisible())
+                from salaah.topics import banner_title
+                self.assertEqual(banner_title(ASSETS, "wudu", lang), bar.title.text())
+                self.assertTrue(bar.title.text())
+                self.assertEqual("readerBack", bar.back_button.objectName())
+                self.assertEqual("turnPage", bar.later.objectName())
+        w = self.window()
+        w.open_the_wudu_steps()
+        settle(15)
+        bar, menu = w.wudu_menu.banner, w.wudu_menu
+        self.assertEqual(0, bar.back_button.mapTo(menu, QtCore.QPoint(0, 0)).x(), "Back is not at the far left")
+        right = bar.later.mapTo(menu, QtCore.QPoint(bar.later.width(), 0)).x()
+        self.assertGreaterEqual(right, menu.width() - 1, "the arrows are not at the far right")
+        self.assertEqual(bar.earlier.height(), bar.back_button.height())
+        pillars = self.open(w, "pillars")
+        self.assertEqual(pillars.earlier.size(), bar.earlier.size(), "not the same arrows")
+
+    def test_wudus_bar_sits_above_the_tiles_and_the_tiles_still_open_their_steps(self):
+        w = self.window()
+        w.open_the_wudu_steps()
+        settle(15)
+        menu = w.wudu_menu
+        for tile in menu.tiles:
+            self.assertGreaterEqual(tile.mapTo(menu, QtCore.QPoint(0, 0)).y(), menu.banner.height() - 2, tile.name)
+        next(t for t in menu.tiles if t.name == "step-hands").click()
+        settle(10)
+        self.assertIs(w.wudu_step, w.corner_screen.currentWidget())
+
+    def test_wudus_back_leaves_for_the_menu_and_its_arrows_go_on_through_the_menu(self):
+        w = self.window()
+        w.open_the_wudu_steps()
+        settle(10)
+        w.wudu_menu.banner.back_button.click()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+        w.open_the_wudu_steps()
+        w.wudu_menu.banner.earlier.click()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(), "< from the first tile is the way out")
+        w.open_the_wudu_steps()
+        w.wudu_menu.banner.later.click()
+        settle(10)
+        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
+
+    # The six kalima
+
+    def test_the_six_doors_are_gone_and_the_picture_is_in_their_place(self):
+        from salaah.passages import ArchMenu
+        w = self.window()
+        w.open_the_knowledge_menu()
+        next(t for t in w.knowledge_menu.tiles if t.name == "kalima").click()
+        settle(15)
+        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
+        self.assertEqual({}, w.arch_menus)
+        self.assertEqual([], w.findChildren(ArchMenu), "the arches are still built")
+        self.assertFalse(w.kalima_picture.picture.source.isNull())
+        self.assertEqual("The six kalima", w.kalima_picture.banner.title.text())
+
+    def test_it_is_one_english_picture_for_every_language_and_one_per_theme(self):
+        for theme in ("light", "dark", "colour"):
+            for lang in ("en", "fr", "ur", "ar", "zh"):
+                with self.subTest((theme, lang)):
+                    w = self.window(theme=theme, lang=lang)
+                    w.open_section("kalima")
+                    settle(10)
+                    self.assertTrue(w.kalima_picture.picture.path.endswith(
+                        f"content/topics/kalima/{theme}/six-kalimas.png"), w.kalima_picture.picture.path)
+
+    def column_point(self, picture, n):
+        """The middle of kalima n's column on screen, from the picture's drawn size and place."""
+        wide, high = picture.width(), picture.height()
+        scale = min(wide / 1920, high / 1080)
+        left, top = (wide - 1920 * scale) / 2, (high - 1080 * scale) / 2
+        return int(left + (30 + 313 * (n - 1) + 147) * scale), int(top + 600 * scale)
+
+    def test_each_column_opens_the_page_its_arch_opened(self):
+        w = self.window()
+        w.open_section("kalima")
+        settle(15)
+        picture = w.kalima_picture.picture
+        for n in range(1, 7):
+            with self.subTest(n):
+                w.open_section("kalima")
+                settle(5)
+                x, y = self.column_point(picture, n)
+                tap(picture, x, y)
+                settle(5)
+                reader = w.section_readers["kalima"]
+                self.assertIs(reader, w.corner_screen.currentWidget())
+                self.assertEqual(n - 1, reader.at)
+                reader.back_button.click()
+                self.assertIs(w.kalima_picture, w.corner_screen.currentWidget(), "Back did not return to the picture")
+
+    def test_a_touch_that_is_not_on_a_column_opens_nothing(self):
+        w = self.window()
+        w.open_section("kalima")
+        settle(15)
+        picture = w.kalima_picture.picture
+        wide, high = picture.width(), picture.height()
+        scale = min(wide / 1920, high / 1080)
+        left, top = (wide - 1920 * scale) / 2, (high - 1080 * scale) / 2
+        for name, (x, y) in {"the title": (960, 120), "between two columns": (334, 600),
+                             "above the columns": (180, 150), "beside the last": (1910, 600)}.items():
+            with self.subTest(name):
+                tap(picture, int(left + x * scale), int(top + y * scale))
+                self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
+
+    def test_a_column_lights_while_it_is_touched_and_a_drag_off_it_opens_nothing(self):
+        w = self.window()
+        w.open_section("kalima")
+        settle(15)
+        picture = w.kalima_picture.picture
+        x, y = self.column_point(picture, 3)
+        tap(picture, x, y, release=False)
+        self.assertEqual(2, picture.lit)
+        tap(picture, x, y, to=(x + 400, y))
+        self.assertEqual(-1, picture.lit)
+        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget(), "a drag off the column opened it")
+
+    def test_the_kalima_bar_goes_back_to_the_menu_and_its_arrows_to_wudu_and_the_pillars(self):
+        w = self.window()
+        w.open_section("kalima")
+        bar = w.kalima_picture.banner
+        self.assertEqual(0, bar.back_button.mapTo(w.kalima_picture, QtCore.QPoint(0, 0)).x())
+        bar.back_button.click()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+        w.open_section("kalima")
+        bar.later.click()
+        settle(10)
+        self.assertIs(w.topic_screen, w.corner_screen.currentWidget())
+        self.assertEqual("pillars", w.topic_screen.topic)
+        w.open_section("kalima")
+        bar.earlier.click()
+        settle(10)
+        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget())
+
+    def test_the_picture_takes_its_page_from_its_own_background(self):
+        for theme in ("light", "dark", "colour"):
+            w = self.window(theme=theme)
+            w.open_section("kalima")
+            settle(10)
+            self.assertIn(w.kalima_picture.picture.background(), w.kalima_picture.styleSheet(), theme)
+
+    def test_the_arrows_walk_the_whole_menu_from_wudu_to_the_names_and_back(self):
+        from salaah.ui import KNOWLEDGE_TILES
+        from salaah.topics import ORDER
+        self.assertEqual(tuple(KNOWLEDGE_TILES), tuple(ORDER), "the arrows and the menu disagree about the order")
+        w = self.window()
+        w.open_the_wudu_steps()
+        seen = ["wudu"]
+
+        def here():
+            now = w.corner_screen.currentWidget()
+            if now is w.wudu_menu:
+                return "wudu"
+            if now is w.kalima_picture:
+                return "kalima"
+            return now.topic
+
+        def forward():
+            now = w.corner_screen.currentWidget()
+            (now.banner.later if hasattr(now, "banner") else now.later).click()
+            settle(5)
+
+        for _ in range(60):             # the topics have pages of their own to go through
+            if w.corner_screen.currentWidget() is w.topic_screen and not w.topic_screen.later.isEnabled():
+                break
+            forward()
+            if here() != seen[-1]:
+                seen.append(here())
+        self.assertEqual(list(ORDER), seen)
+        self.assertFalse(w.topic_screen.later.isEnabled(), "after the names there is nothing next")
+        for _ in range(60):
+            now = w.corner_screen.currentWidget()
+            if now is w.knowledge_menu:
+                break
+            (now.banner.earlier if hasattr(now, "banner") else now.earlier).click()
+            settle(5)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_a_mat_with_the_code_and_no_pictures_still_has_its_arches(self):
+        arches_for_the_kalima(self)
+        w = self.window()
+        self.assertIsNone(w.kalima_picture)
+        self.assertIn("kalima", w.arch_menus)
+        w.open_section("kalima")
+        self.assertIs(w.arch_menus["kalima"], w.corner_screen.currentWidget())

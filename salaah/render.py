@@ -171,6 +171,74 @@ class ArrowButton(QtWidgets.QPushButton):
         painter.drawPath(path)
 
 
+class Banner(QtWidgets.QWidget):
+    """The bar along the top of a Knowledge page: Back at the far left, the title, and < > at the
+    far right (2.87).
+
+    The Five Pillars and the other topic screens have always built this inline. Harry, 12
+    December 2026: "the wu'du section does not have a banner like 5 pillars, give it the same
+    one." Wu'du's seven tiles and the six kalima are not topic screens -- one is a sheet of film
+    and the other a picture -- so the bar is a widget of its own that they can both wear, with
+    the same names the topic screen gives its parts (readerBack, readerTitle, turnPage) so the
+    stylesheet that dresses one dresses the other.
+
+    It does nothing by itself. Back and the two arrows are signals, and the page it sits on
+    decides where they lead: that is how the six kalima's arrows can go to Wu'du and the
+    pillars while Wu'du's earlier arrow goes out to the menu.
+    """
+
+    back = Signal()
+    step = Signal(bool)         # True for >, False for <
+
+    def __init__(self, window, title: str = ""):
+        super().__init__()
+        self.win = window
+        self.setObjectName("knowledgeBanner")
+        row = QtWidgets.QHBoxLayout(self)
+        # Flush at both edges, as on the topic screens: Back at the far left, the arrows at the
+        # far right (and the other way round in Urdu and Arabic, where the layout mirrors).
+        row.setContentsMargins(edge_px(window), window.px(8), edge_px(window), 0)
+        row.setSpacing(window.px(12))
+        rtl = bool(window.pack.rtl)
+        self.back_button = QtWidgets.QPushButton(window.t("corner.back").upper())
+        self.back_button.setObjectName("readerBack")
+        self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.back_button.clicked.connect(self.back.emit)
+        row.addWidget(self.back_button)
+        self.title = QtWidgets.QLabel(title)
+        self.title.setObjectName("readerTitle")
+        row.addWidget(self.title)
+        row.addStretch(1)
+        self.earlier = ArrowButton(False, rtl)
+        self.later = ArrowButton(True, rtl)
+        for button, forward in ((self.earlier, False), (self.later, True)):
+            button.setObjectName("turnPage")
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.clicked.connect(lambda _=False, f=forward: self.step.emit(f))
+            row.addWidget(button)
+
+    def set_title(self, text: str) -> None:
+        self.title.setText(text)
+
+    def match_buttons(self) -> None:
+        """Back as tall as the arrows beside it, as on the topic screens."""
+        arrow = self.earlier.size()
+        if arrow.width() <= 0 or arrow.height() <= 0:
+            return
+        wide = max(arrow.width(), self.back_button.sizeHint().width())
+        if self.back_button.size() != QtCore.QSize(wide, arrow.height()):
+            self.back_button.setFixedSize(wide, arrow.height())
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self.match_buttons()
+        QtCore.QTimer.singleShot(0, self.match_buttons)
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.match_buttons()
+
+
 class TextSize(QtWidgets.QWidget):
     """Three A's, each larger than the last. Touch one to set the text at that size.
 

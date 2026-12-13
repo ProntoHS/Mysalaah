@@ -39,7 +39,7 @@ from .journey_jigsaw import Screen as JourneyJigsawScreen
 from .mosque_maze import Screen as MosqueMazeScreen
 from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
-from .topics import TOPICS, TopicScreen
+from .topics import ORDER, TOPICS, KalimaPicture, TopicScreen, banner_title
 from .wudu import WORDS_PX as WUDU_WORDS_PX, Steps, WuduStep
 from .radio import RadioScreen, Stations
 from .local import LocalScreen, Nearby
@@ -4288,15 +4288,30 @@ class MainWindow(QtWidgets.QWidget):
             self.hadith_menu.deleteLater()
             self.hadith_menu = None
 
+        # THE SIX KALIMA ARE CHOSEN OFF ONE PICTURE since 2.87, not off the mosque's six arches.
+        # Harry, 12 December 2026: "I want to remove the main 6 kalima page with the 6 doors and
+        # instead replace it with the image supplied in the zip ... I want each tile to be
+        # clickable and proceed to the page that was already wired previously." Each column opens
+        # the page the matching arch opened. The arches are kept as the fallback, for a mat whose
+        # update brought the code and not the pictures: that one still has a way in.
         self.arch_menus: dict[str, ArchMenu] = {}
-        menu = ArchMenu(self, "kalima", Fonts.english_family)
-        if menu.ready:
-            menu.chose.connect(lambda n: self.open_passage("kalima", n - 1))
-            stack.addWidget(menu)
-            self.arch_menus["kalima"] = menu
-            self.catch_up_with_the_sky(menu.mosque)
+        self.kalima_picture = KalimaPicture(self)
+        if self.kalima_picture.ready:
+            self.kalima_picture.chose.connect(self.chose_a_kalima)
+            self.kalima_picture.back.connect(self.open_the_knowledge_menu)
+            self.kalima_picture.step.connect(lambda forward: self.step_in_knowledge("kalima", forward))
+            stack.addWidget(self.kalima_picture)
         else:
-            menu.deleteLater()
+            self.kalima_picture.deleteLater()
+            self.kalima_picture = None
+            menu = ArchMenu(self, "kalima", Fonts.english_family)
+            if menu.ready:
+                menu.chose.connect(lambda n: self.open_passage("kalima", n - 1))
+                stack.addWidget(menu)
+                self.arch_menus["kalima"] = menu
+                self.catch_up_with_the_sky(menu.mosque)
+            else:
+                menu.deleteLater()
 
         # The du'as of one kind are shown on a board rather than in a list, two at a time,
         # and walked with the same pair of chevrons as the sayings. They were dealt off a
@@ -4310,10 +4325,17 @@ class MainWindow(QtWidgets.QWidget):
         # Wu'du: the seven steps as a row of tall tiles, and one page behind them that the
         # chosen step is loaded into. One page rather than seven, because each holds a film and
         # seven films sitting in memory for the six nobody is looking at is a waste of a Pi.
+        # With the banner the Five Pillars wear -- Back, the title, < > -- since 2.87. Harry, 12
+        # December 2026: "the wu'du section does not have a banner like 5 pillars, give it the
+        # same one."
         self.wudu_menu = DuaMenu(self, names=[f"step-{x['key']}" for x in self.wudu.steps],
-                                 folder="wudu", across=max(1, len(self.wudu.steps)))
+                                 folder="wudu", across=max(1, len(self.wudu.steps)),
+                                 title=banner_title(self.assets, "wudu", self.settings.lang or "en",
+                                                    "Wu'du"))
         if self.wudu.steps and self.wudu_menu.ready:
             self.wudu_menu.chose.connect(lambda n: self.open_wudu_step(n.removeprefix("step-")))
+            self.wudu_menu.back.connect(self.open_the_knowledge_menu)
+            self.wudu_menu.step.connect(lambda forward: self.step_in_knowledge("wudu", forward))
             stack.addWidget(self.wudu_menu)
         else:
             self.wudu_menu.deleteLater()
@@ -4404,6 +4426,7 @@ class MainWindow(QtWidgets.QWidget):
 
         self.topic_screen = TopicScreen(self)
         self.topic_screen.back.connect(self.open_the_knowledge_menu)
+        self.topic_screen.elsewhere.connect(self.chose_from_the_knowledge_menu)
         stack.addWidget(self.topic_screen)
 
         self.wudu_step = WuduStep(self)
@@ -4690,6 +4713,11 @@ class MainWindow(QtWidgets.QWidget):
                 self.corner_screen.setCurrentWidget(board)
                 self.stack.setCurrentWidget(self.corner_page)
                 return
+        if which == "kalima" and getattr(self, "kalima_picture", None) is not None:
+            self.kalima_picture.show_it()
+            self.corner_screen.setCurrentWidget(self.kalima_picture)
+            self.stack.setCurrentWidget(self.corner_page)
+            return
         menu = self.arch_menus.get(which)
         if menu is not None:
             self.corner_screen.setCurrentWidget(menu)
@@ -4760,6 +4788,22 @@ class MainWindow(QtWidgets.QWidget):
         if name in TOPICS:
             return self.open_topic(name)
         self.open_the_wudu_steps()
+
+    def chose_a_kalima(self, n: int) -> None:
+        """A column of the six kalima picture was touched: the page its arch used to open."""
+        if self.playing or self.asleep:
+            return
+        self.stir()
+        self.open_passage("kalima", n - 1)
+
+    def step_in_knowledge(self, name: str, forward: bool) -> None:
+        """< or > on Wu'du or the six kalima: the next or the previous tile of the Knowledge menu,
+        and the menu itself from the first. The topic screens do the same for themselves."""
+        i = ORDER.index(name) + (1 if forward else -1)
+        if 0 <= i < len(ORDER):
+            self.chose_from_the_knowledge_menu(ORDER[i])
+        elif not forward:
+            self.open_the_knowledge_menu()
 
     def open_topic(self, name: str) -> None:
         """One of the five Knowledge topics, from its first page."""

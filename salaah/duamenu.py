@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from .qt import QtCore, QtWidgets, Qt, Signal
 from .filmsheet import FilmSheet
+from .render import Banner
 from .knowledge import Tile
 
 # In the order they were drawn: six across, three down. The name is the picture's file name,
@@ -77,8 +78,10 @@ class DuaMenu(QtWidgets.QWidget):
     """A sheet of tiles filling the big screen: eighteen of them, du'as or hadith headings."""
 
     chose = Signal(str)
+    back = Signal()             # the banner's Back, when there is one
+    step = Signal(bool)         # and its < and >
 
-    def __init__(self, window, names=CATEGORIES, folder="duas-menu", across=ACROSS):
+    def __init__(self, window, names=CATEGORIES, folder="duas-menu", across=ACROSS, title=None):
         # The three arguments are what the hadith menu needed: twelve tiles four across, out of
         # its own drawing. Everything else about the screen -- the grid, the picture cache that
         # inverts for the dark screen, the empty-kind fallback -- is the same, and a second copy
@@ -88,9 +91,27 @@ class DuaMenu(QtWidgets.QWidget):
         self.folder = folder
         self.across = across
         self.setObjectName("duaMenu")
-        lay = QtWidgets.QGridLayout(self)
+        self.banner: Banner | None = None
+        if title is None:
+            lay = QtWidgets.QGridLayout(self)
+        else:
+            # A BANNER ACROSS THE TOP when the menu is given a title (2.87: Wu'du). The same bar
+            # the Five Pillars wear -- Back, the title, < > -- above the tiles, flush to the
+            # edges as theirs is, with the tiles in a holder of their own below it so that the
+            # margin they have always had stays theirs and does not push the bar in.
+            outer = QtWidgets.QVBoxLayout(self)
+            outer.setContentsMargins(0, 0, 0, 0)
+            outer.setSpacing(0)
+            self.banner = Banner(window, title)
+            self.banner.back.connect(self.back.emit)
+            self.banner.step.connect(self.step.emit)
+            outer.addWidget(self.banner)
+            holder = QtWidgets.QWidget()
+            outer.addWidget(holder, 1)
+            lay = QtWidgets.QGridLayout(holder)
         lay.setContentsMargins(window.px(12), window.px(12), window.px(12), window.px(12))
         lay.setSpacing(window.px(10))
+        top = 0
 
         # Drawn as one moving picture if the folder has one, and as the separate stills if it
         # does not. The sheet keeps the same Tile objects for its touch targets, so everything
@@ -99,7 +120,8 @@ class DuaMenu(QtWidgets.QWidget):
         if self.sheet.ready:
             self.sheet.chose.connect(self.chose.emit)
             lay.setContentsMargins(0, 0, 0, 0)
-            lay.addWidget(self.sheet, 0, 0)
+            lay.setSpacing(0)
+            lay.addWidget(self.sheet, top, 0, 1, max(1, across))
             self.tiles: list[Tile] = self.sheet.tiles
             return
         self.sheet.deleteLater()
@@ -119,7 +141,7 @@ class DuaMenu(QtWidgets.QWidget):
             tile = Tile(window.images, drawn_in(window.assets / folder, name,
                                                 window.settings.lang), name)
             tile.clicked.connect(lambda _=False, n=name: self.chose.emit(n))
-            lay.addWidget(tile, i // across, i % across)
+            lay.addWidget(tile, top + i // across, i % across)
             self.tiles.append(tile)
 
     @property
@@ -154,9 +176,12 @@ class DuaMenu(QtWidgets.QWidget):
         for tile in self.tiles:
             tile.update()
 
-    def retitle(self) -> None:
-        """The words are drawn into the tiles, so there is nothing here to translate. Kept so
+    def retitle(self, title: str | None = None) -> None:
+        """The words are drawn into the tiles, so there is nothing here to translate -- except
+        the banner's title, when there is a banner and the caller says what it is now. Kept so
         the screen answers the call the rest of the app makes when the language changes."""
+        if self.banner is not None and title is not None:
+            self.banner.set_title(title)
 
     def sizeHint(self):
         return QtCore.QSize(1920, 1008)
