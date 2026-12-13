@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
-                     back_to_the_edge, both_edges)
+                     back_to_the_edge, both_edges, lay_out_words)
 
 TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
 #: The Knowledge menu's order, which is the order < and > walk (2.87). Wu'du and the six kalima
@@ -34,6 +34,10 @@ ACROSS = 5
 RTL = ("ur",)
 ARABIC_FLOOR = 34
 ARABIC_CAP = 120
+ARABIC_SIDE_FLOOR = 22
+#: The Arabic on the 7in is given the room it needs to be read at this size, up to a limit.
+ARABIC_SIDE_READ = 30
+ARABIC_SIDE_MOST = 420
 BODY_BASE_PX = 30
 BODY_TOP_PX = 62
 BODY_SHARE = 0.5
@@ -756,10 +760,11 @@ class StoryFilm(QtWidgets.QWidget):
             return
         if frame.isNull() or self.width() < 20 or self.height() < 20:
             return
-        scale = min(self.width() / frame.width(), self.height() / frame.height())
+        room = self.contentsRect()
+        scale = min(room.width() / frame.width(), room.height() / frame.height())
         size = QtCore.QSize(max(1, int(frame.width() * scale)), max(1, int(frame.height() * scale)))
         where = QtCore.QRect(QtCore.QPoint(0, 0), size)
-        where.moveCenter(self.rect().center())
+        where.moveCenter(room.center())
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
@@ -767,6 +772,138 @@ class StoryFilm(QtWidgets.QWidget):
         clip.addRoundedRect(QtCore.QRectF(where), self.RADIUS, self.RADIUS)
         p.setClipPath(clip)
         p.drawPixmap(where, frame)
+
+
+class SideWords(QtWidgets.QWidget):
+    """A page's words on the 7" screen, large, while its film has the big one (2.90).
+
+    The film is drawn across the main screen, so the words are laid out here for the small
+    upright panel: the heading, the Arabic or scripture when the page has some, the words as
+    large as they will go in what is left, and the reference. Mounted on the small screen's
+    stack the way a game's panel is (side.show_topic), and given back the same way.
+    """
+
+    TOP_PX = 66
+    FLOOR_PX = 26
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.setObjectName("sideWords")
+        self.body_px = 0
+        px = window.px
+        self.column = QtWidgets.QVBoxLayout(self)
+        self.column.setContentsMargins(px(28), px(24), px(28), px(24))
+        self.column.setSpacing(px(14))
+        self.head = QtWidgets.QLabel()
+        self.head.setObjectName("topicHead")
+        self.head.setStyleSheet(f"font-size:{px(40)}px;")
+        # A smaller floor than the big screen's: a long ayah on a panel 600 wide has to be able
+        # to come down to a size that fits it, and be read, rather than be cut off.
+        self.arabic = TextBox(Fonts.arabic(window.settings.arabic_font),
+                              ARABIC_SIDE_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
+        self.arabic.scale = window.s
+        self.arabic.setFixedHeight(px(230))
+        self.how = QtWidgets.QLabel()
+        self.how.setObjectName("passageSaid")
+        self.words = QtWidgets.QLabel()
+        self.words.setObjectName("kalimaMeaning")
+        self.ref = QtWidgets.QLabel()
+        self.ref.setObjectName("topicRef")
+        for label in (self.head, self.how, self.words, self.ref):
+            label.setWordWrap(True)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.column.addStretch(1)
+        for w in (self.head, self.arabic, self.how, self.words, self.ref):
+            self.column.addWidget(w)
+        self.column.addStretch(1)
+
+    def show_page(self, head: str, arabic: str, how: str, body: str, ref: str, rtl: bool) -> None:
+        direction = Qt.LayoutDirection.RightToLeft if rtl else Qt.LayoutDirection.LeftToRight
+        for label, text in ((self.head, head), (self.how, how), (self.words, body),
+                            (self.ref, ref)):
+            label.setLayoutDirection(direction)
+            label.setText(text)
+            label.setVisible(bool(text))
+        self.arabic.set_lines([arabic] if arabic else [])
+        self.arabic.setVisible(bool(arabic))
+        self.fit()
+
+    #: What gives way first when a page is crowded, a long ayah with its transliteration above
+    #: all: the Arabic's box and the transliteration's size, in steps, the words keeping their
+    #: size for as long as there is a step left to take from the others.
+    SQUEEZE = ((230, 26), (200, 22), (170, 20), (150, 18))
+
+    def height_of(self, label, text: str, size: int, width: int) -> int:
+        font = QtGui.QFont(label.font())
+        font.setPixelSize(size)
+        flags = int(Qt.TextFlag.TextWordWrap) | int(Qt.AlignmentFlag.AlignCenter)
+        return QtGui.QFontMetrics(font).boundingRect(QtCore.QRect(0, 0, width, 10 ** 5),
+                                                     flags, text).height()
+
+    def fit(self) -> None:
+        """Everything on the page as large as the 7in lets it be, the words most of all.
+
+        The words start at the top size and the other parts at theirs; the words come down a
+        step at a time and, at each size, the Arabic and the transliteration are given every
+        smaller size they may have before the words are made smaller still. A page with no
+        Arabic is the words alone under a heading and takes nearly the whole screen.
+        """
+        text = self.words.text()
+        if not text or self.width() <= 0 or self.height() <= 0:
+            return
+        px = self.win.px
+        margins = self.column.contentsMargins()
+        width = max(1, self.width() - margins.left() - margins.right())
+        room = self.height() - margins.top() - margins.bottom()
+        head = 0 if self.head.isHidden() else self.height_of(
+            self.head, self.head.text(), px(40), width)
+        ref = 0 if self.ref.isHidden() else self.height_of(
+            self.ref, self.ref.text(), px(24), width)
+        has_arabic, has_how = not self.arabic.isHidden(), not self.how.isHidden()
+        gaps = sum(1 for w in (self.head, self.arabic, self.how, self.ref) if not w.isHidden())
+        gaps += 2        # the stretches above and below take a gap each
+        top, floor = px(self.TOP_PX), px(self.FLOOR_PX)
+        squeezes = self.SQUEEZE if (has_arabic or has_how) else self.SQUEEZE[:1]
+        squeezes = tuple((px(h), how) for h, how in squeezes)
+        if has_arabic:
+            # What the Arabic needs, so a long ayah is not the thing that gets cut off: the room
+            # for it at a readable size, never less than the usual and never more than the limit.
+            lines = list(self.arabic.lines)
+            need = lay_out_words(lines, width, self.arabic.family, int(px(ARABIC_SIDE_READ)),
+                                 self.arabic.weight, True, self.arabic.gap)[1]
+            tall = min(px(ARABIC_SIDE_MOST), max(squeezes[0][0], int(need / 0.88) + px(8)))
+            squeezes = tuple((tall, how) for _, how in squeezes)
+        chosen = None
+        size = top
+        while True:
+            for arabic_h, how_px in squeezes:
+                need = head + ref + gaps * self.column.spacing()
+                if has_arabic:
+                    need += arabic_h
+                if has_how:
+                    need += self.height_of(self.how, self.how.text(), px(how_px), width)
+                need += self.height_of(self.words, text, size, width)
+                if need <= room:
+                    chosen = (size, arabic_h, how_px)
+                    break
+            if chosen or size <= floor:
+                break
+            size = max(floor, size - max(1, px(2)))
+        if chosen is None:
+            chosen = (floor, *squeezes[-1])
+        size, arabic_h, how_px = chosen
+        if has_arabic and self.arabic.height() != arabic_h:
+            self.arabic.setFixedHeight(arabic_h)
+        if has_how:
+            self.how.setStyleSheet(f"font-size:{px(how_px)}px;")
+        if self.body_px != size:
+            self.body_px = size
+            self.words.setStyleSheet(f"font-size:{size}px;")
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.fit()
 
 
 class TopicScreen(QtWidgets.QWidget):
@@ -794,6 +931,7 @@ class TopicScreen(QtWidgets.QWidget):
         outer.setSpacing(window.px(8))
         give_back = both_edges(arrows_to_the_edge(outer, window.pack.rtl, window, 16),
                                back_to_the_edge(outer, window.pack.rtl, window, 16))
+        self.give_back = give_back
 
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(window.px(12))
@@ -891,6 +1029,11 @@ class TopicScreen(QtWidgets.QWidget):
         self.tile_view.hide()
         outer.addWidget(self.tile_view, 1)
         self.body_widgets = (self.head, self.arabic, self.how, self.words, self.grid_holder, self.ref)
+        #: The page's words on the 7in when its film has this screen to itself (2.90). Built the
+        #: first time a mat with a second screen needs it.
+        self.companion: SideWords | None = None
+        self.aside = False
+        self.current: tuple | None = None
 
     # Language
 
@@ -972,6 +1115,9 @@ class TopicScreen(QtWidgets.QWidget):
         self.earlier.show()
         self.later.show()
         layout = self.data.get("layout")
+        self.current = None
+        if layout in ("columns", "scroll", "picture"):
+            self.give_back_the_side()
         if layout == "columns":
             self.show_the_board(lang)
             return
@@ -1002,8 +1148,58 @@ class TopicScreen(QtWidgets.QWidget):
             self.several(page, lang)
         # The words are fitted to the width they have NOW, which after a film has come or gone is
         # not the width the layout last settled on until it is told to settle.
+        self.place_the_words(lang)
         self.outer.activate()
         self.fit_the_words()
+
+    def place_the_words(self, lang: str) -> None:
+        """Where this page's words go: beside the film, or on the 7in with the film alone.
+
+        With a second screen and a film, the film takes the whole width of the big screen,
+        centred, and the words go to the small one (2.90). A page with no film, or a mat with
+        one screen, is as it was: the words on this screen, beside the film when there is one.
+        """
+        side = getattr(self.win, "side", None)
+        film = not self.film_panel.isHidden()
+        if film and side is not None and self.current is not None:
+            for w in self.body_widgets:
+                w.hide()
+            # The film alone, centred: no gap for the words, and the same room each side of it.
+            self.split.setSpacing(0)
+            self.body.setContentsMargins(0, 0, 0, 0)
+            gap = self.win.px(16)
+            self.film_panel.setContentsMargins(gap, 0, gap, 0)
+            self.split.setStretchFactor(self.film_panel, 1)
+            self.split.setStretchFactor(self.body, 0)
+            if self.companion is None:
+                self.companion = SideWords(self.win)
+            head, arabic, how, body, ref = self.current
+            self.companion.show_page(head, arabic, how, body, ref, self.rtl_text())
+            side.show_topic(self.companion)
+            self.aside = True
+            return
+        self.split.setSpacing(self.win.px(24))
+        self.body.setContentsMargins(*self.give_back)
+        self.film_panel.setContentsMargins(0, 0, 0, 0)
+        self.split.setStretchFactor(self.film_panel, FILM_SHARE)
+        self.split.setStretchFactor(self.body, WORDS_SHARE)
+        self.give_back_the_side()
+
+    def give_back_the_side(self) -> None:
+        """Hand the 7in back to what it shows between prayers, if these words are on it.
+
+        Only then: a prayer, a game or Wu'du may have the screen by now, and it is theirs.
+        """
+        self.aside = False
+        side = getattr(self.win, "side", None)
+        if side is None or self.companion is None:
+            return
+        try:
+            mine = side.stack.currentWidget() is self.companion
+        except RuntimeError:       # the window is closing and the small screen has gone already
+            return
+        if mine:
+            side.show_idle()
 
     def show_the_picture(self, lang: str) -> None:
         """One whole picture for the theme and the language, with no scrollbar."""
@@ -1097,6 +1293,8 @@ class TopicScreen(QtWidgets.QWidget):
         self.words.setText(said(item.get("body", {}), lang))
         self.ref.setText(item.get("ref", ""))
         self.ref.setVisible(bool(item.get("ref")))
+        self.current = (said(item.get("head", {}), lang), arabic, how,
+                        said(item.get("body", {}), lang), item.get("ref", ""))
         self.show_the_film(item)
 
     def show_the_film(self, item: dict) -> None:
@@ -1112,6 +1310,7 @@ class TopicScreen(QtWidgets.QWidget):
             self.film_panel.show()
 
     def several(self, page: list[dict], lang: str) -> None:
+        self.current = None
         self.head.hide()
         self.arabic.hide()
         self.how.hide()
@@ -1194,6 +1393,15 @@ class TopicScreen(QtWidgets.QWidget):
         self.match_buttons()
         QtCore.QTimer.singleShot(0, self.match_buttons)
         self.fit_the_words()
+        # Coming back to a page whose words had been handed back (the screen was put to sleep, or
+        # left and returned to): put them on the 7in again.
+        if self.data and self.pages and self.current is not None and not self.aside:
+            self.place_the_words(self.lang())
+
+    def hideEvent(self, ev):
+        # Leaving the topic by any way out gives the small screen back.
+        self.give_back_the_side()
+        super().hideEvent(ev)
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)

@@ -12233,8 +12233,8 @@ class TheFilmsOf288Test(unittest.TestCase):
     little looping film a page, which the screen puts beside the words.
 
     The films arrive from another hand, as files, so what is held down here is the promise made
-    to that hand in the brief: one to a page, numbered from 01, 880x660, five seconds or so,
-    under 1.5MB, no transparency -- and that a page's file is found by the page's place in the
+    to that hand in the brief: one to a page, numbered from 01, 1280x580 (880x660 until 2.90), five
+    seconds or so, under 2.5MB, no transparency -- and that a page's file is found by the page's place in the
     topic, so a topic with 15 pages and 14 films shows the fifteenth in full width rather than
     the wrong film."""
 
@@ -12254,9 +12254,10 @@ class TheFilmsOf288Test(unittest.TestCase):
             for n in range(1, pages + 1):
                 path = self.FILMS / topic / "films" / f"{n:02d}.gif"
                 with self.subTest(f"{topic}/{n:02d}"):
-                    self.assertLessEqual(path.stat().st_size, int(1.5 * 1024 * 1024))
+                    self.assertLessEqual(path.stat().st_size, int(2.5 * 1024 * 1024))
                     with Image.open(path) as im:
-                        self.assertEqual((880, 660), im.size)
+                        # 1280x580 since 2.90: made for a screen to themselves
+                        self.assertEqual((1280, 580), im.size)
                         self.assertNotIn("transparency", im.info)
                         self.assertEqual(0, im.info.get("loop"), "loops for ever")
                         frames = [f.info.get("duration", 0) for f in ImageSequence.Iterator(im)]

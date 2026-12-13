@@ -102,6 +102,10 @@ class SideWindow(QtWidgets.QWidget):
     def show_call(self, companion):
         return self.show_game(companion)
 
+    #: A topic page's words (2.90), while its film has the big screen: the same borrowing.
+    def show_topic(self, companion):
+        return self.show_game(companion)
+
     def show_game(self, companion):
         """Lend the 7" to a game, which brings its own widget for it.
 

@@ -34443,7 +34443,9 @@ class TheEditsOf283Test(unittest.TestCase):
     TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
 
     def window(self, **settings):
-        return TheEditsOf280Test.window(self, **settings)
+        # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
+        # fit of the words on the big screen is not what these tests are about.
+        return TheEditsOf288Test.window(self, side=False, **settings)
 
     def open(self, w, name):
         w.open_the_knowledge_menu()
@@ -35080,14 +35082,30 @@ class TheEditsOf287Test(unittest.TestCase):
 
 
 class TheEditsOf288Test(unittest.TestCase):
-    """2.88: the life of the Prophet and Ramadan and fasting show a little film a page beside
+    """(On a mat with one screen from 2.90: with two, see TheEditsOf290Test.)
+
+    2.88: the life of the Prophet and Ramadan and fasting show a little film a page beside
     the words, the film on the left and the words on the right, turned round on a mat that reads
     right to left. A page with no film keeps the whole width for its words."""
 
     FILMED = (("seerah", 15), ("fasting", 11))
 
-    def window(self, **settings):
-        return TheEditsOf280Test.window(self, **settings)
+    def window(self, side=False, **settings):
+        """A mat with ONE screen unless told otherwise: with a second one the words go to it
+        (2.90, TheEditsOf290Test) and the film is alone on this one."""
+        lang, theme = settings.get("lang", "en"), settings.get("theme", "light")
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=True, place="Bury", lang=lang, volume=60),
+                       scale=1.0, save_settings=False, aspect=None, side=side)
+        w.resize(1920, 1200)
+        w.show()
+        if side:
+            w.side.resize(600, 1024)
+            w.side.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
 
     def open(self, w, name, at=0):
         w.open_the_knowledge_menu()
@@ -35192,19 +35210,25 @@ class TheEditsOf288Test(unittest.TestCase):
         w = self.window()
         screen = self.open(w, "seerah", 1)
         panel = screen.film_panel
-        panel.setFixedSize(600, 600)        # a box taller than the 4:3 picture
+        panel.setFixedSize(600, 600)        # a box much taller than the wide picture
         settle(8)
         drawn = panel.grab().toImage()
+        picture = panel.film.currentPixmap()
         film, panel.film = panel.film, None
         empty = panel.grab().toImage()
         panel.film = film
         self.assertEqual(600, drawn.width())
-        # 600 wide makes the picture 450 tall, so the top 75px and the bottom 75px are not it
-        self.assertEqual(empty.pixelColor(300, 20).rgb(), drawn.pixelColor(300, 20).rgb(),
+        # the picture is 600 wide and so only as tall as its own shape makes it, centred: the
+        # strips above and below are not it
+        high = round(600 * picture.height() / picture.width())
+        top = (600 - high) // 2
+        self.assertGreater(top, 60, "the box really is taller than the picture")
+        self.assertEqual(empty.pixelColor(300, top // 2).rgb(), drawn.pixelColor(300, top // 2).rgb(),
                          "the strip above the picture was painted: stretched")
-        self.assertEqual(empty.pixelColor(300, 580).rgb(), drawn.pixelColor(300, 580).rgb())
-        self.assertNotEqual(empty.pixelColor(300, 80).rgb(), drawn.pixelColor(300, 80).rgb(),
-                            "the picture starts at 75")
+        self.assertEqual(empty.pixelColor(300, 599 - top // 2).rgb(),
+                         drawn.pixelColor(300, 599 - top // 2).rgb())
+        self.assertNotEqual(empty.pixelColor(300, top + 12).rgb(),
+                            drawn.pixelColor(300, top + 12).rgb(), "the picture starts here")
         self.assertNotEqual(empty.pixelColor(300, 300).rgb(), drawn.pixelColor(300, 300).rgb())
 
     def test_turning_the_page_loads_the_next_pages_film_and_back_loads_the_last(self):
@@ -35295,6 +35319,233 @@ class TheEditsOf288Test(unittest.TestCase):
         settle(8)
         self.assertEqual(1, len(screen.film_panel.findChildren(QtGui.QMovie)),
                          "the page before's film was let go")
+
+class TheEditsOf290Test(unittest.TestCase):
+    """2.90. Harry, 13 December 2026: on the life of the Prophet and Ramadan and fasting "the
+    side menu screen ... is not being fully utilised. i was thinking of moving text across ...
+    the main screen will have the main top banner & the knowledge top banner so going back is
+    not an issue. you can centre the animated gif in the middle".
+
+    With a second screen the words go to the 7in, fitted to it, and the film has the big screen
+    alone, centred, under the same top bar. A mat with one screen is as it was in 2.88."""
+
+    def window(self, **settings):
+        return TheEditsOf288Test.window(self, side=True, **settings)
+
+    open = TheEditsOf288Test.open
+
+    def page(self, w, topic, at):
+        screen = self.open(w, topic)
+        screen.at = at
+        screen.show_page()
+        settle(12)
+        return screen
+
+    def test_the_film_has_the_big_screen_to_itself_and_is_centred(self):
+        w = self.window()
+        for topic, pages in TheEditsOf288Test.FILMED:
+            for at in range(pages):
+                with self.subTest(f"{topic} {at + 1}"):
+                    screen = self.page(w, topic, at)
+                    self.assertTrue(screen.film_panel.isVisible())
+                    for hidden in screen.body_widgets:
+                        self.assertFalse(hidden.isVisible(), "no words on the big screen")
+                    box = screen.film_panel.geometry()
+                    self.assertGreater(box.width(), screen.width() * 0.95)
+                    self.assertAlmostEqual(box.left(), screen.width() - 1 - box.right(), delta=3,
+                                           msg="the same room each side")
+                    self.assertGreater(box.height(), screen.height() * 0.7)
+
+    def test_the_words_are_on_the_small_screen_instead(self):
+        w = self.window()
+        for topic, pages in TheEditsOf288Test.FILMED:
+            for at in range(pages):
+                with self.subTest(f"{topic} {at + 1}"):
+                    screen = self.page(w, topic, at)
+                    item = screen.data["items"][at]
+                    mine = screen.companion
+                    self.assertIsNotNone(mine)
+                    self.assertIs(mine, w.side.stack.currentWidget())
+                    self.assertTrue(mine.isVisible())
+                    self.assertEqual(item["body"]["en"], mine.words.text())
+                    self.assertEqual(item["head"]["en"], mine.head.text())
+                    self.assertEqual(bool(item.get("arabic") or item.get("quran")),
+                                     mine.arabic.isVisible(), "the Arabic, where a page has some")
+                    self.assertFalse(w.side.showing_corner)
+
+    def test_the_words_are_as_large_as_the_small_screen_lets_them_be(self):
+        w = self.window()
+        for topic, pages in TheEditsOf288Test.FILMED:
+            for at in range(pages):
+                with self.subTest(f"{topic} {at + 1}"):
+                    mine = self.page(w, topic, at).companion
+                    mine.fit()
+                    self.assertGreater(mine.words.geometry().top(), 0)
+                    self.assertLessEqual(mine.words.geometry().bottom(), mine.height())
+                    self.assertGreaterEqual(mine.words.heightForWidth(mine.words.width()),
+                                            0)
+                    # it fits at this size...
+                    margins = mine.column.contentsMargins()
+                    width = mine.width() - margins.left() - margins.right()
+                    font = QtGui.QFont(mine.words.font())
+                    font.setPixelSize(mine.body_px)
+                    flags = int(Qt.TextFlag.TextWordWrap)
+                    fits = QtGui.QFontMetrics(font).boundingRect(
+                        QtCore.QRect(0, 0, width, 10 ** 5), flags, mine.words.text()).height()
+                    shown = [x for x in (mine.head, mine.arabic, mine.how, mine.ref)
+                             if not x.isHidden()]
+                    others = sum(x.height() for x in shown) + mine.column.spacing() * (len(shown) + 2)
+                    self.assertLessEqual(fits + others, mine.height() - margins.top()
+                                         - margins.bottom())
+                    # ...and either it is the largest allowed or two pixels more would not fit
+                    if mine.body_px < w.px(mine.TOP_PX) - 2:
+                        font.setPixelSize(mine.body_px + w.px(2))
+                        more = QtGui.QFontMetrics(font).boundingRect(
+                            QtCore.QRect(0, 0, width, 10 ** 5), flags, mine.words.text()).height()
+                        self.assertGreater(more + others, mine.height() - margins.top()
+                                           - margins.bottom() - 6 * w.px(1))
+                    self.assertGreaterEqual(mine.body_px, w.px(mine.FLOOR_PX))
+                    if mine.arabic.isHidden() and mine.how.isHidden():
+                        self.assertGreater(mine.body_px, w.px(40),
+                                           "words alone take the screen: large")
+                    # nothing on the page is cut off: not the Arabic, nor its transliteration
+                    if not mine.arabic.isHidden():
+                        self.assertTrue(mine.arabic.fits(mine.arabic.lines),
+                                        "the Arabic does not fit its box")
+                    if not mine.how.isHidden():
+                        needed = mine.height_of(mine.how, mine.how.text(),
+                                                mine.how.font().pixelSize(), width)
+                        self.assertGreaterEqual(mine.how.height(), needed - 2,
+                                                "the transliteration is cut off")
+
+    def test_the_words_follow_the_page_when_it_is_turned(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 0)
+        first = screen.companion.words.text()
+        screen.turn(True)
+        settle(10)
+        self.assertNotEqual(first, screen.companion.words.text())
+        self.assertEqual(screen.data["items"][1]["body"]["en"], screen.companion.words.text())
+        screen.turn(False)
+        settle(10)
+        self.assertEqual(first, screen.companion.words.text())
+
+    def test_leaving_the_topic_gives_the_small_screen_back(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 2)
+        self.assertIs(screen.companion, w.side.stack.currentWidget())
+        screen.pressed_back()
+        settle(12)
+        self.assertIsNot(screen.companion, w.side.stack.currentWidget())
+        self.assertTrue(w.side.showing_idle)
+        self.assertTrue(w.side.showing_corner or w.side.showing_compass)
+
+    def test_going_to_a_topic_with_no_films_gives_it_back_too(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 2)
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.chose_from_the_knowledge_menu("pillars")
+        settle(15)
+        self.assertIsNot(screen.companion, w.side.stack.currentWidget())
+        self.assertFalse(screen.film_panel.isVisible())
+
+    def test_a_page_with_no_film_keeps_its_words_on_the_big_screen(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 2)
+        with mock.patch("salaah.topics.story_film", lambda *a, **k: None):
+            screen.show_page()
+            settle(10)
+        self.assertTrue(screen.words.isVisible())
+        self.assertFalse(screen.film_panel.isVisible())
+        self.assertIsNot(screen.companion, w.side.stack.currentWidget(),
+                         "the small screen has not been left holding the last page's words")
+
+    def test_a_prayer_or_game_that_has_the_small_screen_does_not_lose_it_to_this_screen(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 2)
+        other = QtWidgets.QWidget()
+        w.side.show_game(other)
+        settle(5)
+        screen.hide()
+        settle(5)
+        self.assertIs(other, w.side.stack.currentWidget())
+
+    def test_coming_back_to_the_page_puts_the_words_on_the_small_screen_again(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 4)
+        screen.hide()
+        settle(8)
+        self.assertIsNot(screen.companion, w.side.stack.currentWidget())
+        screen.show()
+        settle(10)
+        self.assertIs(screen.companion, w.side.stack.currentWidget())
+        self.assertEqual(screen.data["items"][4]["body"]["en"], screen.companion.words.text())
+
+    def test_the_film_runs_while_its_words_are_on_the_other_screen(self):
+        w = self.window()
+        screen = self.page(w, "fasting", 1)
+        self.assertTrue(screen.film_panel.running())
+        seen = set()
+        for _ in range(15):
+            time.sleep(0.06)
+            settle(2)
+            seen.add(screen.film_panel.film.currentFrameNumber())
+        self.assertGreater(len(seen), 3, f"the frames just sat there: {seen}")
+
+    def test_the_film_keeps_clear_of_the_screens_edges_and_is_redrawn_as_it_plays(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 0)
+        panel = screen.film_panel
+        gap = panel.contentsMargins().left()
+        self.assertGreater(gap, 4, "room is left either side")
+        drawn = panel.grab().toImage()
+        film, panel.film = panel.film, None
+        empty = panel.grab().toImage()
+        panel.film = film
+        for x in (gap // 2, panel.width() - 1 - gap // 2):
+            self.assertEqual(empty.pixelColor(x, panel.height() // 2).rgb(),
+                             drawn.pixelColor(x, panel.height() // 2).rgb(),
+                             "the picture was drawn out into the margin")
+        self.assertNotEqual(empty.pixelColor(panel.width() // 2, panel.height() // 2).rgb(),
+                            drawn.pixelColor(panel.width() // 2, panel.height() // 2).rgb())
+        # redrawn as it plays: the widget is asked to paint over and over, not once
+        from salaah.topics import StoryFilm
+        painted = []
+        real = StoryFilm.paintEvent
+        with mock.patch.object(StoryFilm, "paintEvent",
+                               lambda me, ev: (painted.append(1), real(me, ev))[1]):
+            for _ in range(10):
+                time.sleep(0.1)
+                settle(3)
+        self.assertGreater(len(painted), 4, "the film plays but is never repainted")
+
+    def test_a_mat_that_reads_right_to_left_has_its_words_laid_out_that_way(self):
+        w = self.window(lang="ur")
+        screen = self.page(w, "seerah", 2)
+        self.assertEqual(Qt.LayoutDirection.RightToLeft, screen.companion.words.layoutDirection())
+
+    def test_a_mat_with_one_screen_is_as_it_was_and_has_no_companion(self):
+        w = TheEditsOf288Test.window(self)
+        screen = self.open(w, "seerah", 2)
+        self.assertIsNone(screen.companion)
+        self.assertTrue(screen.words.isVisible())
+        self.assertTrue(screen.film_panel.isVisible())
+        self.assertLess(screen.film_panel.geometry().right(), screen.words.geometry().left())
+
+    def test_the_wide_films_are_drawn_whole_and_centred_in_the_room_they_have(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 0)
+        grab = screen.film_panel.grab().toImage()
+        self.assertFalse(grab.isNull())
+        room = screen.film_panel.contentsRect()
+        frame = screen.film_panel.film.currentPixmap()
+        drawn_w = min(room.width(), room.height() * frame.width() / frame.height())
+        # the picture is as wide as the picture allows and not stretched past its own shape
+        self.assertAlmostEqual(drawn_w / min(room.height(), room.width() * frame.height()
+                                             / frame.width()), frame.width() / frame.height(),
+                               delta=0.02)
+
 
 class TheEditsOf289Test(unittest.TestCase):
     """2.89: Stop back in the corner (see AzaanScreenTest), Back the same size on 5 Pillars as
