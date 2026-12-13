@@ -367,15 +367,15 @@ class CallBox(QtWidgets.QDialog):
             # The lines keep a margin either side as wide as the button, so a long line cannot
             # run under it -- symmetric, so the text stays centred, and affordable because
             # width is the one thing there is plenty of.
-            # STOP AT THE TOP, CENTRED, since 2.84: Harry, 12 December 2026, "when azaan plays,
-            # move STOP BUTTON TO THE TOP". It had floated in the top right corner; it now has a
-            # row of its own across the top, in the middle, where the words start under it. My
-            # reading of "to the top" -- the corner was already the top of the screen -- so it is
-            # one constant, STOP_AT, if he meant something else.
-            top.addStretch(1)
-            top.addWidget(self.make_stop(), 0, Qt.AlignmentFlag.AlignTop)
-            top.addStretch(1)
-            outer.addLayout(top)
+            # STOP IS BACK IN THE TOP RIGHT CORNER, since 2.89, floating over the words rather
+            # than taking a row. Harry, 13 December 2026: "move the stop button back to top right
+            # of screen during azan, I want the words to use as much of display." 2.84 had put
+            # it in a centred row of its own across the top, which is a row of height the words
+            # then did not have. Only the FIRST line of the call is ever level with it, so only
+            # that line keeps clear of the button (see below); every other line has the whole
+            # width.
+            self.make_stop().setParent(self)
+            self.stop_button.raise_()
 
 
         body = QtWidgets.QHBoxLayout()
@@ -395,6 +395,9 @@ class CallBox(QtWidgets.QDialog):
         lines.setSpacing(px(2))
         self.boxes: dict[str, TextBox] = {}
         lang = self.meaning_language()
+        # Each line sits in a row of its own so that the ones level with the floating Stop can be
+        # held in from either side (keep_clear_of_stop), and the rest have the whole width.
+        self.rows: list[tuple] = []
         for key in adhan.shown(recording):
             row = adhan.line(key)
             arabic = TextBox(Fonts.arabic(window.settings.arabic_font),
@@ -402,7 +405,6 @@ class CallBox(QtWidgets.QDialog):
             arabic.scale = window.s
             arabic.set_lines([row.get("arabic", "")])
             arabic.setMinimumHeight(px(52))
-            lines.addWidget(arabic, 3)
             self.boxes[key] = arabic
 
             # No meaning at all when the mat is set to Arabic only -- the call is the one
@@ -416,22 +418,15 @@ class CallBox(QtWidgets.QDialog):
             said.setLayoutDirection(Qt.LayoutDirection.RightToLeft if lang == "ur"
                                     else Qt.LayoutDirection.LeftToRight)
             said.setContentsMargins(0, 0, 0, px(8))     # the gap goes below the pair, not inside it
-            lines.addWidget(said, 0)
+            for part, share in ((arabic, 3), (said, 0)):
+                row_box = QtWidgets.QHBoxLayout()
+                row_box.setContentsMargins(0, 0, 0, 0)
+                row_box.addWidget(part)
+                lines.addLayout(row_box, share)
+                self.rows.append((row_box, part))
         if self.companion is not None:
-            # Clear of the floating Stop, and the same margin on the other side so the words
-            # stay centred on the screen rather than on what is left of it.
-            #
-            # AS WIDE AS THE BUTTON NOW IS. Until 2.74 Stop was a square about 111px across and
-            # this was written for that square. Matched to UPDATE it is two to three times as
-            # wide (and wider still in French and Urdu), so the margin follows the button it
-            # keeps clear of rather than a number for a button that has gone. The cost, stated:
-            # the lines have up to ~200px less width, which on this screen is width they had
-            # to spare -- the rows are sized by HEIGHT (see the note above).
-            #
-            # AND ONLY THE GAP STOP ITSELF KEEPS FROM THE EDGE, not 40 more on top: at the wider
-            # Stop the extra 40 either side was what took the words on a 1280x720 screen to
-            # 27px, under the 28 floor CalledWordsTest keeps. put_the_stop_in_the_corner sets
-            # Stop px(20) in from the edge; four more keeps the words a hair clear of it.
+            # A small margin either side, so the words keep a hair clear of the screen's edge.
+            # The room for Stop is kept only by the lines level with it (keep_clear_of_stop).
             lines.setContentsMargins(self.win.px(24), 0, self.win.px(24), 0)
         body.addLayout(lines, 5)
         outer.addLayout(body, 1)
@@ -610,10 +605,45 @@ class CallBox(QtWidgets.QDialog):
         return self.stop_button
 
     def put_the_stop_in_the_corner(self) -> None:
-        """Nothing to do since 2.84: Stop used to float in the top right corner, and now sits in
-        a row of its own across the top (see __init__). Kept, with its name, because the resize
-        and show handlers and the tests call it."""
-        return
+        """Top right, a margin in from both edges (2.89; it had a row of its own from 2.84).
+
+        The corner a thumb reaches for, and the one moment anybody wants it is the moment the mat
+        has started calling out loud in a quiet house. Floats over the words; only used where the
+        words have the screen to themselves. With the muezzin here the button sits in the title
+        row as it always did.
+        """
+        if self.companion is None:
+            return
+        gap = self.win.px(20)
+        self.stop_button.move(self.width() - self.stop_button.width() - gap, gap)
+        self.stop_button.raise_()
+
+    def keep_clear_of_stop(self) -> None:
+        """Hold in, from both sides, the lines that are level with the floating Stop and no others.
+
+        Symmetrically, so the words stay centred on the screen. Which lines those are depends on
+        how tall they come out, which depends on how the meanings wrap, which depends on whether
+        they were held in -- so it settles the layout and looks again, a few times at most.
+        """
+        if self.companion is None or not getattr(self, "rows", None):
+            return
+        room = self.stop_size().width() + self.win.px(20) + self.win.px(24)
+        for _ in range(3):
+            self.layout().activate()
+            bottom = self.stop_button.y() + self.stop_button.height()
+            changed = False
+            for row_box, part in self.rows:
+                if part.isHidden():
+                    continue
+                level = part.mapTo(self, QtCore.QPoint(0, 0)).y() < bottom
+                want = (room, 0, room, 0) if level else (0, 0, 0, 0)
+                now = row_box.contentsMargins()
+                if (now.left(), now.top(), now.right(), now.bottom()) != want:
+                    row_box.setContentsMargins(*want)
+                    changed = True
+            if not changed:
+                break
+        self.layout().activate()
 
     def stop_size(self) -> QtCore.QSize:
         """Update's rectangle, or the button's own if its word needs more."""
@@ -647,11 +677,13 @@ class CallBox(QtWidgets.QDialog):
         super().resizeEvent(ev)
         self.size_the_stop()
         self.put_the_stop_in_the_corner()
+        self.keep_clear_of_stop()
 
     def showEvent(self, ev):
         self.fit()
         self.size_the_stop()
         self.put_the_stop_in_the_corner()
+        self.keep_clear_of_stop()
         self.drawing.start()
         # The two screens come up together: the words here, the muezzin on the 7in.
         self.lend_the_small_screen()

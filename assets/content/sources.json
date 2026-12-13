@@ -38,6 +38,30 @@
    "note": "The table is a snapshot taken at build time, so the mat needs no network to find a town. Rebuilt by tools/build_cities.py.",
    "licence": "CC BY 4.0",
    "licence_at": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "what": "The explanations in the Knowledge section: Wu'du, the kalima, the five pillars, the six articles of faith, Ramadan and fasting, the life of the Prophet and the 99 names",
+   "translator": "Written for MySalaah with Claude, an AI assistant",
+   "publisher": "The translations are Claude's own. Not yet reviewed by a scholar",
+   "note": "Written for this app, not copied from a book. The Hanafi particulars are the ones to have checked first. See assets/content/topics/*.json."
+  },
+  {
+   "what": "The voice that reads the du'as, the six kalima and the praise phrases aloud",
+   "publisher": "An AI voice generated with ElevenLabs",
+   "where": "elevenlabs.io",
+   "note": "Voice Fahad, on a paid ElevenLabs plan. Pronunciation has not been reviewed by anyone qualified. See assets/audio/README.md."
+  },
+  {
+   "what": "The pictures and little films in the Knowledge section",
+   "publisher": "Made for MySalaah by Phantom Interactive with AI image and animation tools",
+   "note": "The name pictures, the kalima pictures, the pillars and the animated pictures beside the life of the Prophet and Ramadan and fasting."
+  },
+  {
+   "what": "Faces for Bengali, Hindi and Chinese: Noto Sans Bengali, Devanagari and SC",
+   "publisher": "Google and the Noto project",
+   "licence": "SIL Open Font License 1.1",
+   "licence_at": "openfontlicense.org",
+   "note": "Subsets, cut to the characters the mat can draw."
   }
  ]
 }

@@ -1174,8 +1174,10 @@ class TopicScreen(QtWidgets.QWidget):
             self.words.setStyleSheet(f"font-size:{size}px;")
 
     def match_buttons(self) -> None:
-        if self.board.isVisible() or self.earlier.isHidden():
-            # No arrows on the pillars' board to match: Back is a button of its own size.
+        if self.earlier.isHidden():
+            # No arrows to match: Back is a button of its own size. The pillars' board is NOT
+            # such a case any more (2.89): it has had the arrows since 2.85, and keeping it to
+            # 190px made its Back 51px wider than Wu'du's and every other screen's.
             size = QtCore.QSize(self.win.px(190), self.win.px(64))
             if self.back_button.size() != size:
                 self.back_button.setFixedSize(size)

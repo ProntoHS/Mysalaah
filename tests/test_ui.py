@@ -10604,23 +10604,79 @@ class AzaanScreenTest(unittest.TestCase):
         self.assertGreaterEqual(max(a.height() for a in big.boxes.values()), 52,
                                 "the Arabic was squeezed under its minimum by the Stop row")
 
-    def test_stop_sits_at_the_top_in_the_middle_above_every_word(self):
-        """2.84: "when azaan plays, move STOP BUTTON TO THE TOP". With the 7in it used to float
-        in the top right corner; it now has a row across the top, centred. In every language,
-        because how wide Stop is depends on the word."""
+    def test_stop_floats_in_the_top_right_corner_and_the_words_have_the_whole_height(self):
+        """2.89: "move the stop button back to top right of screen during azan, I want the words
+        to use as much of display." Since 2.84 Stop had a row of its own across the top; now it
+        floats in the corner over the words, in every language (how wide Stop is depends on the
+        word), and only the FIRST line keeps clear of it."""
         for lang in sorted(full_packs(available_packs(ASSETS))):
             with self.subTest(lang):
                 w = self.two_screens(lang=lang)
                 box = self.box(w)
+                settle(8)
                 button = box.stop_button
-                top_of_words = min(a.mapTo(box, a.rect().topLeft()).y() for a in box.boxes.values())
-                self.assertLessEqual(button.y() + button.height(), top_of_words,
-                                     f"{lang}: Stop is not above the words")
-                self.assertLessEqual(button.y(), box.height() // 6, f"{lang}: Stop is not at the top")
-                middle = button.x() + button.width() / 2
-                self.assertAlmostEqual(box.width() / 2, middle, delta=box.width() * 0.03,
-                                       msg=f"{lang}: Stop is not in the middle")
-                self.assertLessEqual(button.x() + button.width(), box.width())
+                self.assertGreater(button.x(), box.width() * 0.6, f"{lang}: Stop is not on the right")
+                self.assertLessEqual(button.x() + button.width(), box.width() - w.px(10))
+                self.assertLessEqual(button.y(), w.px(40), f"{lang}: Stop is not at the top")
+                where = [(a.mapTo(box, a.rect().topLeft()).y(), a) for a in box.boxes.values()]
+                top_of_words = min(y for y, _ in where)
+                self.assertLess(top_of_words, button.y() + button.height(),
+                                f"{lang}: the words still start below Stop, in a row of its own")
+                for a in box.boxes.values():
+                    rect = QtCore.QRect(a.mapTo(box, QtCore.QPoint(0, 0)), a.size())
+                    self.assertFalse(rect.intersects(button.geometry()), f"{lang}: a line runs under Stop")
+                others = [a for a in box.boxes.values() if a is not list(box.boxes.values())[0]]
+                self.assertGreater(min(a.width() for a in others), box.width() * 0.85,
+                                   f"{lang}: the lower lines are still held in for Stop")
+
+    def test_with_no_meanings_under_the_lines_stop_still_has_nothing_running_under_it(self):
+        """Set to Arabic only the lines are shorter, so more of them are level with Stop."""
+        w = self.two_screens(lang="ar")
+        box = self.box(w)
+        settle(8)
+        button = box.stop_button
+        for a in box.boxes.values():
+            rect = QtCore.QRect(a.mapTo(box, QtCore.QPoint(0, 0)), a.size())
+            self.assertFalse(rect.intersects(button.geometry()), "a line runs under Stop")
+        self.assertGreater(len(box.boxes), 5)
+
+    def test_however_many_lines_are_level_with_stop_none_runs_under_it(self):
+        """A taller Stop (a long word, a bigger type) reaches down past the first few lines, and
+        each of those has to keep clear of it, not only the first."""
+        for lang in ("ar", "en"):
+            with self.subTest(lang):
+                w = self.two_screens(lang=lang)
+                box = self.box(w)
+                settle(8)
+                box.stop_button.setFixedHeight(w.px(420))
+                box.put_the_stop_in_the_corner()
+                box.keep_clear_of_stop()
+                settle(8)
+                button = box.stop_button.geometry()
+                under = 0
+                for a in box.boxes.values():
+                    rect = QtCore.QRect(a.mapTo(box, QtCore.QPoint(0, 0)), a.size())
+                    self.assertFalse(rect.intersects(button), f"{lang}: a line runs under a tall Stop")
+                    under += rect.top() < button.bottom()
+                self.assertGreaterEqual(under, 2, "the button was not tall enough to test anything")
+
+    def test_the_lines_that_are_not_level_with_stop_have_the_whole_width(self):
+        w = self.two_screens()
+        box = self.box(w)
+        settle(8)
+        bottom = box.stop_button.y() + box.stop_button.height()
+        free = [a for a in box.boxes.values() if a.mapTo(box, QtCore.QPoint(0, 0)).y() >= bottom]
+        self.assertTrue(free)
+        for a in free:
+            self.assertGreater(a.width(), box.width() - w.px(34) * 2 - w.px(24) * 2 - 4)
+
+    def test_the_words_are_no_smaller_than_when_stop_had_a_row(self):
+        """The point of the change: more of the display for the words."""
+        w = self.two_screens()
+        box = self.box(w)
+        settle(8)
+        first = list(box.boxes.values())[0]
+        self.assertLess(first.mapTo(box, first.rect().topLeft()).y(), w.px(60), "no row above the words")
 
     def test_the_stop_button_text_and_the_meanings_are_bigger_than_before_2_84(self):
         w = self.two_screens()
@@ -35239,3 +35295,66 @@ class TheEditsOf288Test(unittest.TestCase):
         settle(8)
         self.assertEqual(1, len(screen.film_panel.findChildren(QtGui.QMovie)),
                          "the page before's film was let go")
+
+class TheEditsOf289Test(unittest.TestCase):
+    """2.89: Stop back in the corner (see AzaanScreenTest), Back the same size on 5 Pillars as
+    everywhere else, and the Sources page owning up to what was added in the Knowledge section."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def open(self, w, name):
+        return TheEditsOf283Test.open(self, w, name)
+
+    def test_back_is_the_same_size_on_the_pillars_as_on_wudu_and_every_other_screen(self):
+        for lang in ("en", "fr", "ur", "zh"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                w.open_the_knowledge_menu()
+                settle(10)
+                w.chose_from_the_knowledge_menu("wudu")
+                settle(15)
+                wudu = w.wudu_menu.banner.back_button.size()
+                for name in ("pillars", "iman", "fasting", "seerah", "names"):
+                    screen = self.open(w, name)
+                    self.assertEqual(wudu, screen.back_button.size(), f"{name} in {lang}")
+                self.open(w, "pillars")
+                w.open_section("kalima")
+                settle(10)
+                self.assertEqual(wudu, w.kalima_picture.banner.back_button.size())
+
+    def test_the_pillars_back_is_as_tall_as_its_arrows(self):
+        w = self.window()
+        screen = self.open(w, "pillars")
+        self.assertTrue(screen.board.isVisible())
+        self.assertEqual(screen.earlier.height(), screen.back_button.height())
+        self.assertGreaterEqual(screen.back_button.width(), screen.earlier.width())
+
+    def test_the_sources_page_owns_up_to_what_the_knowledge_section_added(self):
+        from salaah import sources
+        whats = [c.what for c in sources.rest(ASSETS)]
+        joined = " | ".join(whats)
+        for needle in ("explanations in the Knowledge section", "voice that reads the du'as",
+                       "pictures and little films", "Bengali, Hindi and Chinese"):
+            self.assertIn(needle, joined)
+        by = {c.what: c for c in sources.rest(ASSETS)}
+        words = [c for c in by.values() if "explanations in the Knowledge" in c.what][0]
+        self.assertIn("AI assistant", words.line())
+        self.assertIn("scholar", words.line(), "the page must say these are not yet reviewed")
+        voice = [c for c in by.values() if "voice that reads" in c.what][0]
+        self.assertIn("ElevenLabs", voice.line())
+        art = [c for c in by.values() if "pictures and little films" in c.what][0]
+        self.assertIn("AI", art.line())
+        fonts = [c for c in by.values() if "Bengali, Hindi" in c.what][0]
+        self.assertIn("SIL Open Font License", fonts.line())
+
+    def test_the_sources_page_still_builds_and_shows_them(self):
+        w = self.window()
+        w.open_sources()
+        settle(10)
+        labels = [x.text() for x in w.sources_page.findChildren(QtWidgets.QLabel)]
+        self.assertTrue(any("Knowledge section" in x for x in labels))
+        self.assertTrue(any("ElevenLabs" in x for x in labels))
+        self.assertFalse(any("Hanafi particulars" in x for x in labels),
+                         "the working notes stay in the file, not on the page")
+

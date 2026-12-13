@@ -1,10 +1,10 @@
 {
   "release": {
-    "version": "2.88",
-    "url": "https://github.com/ProntoHS/Mysalaah/releases/download/v2.88/salaah-2.88.zip",
-    "sha256": "5402de200a76d91d9eaea52aeeae07598ee0e6aca01152717a01be99a7d6fd4e",
-    "bytes": 253407102,
+    "version": "2.73",
+    "url": "https://github.com/ProntoHS/Mysalaah/releases/download/v2.73/salaah-2.73.zip",
+    "sha256": "45e77d4623937819c3cbbb6825f2d53902062faa9eaff7a40a34d4bf7c7e60a5",
+    "bytes": 141096752,
     "notes": ""
   },
-  "signature": "xuUHzHNUW8PGTsSAy1X7LsjrqQDN2E5OzGzZ5CxiSJAZ6f3eeQnan2wiHw1M3/+aGrsHrXaT8ETipXatc923Cw=="
+  "signature": "FvvNjIQOVbfVXZdvcIYcMm5VuWV5q1bi0DR9t9ykPAI5IRXUbTxHJMasjrGrZcbmY6Odkr+rm2m8suMgLxLEDw=="
 }
