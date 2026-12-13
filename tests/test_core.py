@@ -12226,3 +12226,52 @@ class TheTilesOf287Test(unittest.TestCase):
                          "Arabic gets no new strings, so it reads the English")
         self.assertEqual("Wu'du", banner_title(ASSETS, "wudu", "en"))
         self.assertEqual("fallback", banner_title(ASSETS, "nonsense", "en", "fallback"))
+
+
+class TheFilmsOf288Test(unittest.TestCase):
+    """2.88. Harry, 13 December 2026: the life of the Prophet and Ramadan and fasting each get a
+    little looping film a page, which the screen puts beside the words.
+
+    The films arrive from another hand, as files, so what is held down here is the promise made
+    to that hand in the brief: one to a page, numbered from 01, 880x660, five seconds or so,
+    under 1.5MB, no transparency -- and that a page's file is found by the page's place in the
+    topic, so a topic with 15 pages and 14 films shows the fifteenth in full width rather than
+    the wrong film."""
+
+    TOPICS = {"seerah": 15, "fasting": 11}
+    FILMS = ASSETS / "content" / "topics"
+
+    def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
+        for topic, pages in self.TOPICS.items():
+            files = sorted(p.name for p in (self.FILMS / topic / "films").iterdir())
+            self.assertEqual([f"{i:02d}.gif" for i in range(1, pages + 1)], files, topic)
+            data = json.loads((self.FILMS / f"{topic}.json").read_text(encoding="utf-8"))
+            self.assertEqual(pages, len(data["items"]), f"{topic}: a film a page")
+
+    def test_each_film_is_what_the_brief_asked_for(self):
+        from PIL import Image, ImageSequence
+        for topic, pages in self.TOPICS.items():
+            for n in range(1, pages + 1):
+                path = self.FILMS / topic / "films" / f"{n:02d}.gif"
+                with self.subTest(f"{topic}/{n:02d}"):
+                    self.assertLessEqual(path.stat().st_size, int(1.5 * 1024 * 1024))
+                    with Image.open(path) as im:
+                        self.assertEqual((880, 660), im.size)
+                        self.assertNotIn("transparency", im.info)
+                        self.assertEqual(0, im.info.get("loop"), "loops for ever")
+                        frames = [f.info.get("duration", 0) for f in ImageSequence.Iterator(im)]
+                    self.assertGreater(len(frames), 24, "a film, not a picture")
+                    self.assertTrue(3.0 <= sum(frames) / 1000 <= 7.0, sum(frames))
+
+    def test_the_finder_goes_by_the_pages_place_and_says_none_when_there_is_no_file(self):
+        from salaah.topics import story_film
+        for topic, pages in self.TOPICS.items():
+            for i in range(pages):
+                found = story_film(ASSETS, topic, i)
+                self.assertIsNotNone(found, (topic, i))
+                self.assertEqual(f"{i + 1:02d}.gif", found.name)
+            self.assertIsNone(story_film(ASSETS, topic, pages), "one past the last")
+            self.assertIsNone(story_film(ASSETS, topic, -1))
+        for topic in ("pillars", "iman", "names"):
+            self.assertIsNone(story_film(ASSETS, topic, 0), f"{topic} has no films")
+

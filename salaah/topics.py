@@ -37,6 +37,9 @@ ARABIC_CAP = 120
 BODY_BASE_PX = 30
 BODY_TOP_PX = 62
 BODY_SHARE = 0.5
+#: How the width is shared when a page has a film: the film a little the larger.
+FILM_SHARE = 11
+WORDS_SHARE = 9
 
 
 def load(assets: Path, topic: str) -> dict | None:
@@ -648,6 +651,124 @@ def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
     return None
 
 
+def story_film(assets: Path, topic: str, index: int) -> Path | None:
+    """The little film for page [index] (from 0) of a topic, or None.
+
+    assets/content/topics/<topic>/films/NN.gif, numbered from 01, one set for every theme and
+    every language since there is no writing in them (2.88). A page without one keeps its
+    words across the whole screen, so a topic can be given its films a few at a time.
+    """
+    path = assets / "content" / "topics" / topic / "films" / f"{index + 1:02d}.gif"
+    return path if path.is_file() else None
+
+
+class StoryFilm(QtWidgets.QWidget):
+    """One looping GIF, drawn as large as its box allows without being stretched.
+
+    A QMovie with the default cache, which keeps nothing: a five-second loop at 880x660 held
+    whole is 150MB of frames, and the Pi has better uses for it. It runs only while it is on
+    screen, so a mat left open on this page and then put to sleep (which goes home, which hides
+    this) is not decoding a picture nobody can see.
+    """
+
+    RADIUS = 14
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("storyFilm")
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
+                           QtWidgets.QSizePolicy.Policy.Expanding)
+        self.film: QtGui.QMovie | None = None
+        self.path: Path | None = None
+
+    # The box decides how big the picture is drawn, not the picture: see wudu.py's films.
+    def sizeHint(self):
+        return QtCore.QSize(10, 10)
+
+    def minimumSizeHint(self):
+        return QtCore.QSize(10, 10)
+
+    def show_path(self, path: Path) -> bool:
+        """Load [path] unless it is already the one playing. False when it will not play."""
+        if self.film is not None and self.path == path:
+            self.start()
+            return True
+        self.let_go()
+        film = QtGui.QMovie(str(path))
+        # isValid() is True for a file that merely starts like a GIF, so the first frame has to
+        # come out as a picture before this believes it: a film that cannot be drawn is a blank
+        # box beside the words, and the words are better off with the whole width.
+        if not film.isValid() or not film.jumpToFrame(0) or film.currentPixmap().isNull():
+            film.deleteLater()
+            return False
+        film.setParent(self)
+        # A bound method, not a lambda, so nothing holds the widget through the connection.
+        film.frameChanged.connect(self.next_frame)
+        self.film, self.path = film, path
+        self.start()
+        return True
+
+    def let_go(self) -> None:
+        film, self.film, self.path = self.film, None, None
+        if film is not None:
+            self.safely(film.stop)
+            film.deleteLater()
+
+    @staticmethod
+    def safely(do) -> None:
+        """Start or stop a film that Qt may already have taken down on the way out."""
+        try:
+            do()
+        except RuntimeError:
+            pass
+
+    def running(self) -> bool:
+        try:
+            return self.film is not None and self.film.state() == QtGui.QMovie.MovieState.Running
+        except RuntimeError:
+            return False
+
+    def start(self) -> None:
+        if self.film is not None and self.isVisible():
+            self.safely(self.film.start)
+
+    def stop(self) -> None:
+        if self.film is not None:
+            self.safely(self.film.stop)
+
+    def next_frame(self, _n: int = 0) -> None:
+        self.update()
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self.start()
+
+    def hideEvent(self, ev):
+        self.stop()
+        super().hideEvent(ev)
+
+    def paintEvent(self, _):
+        if self.film is None:
+            return
+        try:
+            frame = self.film.currentPixmap()
+        except RuntimeError:
+            return
+        if frame.isNull() or self.width() < 20 or self.height() < 20:
+            return
+        scale = min(self.width() / frame.width(), self.height() / frame.height())
+        size = QtCore.QSize(max(1, int(frame.width() * scale)), max(1, int(frame.height() * scale)))
+        where = QtCore.QRect(QtCore.QPoint(0, 0), size)
+        where.moveCenter(self.rect().center())
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        clip = QtGui.QPainterPath()
+        clip.addRoundedRect(QtCore.QRectF(where), self.RADIUS, self.RADIUS)
+        p.setClipPath(clip)
+        p.drawPixmap(where, frame)
+
+
 class TopicScreen(QtWidgets.QWidget):
     """One topic, a page at a time."""
 
@@ -701,8 +822,18 @@ class TopicScreen(QtWidgets.QWidget):
         body = QtWidgets.QVBoxLayout()
         body.setContentsMargins(*give_back)
         body.setSpacing(window.px(8))
-        outer.addLayout(body, 1)
-        self.outer, self.body = outer, body
+        # THE WORDS ONE SIDE AND A LITTLE FILM THE OTHER (2.88), for the pages that have one.
+        # The film is added first, so it is on the left and the words on the right, and a mat
+        # set to Arabic or Urdu, whose window runs right to left, turns the pair round with
+        # everything else. A page with no film hides it and the words have the whole width.
+        split = QtWidgets.QHBoxLayout()
+        split.setSpacing(window.px(24))
+        self.film_panel = StoryFilm()
+        self.film_panel.hide()
+        split.addWidget(self.film_panel, FILM_SHARE)
+        split.addLayout(body, WORDS_SHARE)
+        outer.addLayout(split, 1)
+        self.outer, self.body, self.split = outer, body, split
 
         self.head = QtWidgets.QLabel()
         self.head.setObjectName("topicHead")
@@ -828,6 +959,7 @@ class TopicScreen(QtWidgets.QWidget):
         lang = self.lang()
         self.viewing = 0
         self.tile_view.hide()
+        self.film_panel.hide()
         self.earlier.setEnabled(True)
         # THE ARROWS GO FROM TOPIC TO TOPIC at the ends of a topic's pages, since 2.85, and the
         # "3 / 7" between them is gone: Harry, 12 December 2026, "we dont need the text in between
@@ -853,7 +985,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.board.hide()
         self.scroller.hide()
         self.fitted.hide()
-        self.outer.setStretchFactor(self.body, 1)
+        self.outer.setStretchFactor(self.split, 1)
         self.setStyleSheet("")
         direction = Qt.LayoutDirection.RightToLeft if self.rtl_text() \
             else Qt.LayoutDirection.LeftToRight
@@ -868,6 +1000,9 @@ class TopicScreen(QtWidgets.QWidget):
             self.single(page[0], lang)
         else:
             self.several(page, lang)
+        # The words are fitted to the width they have NOW, which after a film has come or gone is
+        # not the width the layout last settled on until it is told to settle.
+        self.outer.activate()
         self.fit_the_words()
 
     def show_the_picture(self, lang: str) -> None:
@@ -876,7 +1011,7 @@ class TopicScreen(QtWidgets.QWidget):
             w.hide()
         self.board.hide()
         self.scroller.hide()
-        self.outer.setStretchFactor(self.body, 0)
+        self.outer.setStretchFactor(self.split, 0)
         path = picture_for(self.win.assets, self.data, self.win.settings.theme or "light", lang)
         self.fitted.show()
         if path is not None:
@@ -889,7 +1024,7 @@ class TopicScreen(QtWidgets.QWidget):
             w.hide()
         self.board.hide()
         self.setStyleSheet("")
-        self.outer.setStretchFactor(self.body, 0)
+        self.outer.setStretchFactor(self.split, 0)
         theme = self.win.settings.theme or "light"
         path = picture_for(self.win.assets, self.data, theme, lang)
         self.scroller.show()
@@ -941,7 +1076,7 @@ class TopicScreen(QtWidgets.QWidget):
             w.hide()
         self.scroller.hide()
         self.fitted.hide()
-        self.outer.setStretchFactor(self.body, 0)
+        self.outer.setStretchFactor(self.split, 0)
         self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.board.look()['page']}; }}")
         self.board.show_data(self.data, lang)
         self.board.show()
@@ -962,6 +1097,19 @@ class TopicScreen(QtWidgets.QWidget):
         self.words.setText(said(item.get("body", {}), lang))
         self.ref.setText(item.get("ref", ""))
         self.ref.setVisible(bool(item.get("ref")))
+        self.show_the_film(item)
+
+    def show_the_film(self, item: dict) -> None:
+        """The page's film beside its words, when there is one (2.88)."""
+        try:
+            index = self.data["items"].index(item)
+        except (KeyError, ValueError):
+            index = -1
+        path = story_film(self.win.assets, self.topic, index) if index >= 0 else None
+        # show_page has hidden the film already, so a page with none, or one that will not play,
+        # has nothing more to do and the words keep the whole width.
+        if path is not None and self.film_panel.show_path(path):
+            self.film_panel.show()
 
     def several(self, page: list[dict], lang: str) -> None:
         self.head.hide()

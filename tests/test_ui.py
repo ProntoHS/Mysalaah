@@ -35021,3 +35021,221 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertIn("kalima", w.arch_menus)
         w.open_section("kalima")
         self.assertIs(w.arch_menus["kalima"], w.corner_screen.currentWidget())
+
+
+class TheEditsOf288Test(unittest.TestCase):
+    """2.88: the life of the Prophet and Ramadan and fasting show a little film a page beside
+    the words, the film on the left and the words on the right, turned round on a mat that reads
+    right to left. A page with no film keeps the whole width for its words."""
+
+    FILMED = (("seerah", 15), ("fasting", 11))
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def open(self, w, name, at=0):
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.chose_from_the_knowledge_menu(name)
+        settle(15)
+        screen = w.topic_screen
+        if at:
+            screen.at = at
+            screen.show_page()
+            settle(10)
+        return screen
+
+    def test_every_page_of_both_topics_has_its_film_beside_its_words(self):
+        w = self.window()
+        for topic, pages in self.FILMED:
+            screen = self.open(w, topic)
+            for at in range(pages):
+                with self.subTest(f"{topic} {at + 1}"):
+                    screen.at = at
+                    screen.show_page()
+                    settle(8)
+                    self.assertTrue(screen.film_panel.isVisible())
+                    self.assertTrue(screen.words.isVisible())
+                    self.assertEqual(f"{at + 1:02d}.gif", screen.film_panel.path.name)
+                    self.assertEqual(topic, screen.film_panel.path.parent.parent.name)
+                    self.assertLess(screen.film_panel.geometry().right(),
+                                    screen.words.geometry().left(), "film left of words")
+                    self.assertGreater(screen.film_panel.width(), screen.width() * 0.45,
+                                       "the film gets the larger share, not a sliver")
+
+    def test_the_film_swaps_sides_on_a_mat_that_reads_right_to_left(self):
+        for lang in ("ur", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                screen = self.open(w, "seerah", 2)
+                self.assertTrue(screen.film_panel.isVisible())
+                self.assertGreater(screen.film_panel.geometry().left(),
+                                   screen.words.geometry().right(), "film right of words")
+
+    def test_a_page_with_no_film_gives_its_words_the_whole_width(self):
+        w = self.window()
+        screen = self.open(w, "seerah", 3)
+        shared = screen.words.width()
+        self.assertTrue(screen.film_panel.isVisible())
+        with mock.patch("salaah.topics.story_film", lambda *a, **k: None):
+            screen.show_page()
+            settle(8)
+        self.assertFalse(screen.film_panel.isVisible())
+        self.assertGreater(screen.words.width(), shared + 400)
+        self.assertTrue(screen.words.text(), "the words are still there")
+
+    def test_the_words_are_fitted_to_the_width_they_have_the_moment_a_film_comes_or_goes(self):
+        w = self.window()
+        screen = self.open(w, "seerah", 3)
+        body = screen.data["items"][3]["body"]
+        body["en"] = " ".join([body["en"]] * 3)     # long enough that the width matters
+
+        def settled():
+            settle(10)
+            screen.fit_the_words()
+            return screen.body_px
+
+        with mock.patch("salaah.topics.story_film", lambda *a, **k: None):
+            screen.show_page()              # the whole width
+            wide_now = screen.body_px
+            wide = settled()
+        self.assertEqual(wide, wide_now, "film gone: fitted to the old narrow column")
+        screen.show_page()                  # the film is back: a narrower column
+        narrow_now = screen.body_px
+        narrow = settled()
+        self.assertEqual(narrow, narrow_now, "film back: fitted to the old wide column")
+        self.assertLess(narrow, wide, "narrower column, smaller words")
+
+    def test_a_film_that_will_not_play_is_left_out_rather_than_shown_blank(self):
+        w = self.window()
+        screen = self.open(w, "fasting")
+        broken = Path(tempfile.mkdtemp()) / "01.gif"
+        broken.write_bytes(b"GIF89a not really")
+        with mock.patch("salaah.topics.story_film", lambda *a, **k: broken):
+            screen.show_page()
+            settle(8)
+        self.assertFalse(screen.film_panel.isVisible())
+        self.assertTrue(screen.words.isVisible())
+
+    def test_the_other_topics_and_the_names_page_have_no_film(self):
+        w = self.window()
+        for name in ("pillars", "iman", "names"):
+            screen = self.open(w, name)
+            self.assertFalse(screen.film_panel.isVisible(), name)
+            self.assertFalse(screen.film_panel.running(), name)
+        # and the film of a filmed topic does not stay up when the same screen is reused for one
+        for filmed, other in (("seerah", "pillars"), ("fasting", "names"), ("seerah", "iman")):
+            with self.subTest(f"{filmed} then {other}"):
+                screen = self.open(w, filmed, 1)
+                self.assertTrue(screen.film_panel.isVisible())
+                screen = self.open(w, other)
+                self.assertFalse(screen.film_panel.isVisible())
+                self.assertFalse(screen.film_panel.running())
+
+    def test_the_film_is_drawn_whole_and_not_stretched_to_its_box(self):
+        w = self.window()
+        screen = self.open(w, "seerah", 1)
+        panel = screen.film_panel
+        panel.setFixedSize(600, 600)        # a box taller than the 4:3 picture
+        settle(8)
+        drawn = panel.grab().toImage()
+        film, panel.film = panel.film, None
+        empty = panel.grab().toImage()
+        panel.film = film
+        self.assertEqual(600, drawn.width())
+        # 600 wide makes the picture 450 tall, so the top 75px and the bottom 75px are not it
+        self.assertEqual(empty.pixelColor(300, 20).rgb(), drawn.pixelColor(300, 20).rgb(),
+                         "the strip above the picture was painted: stretched")
+        self.assertEqual(empty.pixelColor(300, 580).rgb(), drawn.pixelColor(300, 580).rgb())
+        self.assertNotEqual(empty.pixelColor(300, 80).rgb(), drawn.pixelColor(300, 80).rgb(),
+                            "the picture starts at 75")
+        self.assertNotEqual(empty.pixelColor(300, 300).rgb(), drawn.pixelColor(300, 300).rgb())
+
+    def test_turning_the_page_loads_the_next_pages_film_and_back_loads_the_last(self):
+        w = self.window()
+        screen = self.open(w, "seerah")
+        first = screen.film_panel.path
+        screen.later.click()
+        settle(10)
+        second = screen.film_panel.path
+        self.assertEqual("02.gif", second.name)
+        self.assertNotEqual(first, second)
+        screen.earlier.click()
+        settle(10)
+        self.assertEqual("01.gif", screen.film_panel.path.name)
+
+    def test_the_film_runs_while_it_is_on_screen_and_actually_moves(self):
+        w = self.window()
+        screen = self.open(w, "seerah", 1)
+        self.assertTrue(screen.film_panel.running())
+        seen = set()
+        for _ in range(15):
+            time.sleep(0.06)
+            settle(2)
+            seen.add(screen.film_panel.film.currentFrameNumber())
+        self.assertGreater(len(seen), 3, f"the frames just sat there: {seen}")
+
+    def test_the_film_stops_when_the_screen_is_left_and_when_the_mat_sleeps(self):
+        w = self.window()
+        screen = self.open(w, "seerah", 4)
+        self.assertTrue(screen.film_panel.running())
+        w.open_the_knowledge_menu()
+        settle(10)
+        self.assertFalse(screen.film_panel.running(), "left for the menu")
+        screen = self.open(w, "fasting", 2)
+        self.assertTrue(screen.film_panel.running())
+        w.sleep()
+        settle(10)
+        self.assertFalse(screen.film_panel.running(), "the mat is asleep")
+        w.wake()
+        settle(10)
+
+    def test_a_page_with_no_film_does_not_keep_the_last_ones_running(self):
+        w = self.window()
+        screen = self.open(w, "seerah", 5)
+        self.assertTrue(screen.film_panel.running())
+        with mock.patch("salaah.topics.story_film", lambda *a, **k: None):
+            screen.show_page()
+            settle(8)
+        self.assertFalse(screen.film_panel.running())
+
+    def test_the_words_still_fit_beside_the_film_on_every_page(self):
+        from salaah.topics import BODY_BASE_PX
+        w = self.window()
+        for topic, pages in self.FILMED:
+            screen = self.open(w, topic)
+            for at in range(pages):
+                with self.subTest(f"{topic} {at + 1}"):
+                    screen.at = at
+                    screen.show_page()
+                    settle(8)
+                    column = screen.body.geometry()
+                    for part in (screen.head, screen.words, screen.ref):
+                        if part.isVisible():
+                            self.assertGreaterEqual(part.geometry().left(), column.left() - 2)
+                            self.assertLessEqual(part.geometry().right(), column.right() + 2)
+                    self.assertGreaterEqual(screen.body_px, w.px(BODY_BASE_PX) - 1)
+                    self.assertLessEqual(screen.words.geometry().bottom(), screen.height())
+
+    def test_the_film_is_the_same_whatever_the_theme_and_language(self):
+        seen = set()
+        for lang, theme in (("en", "light"), ("fr", "dark"), ("zh", "colour")):
+            w = self.window(lang=lang, theme=theme)
+            screen = self.open(w, "fasting", 6)
+            seen.add(screen.film_panel.path.name)
+        self.assertEqual({"07.gif"}, seen)
+
+    def test_showing_the_same_page_again_keeps_the_same_film_instead_of_piling_up_more(self):
+        w = self.window()
+        screen = self.open(w, "seerah", 7)
+        first = screen.film_panel.film
+        for _ in range(3):
+            screen.show_page()
+            settle(5)
+        self.assertIs(first, screen.film_panel.film)
+        self.assertEqual(1, len(screen.film_panel.findChildren(QtGui.QMovie)))
+        screen.later.click()
+        settle(8)
+        settle(8)
+        self.assertEqual(1, len(screen.film_panel.findChildren(QtGui.QMovie)),
+                         "the page before's film was let go")
