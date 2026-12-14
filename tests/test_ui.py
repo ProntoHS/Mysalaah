@@ -35373,50 +35373,129 @@ class TheEditsOf290Test(unittest.TestCase):
                                      mine.arabic.isVisible(), "the Arabic, where a page has some")
                     self.assertFalse(w.side.showing_corner)
 
-    def test_the_words_are_as_large_as_the_small_screen_lets_them_be(self):
+    def test_the_heading_is_at_the_top_of_the_small_screen_and_larger_than_a_games_title(self):
         w = self.window()
         for topic, pages in TheEditsOf288Test.FILMED:
             for at in range(pages):
                 with self.subTest(f"{topic} {at + 1}"):
                     mine = self.page(w, topic, at).companion
-                    mine.fit()
-                    self.assertGreater(mine.words.geometry().top(), 0)
-                    self.assertLessEqual(mine.words.geometry().bottom(), mine.height())
-                    self.assertGreaterEqual(mine.words.heightForWidth(mine.words.width()),
-                                            0)
-                    # it fits at this size...
-                    margins = mine.column.contentsMargins()
-                    width = mine.width() - margins.left() - margins.right()
-                    font = QtGui.QFont(mine.words.font())
-                    font.setPixelSize(mine.body_px)
-                    flags = int(Qt.TextFlag.TextWordWrap)
-                    fits = QtGui.QFontMetrics(font).boundingRect(
-                        QtCore.QRect(0, 0, width, 10 ** 5), flags, mine.words.text()).height()
-                    shown = [x for x in (mine.head, mine.arabic, mine.how, mine.ref)
+                    first = mine.head.geometry()
+                    self.assertLess(first.top(), mine.height() * 0.06, "the heading is the top")
+                    others = [x for x in (mine.arabic, mine.how, mine.words, mine.ref)
+                              if not x.isHidden()]
+                    for x in others:
+                        self.assertGreater(x.geometry().top(), first.bottom(),
+                                           "the heading is above everything else")
+                    # larger than the games' titles (40) wherever the page leaves room for it
+                    if mine.arabic.isHidden():
+                        self.assertGreater(mine.head.font().pixelSize(), w.side_px(40))
+                    self.assertGreaterEqual(mine.head.font().pixelSize(), w.side_px(36))
+
+    def test_every_page_is_complete_nothing_cut_off_and_nothing_on_top_of_anything(self):
+        w = self.window()
+        for topic, pages in TheEditsOf288Test.FILMED:
+            for at in range(pages):
+                with self.subTest(f"{topic} {at + 1}"):
+                    mine = self.page(w, topic, at).companion
+                    settle(5)
+                    shown = [x for x in (mine.head, mine.arabic, mine.how, mine.words, mine.ref)
                              if not x.isHidden()]
-                    others = sum(x.height() for x in shown) + mine.column.spacing() * (len(shown) + 2)
-                    self.assertLessEqual(fits + others, mine.height() - margins.top()
-                                         - margins.bottom())
-                    # ...and either it is the largest allowed or two pixels more would not fit
-                    if mine.body_px < w.px(mine.TOP_PX) - 2:
-                        font.setPixelSize(mine.body_px + w.px(2))
-                        more = QtGui.QFontMetrics(font).boundingRect(
-                            QtCore.QRect(0, 0, width, 10 ** 5), flags, mine.words.text()).height()
-                        self.assertGreater(more + others, mine.height() - margins.top()
-                                           - margins.bottom() - 6 * w.px(1))
-                    self.assertGreaterEqual(mine.body_px, w.px(mine.FLOOR_PX))
-                    if mine.arabic.isHidden() and mine.how.isHidden():
-                        self.assertGreater(mine.body_px, w.px(40),
-                                           "words alone take the screen: large")
-                    # nothing on the page is cut off: not the Arabic, nor its transliteration
+                    for upper, lower in zip(shown, shown[1:]):
+                        self.assertLessEqual(upper.geometry().bottom(), lower.geometry().top() + 1,
+                                             "one part of the page is on top of the next")
+                    self.assertGreaterEqual(shown[0].geometry().top(), 0)
+                    self.assertLessEqual(shown[-1].geometry().bottom(), mine.height())
+                    # and the whole of it, gaps and edges as they are laid out, is within the screen
+                    used = sum(x.height() for x in shown)
+                    used += mine.column.spacing() * (len(shown) + 1)
+                    used += 2 * mine.column.contentsMargins().top()
+                    self.assertLessEqual(used, mine.height() + 1, "the page needs more than the screen")
+                    for label in (mine.head, mine.how, mine.words, mine.ref):
+                        if not label.isHidden():
+                            self.assertGreaterEqual(label.height() + 2,
+                                                    label.heightForWidth(label.width()),
+                                                    f"{label.objectName()} is cut off")
                     if not mine.arabic.isHidden():
-                        self.assertTrue(mine.arabic.fits(mine.arabic.lines),
-                                        "the Arabic does not fit its box")
-                    if not mine.how.isHidden():
-                        needed = mine.height_of(mine.how, mine.how.text(),
-                                                mine.how.font().pixelSize(), width)
-                        self.assertGreaterEqual(mine.how.height(), needed - 2,
-                                                "the transliteration is cut off")
+                        self.assertTrue(mine.arabic.fits(mine.arabic.lines)
+                                        or mine.arabic.pinned, "the Arabic is not set to fit")
+                        from salaah.render import lay_out_words
+                        height = lay_out_words(mine.arabic.lines, mine.arabic.width(),
+                                               mine.arabic.family, mine.arabic.fitted_size(),
+                                               mine.arabic.weight, True, mine.arabic.gap)[1]
+                        self.assertLessEqual(height, mine.arabic.height(),
+                                             "the Arabic does not fit its box")
+
+    def test_the_words_are_as_large_as_the_page_allows_and_a_short_page_has_larger_words(self):
+        w = self.window()
+        sizes = {}
+        for topic, pages in TheEditsOf288Test.FILMED:
+            for at in range(pages):
+                mine = self.page(w, topic, at).companion
+                sizes[(topic, at)] = mine.body_px
+                self.assertGreaterEqual(mine.body_px, w.side_px(mine.FLOOR_PX))
+                if mine.arabic.isHidden() and mine.how.isHidden():
+                    self.assertGreater(mine.body_px, w.side_px(48),
+                                       f"{topic} {at + 1}: words alone take the screen")
+                    # as large as will fit: the room left over is less than one more line
+                    shown = [x for x in (mine.head, mine.words, mine.ref) if not x.isHidden()]
+                    used = sum(x.height() for x in shown)
+                    used += mine.column.spacing() * (len(shown) + 1)
+                    used += 2 * mine.column.contentsMargins().top()
+                    self.assertLess(mine.height() - used, 2.2 * mine.body_px,
+                                    f"{topic} {at + 1}: room for bigger words was left unused")
+        # more text, smaller words: among the pages with no scripture
+        lengths = {}
+        for topic in ("seerah", "fasting"):
+            screen = self.open(w, topic)
+            for at, item in enumerate(screen.data["items"]):
+                if not (item.get("arabic") or item.get("quran")):
+                    lengths[(topic, at)] = len(item["body"]["en"])
+        longest, shortest = max(lengths, key=lengths.get), min(lengths, key=lengths.get)
+        self.assertGreater(lengths[longest], lengths[shortest] + 30)
+        self.assertGreater(sizes[shortest], sizes[longest],
+                           "a short page's words are not larger than a long page's")
+
+    def test_the_crowded_pages_fit_whatever_height_the_small_screen_is(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 12)
+        for height in range(880, 1120, 16):
+            for at in (12, 8, 14, 4):
+                with self.subTest(f"{height} page {at + 1}"):
+                    w.side.resize(600, height)
+                    screen.at = at
+                    screen.show_page()
+                    settle(6)
+                    mine = screen.companion
+                    shown = [x for x in (mine.head, mine.arabic, mine.how, mine.words, mine.ref)
+                             if not x.isHidden()]
+                    used = sum(x.height() for x in shown)
+                    used += mine.column.spacing() * (len(shown) + 1)
+                    used += 2 * mine.column.contentsMargins().top()
+                    self.assertLessEqual(used, mine.height() + 1)
+                    for upper, lower in zip(shown, shown[1:]):
+                        self.assertLessEqual(upper.geometry().bottom(), lower.geometry().top() + 1)
+
+    def test_even_the_most_crowded_page_keeps_its_words_a_good_size(self):
+        w = self.window()
+        mine = self.page(w, "seerah", 12).companion      # the longest ayah, its transliteration
+        self.assertGreaterEqual(mine.body_px, w.side_px(38), "the crowded page gave up too much")
+        self.assertGreaterEqual(self.page(w, "seerah", 8).companion.body_px, w.side_px(40))
+
+    def test_on_a_taller_small_screen_everything_is_larger_in_step(self):
+        w = self.window()
+        screen = self.page(w, "seerah", 0)
+        before = screen.companion.body_px
+        head_before = screen.companion.head.font().pixelSize()
+        w.side.resize(1080, 1920)
+        settle(20)
+        screen.show_page()
+        settle(15)
+        self.assertGreater(screen.companion.body_px, before * 1.5,
+                           "the words did not grow with the screen they are on")
+        self.assertGreater(screen.companion.head.font().pixelSize(), head_before * 1.5)
+        self.assertGreater(screen.companion.ref.font().pixelSize(), 40,
+                           "the reference was left at the main screen's size")
+        self.assertEqual(w.side_px(40), screen.companion.ref.font().pixelSize())
 
     def test_the_words_follow_the_page_when_it_is_turned(self):
         w = self.window()

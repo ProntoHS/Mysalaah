@@ -34,10 +34,10 @@ ACROSS = 5
 RTL = ("ur",)
 ARABIC_FLOOR = 34
 ARABIC_CAP = 120
-ARABIC_SIDE_FLOOR = 22
-#: The Arabic on the 7in is given the room it needs to be read at this size, up to a limit.
-ARABIC_SIDE_READ = 30
-ARABIC_SIDE_MOST = 420
+ARABIC_SIDE_FLOOR = 28
+#: The Arabic on the 7in is given the room it needs to be read at this size, up to a limit
+#: (45% of the panel, in fit()).
+ARABIC_SIDE_READ = 46
 BODY_BASE_PX = 30
 BODY_TOP_PX = 62
 BODY_SHARE = 0.5
@@ -783,38 +783,48 @@ class SideWords(QtWidgets.QWidget):
     stack the way a game's panel is (side.show_topic), and given back the same way.
     """
 
-    TOP_PX = 66
-    FLOOR_PX = 26
+    #: In the units the 7in panel is designed in (px() on the panel's own scale, side_px), where
+    #: the games set their titles at 40: the heading a little larger than that, the words
+    #: anything from this floor to this ceiling, whichever the page's length lets them have.
+    HEAD_PX = 58
+    #: The least the words may be at each squeeze step, so they are not the first to give.
+    LEAST_PX = (60, 56, 52, 48, 44, 40, 36, 32, 30)
+    TOP_PX = 170
+    FLOOR_PX = 30
 
     def __init__(self, window):
         super().__init__()
         self.win = window
         self.setObjectName("sideWords")
         self.body_px = 0
-        px = window.px
+        px = window.side_px
         self.column = QtWidgets.QVBoxLayout(self)
-        self.column.setContentsMargins(px(28), px(24), px(28), px(24))
-        self.column.setSpacing(px(14))
+        self.column.setContentsMargins(px(24), px(40), px(24), px(40))
+        self.column.setSpacing(px(26))
         self.head = QtWidgets.QLabel()
         self.head.setObjectName("topicHead")
-        self.head.setStyleSheet(f"font-size:{px(40)}px;")
+        self.head.setStyleSheet(f"font-size:{px(self.HEAD_PX)}px; font-weight:bold;")
         # A smaller floor than the big screen's: a long ayah on a panel 600 wide has to be able
         # to come down to a size that fits it, and be read, rather than be cut off.
         self.arabic = TextBox(Fonts.arabic(window.settings.arabic_font),
                               ARABIC_SIDE_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
-        self.arabic.scale = window.s
-        self.arabic.setFixedHeight(px(230))
+        self.arabic.scale = window.side_s or window.s
+        self.arabic.setFixedHeight(px(420))
         self.how = QtWidgets.QLabel()
         self.how.setObjectName("passageSaid")
         self.words = QtWidgets.QLabel()
         self.words.setObjectName("kalimaMeaning")
         self.ref = QtWidgets.QLabel()
         self.ref.setObjectName("topicRef")
+        self.ref.setStyleSheet(f"font-size:{px(40)}px;")
         for label in (self.head, self.how, self.words, self.ref):
             label.setWordWrap(True)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # The heading is pinned to the top, as a game's title is; what is under it is centred in
+        # the room that is left.
+        self.column.addWidget(self.head)
         self.column.addStretch(1)
-        for w in (self.head, self.arabic, self.how, self.words, self.ref):
+        for w in (self.arabic, self.how, self.words, self.ref):
             self.column.addWidget(w)
         self.column.addStretch(1)
 
@@ -832,7 +842,9 @@ class SideWords(QtWidgets.QWidget):
     #: What gives way first when a page is crowded, a long ayah with its transliteration above
     #: all: the Arabic's box and the transliteration's size, in steps, the words keeping their
     #: size for as long as there is a step left to take from the others.
-    SQUEEZE = ((230, 26), (200, 22), (170, 20), (150, 18))
+    SQUEEZE = ((1.0, 46, 58, 26), (0.97, 40, 58, 26), (0.94, 36, 58, 26), (0.92, 32, 58, 22),
+               (0.9, 28, 52, 18), (0.88, 24, 46, 14), (0.86, 22, 42, 12), (0.85, 20, 40, 10),
+               (0.85, 18, 36, 6))
 
     def height_of(self, label, text: str, size: int, width: int) -> int:
         font = QtGui.QFont(label.font())
@@ -840,6 +852,33 @@ class SideWords(QtWidgets.QWidget):
         flags = int(Qt.TextFlag.TextWordWrap) | int(Qt.AlignmentFlag.AlignCenter)
         return QtGui.QFontMetrics(font).boundingRect(QtCore.QRect(0, 0, width, 10 ** 5),
                                                      flags, text).height()
+
+    def apply_sizes(self, size: int, step: tuple) -> None:
+        """Set the words, the transliteration and the heading at these sizes, and the gaps."""
+        px = self.win.side_px
+        _, how_px, head_px, gap = step
+        for label, sheet in ((self.words, f"font-size:{size}px;"),
+                             (self.how, f"font-size:{px(how_px)}px;"),
+                             (self.head, f"font-size:{px(head_px)}px; font-weight:bold;")):
+            if label.styleSheet() != sheet:
+                label.setStyleSheet(sheet)
+                label.ensurePolished()
+        if self.column.spacing() != px(gap):
+            self.column.setSpacing(px(gap))
+        # Re-measured with the panel each time: the reference, and the Arabic's scale, were set
+        # when this was built, and the panel may since have been given its real size.
+        sheet = f"font-size:{px(40)}px;"
+        if self.ref.styleSheet() != sheet:
+            self.ref.setStyleSheet(sheet)
+        self.arabic.scale = self.win.side_s or self.win.s
+        edge = self.margin_for(gap)
+        sides = self.column.contentsMargins()
+        if sides.top() != edge:
+            self.column.setContentsMargins(sides.left(), edge, sides.right(), edge)
+
+    def margin_for(self, gap: int) -> int:
+        """Room above the heading and below the last line: generous, less on a crowded page."""
+        return self.win.side_px(max(16, int(gap * 1.5)))
 
     def fit(self) -> None:
         """Everything on the page as large as the 7in lets it be, the words most of all.
@@ -852,54 +891,70 @@ class SideWords(QtWidgets.QWidget):
         text = self.words.text()
         if not text or self.width() <= 0 or self.height() <= 0:
             return
-        px = self.win.px
+        px = self.win.side_px
         margins = self.column.contentsMargins()
         width = max(1, self.width() - margins.left() - margins.right())
-        room = self.height() - margins.top() - margins.bottom()
-        head = 0 if self.head.isHidden() else self.height_of(
-            self.head, self.head.text(), px(40), width)
+        room = self.height()
         ref = 0 if self.ref.isHidden() else self.height_of(
-            self.ref, self.ref.text(), px(24), width)
+            self.ref, self.ref.text(), px(40), width)
         has_arabic, has_how = not self.arabic.isHidden(), not self.how.isHidden()
-        gaps = sum(1 for w in (self.head, self.arabic, self.how, self.ref) if not w.isHidden())
-        gaps += 2        # the stretches above and below take a gap each
+        has_head = not self.head.isHidden()
         top, floor = px(self.TOP_PX), px(self.FLOOR_PX)
         squeezes = self.SQUEEZE if (has_arabic or has_how) else self.SQUEEZE[:1]
-        squeezes = tuple((px(h), how) for h, how in squeezes)
         if has_arabic:
             # What the Arabic needs, so a long ayah is not the thing that gets cut off: the room
-            # for it at a readable size, never less than the usual and never more than the limit.
+            # for it at a readable size, never less than a third of the panel nor more than
+            # 45% of it. The other steps take it a little smaller each, but little: the transliteration gives way first.
             lines = list(self.arabic.lines)
             need = lay_out_words(lines, width, self.arabic.family, int(px(ARABIC_SIDE_READ)),
                                  self.arabic.weight, True, self.arabic.gap)[1]
-            tall = min(px(ARABIC_SIDE_MOST), max(squeezes[0][0], int(need / 0.88) + px(8)))
-            squeezes = tuple((tall, how) for _, how in squeezes)
+            tall = int(min(room * 0.42, max(room * 0.33, need / 0.88 + px(8))))
+            squeezes = tuple((int(tall * f), how, hd, gap) for f, how, hd, gap in squeezes)
+        else:
+            squeezes = tuple((0, how, hd, gap) for _, how, hd, gap in squeezes)
         chosen = None
-        size = top
-        while True:
-            for arabic_h, how_px in squeezes:
-                need = head + ref + gaps * self.column.spacing()
+        # Stage by stage, the gentlest first: at each, the largest size the words can have that
+        # is not below that stage's own least. So the transliteration and the heading are only
+        # squeezed when the words would otherwise be small, and the words are only made small
+        # when nothing else is left to give.
+        for index, step in enumerate(squeezes):
+            arabic_h, how_px, head_px, gap = step
+            least = floor if index == len(squeezes) - 1 else max(
+                floor, px(self.LEAST_PX[min(index, len(self.LEAST_PX) - 1)]))
+            size = top
+            while size >= least and not chosen:
+                self.apply_sizes(size, step)
+                # a gap between each part, and one each side of the stretch under the heading
+                # and the stretch under the words
+                need = (len([w for w in (self.head, self.arabic, self.how, self.ref)
+                             if not w.isHidden()]) + 2) * px(gap) + 2 * self.margin_for(gap)
+                for label in (self.head, self.how, self.words, self.ref):
+                    if not label.isHidden():
+                        need += label.heightForWidth(width)
                 if has_arabic:
                     need += arabic_h
-                if has_how:
-                    need += self.height_of(self.how, self.how.text(), px(how_px), width)
-                need += self.height_of(self.words, text, size, width)
                 if need <= room:
-                    chosen = (size, arabic_h, how_px)
-                    break
-            if chosen or size <= floor:
+                    chosen = (size, step)
+                size -= max(1, px(2))
+            if chosen:
                 break
-            size = max(floor, size - max(1, px(2)))
         if chosen is None:
-            chosen = (floor, *squeezes[-1])
-        size, arabic_h, how_px = chosen
-        if has_arabic and self.arabic.height() != arabic_h:
-            self.arabic.setFixedHeight(arabic_h)
-        if has_how:
-            self.how.setStyleSheet(f"font-size:{px(how_px)}px;")
-        if self.body_px != size:
-            self.body_px = size
-            self.words.setStyleSheet(f"font-size:{size}px;")
+            chosen = (floor, squeezes[-1])
+        size, (arabic_h, how_px, head_px, gap) = chosen
+        self.apply_sizes(size, chosen[1])
+        if has_arabic:
+            if self.arabic.height() != arabic_h:
+                self.arabic.setFixedHeight(arabic_h)
+            # The Arabic is set at the largest size that fits its box, chosen here and pinned: the
+            # box's own choice has a floor that a long ayah on a narrow panel goes past.
+            lines = list(self.arabic.lines)
+            letters = px(70)
+            while letters > px(18) and lay_out_words(
+                    lines, width, self.arabic.family, letters, self.arabic.weight, True,
+                    self.arabic.gap)[1] > arabic_h * TextBox.SLACK:
+                letters -= 1
+            self.arabic.pin(letters)
+        self.body_px = size
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
