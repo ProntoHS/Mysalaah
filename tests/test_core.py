@@ -2674,15 +2674,17 @@ class TheKalimaTileMovedTest(unittest.TestCase):
                                    f"{name} has no Kalima tile drawn")
 
     def test_the_other_knowledge_slots_are_still_empty(self):
-        """spare2 to spare6 became the five topics in 2.83 and spare7 and spare8 Umrah and Hajj in
-        2.92; the rest of the sheet is still empty, and the next topic goes into spare9."""
+        """spare2 to spare6 became the five topics in 2.83, spare7 and spare8 Umrah and Hajj in
+        2.92 and spare9 Friday in 2.94; the rest of the sheet is still empty, and the next topic
+        goes into spare10."""
         meta, names = self.films("knowledge-menu")
         self.assertNotIn("spare2", meta["tiles"])
         self.assertNotIn("spare7", meta["tiles"])
         self.assertNotIn("spare8", meta["tiles"])
+        self.assertNotIn("spare9", meta["tiles"])
         for name in names:
             with self.subTest(name):
-                box = meta["tiles"]["spare9"]
+                box = meta["tiles"]["spare10"]
                 inner = (box[0] + 30, box[1] + 30, box[2] - 30, box[3] - 30)
                 self.assertEqual(0, self.ink_in(self.ROOT / "knowledge-menu" / name, inner))
 
@@ -11867,14 +11869,14 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj")
+    TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
 
     @classmethod
     def topic(cls, name):
         return json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
 
-    def test_there_are_seven_files_and_they_are_the_seven_the_screen_knows(self):
+    def test_there_are_eight_files_and_they_are_the_eight_the_screen_knows(self):
         from salaah.topics import TOPICS
         self.assertEqual(self.TOPICS, tuple(TOPICS))
         for name in self.TOPICS:
@@ -12263,7 +12265,7 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
     # mat on 2.91 will download); 2.93 brings the 23.
-    TOPICS = {"seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13}
+    TOPICS = {"seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
@@ -12315,7 +12317,8 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
     the Talbiyah, in Arabic."""
 
     KNOW = ASSETS / "knowledge-menu"
-    NEW = ("umrah", "hajj")
+    NEW = ("umrah", "hajj", "friday")        # the tiles (Friday joined at 2.94)
+    TEXT = ("umrah", "hajj")                  # the two topics whose text this class checks
 
     @classmethod
     def meta(cls):
@@ -12325,16 +12328,18 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
     def rows_of_ink(frame, box):
         import numpy as np
         x0, y0, x1, y1 = box
-        band = np.array(frame.convert("L"))[y0 + 200:y1 - 14, x0 + 20:x1 - 20]
+        # from 210: the Friday mosque's ground line runs down to 206, which is art and not a label
+        band = np.array(frame.convert("L"))[y0 + 210:y1 - 14, x0 + 20:x1 - 20]
         rows = np.where((band < 128).sum(axis=1) > 0)[0]
         return int(rows.min()), int(rows.max())
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj"], list(meta["tiles"])[6:9])
-        names, umrah, hajj = (meta["tiles"][n] for n in ("names", "umrah", "hajj"))
+        self.assertEqual(["names", "umrah", "hajj", "friday"], list(meta["tiles"])[6:10])
+        names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
+        self.assertEqual(friday[1], names[1], "level with 99 Names: the second row has room for six")
         self.assertEqual([304, 294], [umrah[2] - umrah[0], umrah[3] - umrah[1]])
         for n in self.NEW:
             from PIL import Image
@@ -12401,7 +12406,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
                 with self.subTest(f"{lang}/{n}"):
                     self.assertGreater(int((alpha[y0 + 216:y0 + 280, x0 + 16:x1 - 16] > 0).sum()), 150)
                     self.assertEqual(0, int((alpha[y0:y0 + 200, x0:x1] > 0).sum()), "words over the art")
-            x0, y0, x1, y1 = meta["tiles"]["spare9"]
+            x0, y0, x1, y1 = meta["tiles"]["spare10"]
             self.assertEqual(0, int((alpha[y0:y1, x0:x1] > 0).sum()), "ink in an empty box")
 
     def test_the_text_has_the_shape_the_brief_promised(self):
@@ -12427,9 +12432,53 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
     def test_nothing_in_the_text_pictures_the_prophets_or_a_person(self):
         """The same rule as the films: the Prophet is named in words, never drawn, and the pages
         say nothing of a sacrifice beyond the animal and the sharing."""
-        for name in self.NEW:
+        for name in self.TEXT:
             data = json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
             for i, item in enumerate(data["items"]):
                 body = item["body"]["en"]
                 for word in ("blood", "knife", "slaughter", "kill"):
                     self.assertNotIn(word, body.lower(), f"{name}[{i}]")
+
+
+class TheFridayOf294Test(unittest.TestCase):
+    """2.94. Harry, 14 December 2026: Friday (Jumu'ah) as the next Knowledge topic, ten pages with
+    a film each, the third of the new topics after Umrah and Hajj. The tile, its label in every
+    language and the colour words are held down with Umrah's and Hajj's (TheUmrahAndHajjOf292Test);
+    this holds the text: ten pages, nine languages, a reference on every page but the last, and
+    no Arabic and no new strings for the Arabic pack."""
+
+    def data(self):
+        return json.loads((ASSETS / "content" / "topics" / "friday.json").read_text(encoding="utf-8"))
+
+    def test_ten_pages_in_nine_languages_and_no_arabic_pack_strings(self):
+        data = self.data()
+        self.assertEqual(10, len(data["items"]))
+        self.assertEqual("friday", data["topic"])
+        self.assertEqual("hanafi", data["school"])
+        self.assertNotIn("ar", data["title"])
+        self.assertEqual("Friday", data["title"]["en"])
+        for i, item in enumerate(data["items"]):
+            for key in ("head", "body"):
+                for lang in ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
+                    self.assertTrue(item[key].get(lang), f"[{i}].{key}.{lang}")
+                self.assertNotIn("ar", item[key])
+            self.assertNotIn("ﷺ", json.dumps(item, ensure_ascii=False))
+            self.assertNotIn("arabic", item, "no page has Arabic of its own")
+
+    def test_every_page_but_the_last_names_where_it_comes_from(self):
+        items = self.data()["items"]
+        for i, item in enumerate(items[:-1]):
+            self.assertTrue(item.get("ref"), f"page {i + 1} has no reference")
+        self.assertFalse(items[-1].get("ref"), "the last page is a summary, not a saying")
+        self.assertEqual("Qur'an 62:9", items[3]["ref"])
+        self.assertEqual("Sahih Muslim 854", items[0]["ref"])
+
+    def test_the_pages_are_in_the_order_the_films_were_drawn(self):
+        """Page 1 is what Friday is and page 10 the steps in order; the films are numbered to
+        match, so a page moved in the text would sit beside the wrong picture."""
+        heads = [item["head"]["en"] for item in self.data()["items"]]
+        self.assertEqual("What Friday is", heads[0])
+        self.assertEqual("Ghusl, the full wash", heads[1])
+        self.assertEqual("Surah al-Kahf", heads[5])
+        self.assertEqual("The Friday prayer", heads[7])
+        self.assertEqual("The steps in order", heads[9])

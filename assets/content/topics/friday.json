@@ -1,0 +1,279 @@
+{
+ "topic": "friday",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Friday",
+  "fr": "Le vendredi",
+  "es": "El viernes",
+  "pt": "A sexta-feira",
+  "ru": "Пятница",
+  "ur": "جمعہ",
+  "hi": "जुमा",
+  "bn": "জুমা",
+  "zh": "主麻（星期五）"
+ },
+ "note": {
+  "en": "The basics, in the Hanafi school. For your own situation, ask a scholar.",
+  "fr": "Les bases, selon l'école hanafite. Pour votre situation, demandez à un savant.",
+  "es": "Lo básico, según la escuela hanafí. Para su caso, consulte a un erudito.",
+  "pt": "O básico, segundo a escola hanafita. Para o seu caso, pergunte a um estudioso.",
+  "ru": "Основы по ханафитскому мазхабу. По своему случаю спросите учёного.",
+  "ur": "بنیادی باتیں، حنفی مسلک کے مطابق۔ اپنے مسئلے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "बुनियादी बातें, हनफ़ी मसलक के मुताबिक़। अपने मसले के लिए किसी आलिम से पूछें।",
+  "bn": "মৌলিক বিষয়, হানাফি মাযহাব অনুযায়ী। নিজের ক্ষেত্রে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据哈乃斐学派的基础知识。具体情况请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Sahih Muslim 854",
+   "head": {
+    "en": "What Friday is",
+    "fr": "Ce qu'est le vendredi",
+    "es": "Qué es el viernes",
+    "pt": "O que é a sexta-feira",
+    "ru": "Что такое пятница",
+    "ur": "جمعہ کیا ہے",
+    "hi": "जुमा क्या है",
+    "bn": "জুমা কী",
+    "zh": "什么是星期五"
+   },
+   "body": {
+    "en": "Friday is the best day of the week for Muslims. It is called Jumu'ah, the day of gathering, when people come together at the mosque to pray.",
+    "fr": "Le vendredi est le meilleur jour de la semaine pour les musulmans. On l'appelle Jumu'ah, le jour du rassemblement, où l'on se retrouve à la mosquée pour prier.",
+    "es": "El viernes es el mejor día de la semana para los musulmanes. Se llama Jumu'ah, el día de la reunión, cuando la gente se junta en la mezquita para rezar.",
+    "pt": "A sexta-feira é o melhor dia da semana para os muçulmanos. Chama-se Jumu'ah, o dia da reunião, quando as pessoas se juntam na mesquita para rezar.",
+    "ru": "Пятница — лучший день недели для мусульман. Она называется Джума, день собрания, когда люди вместе приходят в мечеть помолиться.",
+    "ur": "جمعہ مسلمانوں کے لیے ہفتے کا بہترین دن ہے۔ اسے جمعہ، یعنی اکٹھے ہونے کا دن، کہتے ہیں، جب لوگ نماز کے لیے مسجد میں جمع ہوتے ہیں۔",
+    "hi": "जुमा मुसलमानों के लिए हफ़्ते का सबसे बेहतरीन दिन है। इसे जुमा, यानी इकट्ठा होने का दिन, कहते हैं, जब लोग नमाज़ के लिए मस्जिद में जमा होते हैं।",
+    "bn": "জুমা মুসলমানদের জন্য সপ্তাহের সেরা দিন। একে জুমা, অর্থাৎ একত্র হওয়ার দিন বলা হয়, যখন মানুষ নামাজের জন্য মসজিদে একত্র হয়।",
+    "zh": "星期五是穆斯林一周中最好的一天，称为“主麻”，意思是聚会日，人们在这一天聚到清真寺礼拜。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 877",
+   "head": {
+    "en": "Ghusl, the full wash",
+    "fr": "Le ghusl, le grand lavage",
+    "es": "El ghusl, el baño completo",
+    "pt": "O ghusl, o banho completo",
+    "ru": "Гусль, полное омовение",
+    "ur": "غسل، مکمل نہانا",
+    "hi": "ग़ुस्ल, पूरा नहाना",
+    "bn": "গোসল, পূর্ণ গোসল",
+    "zh": "大净（古斯里）"
+   },
+   "body": {
+    "en": "Before the Friday prayer, have a full wash called ghusl. Wash your whole body from head to feet. This is strongly encouraged.",
+    "fr": "Avant la prière du vendredi, faites un lavage complet appelé ghusl. Lavez tout votre corps de la tête aux pieds. C'est vivement recommandé.",
+    "es": "Antes de la oración del viernes, dese un baño completo llamado ghusl. Lave todo el cuerpo, de la cabeza a los pies. Se recomienda mucho.",
+    "pt": "Antes da oração de sexta-feira, tome um banho completo chamado ghusl. Lave o corpo inteiro, da cabeça aos pés. É muito recomendado.",
+    "ru": "Перед пятничной молитвой совершите полное омовение — гусль. Омойте всё тело от головы до ног. Это настоятельно рекомендуется.",
+    "ur": "جمعہ کی نماز سے پہلے غسل کریں، یعنی پورا جسم سر سے پاؤں تک دھوئیں۔ اس کی بہت تاکید کی گئی ہے۔",
+    "hi": "जुमा की नमाज़ से पहले ग़ुस्ल करें, यानी पूरा बदन सिर से पाँव तक धोएँ। इसकी बहुत ताकीद की गई है।",
+    "bn": "জুমার নামাজের আগে গোসল করুন, অর্থাৎ মাথা থেকে পা পর্যন্ত পুরো শরীর ধুয়ে নিন। এর প্রতি জোর তাগিদ রয়েছে।",
+    "zh": "主麻拜之前，要做大净（古斯里），把全身从头到脚洗干净。这是极力提倡的。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 880; Sahih Muslim 443",
+   "head": {
+    "en": "Clean clothes, scent and miswak",
+    "fr": "Habits propres, parfum et siwak",
+    "es": "Ropa limpia, perfume y miswak",
+    "pt": "Roupa limpa, perfume e miswak",
+    "ru": "Чистая одежда, благовония и мисвак",
+    "ur": "صاف کپڑے، خوشبو اور مسواک",
+    "hi": "साफ़ कपड़े, ख़ुशबू और मिसवाक",
+    "bn": "পরিষ্কার পোশাক, সুগন্ধি ও মিসওয়াক",
+    "zh": "干净的衣服、香味和牙刷枝"
+   },
+   "body": {
+    "en": "Wear clean, neat clothes and clean your teeth with a miswak. Men can wear a little scent. Women do not wear perfume to the mosque.",
+    "fr": "Portez des vêtements propres et soignés et nettoyez-vous les dents avec un siwak. Les hommes peuvent se parfumer un peu. Les femmes ne se parfument pas pour aller à la mosquée.",
+    "es": "Póngase ropa limpia y arreglada y límpiese los dientes con un miswak. Los hombres pueden usar un poco de perfume. Las mujeres no se ponen perfume para ir a la mezquita.",
+    "pt": "Vista roupas limpas e arrumadas e limpe os dentes com um miswak. Os homens podem usar um pouco de perfume. As mulheres não usam perfume para ir à mesquita.",
+    "ru": "Наденьте чистую, опрятную одежду и почистите зубы мисваком. Мужчины могут слегка воспользоваться благовониями. Женщины не пользуются духами, идя в мечеть.",
+    "ur": "صاف ستھرے کپڑے پہنیں اور مسواک سے دانت صاف کریں۔ مرد تھوڑی سی خوشبو لگا سکتے ہیں۔ خواتین مسجد جاتے وقت خوشبو نہیں لگاتیں۔",
+    "hi": "साफ़-सुथरे कपड़े पहनें और मिसवाक से दाँत साफ़ करें। मर्द थोड़ी ख़ुशबू लगा सकते हैं। औरतें मस्जिद जाते वक़्त ख़ुशबू नहीं लगातीं।",
+    "bn": "পরিষ্কার-পরিচ্ছন্ন পোশাক পরুন এবং মিসওয়াক দিয়ে দাঁত পরিষ্কার করুন। পুরুষরা সামান্য সুগন্ধি লাগাতে পারেন। নারীরা মসজিদে যাওয়ার সময় সুগন্ধি ব্যবহার করেন না।",
+    "zh": "穿干净整洁的衣服，用牙刷枝刷牙。男子可以涂一点香。女子去清真寺不要擦香水。"
+   }
+  },
+  {
+   "ref": "Qur'an 62:9",
+   "head": {
+    "en": "When the call comes, stop work",
+    "fr": "Quand l'appel retentit, arrêtez le travail",
+    "es": "Cuando suena la llamada, deje el trabajo",
+    "pt": "Quando soa o chamado, pare o trabalho",
+    "ru": "Когда звучит призыв, прекратите дела",
+    "ur": "اذان ہو تو کام چھوڑ دیں",
+    "hi": "अज़ान हो तो काम छोड़ दें",
+    "bn": "আজান হলে কাজ ছেড়ে দিন",
+    "zh": "唤礼一响，停下工作"
+   },
+   "body": {
+    "en": "When the call to Friday prayer is made, stop buying, selling and working, and go to remember Allah.",
+    "fr": "Quand l'appel à la prière du vendredi est lancé, arrêtez d'acheter, de vendre et de travailler, et allez vers le rappel d'Allah.",
+    "es": "Cuando se hace la llamada a la oración del viernes, deje de comprar, vender y trabajar, y vaya a recordar a Allah.",
+    "pt": "Quando é feito o chamado para a oração de sexta-feira, pare de comprar, vender e trabalhar, e vá lembrar-se de Allah.",
+    "ru": "Когда звучит призыв на пятничную молитву, прекратите покупать, продавать и работать и поспешите к поминанию Аллаха.",
+    "ur": "جب جمعہ کی نماز کے لیے اذان دی جائے تو خرید و فروخت اور کام چھوڑ دیں اور اللہ کے ذکر کی طرف چل پڑیں۔",
+    "hi": "जब जुमा की नमाज़ के लिए अज़ान दी जाए तो ख़रीद-फ़रोख़्त और काम छोड़ दें और अल्लाह के ज़िक्र की तरफ़ चल पड़ें।",
+    "bn": "জুমার নামাজের আজান দেওয়া হলে কেনাবেচা ও কাজ ছেড়ে দিন এবং আল্লাহর স্মরণের দিকে চলুন।",
+    "zh": "主麻拜的唤礼一响，就停止买卖和工作，前往记念真主。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 881, 908",
+   "head": {
+    "en": "Going early",
+    "fr": "Y aller tôt",
+    "es": "Ir temprano",
+    "pt": "Ir cedo",
+    "ru": "Прийти пораньше",
+    "ur": "جلدی جانا",
+    "hi": "जल्दी जाना",
+    "bn": "আগে আগে যাওয়া",
+    "zh": "早点去"
+   },
+   "body": {
+    "en": "Try to go early. The earlier you arrive, the greater the reward. Walk to the mosque calmly.",
+    "fr": "Essayez d'y aller tôt. Plus vous arrivez tôt, plus la récompense est grande. Allez à la mosquée calmement.",
+    "es": "Intente ir temprano. Cuanto antes llegue, mayor es la recompensa. Camine a la mezquita con calma.",
+    "pt": "Tente ir cedo. Quanto mais cedo chegar, maior é a recompensa. Caminhe até a mesquita com calma.",
+    "ru": "Постарайтесь прийти пораньше. Чем раньше придёте, тем больше награда. Идите в мечеть спокойно.",
+    "ur": "کوشش کریں کہ جلدی جائیں۔ جتنی جلدی پہنچیں گے اتنا ہی زیادہ ثواب ملے گا۔ مسجد سکون اور وقار سے جائیں۔",
+    "hi": "कोशिश करें कि जल्दी जाएँ। जितनी जल्दी पहुँचेंगे उतना ज़्यादा सवाब मिलेगा। मस्जिद सुकून और वक़ार से जाएँ।",
+    "bn": "আগে আগে যাওয়ার চেষ্টা করুন। যত আগে পৌঁছাবেন, সওয়াব তত বেশি। শান্তভাবে মসজিদে হেঁটে যান।",
+    "zh": "尽量早点去，去得越早，回赐越大。从容地走向清真寺。"
+   }
+  },
+  {
+   "ref": "al-Hakim; Sahih at-Targhib 736",
+   "head": {
+    "en": "Surah al-Kahf",
+    "fr": "Sourate al-Kahf",
+    "es": "La sura al-Kahf",
+    "pt": "A sura al-Kahf",
+    "ru": "Сура аль-Кахф",
+    "ur": "سورۃ الکہف",
+    "hi": "सूरह अल-कह्फ़",
+    "bn": "সূরা আল-কাহফ",
+    "zh": "山洞章（凯海夫）"
+   },
+   "body": {
+    "en": "Read Surah al-Kahf, chapter 18 of the Qur'an. It brings a light that lasts until the next Friday. You can read it from Thursday sunset to Friday sunset.",
+    "fr": "Lisez la sourate al-Kahf, le chapitre 18 du Coran. Elle apporte une lumière qui dure jusqu'au vendredi suivant. On peut la lire du coucher du soleil du jeudi à celui du vendredi.",
+    "es": "Lea la sura al-Kahf, el capítulo 18 del Corán. Trae una luz que dura hasta el viernes siguiente. Puede leerla desde la puesta del sol del jueves hasta la del viernes.",
+    "pt": "Leia a sura al-Kahf, o capítulo 18 do Alcorão. Ela traz uma luz que dura até a sexta-feira seguinte. Pode lê-la do pôr do sol de quinta ao pôr do sol de sexta.",
+    "ru": "Читайте суру аль-Кахф, 18-ю главу Корана. Она приносит свет, который длится до следующей пятницы. Её можно читать с заката в четверг до заката в пятницу.",
+    "ur": "سورۃ الکہف پڑھیں، جو قرآن کا اٹھارہواں باب ہے۔ یہ ایک ایسا نور لاتی ہے جو اگلے جمعہ تک رہتا ہے۔ اسے جمعرات کے غروبِ آفتاب سے جمعہ کے غروبِ آفتاب تک پڑھا جا سکتا ہے۔",
+    "hi": "सूरह अल-कह्फ़ पढ़ें, जो क़ुरआन का अठारहवाँ बाब है। यह एक ऐसा नूर लाती है जो अगले जुमा तक रहता है। इसे जुमेरात के सूरज डूबने से जुमा के सूरज डूबने तक पढ़ा जा सकता है।",
+    "bn": "সূরা আল-কাহফ পড়ুন, যা কুরআনের আঠারো নম্বর সূরা। এটি এমন এক নূর নিয়ে আসে যা পরের জুমা পর্যন্ত থাকে। বৃহস্পতিবার সূর্যাস্ত থেকে শুক্রবার সূর্যাস্ত পর্যন্ত এটি পড়া যায়।",
+    "zh": "读《古兰经》第十八章“山洞章”。它带来一道光，一直持续到下个星期五。从星期四日落到星期五日落之间都可以读。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 934",
+   "head": {
+    "en": "Listen to the sermon",
+    "fr": "Écouter le sermon",
+    "es": "Escuchar el sermón",
+    "pt": "Ouvir o sermão",
+    "ru": "Слушать проповедь",
+    "ur": "خطبہ سننا",
+    "hi": "ख़ुत्बा सुनना",
+    "bn": "খুতবা শোনা",
+    "zh": "聆听讲道"
+   },
+   "body": {
+    "en": "Sit quietly and listen to the sermon, called the khutbah. Do not talk, not even to tell someone else to be quiet.",
+    "fr": "Asseyez-vous calmement et écoutez le sermon, appelé khutba. Ne parlez pas, pas même pour dire à quelqu'un de se taire.",
+    "es": "Siéntese en silencio y escuche el sermón, llamado jutba. No hable, ni siquiera para decirle a otro que se calle.",
+    "pt": "Sente-se em silêncio e ouça o sermão, chamado khutba. Não fale, nem mesmo para pedir a outra pessoa que se cale.",
+    "ru": "Сидите тихо и слушайте проповедь, которая называется хутба. Не разговаривайте, даже чтобы сказать другому замолчать.",
+    "ur": "خاموشی سے بیٹھیں اور خطبہ سنیں۔ بات نہ کریں، یہاں تک کہ کسی دوسرے کو چپ رہنے کا بھی نہ کہیں۔",
+    "hi": "ख़ामोशी से बैठें और ख़ुत्बा सुनें। बात न करें, यहाँ तक कि किसी दूसरे को चुप रहने के लिए भी न कहें।",
+    "bn": "চুপচাপ বসে খুতবা শুনুন। কথা বলবেন না, এমনকি অন্য কাউকে চুপ করতে বলার জন্যও নয়।",
+    "zh": "安静地坐着，聆听讲道（呼图白）。不要说话，连让别人安静也不要说。"
+   }
+  },
+  {
+   "ref": "Sunan an-Nasa'i 1420; Sunan Abi Dawud 1067",
+   "head": {
+    "en": "The Friday prayer",
+    "fr": "La prière du vendredi",
+    "es": "La oración del viernes",
+    "pt": "A oração de sexta-feira",
+    "ru": "Пятничная молитва",
+    "ur": "جمعہ کی نماز",
+    "hi": "जुमा की नमाज़",
+    "bn": "জুমার নামাজ",
+    "zh": "主麻拜"
+   },
+   "body": {
+    "en": "The Friday prayer has two rak'ahs, prayed together after the sermon, in place of the midday (Dhuhr) prayer. Men who are able must attend. Women may attend, or pray Dhuhr at home.",
+    "fr": "La prière du vendredi comporte deux rak'as, accomplies ensemble après le sermon, à la place de la prière de midi (Dhouhr). Les hommes qui en sont capables doivent y assister. Les femmes peuvent y assister ou prier le Dhouhr chez elles.",
+    "es": "La oración del viernes tiene dos rak'as, que se rezan juntos después del sermón, en lugar de la oración del mediodía (Dhuhr). Los hombres que puedan deben asistir. Las mujeres pueden asistir o rezar el Dhuhr en casa.",
+    "pt": "A oração de sexta-feira tem duas rak'as, rezadas juntos depois do sermão, no lugar da oração do meio-dia (Dhuhr). Os homens que puderem devem comparecer. As mulheres podem comparecer ou rezar o Dhuhr em casa.",
+    "ru": "Пятничная молитва состоит из двух ракаатов, которые совершают вместе после проповеди вместо полуденной молитвы (зухр). Мужчины, которые способны, обязаны прийти. Женщины могут прийти или совершить зухр дома.",
+    "ur": "جمعہ کی نماز دو رکعت ہے، جو خطبے کے بعد سب مل کر پڑھتے ہیں اور ظہر کی نماز کی جگہ ہوتی ہے۔ جو مرد قدرت رکھتے ہیں ان پر آنا لازم ہے۔ خواتین آ سکتی ہیں، یا گھر پر ظہر پڑھ سکتی ہیں۔",
+    "hi": "जुमा की नमाज़ दो रकअत है, जो ख़ुत्बे के बाद सब मिलकर पढ़ते हैं और ज़ुहर की नमाज़ की जगह होती है। जो मर्द क़ुदरत रखते हैं उन पर आना लाज़िम है। औरतें आ सकती हैं, या घर पर ज़ुहर पढ़ सकती हैं।",
+    "bn": "জুমার নামাজ দুই রাকাত, যা খুতবার পর সবাই একসাথে পড়ে এবং যোহরের নামাজের স্থলাভিষিক্ত হয়। যে পুরুষদের সামর্থ্য আছে, তাঁদের উপস্থিত হওয়া ফরজ। নারীরা আসতে পারেন, অথবা ঘরে যোহর পড়তে পারেন।",
+    "zh": "主麻拜是两拜，讲道之后集体礼，代替晌礼。有能力的男子必须参加。女子可以参加，也可以在家礼晌礼。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 935",
+   "head": {
+    "en": "The special hour for dua",
+    "fr": "L'heure spéciale pour la invocation",
+    "es": "La hora especial para la súplica",
+    "pt": "A hora especial para a súplica",
+    "ru": "Особый час для дуа",
+    "ur": "دعا کی خاص گھڑی",
+    "hi": "दुआ की ख़ास घड़ी",
+    "bn": "দোয়ার বিশেষ মুহূর্ত",
+    "zh": "祈祷的特殊时刻"
+   },
+   "body": {
+    "en": "On Friday there is a short time when Allah gives a Muslim the good they ask for. Many scholars say it is just before sunset, so keep making dua.",
+    "fr": "Le vendredi, il y a un court moment où Allah accorde au musulman le bien qu'il demande. Beaucoup de savants disent que c'est juste avant le coucher du soleil ; continuez donc à faire des invocations.",
+    "es": "El viernes hay un momento breve en que Allah concede al musulmán el bien que pide. Muchos eruditos dicen que es justo antes de la puesta del sol, así que siga haciendo súplicas.",
+    "pt": "Na sexta-feira há um momento breve em que Allah concede ao muçulmano o bem que ele pede. Muitos estudiosos dizem que é pouco antes do pôr do sol, por isso continue a fazer súplicas.",
+    "ru": "В пятницу есть короткое время, когда Аллах даёт мусульманину то благо, о котором он просит. Многие учёные говорят, что это незадолго до заката, поэтому продолжайте обращаться с дуа.",
+    "ur": "جمعہ کے دن ایک مختصر وقت ایسا ہے جب اللہ مسلمان کو وہ بھلائی عطا فرماتا ہے جو وہ مانگتا ہے۔ بہت سے علماء کہتے ہیں کہ یہ غروبِ آفتاب سے ذرا پہلے ہے، اس لیے دعا کرتے رہیں۔",
+    "hi": "जुमा के दिन एक मुख़्तसर वक़्त ऐसा है जब अल्लाह मुसलमान को वह भलाई देता है जो वह माँगता है। बहुत से उलमा कहते हैं कि यह सूरज डूबने से ज़रा पहले है, इसलिए दुआ करते रहें।",
+    "bn": "জুমার দিনে একটি অল্প সময় আছে, যখন আল্লাহ মুসলমানকে সেই কল্যাণ দান করেন যা সে চায়। অনেক আলেম বলেন, এটি সূর্যাস্তের ঠিক আগে, তাই দোয়া করতে থাকুন।",
+    "zh": "星期五有一小段时间，真主会赐给穆斯林所求的好处。许多学者说，这段时间在日落之前，所以要不断祈祷。"
+   }
+  },
+  {
+   "head": {
+    "en": "The steps in order",
+    "fr": "Les étapes dans l'ordre",
+    "es": "Los pasos en orden",
+    "pt": "Os passos em ordem",
+    "ru": "Шаги по порядку",
+    "ur": "ترتیب سے مراحل",
+    "hi": "क्रम से क़दम",
+    "bn": "ধাপগুলো পরপর",
+    "zh": "按顺序的步骤"
+   },
+   "body": {
+    "en": "Wash. Wear clean clothes. Go early. Read al-Kahf. Listen to the sermon. Pray. And make plenty of dua.",
+    "fr": "Lavez-vous. Mettez des vêtements propres. Allez-y tôt. Lisez al-Kahf. Écoutez le sermon. Priez. Et faites beaucoup d'invocations.",
+    "es": "Báñese. Póngase ropa limpia. Vaya temprano. Lea al-Kahf. Escuche el sermón. Rece. Y haga muchas súplicas.",
+    "pt": "Tome banho. Vista roupas limpas. Vá cedo. Leia al-Kahf. Ouça o sermão. Reze. E faça muitas súplicas.",
+    "ru": "Совершите омовение. Наденьте чистую одежду. Придите пораньше. Прочтите аль-Кахф. Слушайте проповедь. Молитесь. И много обращайтесь с дуа.",
+    "ur": "غسل کریں۔ صاف کپڑے پہنیں۔ جلدی جائیں۔ سورۃ الکہف پڑھیں۔ خطبہ سنیں۔ نماز پڑھیں۔ اور خوب دعا کریں۔",
+    "hi": "ग़ुस्ल करें। साफ़ कपड़े पहनें। जल्दी जाएँ। सूरह अल-कह्फ़ पढ़ें। ख़ुत्बा सुनें। नमाज़ पढ़ें। और ख़ूब दुआ करें।",
+    "bn": "গোসল করুন। পরিষ্কার পোশাক পরুন। আগে আগে যান। সূরা আল-কাহফ পড়ুন। খুতবা শুনুন। নামাজ পড়ুন। আর বেশি করে দোয়া করুন।",
+    "zh": "洗大净。穿干净衣服。早点去。读山洞章。聆听讲道。礼拜。多多祈祷。"
+   }
+  }
+ ],
+ "schema": 1
+}

@@ -1,5 +1,5 @@
-"""The seven Knowledge topics: the pillars, the six articles of faith, Ramadan and fasting, the
-Prophet's life, the 99 names, Umrah and Hajj (2.92).
+"""The eight Knowledge topics: the pillars, the six articles of faith, Ramadan and fasting, the
+Prophet's life, the 99 names, Umrah, Hajj and Friday (2.94).
 
 Each is a file under assets/content/topics/ and one screen reads all of them, because they are
 the same shape: a list of pages, one idea to a page, read with the arrows. The names are the one
@@ -24,7 +24,7 @@ from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
                      back_to_the_edge, both_edges, lay_out_words)
 
-TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj")
+TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
 #: The Knowledge menu's order, which is the order < and > walk (2.87). Wu'du and the six kalima
 #: are not topic screens but they are in the menu, and a < that stops at the pillars when the
 #: menu has two tiles before them is a < that skips them.

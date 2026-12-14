@@ -64,7 +64,7 @@ EXPECTED = {
     },
     # The Knowledge submenu: one tile on a sheet drawn for eighteen.
     "knowledge-menu": {
-        "wudu": "wu'du", "umrah": "umrah", "hajj": "hajj",
+        "wudu": "wu'du", "umrah": "umrah", "hajj": "hajj", "friday": "friday",
     },
 }
 
