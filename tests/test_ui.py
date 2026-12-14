@@ -4645,7 +4645,7 @@ class ArrowsPointTheWayTheReadingGoesTest(unittest.TestCase):
     Urdu -- so it lives in one function and this tests all three against it.
     """
 
-    SCREENS = ("wudu", "quran", "duas")
+    SCREENS = ("quran", "duas")
 
     def window(self, lang):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
@@ -4662,10 +4662,6 @@ class ArrowsPointTheWayTheReadingGoesTest(unittest.TestCase):
 
     def pair(self, w, screen):
         """(back button, onward button) on that screen, once it is up."""
-        if screen == "wudu":
-            w.open_wudu_step("face")
-            settle()
-            return w.wudu_step.back_button, w.wudu_step.on_button
         if screen == "quran":
             w.open_surah(2)
             settle()
@@ -4826,119 +4822,6 @@ class ListSliderIsThickEnoughForAThumbTest(unittest.TestCase):
                              "the rows run underneath the slider")
 
 
-class WuduFollowsTheLanguageTest(unittest.TestCase):
-    """The wu'du section in the language the mat is set to -- the drawings and the words.
-
-    Two halves, which failed for two different reasons. The seven tall tiles have their
-    numbers and headings DRAWN INTO them, so following the language means loading a different
-    file; Harry redrew the sheet in each language and they are cut beside the English ones as
-    step-hands.fr.png and so on. The paragraph under a step is text, and it was English
-    whatever the mat was set to, because there was only English in the file.
-    """
-
-    KEYS = ("hands", "mouth", "nose", "face", "arms", "head", "feet")
-
-    def window(self, lang="en"):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury", lang=lang),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        return w
-
-    def test_every_language_has_its_own_drawing_of_every_step(self):
-        for lang in WRITTEN_IN + (ARABIC_ONLY,):
-            for key in self.KEYS:
-                with self.subTest(f"{lang}.{key}"):
-                    name = f"step-{key}.png" if lang == "en" else f"step-{key}.{lang}.png"
-                    path = ASSETS / "wudu" / name
-                    self.assertTrue(path.is_file(), f"{name} is missing")
-
-    def test_no_two_steps_in_a_language_are_the_same_picture(self):
-        """The failure a mis-cut sheet actually produces: the same slice written under two
-        names, or a step left holding its neighbour's drawing.
-
-        WHAT THIS DOES NOT CHECK, and why there is no test that does: that each picture shows
-        the step it is named after. The sheets are cut by arithmetic from a fixed grid, and
-        getting that arithmetic backwards is a real risk -- the Arabic and Urdu sheets read
-        right to left, so their slices are handed to the steps in reverse. Four ways of
-        checking it by pixels were tried and all four were too weak to rely on: the tiles are
-        nine tenths white paper, steps 1 and 4 are both a boy at a sink, and the numeral in
-        the circle comes out of a crop that also catches Devanagari and Han headings. A test
-        tuned until it passed would have proved nothing. The mapping was checked by eye
-        instead, on a contact sheet of all fourteen captions in key order -- 1 غسل اليدين
-        through 7 غسل القدمين and the Urdu beside it -- which is the right instrument for
-        "does this picture say one and show hands".
-        """
-        for lang in WRITTEN_IN + (ARABIC_ONLY,):
-            seen = {}
-            for key in self.KEYS:
-                name = f"step-{key}.png" if lang == "en" else f"step-{key}.{lang}.png"
-                raw = (ASSETS / "wudu" / name).read_bytes()
-                with self.subTest(f"{lang}.{key}"):
-                    self.assertNotIn(raw, seen,
-                                     f"{name} is the same picture as {seen.get(raw)}")
-                seen[raw] = name
-
-    def test_the_tiles_loaded_are_the_ones_for_that_language(self):
-        for lang in ("fr", "ur", "zh", ARABIC_ONLY):
-            with self.subTest(lang):
-                w = self.window(lang)
-                self.assertIsNotNone(w.wudu_menu, "the wu'du page did not build")
-                for tile in w.wudu_menu.tiles:
-                    self.assertTrue(tile.path.name.endswith(f".{lang}.png"),
-                                    f"{lang} is showing {tile.path.name}")
-                    self.assertTrue(tile.path.is_file())
-
-    def test_english_keeps_the_plain_name(self):
-        """It is what everything else falls back to, so it must not need a suffix of its own."""
-        w = self.window("en")
-        for tile in w.wudu_menu.tiles:
-            self.assertRegex(tile.path.name, r"^step-\w+\.png$", tile.path.name)
-
-    def test_a_language_with_no_drawing_falls_back_to_english(self):
-        from salaah.duamenu import drawn_in
-        folder = ASSETS / "wudu"
-        self.assertEqual("step-hands.png", drawn_in(folder, "step-hands", "sw").name)
-        self.assertEqual("step-hands.png", drawn_in(folder, "step-hands", "").name)
-        self.assertEqual("step-hands.fr.png", drawn_in(folder, "step-hands", "fr").name)
-
-    def test_the_explanation_under_a_step_is_in_that_language(self):
-        """The half that was still English. Checked by script, because a paragraph that is
-        there but in the wrong language is exactly what this looked like before."""
-        def script(said):
-            arabic = sum(1 for c in said if "؀" <= c <= "ۿ")
-            deva = sum(1 for c in said if "ऀ" <= c <= "ॿ")
-            han = sum(1 for c in said if "一" <= c <= "鿿")
-            latin = sum(1 for c in said if c.isascii() and c.isalpha())
-            return max((arabic, "arabic"), (deva, "devanagari"), (han, "han"),
-                       (latin, "latin"))[1]
-
-        for lang, want in (("en", "latin"), ("fr", "latin"), ("ur", "arabic"),
-                           ("hi", "devanagari"), ("zh", "han"), (ARABIC_ONLY, "arabic")):
-            with self.subTest(lang):
-                w = self.window(lang)
-                w.open_wudu_step("hands")
-                settle()
-                said = w.wudu_step.words.text()
-                self.assertTrue(said.strip(), "the step has nothing written under it")
-                self.assertEqual(want, script(said), f"{lang} shows {said[:50]!r}")
-
-    def test_the_heading_and_the_words_under_it_are_the_same_language(self):
-        """They came from different places and only one of them followed the setting, which is
-        how the mat ended up with an Urdu heading over an English paragraph."""
-        w = self.window("ur")
-        w.open_wudu_step("face")
-        settle()
-        for said in (w.wudu_step.heading.text(), w.wudu_step.words.text()):
-            arabic = sum(1 for c in said if "؀" <= c <= "ۿ")
-            latin = sum(1 for c in said if c.isascii() and c.isalpha())
-            self.assertGreater(arabic, latin, f"not Urdu: {said[:60]!r}")
 
 
 class ArabicOnlyOnTheScreenTest(unittest.TestCase):
@@ -5345,14 +5228,6 @@ class TheMeaningFollowsTheLanguageTest(unittest.TestCase):
         w.open_passage("hadith", index)
         settle()
         self.assertEqual(w.hadith_board.language(), reader.language())
-
-    def test_the_wudu_steps_follow_it_as_well(self):
-        """Same fallback, same reason -- they were reading quran_lang too."""
-        w = self.window(lang="ur")
-        w.open_wudu_step("hands")
-        settle()
-        self.assertTrue(w.wudu_step.words.text().strip(),
-                        "the step has nothing written under it")
 
 
 class SettingsTidiedTest(unittest.TestCase):
@@ -19481,79 +19356,7 @@ class HowAStillPictureMeetsTheDarkTest(unittest.TestCase):
         self.assertLess(QtGui.qGray(got.pixel(14, 46)), 60,
                         "the night version is being shown by day")
 
-    def test_the_wudu_steps_all_ship_one(self):
-        """Not a property of the mechanism but of the artwork, and the thing that would
-        actually go wrong: a sheet reinstalled without its night versions."""
-        from salaah.render import PixmapCache
-        for step in ("hands", "mouth", "nose", "face", "arms", "head", "feet"):
-            with self.subTest(step):
-                path = ASSETS / "wudu" / f"step-{step}.png"
-                self.assertTrue(PixmapCache.after_dark(path).is_file(),
-                                f"{path.name} has no night version beside it")
 
-
-class TheWuduStepsKeepTheirBoyAfterDarkTest(unittest.TestCase):
-    """End to end, on the real menu: the same seven tiles in both themes.
-
-    The pictures themselves are checked in test_core. This is the other half -- that what the
-    menu actually puts on the screen is those pictures, through the cache, the right way up.
-    """
-
-    def menu(self, theme):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme=theme, recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        w.open_corner("wudu")
-        settle()
-        self.assertIsNotNone(w.wudu_menu, "the seven were never built")
-        return w
-
-    def test_the_drawing_is_the_same_and_the_lettering_is_not(self):
-        shots = {}
-        for theme in ("light", "dark"):
-            w = self.menu(theme)
-            tile = w.wudu_menu.tiles[0]
-            shots[theme] = tile.grab().toImage()
-        day, night = shots["light"], shots["dark"]
-        self.assertEqual(day.size(), night.size(), "the tile changed size with the theme")
-        wide, tall = day.width(), day.height()
-        self.assertGreater(wide, 20, "the tile has no size to measure")
-        same = apart = turned = 0
-        for x in range(0, wide, 3):
-            for y in range(0, tall, 3):
-                a, b = day.pixelColor(x, y), night.pixelColor(x, y)
-                colour = max(a.red(), a.green(), a.blue()) - min(a.red(), a.green(), a.blue())
-                if colour >= 40:
-                    same += 1
-                    # WITHIN A FEW LEVELS, not identical. The tile is scaled into its box by
-                    # Qt's smooth transform, and a pixel that straddles the black frame picks
-                    # up a little of whichever side the frame is on that screen. Measured:
-                    # 1.8% of the coloured samples differ at all and the worst of them by FOUR
-                    # levels out of 255. An inversion moves a pixel by two hundred.
-                    off = max(abs(a.red() - b.red()), abs(a.green() - b.green()),
-                              abs(a.blue() - b.blue()))
-                    self.assertLess(off, 12,
-                                    f"the drawing changed by {off} levels at ({x},{y}) "
-                                    f"after dark")
-                elif a.alpha() > 128 and max(a.red(), a.green(), a.blue()) < 90:
-                    apart += 1
-                    if QtGui.qGray(b.rgb()) > 150:
-                        turned += 1
-        self.assertGreater(same, 50, "no coloured drawing was found on the tile")
-        self.assertGreater(apart, 20, "nothing drawn in black was found on the tile")
-        # MOST OF THE BLACK, NOT ALL OF IT. The black on this tile is the frame, the badge and
-        # the label, which must turn over, AND the boy's own outlines and his hair, which must
-        # not. Which pixel is which is settled on the files themselves in test_core, per drawn
-        # shape; what is asked here is only that the night version is reaching the screen at
-        # all, which it cannot be if the black stays black. Measured: 77% of it turns over.
-        self.assertGreater(turned / apart, 0.5,
-                           f"only {turned / apart:.0%} of the black on this tile turned over "
-                           f"after dark: the night version is not being shown")
 
 
 class TheColourThemeOnTheScreenTest(unittest.TestCase):
@@ -19669,631 +19472,10 @@ class TheColourThemeOnTheScreenTest(unittest.TestCase):
                            f"only {clear / looked:.0%} of the sky lets the page through")
 
 
-class WuduScreensTest(unittest.TestCase):
-    """The Wu'du tile opens the seven steps; a step opens its drawing beside its words."""
-
-    def window(self):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        return w
-
-    KEYS = ("hands", "mouth", "nose", "face", "arms", "head", "feet")
-
-    def test_the_knowledge_tile_opens_the_seven_steps(self):
-        """WU'DU MOVED UNDER KNOWLEDGE, and this test still pressed the old direct door.
-
-        Until 2.66 it called open_corner("wudu"). There is no "wudu" tile on the sheet any
-        more and no "wudu" branch in open_corner, so it landed on the page that says a thing
-        is coming, and the test failed -- on a mat where the seven steps were perfectly
-        reachable the whole time. Four releases of me reporting that as a known baseline.
-
-        So it walks the route a child walks: Knowledge, then the single tile inside it. Both
-        hops are checked, because the fault it failed on was the FIRST hop silently going
-        somewhere else, and a test that only looked at the end of the journey would have
-        passed while the door was wrong.
-        """
-        w = self.window()
-        w.open_corner("knowledge")
-        settle()
-        self.assertIsNotNone(w.knowledge_menu, "Knowledge was never built")
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(),
-                      "the Knowledge tile does not open Knowledge")
-        self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget(),
-                         "Knowledge lands on the page that says it is coming")
-        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                          "hajj", "friday"],
-                         [t.name for t in w.knowledge_menu.tiles])
-
-        w.knowledge_menu.chose.emit("wudu")
-        settle()
-        self.assertIsNotNone(w.wudu_menu, "the seven were never built")
-        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget(),
-                      "Wu'du inside Knowledge does not open the seven steps")
-        self.assertEqual([f"step-{k}" for k in self.KEYS],
-                         [t.name for t in w.wudu_menu.tiles])
-
-    def test_the_seven_sit_in_one_row_across_the_screen(self):
-        w = self.window()
-        w.open_corner("wudu")
-        settle()
-        tops = {t.geometry().y() for t in w.wudu_menu.tiles}
-        self.assertEqual(1, len(tops), f"the steps came out in {len(tops)} rows")
-        order = sorted(w.wudu_menu.tiles, key=lambda t: t.geometry().x())
-        self.assertEqual([f"step-{k}" for k in self.KEYS], [t.name for t in order],
-                         "the steps are not left to right in order")
-
-    def test_each_step_opens_its_own_drawing_heading_and_words(self):
-        w = self.window()
-        for n, key in enumerate(self.KEYS, start=1):
-            with self.subTest(key):
-                w.open_wudu_step(key)
-                settle(4)
-                step = w.wudu_step
-                self.assertIs(step, w.corner_screen.currentWidget())
-                self.assertEqual(f"{n} - {w.t(f'wudu.{key}')}", step.heading.text())
-                self.assertGreater(len(step.words.text()), 60)
-                self.assertTrue(step.films, "no drawing on this step")
-                for film in step.films:
-                    self.assertTrue(film.film.isValid(), "the drawing will not open")
-                    self.assertGreater(film.film.frameCount(), 1, "it does not move")
-
-    def test_the_drawing_takes_the_full_height_of_the_screen_it_is_on(self):
-        """THE SCREEN IT IS ON IS THE 7in SINCE 2.25, and the point of the test is unchanged.
-
-        Harry asked in an earlier release for the drawing to use the full vertical space, and
-        this held it to that on the big screen, where it shared the width with a paragraph.
-        It now has a screen to itself -- 600 x 1024, stood upright -- and these drawings are
-        tall portraits cut from a sheet 285 x 1027 a column, so for the first time the
-        picture and the screen are the same shape.
-
-        So the measurement is the same measurement, taken against the 7in.
-        """
-        w = self.window()
-        w.open_wudu_step("hands")
-        settle(4)
-        step = w.wudu_step
-        self.assertIsNotNone(step.companion, "the drawing was not lent to the 7in")
-        self.assertFalse(step.stage.isVisible(),
-                         "the drawing is still taking room on the big screen as well")
-        # Two measurements, because one of them on its own can be true while the screen looks
-        # wrong. The first: the drawing fills the box it is given. The second: that box is
-        # most of the 7in. The 7in keeps a little furniture of its own, so the box is 900 of
-        # the screen's 1024 -- measuring the drawing against the whole screen rather than
-        # against its box failed at 88% while the picture was in fact filling everything it
-        # had been handed.
-        # IT FILLS ONE EDGE, and which edge is the drawings' business rather than mine. The
-        # films are 512 x 768 and the 7in is 600 x 1024, so a drawing scaled to fit comes out
-        # 600 x 900: hard against both sides, 124px short top and bottom. Asking for 95% of
-        # the HEIGHT failed at 900 of 1024 while the picture was in fact as large as it can
-        # be drawn without stretching a boy out of shape, which is worse than a smaller one.
-        film = step.films[0]
-        drawn = film.drawn_size()
-        fills = max(drawn.width() / film.width(), drawn.height() / film.height())
-        self.assertGreater(fills, 0.95,
-                           f"the drawing is {drawn.width()}x{drawn.height()} in a "
-                           f"{film.width()}x{film.height()} box, touching neither edge")
-        self.assertGreater(film.height(), w.side.height() * 0.8,
-                           f"the drawing's box is {film.height()}px on a "
-                           f"{w.side.height()}px screen")
-        self.assertGreater(drawn.width(), 400, "and it should be wide with it")
-        # Its shape is kept: a stretched boy is worse than a smaller one.
-        shape = step.films[0].shape
-        self.assertAlmostEqual(drawn.width() / drawn.height(),
-                               shape.width() / shape.height(), places=1)
-
-    def test_the_head_shows_both_its_drawings_at_the_same_size(self):
-        """Wiping the head and wiping the ears are one step and two drawings.
-
-        STACKED SINCE 2.25, WHERE THEY WERE SIDE BY SIDE. The old reasoning was sound for the
-        old screen: stacked on a wide screen each drawing got half of the height, and on tall
-        portraits the height is what decides how big they come out. The 7in is stood upright,
-        so that argument turns over -- and the menu tile for this step has always shown the
-        two one above the other, which is the arrangement Harry asked for here.
-
-        What has not changed is the thing this test is really for: the two must come out the
-        SAME size as each other. One drawing bigger than its pair reads as the big one being
-        the step and the small one being a footnote, and they are one step.
-        """
-        w = self.window()
-        # A one-film step first, and then the head with no layout pass in between. The order
-        # matters and it took two goes to find out how: opened on its own, both drawings start
-        # the same size and the row splits evenly whatever the labels ask for, so the test
-        # passed with the fix taken out. Opened straight after another step, the one that had
-        # already been scaled up asks the layout for more and gets it -- 647px beside 381px.
-        w.open_wudu_step("hands")
-        settle(4)
-        w.open_wudu_step("head")
-        settle(4)
-        films = w.wudu_step.films
-        self.assertEqual(2, len(films))
-        top, bottom = sorted(films, key=lambda f: f.geometry().y())
-        self.assertLess(top.geometry().bottom(), bottom.geometry().top() + 2,
-                        "the two drawings are side by side, not stacked")
-        self.assertEqual(top.drawn_size(), bottom.drawn_size(),
-                         "one drawing is bigger than the other")
-        self.assertGreater(top.drawn_size().height(), w.side.height() * 0.35,
-                           "the two drawings are too small for the screen they have")
-
-    def test_the_words_sit_down_the_middle_of_the_screen(self):
-        """Harry, 13 November 2026: "centre the text in the middle of the screen for wu'du
-        steps."
-
-        2.25 moved the drawing to the 7in and left the description hugging the top of a
-        1920x1080 screen with two thirds of black under it.
-
-        Measured on the PAINTED TEXT rather than on the alignment flag: a flag says what was
-        asked for, and the question is where the words ended up. A label that is centred in a
-        box which is itself pinned to the top of the page is still a paragraph at the top of
-        the page.
-        """
-        w = self.window()
-        w.open_wudu_step("hands")
-        settle(4)
-        words = w.wudu_step.words
-        shot = QtGui.QImage(words.size(), QtGui.QImage.Format.Format_ARGB32)
-        shot.fill(0)
-        words.render(shot)
-        empty = shot.pixel(1, 1)
-        rows = [y for y in range(shot.height())
-                if any(shot.pixel(x, y) != empty for x in range(0, shot.width(), 3))]
-        self.assertTrue(rows, "no words were painted at all")
-        middle = (rows[0] + rows[-1]) / 2
-        self.assertLess(abs(middle - shot.height() / 2), shot.height() * 0.05,
-                        f"the words are painted from {rows[0]} to {rows[-1]} of "
-                        f"{shot.height()}, centred on {middle}")
-        # And they are still ranged left, because a centred paragraph has a ragged left edge
-        # and the left edge is what the eye returns to on every line.
-        self.assertTrue(words.alignment() & Qt.AlignmentFlag.AlignLeft,
-                        "the words have been centred sideways as well")
-
-    def test_the_7in_is_handed_back_however_the_step_is_left(self):
-        """However it is left: the arrows out, the Main screen button, the mat sleeping.
-
-        Hung off hideEvent rather than off the Back button, which is the same lesson the
-        films themselves learned about stopping: a screen handed back by one particular
-        button is a screen left behind by every other way out, and a family would find a
-        wu'du drawing still sitting on the 7in at the next prayer.
-        """
-        w = self.window()
-        # BACK TO THE SEVEN-STEP SHEET, which is the route that proves the line.
-        # This asked go_home() first, and a sabotage walked straight through it: go_home
-        # hands the 7in back itself, for every screen, so the one way out that is covered
-        # twice over was the one being measured. The Back button is not -- it leaves the step
-        # for the sheet without the front door being touched.
-        w.open_wudu_step("hands")
-        settle(4)
-        panel = w.wudu_step.companion
-        self.assertIs(panel, w.side.stack.currentWidget())
-        w.wudu_step.back.emit()
-        settle(4)
-        self.assertIsNot(panel, w.side.stack.currentWidget(),
-                         "the sheet of seven is up and the 7in still shows one step's drawing")
-        # And the front door too, which is belt and braces rather than the only belt.
-        w.open_wudu_step("face")
-        settle(4)
-        self.assertIs(panel, w.side.stack.currentWidget())
-        w.go_home()
-        settle(4)
-        self.assertIsNot(panel, w.side.stack.currentWidget(),
-                         "the 7in still has the wu'du drawing on it")
-
-    def test_walking_the_seven_does_not_pile_up_panels_on_the_7in(self):
-        """ONE panel, refilled, not seven of them and seven more next time.
-
-        side.show_game -- which this borrows -- adds a companion to the 7in's stack once and
-        keeps it there, because a child goes in and out of the same game over and over. The
-        first version of this built a fresh widget per step, which that design quietly turns
-        into a leak: seven pages after one walk through wu'du, fourteen after two.
-        """
-        w = self.window()
-        before = w.side.stack.count()
-        for _ in range(2):
-            for key in self.KEYS:
-                w.open_wudu_step(key)
-                settle(1)
-        self.assertEqual(before + 1, w.side.stack.count(),
-                         f"the 7in's stack went from {before} to {w.side.stack.count()} "
-                         "pages walking the steps twice")
-
-    def test_a_mat_with_one_screen_keeps_the_drawing_beside_the_words(self):
-        """The same rule as the call to prayer: moving a picture to a screen that is not
-        there only loses it. On a one-screen mat the step is exactly what it always was."""
-        from salaah.wudu import WUDU_SIZES
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None)      # no side screen
-        w.resize(1920, 1080)
-        w.show()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        w.open_wudu_step("hands")
-        settle(4)
-        step = w.wudu_step
-        self.assertIsNone(step.companion, "a panel was built with no screen to put it on")
-        self.assertTrue(step.stage.isVisible(), "the drawing has gone from the only screen")
-        self.assertTrue(step.films, "there is no drawing at all")
-        self.assertIn(QtGui.QFontMetrics(step.words.font()).height(), range(1, 10_000))
-        # And the words keep the sizes that were measured for a screen with a drawing on it.
-        step.resize_words(0)
-        settle()
-        first = step.words.styleSheet()
-        self.assertIn(str(int(w.px(38) * WUDU_SIZES[0][0])), first,
-                      f"a one-screen mat did not open at its own first size: {first}")
-
-    def test_back_is_square_at_the_bottom_right_and_returns_to_the_seven(self):
-        w = self.window()
-        w.open_wudu_step("hands")      # the first step: < is the way out of the section
-        settle(4)
-        step = w.wudu_step
-        button = step.back_button
-        self.assertEqual("bigBack", button.objectName())
-        # The glyph, not the ASCII "<" this used to say. It is "‹" now and it turns round
-        # in Urdu and Arabic -- see ArrowsPointTheWayTheReadingGoesTest. This window is
-        # English, so back points left.
-        from salaah.render import ArrowButton
-        self.assertIsInstance(button, ArrowButton)
-        side = button.size()
-        self.assertGreater(side.width(), w.px(80), "not a square: too narrow")
-        self.assertGreater(side.height(), w.px(80), "not a square: too short")
-        here = button.mapTo(step, QtCore.QPoint(0, 0))
-        self.assertGreater(here.x(), step.width() * 0.75, "it is not over on the right")
-        self.assertGreater(here.y(), step.height() * 0.6, "it is not down at the bottom")
-        button.click()
-        settle()
-        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget())
-
-    def test_the_drawings_stop_when_the_screen_is_left(self):
-        """Thirty frames a second of something nobody is looking at, on a mat that is left on
-        all day."""
-        from salaah.qt import QtGui as G
-        w = self.window()
-        w.open_wudu_step("hands")
-        settle(4)
-        step = w.wudu_step
-        self.assertTrue(all(f.film.state() == G.QMovie.MovieState.Running for f in step.films))
-        step.back_button.click()       # off the first step: out to the seven
-        settle()
-        self.assertTrue(all(f.film.state() == G.QMovie.MovieState.NotRunning
-                            for f in step.films), "a drawing is still running off screen")
-
-    def test_the_sheet_is_in_the_order_harry_drew_it(self):
-        """TEN TILES SINCE CHILDREN AND KNOWLEDGE ARRIVED, and this said eight until 2.66.
-
-        The sheet it describes gained Children, Knowledge and Local, lost the direct Wu'du
-        door -- wu'du moved under Knowledge -- and moved Radio to the end. The list here was
-        never updated, so the check that your sheet is laid out in your order has not run for
-        four releases. It was in the failing baseline the whole time and I reported the
-        baseline as a number.
-
-        Still written out rather than derived. The point of this test is that the tiles are in
-        the order YOU drew them in, and a list computed from the thing being tested would
-        agree with any order at all.
-        """
-        w = self.window()
-        order = sorted(w.side.corner.tiles, key=lambda t: (t.y(), t.x()))
-        self.assertEqual(["quran", "salaah", "hadith", "duas", "children",
-                          "knowledge", "local", "world", "settings", "radio"],
-                         [t.name for t in order])
 
 
-class StepArrowsTest(unittest.TestCase):
-    """Two square buttons, < and >, walking the seven steps in order.
-
-    < off the first step is the way out to the seven; > stops at the seventh rather than
-    wrapping round, because the end of wu'du is not the beginning of it.
-    """
-
-    def window(self):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        w.open_wudu_step("hands")
-        settle(4)
-        return w
-
-    def test_they_are_arrows_the_same_size_as_each_other(self):
-        w = self.window()
-        step = w.wudu_step
-        from salaah.render import ArrowButton
-        for button in (step.back_button, step.on_button):
-            self.assertIsInstance(button, ArrowButton)
-        self.assertNotEqual(step.back_button.points_left, step.on_button.points_left,
-                            "both chevrons are drawn pointing the same way")
-        self.assertEqual(step.back_button.size(), step.on_button.size())
-        for button in (step.back_button, step.on_button):
-            self.assertEqual("bigBack", button.objectName(), "not the mat's square button")
-            self.assertGreater(button.width(), w.px(80))
-            self.assertGreater(button.height(), w.px(80))
-
-    def test_both_sit_at_the_bottom_right_with_back_on_the_left_of_the_pair(self):
-        w = self.window()
-        step = w.wudu_step
-        for button in (step.back_button, step.on_button):
-            here = button.mapTo(step, QtCore.QPoint(0, 0))
-            self.assertGreater(here.x(), step.width() * 0.7, "not over on the right")
-            self.assertGreater(here.y(), step.height() * 0.6, "not down at the bottom")
-        self.assertLess(step.back_button.geometry().right(), step.on_button.geometry().left() + 2,
-                        "< should be to the left of >")
-
-    def test_forward_walks_the_seven_in_order_and_stops_at_the_last(self):
-        w = self.window()
-        step = w.wudu_step
-        seen = [step.heading.text()]
-        for _ in range(9):          # more presses than there are steps, on purpose
-            step.on_button.click()
-            settle(3)
-            seen.append(step.heading.text())
-        wanted = [f"{n} - {w.t(f'wudu.{k}')}" for n, k in
-                  enumerate(("hands", "mouth", "nose", "face", "arms", "head", "feet"), start=1)]
-        self.assertEqual(wanted, seen[:7], "forward does not walk them in order")
-        self.assertEqual([wanted[-1]] * 4, seen[6:],
-                         "forward went past the last step, or wrapped round to the first")
-        self.assertIs(step, w.corner_screen.currentWidget(), "it left the section")
-
-    def test_forward_is_dead_on_the_last_step_and_alive_everywhere_else(self):
-        w = self.window()
-        step = w.wudu_step
-        for _ in range(6):
-            self.assertTrue(step.on_button.isEnabled(), step.heading.text())
-            step.on_button.click()
-            settle(3)
-        self.assertEqual("7 - Wash Feet", step.heading.text())
-        self.assertFalse(step.on_button.isEnabled(), "forward is still live on the last step")
-        self.assertTrue(step.on_button.isVisible(),
-                        "it should be there and dead, not gone: a button that vanishes moves "
-                        "the other one, and a thumb learns where things are")
-
-    def test_back_walks_them_the_other_way(self):
-        w = self.window()
-        step = w.wudu_step
-        w.open_wudu_step("feet")
-        settle(3)
-        for wanted in ("6 - Wipe Head & Ears", "5 - Wash Arms", "4 - Wash Face"):
-            step.back_button.click()
-            settle(3)
-            self.assertEqual(wanted, step.heading.text())
-        self.assertIs(step, w.corner_screen.currentWidget())
-
-    def test_back_off_the_first_step_leaves_the_section(self):
-        w = self.window()
-        step = w.wudu_step
-        self.assertEqual("1 - Wash Hands", step.heading.text())
-        step.back_button.click()
-        settle()
-        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget(),
-                      "< on the first step should go out to the seven")
-        self.assertTrue(all(f.film.state() != f.film.MovieState.Running for f in step.films),
-                        "and stop the drawing on the way")
 
 
-class WuduTextSizeTest(unittest.TestCase):
-    """The three A's on a wu'du step.
-
-    Harry: "add the same text size button from earlier, place it near the arrows on the bottom
-    right of the screen, to the left of the arrows, do it for steps of wudu. the current size
-    will be starting size so will go bigger twice, there should be ample room for the text to
-    be visible in one slide regardless of text size chosen."
-
-    The same widget as the Qur'an's, with its own sizes: a step has a fixed panel and the
-    whole of the description has to stay inside it in one go, so the films give up width as
-    the words grow and the words rewrap into it.
-    """
-
-    def window(self, lang="en", one_screen=False, **kw):
-        """A mat with the 7in beside it, or -- with one_screen -- a mat that has only the one.
-
-        Both are wanted here since 2.25: the sizes differ between them, and a test that only
-        ever builds the two-screen mat cannot tell whether the step is reading the right
-        table or simply reading a table.
-        """
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury", lang=lang, **kw),
-                       scale=1.0, save_settings=False, aspect=None,
-                       side=not one_screen)
-        w.resize(1920, 1080)
-        w.show()
-        if not one_screen:
-            w.side.resize(600, 1024)
-            w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        w.open_wudu_step("hands")
-        settle(4)
-        return w
-
-    def test_three_sizes_sitting_to_the_left_of_the_arrows(self):
-        w = self.window()
-        step = w.wudu_step
-        from salaah.render import TextSize
-        from salaah.wudu import WUDU_SIZES
-        self.assertIsInstance(step.text_size, TextSize, "the A's are not the mat's own widget")
-        self.assertEqual(3, len(WUDU_SIZES))
-        self.assertEqual(3, len(step.text_size.boxes()), "there should be three A's")
-        self.assertTrue(step.text_size.isVisible(), "the A's are not on the screen")
-        mine = step.text_size.geometry()
-        self.assertLess(mine.right(), step.back_button.geometry().left() + 2,
-                        "the A's should be to the LEFT of the arrows")
-        here = step.text_size.mapTo(step, QtCore.QPoint(0, 0))
-        self.assertGreater(here.x(), step.width() * 0.6, "not over on the right")
-        self.assertGreater(here.y(), step.height() * 0.6, "not down at the bottom")
-        self.assertLess(abs(mine.center().y() - step.back_button.geometry().center().y()),
-                        w.px(20), "the A's and the arrows are not on the same line")
-
-    def test_the_largest_a_is_as_big_as_an_arrow_button(self):
-        """Harry: "make the largest box of the 3 the same size as the arrow buttons".
-
-        Its height, and square, which is how he drew the boxes -- the arrow buttons are a
-        little wider than they are tall. Taken from the button rather than from a number
-        written down beside it, so the two cannot drift apart when the stylesheet changes.
-        """
-        w = self.window()
-        step = w.wudu_step
-        biggest = step.text_size.boxes()[-1]
-        self.assertEqual(step.back_button.height(), round(biggest.height()),
-                         f"the largest A is {round(biggest.height())} tall against an arrow "
-                         f"button of {step.back_button.height()}")
-        self.assertEqual(round(biggest.width()), round(biggest.height()), "it is not square")
-        self.assertEqual(step.text_size.height(), round(biggest.height()),
-                         "the row is taller than the box it holds")
-
-    def test_the_row_still_fits_beside_the_arrows(self):
-        """Three times as wide as it was, in a row that also holds two big buttons."""
-        w = self.window()
-        step = w.wudu_step
-        for at in (0, 2):           # the widest right-hand column and the narrowest
-            with self.subTest(at):
-                step.resize_words(at)
-                settle()
-                self.assertGreater(step.text_size.mapTo(step, QtCore.QPoint(0, 0)).x(),
-                                   step.stage.width(),
-                                   "the A's have been pushed back over the drawing")
-                self.assertLess(step.text_size.geometry().right(),
-                                step.back_button.geometry().left() + 2,
-                                "the A's have run into the arrows")
-
-    def test_the_chosen_one_is_red_and_it_starts_on_the_smallest(self):
-        w = self.window()
-        step = w.wudu_step
-        self.assertEqual(0, step.chosen_size, "a step should open at the size it was left at")
-        for at in (0, 1, 2):
-            with self.subTest(at):
-                step.resize_words(at)
-                settle()
-                shot = step.text_size.grab().toImage()
-                for i, box in enumerate(step.text_size.boxes()):
-                    spot = QtCore.QPoint(int(box.left() + box.width() * 0.12),
-                                         int(box.top() + box.height() * 0.12))
-                    c = QtGui.QColor(shot.pixel(spot))
-                    red = c.red() > c.green() + 60 and c.red() > c.blue() + 60
-                    self.assertEqual(i == at, red,
-                                     f"box {i} is {'red' if red else 'grey'} and {at} is chosen")
-
-    def test_each_step_up_makes_the_words_bigger(self):
-        """AND NOTHING HAS TO PAY FOR IT SINCE 2.25, which is why this test lost a half.
-
-        It used to check two things, and the second was how the first was paid for: the words
-        could only grow because the films handed width over, and growing them without
-        narrowing the stage would have pushed the last lines off the bottom of the panel.
-
-        The drawing is on the 7in now and the big screen is all words, so there is no stage
-        on it to give anything up. What is left is the half that was always the point -- each
-        A is bigger than the one before it -- and the ceiling is held by the test below,
-        which is the one that actually guards the panel.
-
-        The step starts at what used to be the LARGEST of the three, at Harry's asking:
-        "increase its starting text size to the largest of the 3 A's, then they can be
-        scaled up in size by the user if they wish to".
-        """
-        w = self.window()
-        step = w.wudu_step
-        self.assertIsNotNone(step.companion, "this window has no 7in, so this proves nothing")
-        sizes = []
-        for at in (0, 1, 2):
-            step.resize_words(at)
-            settle()
-            sizes.append(QtGui.QFontMetrics(step.words.font()).height())
-        self.assertEqual(sorted(set(sizes)), sizes, f"the words do not grow: {sizes}")
-
-        # AND THE FIRST OF THEM IS THE OLD LARGEST, measured on the words themselves.
-        # This read WUDU_SIZES[-1][0] == WUDU_SIZES_ALONE[0] until a sabotage walked through
-        # it: making size_the_words ignore the new table altogether broke nothing, because
-        # comparing one constant with another never asks whether the code opens either of
-        # them. So the same step is built on a mat with no 7in, and the two are measured.
-        alone = self.window(one_screen=True)
-        was = []
-        for at in (0, 1, 2):
-            alone.wudu_step.resize_words(at)
-            settle()
-            was.append(QtGui.QFontMetrics(alone.wudu_step.words.font()).height())
-        self.assertEqual(was[-1], sizes[0],
-                         f"a step with the screen to itself opens at {sizes[0]}px; the "
-                         f"largest A on a one-screen mat is {was[-1]}px")
-
-    def test_every_step_fits_in_one_slide_at_every_size(self):
-        """What Harry actually asked for, and the thing that decided the numbers.
-
-        Every step, in the languages whose words run longest, at all three sizes: the whole
-        description has to be inside its panel. A QLabel does not scroll and does not elide --
-        it simply stops -- so a paragraph that overruns loses its last lines with nothing to
-        say it has.
-        """
-        for lang in ("en", "fr", "es"):
-            w = self.window(lang)
-            step = w.wudu_step
-            for row in w.wudu.steps:
-                w.open_wudu_step(row["key"])
-                settle(3)
-                for at in (0, 1, 2):
-                    with self.subTest(f"{lang}/{row['key']} at {at}"):
-                        step.resize_words(at)
-                        settle(3)
-                        needs = step.words.heightForWidth(step.words.width())
-                        self.assertLessEqual(
-                            needs, step.words.height(),
-                            f"{lang}/{row['key']} at size {at}: {needs}px of words in a "
-                            f"{step.words.height()}px panel -- the end of it is off screen")
-
-    def test_the_drawing_is_still_worth_looking_at_at_the_largest_size(self):
-        """The films are the point of the step screen, so they give up no more width than the
-        words need. Measured on the head, which is the one step with two drawings sharing the
-        column and therefore the narrowest of the seven: handing the words half the screen
-        left each drawing 255px wide, and keeping two thirds of the share leaves them 333."""
-        w = self.window()
-        step = w.wudu_step
-        w.open_wudu_step("head")
-        settle(3)
-        self.assertEqual(2, len(step.films), "the head should have two drawings on it")
-        step.resize_words(2)
-        settle()
-        self.assertGreaterEqual(step.films[0].drawn_size().width(), w.px(300),
-                                "the drawing has been squeezed down to a thumbnail")
-
-    def test_the_size_is_remembered(self):
-        w = self.window()
-        w.wudu_step.resize_words(2)
-        settle()
-        self.assertEqual(2, w.settings.wudu_text_step, "the chosen size was not written down")
-        self.assertIn("wudu_text_step", Settings.__dataclass_fields__,
-                      "it is not a setting, so it will not survive the app being closed")
-        later = self.window(wudu_text_step=2)
-        self.assertEqual(2, later.wudu_step.chosen_size,
-                         "a step did not open at the size it was left at")
-
-    def test_the_quran_keeps_its_own_size(self):
-        """Two settings, not one: the Qur'an is read sitting down and a wu'du step is read
-        standing at a basin, and the steps give their words less room, so the two screens do
-        not share an answer."""
-        w = self.window()
-        w.wudu_step.resize_words(2)
-        settle()
-        self.assertEqual(0, w.settings.text_step, "it moved the Qur'an's size as well")
-
-    def test_an_odd_setting_does_not_stop_a_step(self):
-        w = self.window()
-        step = w.wudu_step
-        for odd in (-1, 99, "big", None):
-            with self.subTest(repr(odd)):
-                w.settings.wudu_text_step = odd
-                w.open_wudu_step("head")
-                settle(3)
-                self.assertIn(step.chosen_size, (0, 1, 2))
-                self.assertTrue(step.words.text(), "the step came up with nothing on it")
 
 
 class FilmsFollowTheThemeTest(unittest.TestCase):
@@ -20329,19 +19511,6 @@ class FilmsFollowTheThemeTest(unittest.TestCase):
                 elif level < 60:
                     dark += 1
         return light, dark
-
-    def test_a_wudu_drawing_is_dark_on_the_night_screen_and_light_by_day(self):
-        for mode, mostly_dark in (("dark", True), ("light", False)):
-            with self.subTest(mode):
-                w = self.window(mode)
-                w.open_wudu_step("hands")
-                settle(6)
-                light, dark = self.levels(w.wudu_step.films[0])
-                if mostly_dark:
-                    self.assertGreater(dark, light * 2,
-                                       "the night screen is showing a slab of white paper")
-                else:
-                    self.assertGreater(light, dark * 2, "the day screen has gone black")
 
     def test_an_animated_menu_turns_inside_out_the_same_way(self):
         for mode, mostly_dark in (("dark", True), ("light", False)):
@@ -20522,16 +19691,6 @@ class AnimatedMenusTest(unittest.TestCase):
                                    .read_text(encoding="utf-8"))["tiles"]
                 self.assertEqual(set(names), set(boxes),
                                  f"{folder}: the film and the menu disagree about the tiles")
-
-    def test_a_menu_with_no_film_still_falls_back_to_its_pictures(self):
-        """The wu'du steps have no animated sheet, so they are the live proof that the old way
-        still works -- and if Harry draws one tomorrow, it will pick it up with no code change."""
-        w = self.window()
-        self.assertIsNone(w.wudu_menu.sheet, "the wu'du menu found a film it should not have")
-        self.assertEqual(7, len(w.wudu_menu.tiles))
-        for tile in w.wudu_menu.tiles:
-            self.assertFalse(tile.quiet, "a still tile is not drawing itself")
-            self.assertTrue(tile.path.is_file())
 
 
 class PrayerPagesAreDrawnTest(unittest.TestCase):
@@ -21386,7 +20545,7 @@ class ReadingBarTest(unittest.TestCase):
                     self.assertEqual(i == at, red,
                                      f"box {i} is {'red' if red else 'grey'} and {at} is chosen")
 
-    def test_the_as_are_bigger_than_they_were_drawn_but_smaller_than_the_wudu_ones(self):
+    def test_the_as_are_bigger_than_they_were_drawn(self):
         """Harry: "the text size button during playback of the quran should be slightly
         bigger too". Slightly: this row shares a bar with the surah's name, a play button and
         the page arrows, where the wu'du one has the bottom of an open screen to itself and
@@ -21398,11 +20557,7 @@ class ReadingBarTest(unittest.TestCase):
         biggest = r.text_size.boxes()[-1]
         self.assertGreater(biggest.height(), w.px(TextSize.TALL),
                            "the row is still the size it was drawn at")
-        w.open_wudu_step("hands")
-        settle(3)
-        self.assertLess(biggest.height(), w.wudu_step.text_size.boxes()[-1].height(),
-                        "the reading bar's A's are as big as the wu'du steps' -- the bar has "
-                        "a title and a play button in it and cannot take that")
+        # (it was compared with the wu'du steps' A's until 2.95, when those screens went)
 
     def test_the_arrows_are_the_size_of_the_largest_a(self):
         """Harry, once the A's had grown: "the < > arrows at the top, make them a little
@@ -22419,16 +21574,13 @@ class DrawnChevronTest(unittest.TestCase):
 
     def pairs(self, w):
         """Every pair of arrows on the mat, by the screen it belongs to."""
-        w.open_wudu_step("head")
-        settle(3)
         w.open_surah(36)
         settle(3)
         w.open_saying_category("faith")
         settle(3)
         w.open_dua_category("travel")
         settle(3)
-        return {"a wu'du step": (w.wudu_step.back_button, w.wudu_step.on_button),
-                "the Qur'an": (w.reader.earlier, w.reader.later),
+        return {"the Qur'an": (w.reader.earlier, w.reader.later),
                 "the sayings": (w.hadith_board.earlier, w.hadith_board.later),
                 "the du'as": (w.dua_board.earlier, w.dua_board.later)}
 
@@ -22479,24 +21631,6 @@ class DrawnChevronTest(unittest.TestCase):
                                        f"{name}: the mark is {tall}px tall in a "
                                        f"{button.height()}px button")
 
-    def test_a_step_matches_its_arrows_to_the_largest_a(self):
-        """Both halves of what Harry asked for on that screen: the box is the arrow's size,
-        and the chevron inside it is the size of the letter."""
-        w = self.window()
-        step = w.wudu_step
-        w.open_wudu_step("head")
-        settle(3)
-        biggest = step.text_size.boxes()[-1]
-        self.assertEqual(step.back_button.height(), round(biggest.height()))
-        shot = step.on_button.grab().toImage()
-        rows = [y for y in range(shot.height())
-                if any(QtGui.QColor(shot.pixel(x, y)).lightness() > 200
-                       for x in range(shot.width()))]
-        chevron = max(rows) - min(rows) + 1
-        letter = biggest.height() * 0.58        # the A's own pixel size, from TextSize
-        self.assertLess(abs(chevron - letter), letter * 0.35,
-                        f"the chevron is {chevron}px against a letter of {round(letter)}px")
-
     def test_the_boards_pair_is_red_and_bigger_than_the_reading_bars(self):
         """Harry: "they should also be in a red box instead of grey"."""
         from salaah.ui import BRICK
@@ -22525,17 +21659,6 @@ class DrawnChevronTest(unittest.TestCase):
         self.assertGreater(live, dead * 3,
                            f"the dead arrow has {dead}px of white against the live one's "
                            f"{live} -- they look alike")
-
-    def test_the_pair_mirrors_for_a_screen_that_reads_the_other_way(self):
-        w = self.window("ur")
-        step = w.wudu_step
-        w.open_wudu_step("head")
-        settle(3)
-        self.assertTrue(w.pack.rtl, "this pack should read right to left")
-        self.assertTrue(step.back_button.points_left is False,
-                        "the way back should point the way the reading goes")
-        self.assertTrue(step.on_button.points_left,
-                        "the way on should point against it on an RTL screen")
 
 
 class UpdateButtonInTheCornerTest(unittest.TestCase):
@@ -28020,8 +27143,7 @@ class MoreGamesTest(unittest.TestCase):
         tile, then the tile on the menu it opens, and the steps had better be in front.
         """
         win = self.window()
-        if win.knowledge_menu is None or win.wudu_menu is None:
-            self.skipTest("the wu'du drawings are not on this machine")
+        self.assertIsNotNone(win.knowledge_menu)
         self.assertIn("knowledge", KNOWLEDGE_TILES, "the main menu has no Knowledge tile")
         win.open_corner("knowledge")
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
@@ -28030,8 +27152,9 @@ class MoreGamesTest(unittest.TestCase):
                           "hajj", "friday"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
-        self.assertIs(win.corner_screen.currentWidget(), win.wudu_menu,
+        self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
                       "pressing Wu'du on the Knowledge menu did not open the steps")
+        self.assertEqual("wudu", win.topic_screen.topic)
 
     def test_the_children_menu_no_longer_offers_wudu(self):
         """The other half of the move: it must not be in both places."""
@@ -33540,7 +32663,8 @@ class TheEditsOf280Test(unittest.TestCase):
         settle(10)
         w.knowledge_menu.chose.emit("wudu")
         settle(10)
-        self.assertIs(w.corner_screen.currentWidget(), w.wudu_menu)
+        self.assertIs(w.corner_screen.currentWidget(), w.topic_screen)
+        self.assertEqual("wudu", w.topic_screen.topic)
 
     # --- 3: screen-mode names -----------------------------------------------------------
 
@@ -34262,7 +33386,7 @@ class TheEditsOf285Test(unittest.TestCase):
 
     def test_there_is_no_page_counter_on_any_topic(self):
         w = self.window()
-        for name in ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday"):
+        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday"):
             screen = self.open(w, name)
             self.assertTrue(screen.where.isHidden(), name)
             self.assertFalse(screen.title.isHidden(), name)
@@ -34447,7 +33571,7 @@ class TheEditsOf286Test(unittest.TestCase):
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
-    TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
 
     def window(self, **settings):
         # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
@@ -34478,7 +33602,8 @@ class TheEditsOf283Test(unittest.TestCase):
         w.open_the_knowledge_menu()
         w.chose_from_the_knowledge_menu("wudu")
         settle(10)
-        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget())
+        self.assertIs(w.topic_screen, w.corner_screen.currentWidget())
+        self.assertEqual("wudu", w.topic_screen.topic)   # a topic since 2.95
         w.open_the_knowledge_menu()
         w.chose_from_the_knowledge_menu("kalima")
         settle(10)
@@ -34892,58 +34017,6 @@ class TheEditsOf287Test(unittest.TestCase):
 
     # Wu'du
 
-    def test_wudu_wears_the_banner_the_pillars_wear(self):
-        for lang in ("en", "es", "ur", "zh", "ar"):
-            with self.subTest(lang):
-                w = self.window(lang=lang)
-                w.open_the_wudu_steps()
-                settle(15)
-                menu = w.wudu_menu
-                self.assertIs(menu, w.corner_screen.currentWidget())
-                bar = menu.banner
-                self.assertIsNotNone(bar)
-                self.assertTrue(bar.isVisible())
-                from salaah.topics import banner_title
-                self.assertEqual(banner_title(ASSETS, "wudu", lang), bar.title.text())
-                self.assertTrue(bar.title.text())
-                self.assertEqual("readerBack", bar.back_button.objectName())
-                self.assertEqual("turnPage", bar.later.objectName())
-        w = self.window()
-        w.open_the_wudu_steps()
-        settle(15)
-        bar, menu = w.wudu_menu.banner, w.wudu_menu
-        self.assertEqual(0, bar.back_button.mapTo(menu, QtCore.QPoint(0, 0)).x(), "Back is not at the far left")
-        right = bar.later.mapTo(menu, QtCore.QPoint(bar.later.width(), 0)).x()
-        self.assertGreaterEqual(right, menu.width() - 1, "the arrows are not at the far right")
-        self.assertEqual(bar.earlier.height(), bar.back_button.height())
-        pillars = self.open(w, "pillars")
-        self.assertEqual(pillars.earlier.size(), bar.earlier.size(), "not the same arrows")
-
-    def test_wudus_bar_sits_above_the_tiles_and_the_tiles_still_open_their_steps(self):
-        w = self.window()
-        w.open_the_wudu_steps()
-        settle(15)
-        menu = w.wudu_menu
-        for tile in menu.tiles:
-            self.assertGreaterEqual(tile.mapTo(menu, QtCore.QPoint(0, 0)).y(), menu.banner.height() - 2, tile.name)
-        next(t for t in menu.tiles if t.name == "step-hands").click()
-        settle(10)
-        self.assertIs(w.wudu_step, w.corner_screen.currentWidget())
-
-    def test_wudus_back_leaves_for_the_menu_and_its_arrows_go_on_through_the_menu(self):
-        w = self.window()
-        w.open_the_wudu_steps()
-        settle(10)
-        w.wudu_menu.banner.back_button.click()
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-        w.open_the_wudu_steps()
-        w.wudu_menu.banner.earlier.click()
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(), "< from the first tile is the way out")
-        w.open_the_wudu_steps()
-        w.wudu_menu.banner.later.click()
-        settle(10)
-        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
-
     # The six kalima
 
     def test_the_six_doors_are_gone_and_the_picture_is_in_their_place(self):
@@ -35034,7 +34107,8 @@ class TheEditsOf287Test(unittest.TestCase):
         w.open_section("kalima")
         bar.earlier.click()
         settle(10)
-        self.assertIs(w.wudu_menu, w.corner_screen.currentWidget())
+        self.assertIs(w.topic_screen, w.corner_screen.currentWidget())
+        self.assertEqual("wudu", w.topic_screen.topic)
 
     def test_the_picture_takes_its_page_from_its_own_background(self):
         for theme in ("light", "dark", "colour"):
@@ -35043,18 +34117,16 @@ class TheEditsOf287Test(unittest.TestCase):
             settle(10)
             self.assertIn(w.kalima_picture.picture.background(), w.kalima_picture.styleSheet(), theme)
 
-    def test_the_arrows_walk_the_whole_menu_from_wudu_to_the_names_and_back(self):
+    def test_the_arrows_walk_the_whole_menu_from_wudu_to_friday_and_back(self):
         from salaah.ui import KNOWLEDGE_TILES
         from salaah.topics import ORDER
         self.assertEqual(tuple(KNOWLEDGE_TILES), tuple(ORDER), "the arrows and the menu disagree about the order")
         w = self.window()
-        w.open_the_wudu_steps()
+        w.open_topic("wudu")
         seen = ["wudu"]
 
         def here():
             now = w.corner_screen.currentWidget()
-            if now is w.wudu_menu:
-                return "wudu"
             if now is w.kalima_picture:
                 return "kalima"
             return now.topic
@@ -35096,7 +34168,7 @@ class TheEditsOf288Test(unittest.TestCase):
     the words, the film on the left and the words on the right, turned round on a mat that reads
     right to left. A page with no film keeps the whole width for its words."""
 
-    FILMED = (("seerah", 15), ("fasting", 11), ("umrah", 10), ("hajj", 13), ("friday", 10))
+    FILMED = (("wudu", 8), ("seerah", 15), ("fasting", 11), ("umrah", 10), ("hajj", 13), ("friday", 10))
 
     def window(self, side=False, **settings):
         """A mat with ONE screen unless told otherwise: with a second one the words go to it
@@ -35653,8 +34725,8 @@ class TheEditsOf289Test(unittest.TestCase):
                 settle(10)
                 w.chose_from_the_knowledge_menu("wudu")
                 settle(15)
-                wudu = w.wudu_menu.banner.back_button.size()
-                for name in ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday"):
+                wudu = self.open(w, "wudu").back_button.size()
+                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday"):
                     screen = self.open(w, name)
                     self.assertEqual(wudu, screen.back_button.size(), f"{name} in {lang}")
                 self.open(w, "pillars")
@@ -35714,7 +34786,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
 
     def test_each_tile_opens_its_own_topic_with_the_right_number_of_pages(self):
         w = self.window()
-        for topic, pages in (("umrah", 10), ("hajj", 13), ("friday", 10)):
+        for topic, pages in (("wudu", 8), ("umrah", 10), ("hajj", 13), ("friday", 10)):
             with self.subTest(topic):
                 screen = self.open(w, topic)
                 self.assertIs(screen, w.corner_screen.currentWidget())
@@ -35774,7 +34846,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
     def test_every_page_in_every_language_fits_the_small_screen(self):
         for lang in ("en", "fr", "ru", "ur", "hi", "bn", "zh"):
             w = self.window(lang=lang)
-            for topic, pages in (("umrah", 10), ("hajj", 13), ("friday", 10)):
+            for topic, pages in (("wudu", 8), ("umrah", 10), ("hajj", 13), ("friday", 10)):
                 for at in range(pages):
                     screen = self.open(w, topic)
                     screen.at = at
@@ -35833,3 +34905,86 @@ class TheKalimaBannerOf293Test(unittest.TestCase):
                 self.assertEqual(r.earlier.height(), r.say_button.height(),
                                  "the play button is as tall as the arrows")
                 self.assertEqual(r.earlier.height(), r.say_button.width())
+
+
+class TheWuduTopicOf295Test(unittest.TestCase):
+    """2.95. Harry, 14 December 2026: the wu'du section is replaced by eight filmed pages, laid out
+    and coloured as the other Knowledge topics, with the words on the small screen."""
+
+    open = TheEditsOf288Test.open
+
+    def window(self, side=True, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=side)
+        w.resize(1920, 1080)
+        w.show()
+        if side:
+            w.side.resize(600, 1024)
+            w.side.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_the_old_screens_are_gone_from_the_window(self):
+        w = self.window()
+        for name in ("wudu_menu", "wudu_step", "wudu"):
+            self.assertFalse(hasattr(w, name), f"{name} is still on the window")
+        self.assertFalse((ASSETS / "wudu").exists())
+
+    def test_the_tile_opens_eight_filmed_pages_with_the_words_on_the_small_screen(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.chose_from_the_knowledge_menu("wudu")
+        settle(10)
+        screen = w.corner_screen.currentWidget()
+        self.assertIs(w.topic_screen, screen)
+        self.assertEqual("wudu", screen.topic)
+        self.assertEqual(8, len(screen.pages))
+        for at in range(8):
+            screen.at = at
+            screen.show_page()
+            settle(8)
+            with self.subTest(at + 1):
+                self.assertTrue(screen.film_panel.isVisible())
+                self.assertIsNotNone(screen.companion, "the words did not go to the small screen")
+                self.assertFalse(screen.words.isVisible())
+
+    def test_the_first_page_is_the_hands_and_the_last_the_feet_in_every_language(self):
+        for lang in ("en", "ur", "ar", "zh"):
+            w = self.window(lang=lang)
+            screen = self.open(w, "wudu")
+            with self.subTest(lang):
+                first = screen.companion.head.text()
+                screen.at = 7
+                screen.show_page()
+                settle(8)
+                last = screen.companion.head.text()
+                self.assertTrue(first and last and first != last)
+
+    def test_the_arrows_go_from_wudu_to_the_kalima_and_back_and_back_leaves_for_the_menu(self):
+        w = self.window()
+        screen = self.open(w, "wudu")
+        self.assertFalse(screen.earlier.isEnabled() and screen.at > 0)
+        screen.at = 7
+        screen.show_page()
+        settle(8)
+        screen.turn(True)
+        settle(10)
+        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
+        w.kalima_picture.banner.later.click()
+        settle(10)
+        self.assertEqual("pillars", w.topic_screen.topic)
+        w.open_section("kalima")
+        w.kalima_picture.banner.earlier.click()
+        settle(10)
+        self.assertEqual("wudu", w.topic_screen.topic)
+        w.topic_screen.back_button.click()
+        settle(10)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_the_head_and_ears_pages_have_the_banner_of_every_other_topic(self):
+        w = self.window()
+        wudu = self.open(w, "wudu").back_button.size()
+        self.assertEqual(wudu, self.open(w, "pillars").back_button.size())

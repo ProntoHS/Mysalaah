@@ -32,7 +32,7 @@ ALLOWED_IMPORTS = {
     "functools", "typing", "pathlib", "__future__", "abc", "re", "unicodedata",
     # the app's own modules
     "qt", "render", "theme", "buttons", "mosque", "filmsheet", "knowledge", "duamenu",
-    "content", "settings", "quran", "passages", "wudu", "game",
+    "content", "settings", "quran", "passages", "game",
 }
 
 BANNED_CALLS = {

@@ -8533,468 +8533,8 @@ class ItSaysWhyItWouldNotStartTest(unittest.TestCase):
                                 "too short to notice a release that dies on startup")
 
 
-class WuduContentTest(unittest.TestCase):
-    """The seven steps of wu'du, their drawings and what each one says."""
-
-    # RUSSIAN, PORTUGUESE AND BENGALI ADDED AT 2.66, and their absence is the whole of the
-    # 87 errors the core suite carried for at least four releases. The wudu text has been
-    # in those three languages for longer than this table has; every subtest for them
-    # raised KeyError and was counted as an error rather than run, so the check that a
-    # child is not being taught to wash twice was simply not happening in three of the ten
-    # languages the mat speaks. I reported the number each release without reading it.
-    #
-    # The words are taken off the SHIPPED TEXT rather than out of my own head, then each
-    # one checked for false matches against every step in its own language -- see
-    # test_the_words_this_table_looks_for_are_not_found_by_accident below, which is the
-    # guard that makes a wrong entry here fail loudly instead of passing everything.
-    #
-    # "три раза" and "трижды" rather than a bare "три": Russian "протрите" (wipe) contains
-    # "три", and the sixth step uses it twice. A substring that matches the wrong word
-    # would make this test pass on text that had lost its count.
-    WORDS = {
-        "three": {"en": ["three"], "fr": ["trois"], "es": ["tres"], "ur": ["تین"],
-                  "hi": ["तीन"], "zh": ["三"], "ar": ["ثلاث"],
-                  "ru": ["три раза", "трижды"], "pt": ["três"], "bn": ["তিন"]},
-        "once": {"en": ["once"], "fr": ["une seule", "une fois"],
-                 "es": ["una sola", "una vez"], "ur": ["ایک بار"], "hi": ["एक बार"],
-                 "zh": ["一次"], "ar": ["مرة واحدة"],
-                 "ru": ["один раз"], "pt": ["uma vez", "uma só"], "bn": ["একবার"]},
-        "right": {"en": ["right"], "fr": ["droit"], "es": ["derech"],
-                  "ur": ["دائیں", "دایاں"], "hi": ["दाएँ", "दायाँ"], "zh": ["右"],
-                  "ar": ["يمن"],
-                  "ru": ["прав"], "pt": ["direit"], "bn": ["ডান"]},
-        "left": {"en": ["left"], "fr": ["gauche"], "es": ["izquierd"],
-                 "ur": ["بائیں", "بایاں"], "hi": ["बाएँ", "बायाँ"], "zh": ["左"],
-                 "ar": ["يسر"],
-                 "ru": ["лев"], "pt": ["esquerd"], "bn": ["বাঁ", "বাম"]},
-    }
-
-    @classmethod
-    def setUpClass(cls):
-        cls.raw = json.loads((ASSETS / "content" / "wudu" / "wudu.json")
-                             .read_text(encoding="utf-8"))
-        cls.steps = cls.raw["steps"]
-
-    def test_there_are_seven_of_them_numbered_one_to_seven(self):
-        self.assertEqual(7, len(self.steps))
-        self.assertEqual(list(range(1, 8)), [s["number"] for s in self.steps],
-                         "the steps are out of order or misnumbered")
-        self.assertEqual(7, len({s["key"] for s in self.steps}), "two steps share a key")
-
-    def test_every_step_has_a_film_that_is_actually_there(self):
-        for step in self.steps:
-            with self.subTest(step["key"]):
-                self.assertTrue(step["films"], "no drawing for this step")
-                for film in step["films"]:
-                    path = ASSETS / "wudu" / film
-                    self.assertTrue(path.is_file(), f"{path} is missing")
-                    self.assertGreater(path.stat().st_size, 2000, f"{film} is suspiciously empty")
-
-    def test_every_step_has_a_tile_on_the_sheet(self):
-        for step in self.steps:
-            with self.subTest(step["key"]):
-                self.assertTrue((ASSETS / "wudu" / f"step-{step['key']}.png").is_file())
-
-    def test_every_step_says_what_to_do(self):
-        for step in self.steps:
-            with self.subTest(step["key"]):
-                said = step["text"].get("en", "")
-                self.assertGreater(len(said), 60, f"{step['key']} barely says anything")
-                self.assertLess(len(said), 400, f"{step['key']} is too long for the panel")
-                self.assertTrue(said.strip().endswith("."), "not a finished sentence")
-
-    def test_the_first_step_mentions_the_intention_and_the_name(self):
-        """Both sources start there, and a guide that leaves it out is teaching the washing
-        without the thing that makes it wu'du."""
-        first = self.steps[0]["text"]["en"].lower()
-        self.assertIn("intention", first)
-        self.assertIn("bismillah", first)
-
-    def test_the_head_is_the_one_step_wiped_rather_than_washed(self):
-        """Three times for the washings, once for the head and ears. It is the single detail
-        somebody is most likely to get wrong, so the step says it in words."""
-        head = next(s for s in self.steps if s["key"] == "head")
-        self.assertIn("once", head["text"]["en"].lower())
-        self.assertEqual(2, len(head["films"]), "the head and the ears are two drawings")
-
-    def test_it_says_where_the_words_came_from_and_that_nobody_qualified_has_read_them(self):
-        self.assertFalse(self.raw["reviewed"])
-        self.assertIn("DRAFT", self.raw["source"])
-        self.assertIn("myislam.org", self.raw["source"])
-        self.assertIn("Wikipedia", self.raw["source"])
-        self.assertIn("Hanafi", self.raw["source"], "the mat follows a school; say which")
-
-    def test_the_films_are_small_enough_to_put_on_a_mat(self):
-        """They arrived at forty-six megabytes between them at 1.84 and thirty-three at 2.44 --
-        either way more than the whole of the rest of the app, on a card with a few hundred
-        megabytes spare. This is the check that nobody drops the originals back in.
-
-        The ceiling moved at 2.44 because the drawings did: eight flat line drawings in four
-        greys came to 191 KB, and eight watercolours in a hundred and twenty-eight colours
-        come to seven megabytes. What the ceiling is FOR has not changed -- it is a long way
-        under what arrives and a long way over what is built.
-        """
-        films = sorted((ASSETS / "wudu").glob("*.gif"))
-        self.assertEqual(8, len(films))
-        total = sum(f.stat().st_size for f in films)
-        self.assertLess(total, 9_000_000,
-                        f"the wu'du films are {total / 1e6:.0f} MB between them")
-
-    def test_the_drawings_have_dark_lines_and_a_page_that_shows_through(self):
-        """Two things, and the second one is what Harry asked for.
-
-        The drawing must still be drawn: quantised by population the palette went on the paper
-        once already and the black lines came out grey.
-
-        And the paper must not be there at all. "as the background is white, the white can be
-        inverted if on dark theme and the pictures can stay the same" is done by cutting the
-        paper away and letting the page show through, so a film that arrived with its white
-        still in it would be a white slab on the night screen -- which is the fault being fixed.
-        """
-        from PIL import Image
-        import numpy as np
-        for film in sorted((ASSETS / "wudu").glob("*.gif")):
-            with self.subTest(film.name):
-                with Image.open(film) as opened:
-                    frame = np.asarray(opened.convert("RGBA"))
-                page = frame[:, :, 3] == 0
-                self.assertGreater(float(page.mean()), 0.4,
-                                   f"only {page.mean():.0%} of this film lets the page through")
-                drawn = frame[:, :, :3][~page]
-                self.assertLess(int(drawn.min()), 60, "nothing in this drawing is actually dark")
-                self.assertGreater(int((drawn.min(1) < 60).sum()), 2000, "barely any ink")
-
-    def test_the_paper_is_cut_away_in_the_same_place_in_every_frame(self):
-        """Or the outline crawls. The same check the front door's film gets, and it is why the
-        paper is taken where it is paper in EVERY frame rather than frame by frame: these are
-        shipped differenced, so a frame can only add to the one before it and could not paint
-        paper back over a drawing even if it wanted to."""
-        from PIL import Image
-        import numpy as np
-        for path in sorted((ASSETS / "wudu").glob("*.gif")):
-            with self.subTest(path.name):
-                film = Image.open(path)
-                first = None
-                for i in range(getattr(film, "n_frames", 1)):
-                    film.seek(i)
-                    clear = np.asarray(film.convert("RGBA"))[:, :, 3] == 0
-                    if first is None:
-                        first = clear
-                        continue
-                    apart = int((clear != first).sum())
-                    self.assertEqual(0, apart, f"frame {i} lets the page through in {apart} "
-                                               f"places frame one does not: the outline crawls")
-
-    def test_the_films_are_in_colour_so_the_mat_leaves_them_alone(self):
-        """The whole of what Harry asked for, in the one measurement that decides it.
-
-        "i dont want you to invert the the actual child and wash basin etc, just the background
-        only if possible." The mat does that by asking the drawing what to do with it rather
-        than by keeping a list of filenames, and the answer for these is KEEP: leave it exactly
-        as drawn, on both screens, and let the page show through where the paper was.
-        """
-        from salaah.filmsheet import KEEP, how_it_turns
-        from salaah.qt import QtGui
-        for path in sorted((ASSETS / "wudu").glob("*.gif")):
-            with self.subTest(path.name):
-                film = QtGui.QMovie(str(path))
-                self.assertTrue(film.isValid(), "the mat cannot read this film")
-                film.jumpToFrame(0)
-                self.assertEqual(KEEP, how_it_turns(film.currentPixmap()),
-                                 "the mat would turn this drawing over after dark")
-
-    def test_the_steps_are_named_in_every_language_the_mat_speaks(self):
-        packs = available_packs(ASSETS)
-        for lang, pack in full_packs(packs).items():
-            for step in self.steps:
-                with self.subTest(f"{lang}.{step['key']}"):
-                    self.assertTrue(pack.ui.get(f"wudu.{step['key']}", "").strip(),
-                                    f"{lang} cannot name {step['key']}")
-
-    def test_the_explanation_under_each_step_is_in_every_language(self):
-        """The heading followed the language; the paragraph under it did not, so a mat set to
-        Urdu had an Urdu drawing, an Urdu heading and an English explanation beneath.
-
-        These could be translated where the hadith and the du'as could not, and the difference
-        is not squeamishness: a hadith is a narration with a translator's name on it, while
-        these are instructions written for this app out of two published sources. Translating
-        my own prose is translating, not putting words in anybody's mouth. They are still
-        nobody's checked work, which is what reviewed: false says.
-        """
-        for step in self.steps:
-            for lang in WRITTEN_IN + (ARABIC_ONLY,):
-                with self.subTest(f"{lang}.{step['key']}"):
-                    said = step["text"].get(lang, "")
-                    self.assertGreater(len(said.strip()), 20,
-                                       f"{lang} has no explanation of {step['key']}")
-
-    def test_the_counts_survived_being_translated(self):
-        """What a translation of a ritual instruction can get wrong without reading wrong.
-
-        Every one of these is a ruling: the hands, mouth, nose, face, arms and feet are washed
-        THREE times, and the head and ears are wiped ONCE -- the sixth step says so twice over,
-        because it is the one people get wrong. A translation that reads beautifully and says
-        two instead of three teaches a child the wrong wudu, and nothing about the sentence
-        looks broken. So the count is checked in each language against the English rather than
-        taken on trust, and so is right-before-left, which is the other thing the order of
-        these steps turns on.
-        """
-
-        def has(said, words):
-            low = said.lower()
-            return any(w.lower() in low for w in words)
-
-        for step in self.steps:
-            english = step["text"]["en"]
-            for what, table in self.WORDS.items():
-                wanted = has(english, table["en"])
-                for lang, said in step["text"].items():
-                    with self.subTest(f"{step['key']}.{lang}.{what}"):
-                        self.assertEqual(wanted, has(said, table[lang]),
-                                         f"the English of {step['key']} "
-                                         f"{'says' if wanted else 'does not say'} {what} "
-                                         f"and the {lang} does not match: {said[:70]!r}")
-
-    def test_the_table_covers_every_language_the_steps_are_written_in(self):
-        """THE TEST THAT WOULD HAVE SAVED 87 ERRORS. Nothing was wrong with the mat; a table
-        in this file had three languages missing and every subtest for them raised KeyError.
-        An error is not a failure, it reads as noise, and it got carried as a known number.
-
-        So the gap is now a failure with a sentence on it, in one place, instead of eighty-
-        seven errors nobody reads. A language added to wudu.json without being added here
-        fails HERE and says what to do.
-        """
-        langs = {lang for step in self.steps for lang in step["text"]}
-        for what, table in self.WORDS.items():
-            missing = sorted(langs - set(table))
-            self.assertEqual([], missing,
-                             f"the wudu text is written in {sorted(langs)} and the {what!r} "
-                             f"row of WORDS has nothing for {missing}. Add the word(s) that "
-                             f"language actually uses -- read them off the shipped text, not "
-                             f"out of your head -- or the count in those languages is going "
-                             f"unchecked.")
-
-    def test_each_languages_words_fire_on_the_same_steps_as_the_english(self):
-        """Does each language's entry fire EXACTLY where the English fires, step for step?
-
-        This catches a word that is wrong for the language, a stem that misses an inflection
-        the text actually uses, and an entry that fires on steps the concept is not in.
-
-        WHAT IT DOES NOT CATCH, stated here because I first wrote a docstring claiming it
-        did. Every entry is a substring match -- that is what lets "прав" stand for правой
-        and правую, and "direit" for direita and direito -- and a substring can be found
-        inside an unrelated word. Russian "протрите", to wipe, contains "три". If the table
-        said bare "три", the sixth step would match on протрите even after losing its count,
-        and this test would still pass, because the English of that step says "three" too, so
-        the two agree. A false positive that lands on a step where the answer is true anyway
-        is invisible to a per-step comparison.
-
-        Three stricter rules were tried and all three are wrong:
-          - require the match at the START of the word it lands in: breaks Chinese, which has
-            no spaces, and Arabic, where the article prefixes the word (اليمنى for يمن);
-          - count the distinct words a match lands in: Spanish and French legitimately use
-            two phrasings for "once" in the sixth step, so any threshold is arbitrary;
-          - remove the matched words and re-check: removing "три" also destroys "протрите",
-            so the false match disappears along with the true one.
-
-        So the protection is the CHOICE of words, not a test: the Russian entry is
-        "три раза" and "трижды" rather than bare "три", deliberately. It was checked by
-        listing, for every entry, the words its match lands in across all seven steps --
-        2 December 2026, nothing buried in an unrelated word except the Chinese and Arabic
-        cases above, which are the scripts' own shape rather than a hazard. Anyone adding a
-        short stem to this table should run that listing again rather than trust this test.
-        """
-        def has(said, words):
-            low = said.lower()
-            return any(w.lower() in low for w in words)
-
-        for what, table in self.WORDS.items():
-            for lang in sorted(set(table) - {"en"}):
-                with self.subTest(f"{what}.{lang}"):
-                    english = [has(s["text"]["en"], table["en"]) for s in self.steps]
-                    theirs = [has(s["text"].get(lang, ""), table[lang]) for s in self.steps]
-                    wrong = [s["key"] for s, a, b in zip(self.steps, english, theirs) if a != b]
-                    self.assertEqual([], wrong,
-                                     f"{lang}'s {what!r} words fire on a different set of "
-                                     f"steps from the English: {wrong}. Either the entry "
-                                     f"matches something it should not, or it is the wrong "
-                                     f"word for the language.")
-
-    def test_the_sixth_step_still_says_it_is_not_washed_three_times(self):
-        """The one sentence in here that exists to correct a common mistake. A translator
-        tidying it away would leave the step reading as though three were fine.
-
-        READS THE SAME TABLE AS EVERYTHING ELSE SINCE 2.66. It used to keep its own list of
-        seven languages, which is how it came to be missing the same three -- two copies of
-        one fact, both incomplete, in the same file.
-        """
-        head = next(s for s in self.steps if s["key"] == "head")
-        for lang, said in head["text"].items():
-            with self.subTest(lang):
-                self.assertTrue(any(w.lower() in said.lower()
-                                    for w in self.WORDS["three"][lang]),
-                                f"{lang} dropped the warning about washing three times")
 
 
-class TheWuduStepsAreCutOffHarrysSheetTest(unittest.TestCase):
-    """Seven step pictures in ten languages, and a night version of each.
-
-    Harry drew the seven steps as one 1920x1080 sheet per language and they are cut into
-    columns by tools/build_tiles.py, the same cutter the du'a and hadith menus use -- his 2.44
-    sheets came out 284x1026 a column against the 285x1027 the old ones were, so he drew them
-    to the same grid.
-
-    EACH PICTURE IS A DRAWING WITH LETTERING ROUND IT, and the two want opposite things from a
-    dark screen. The boy must be left exactly as he is -- Harry: "i dont want you to invert the
-    the actual child and wash basin etc, just the background only if possible" -- and the frame,
-    the numbered badge and the label must turn over, or they are black lettering on a black
-    page. No single rule over a whole picture can do both, so the night version is built
-    alongside the day one by tools/wudu/install_colour.py, which decides per DRAWN SHAPE: a
-    shape with colour in it is left alone, a shape with none is inverted.
-
-    These are the checks on what came out of that, measured on the shipped files.
-    """
-
-    STEPS = ("hands", "mouth", "nose", "face", "arms", "head", "feet")
-    #: English keeps the bare name -- see duamenu.drawn_in -- and the other nine carry theirs.
-    TAILS = ("", ".ar", ".bn", ".es", ".fr", ".hi", ".pt", ".ru", ".ur", ".zh")
-
-    def pictures(self):
-        for step in self.STEPS:
-            for tail in self.TAILS:
-                yield step, tail, ASSETS / "wudu" / f"step-{step}{tail}.png"
-
-    @staticmethod
-    def read(path):
-        from PIL import Image
-        import numpy as np
-        with Image.open(path) as opened:
-            return np.asarray(opened.convert("RGBA")).astype(int)
-
-    def test_every_step_in_every_language_has_a_picture_and_a_night_version(self):
-        for step, tail, path in self.pictures():
-            with self.subTest(f"{step}{tail or '.en'}"):
-                self.assertTrue(path.is_file(), f"{path.name} is missing")
-                night = path.with_name(f"{path.stem}-dark{path.suffix}")
-                self.assertTrue(night.is_file(), f"{night.name} is missing: the lettering on "
-                                                 f"this step would be black on a black page")
-                self.assertEqual(self.read(path).shape, self.read(night).shape,
-                                 "the two versions are different sizes")
-
-    def test_the_paper_is_cut_away_so_the_page_shows_through(self):
-        for step, tail, path in self.pictures():
-            with self.subTest(f"{step}{tail or '.en'}"):
-                clear = self.read(path)[:, :, 3] < 128
-                self.assertGreater(float(clear.mean()), 0.5,
-                                   f"only {clear.mean():.0%} of this picture lets the page "
-                                   f"through: the paper is still in it")
-
-    def test_the_boy_is_the_same_pixels_on_both_screens(self):
-        """The whole of what Harry asked for. Measured on the pixels that are unmistakably
-        part of the drawing -- the skin, the thobe, the teal basin, the gold tap -- which must
-        be IDENTICAL in the night version, not merely similar."""
-        import numpy as np
-        for step, tail, path in self.pictures():
-            with self.subTest(f"{step}{tail or '.en'}"):
-                day = self.read(path)
-                night = self.read(path.with_name(f"{path.stem}-dark{path.suffix}"))
-                solid = day[:, :, 3] >= 128
-                colour = day[:, :, :3].max(2) - day[:, :, :3].min(2)
-                drawing = solid & (colour >= 40)
-                self.assertGreater(int(drawing.sum()), 5000,
-                                   "there is barely any coloured drawing in this picture")
-                apart = int(np.abs(day[:, :, :3] - night[:, :, :3]).max(2)[drawing].max())
-                self.assertEqual(0, apart, f"the drawing itself changes by up to {apart} "
-                                           f"levels after dark")
-
-    def test_the_frame_and_the_lettering_turn_over_after_dark(self):
-        """And the other half of it: what is NOT the drawing has to turn over, or the step
-        loses its frame, its number and its name on the night screen.
-
-        Two places are measured, both of them lettering wherever the sheet was drawn: the band
-        the frame runs in, eleven pixels in from the edge where build_tiles leaves it, and the
-        top fifth of the column, which holds the badge and the label in every language.
-        """
-        import numpy as np
-        for step, tail, path in self.pictures():
-            with self.subTest(f"{step}{tail or '.en'}"):
-                day = self.read(path)
-                night = self.read(path.with_name(f"{path.stem}-dark{path.suffix}"))
-                tall, wide = day.shape[:2]
-                solid = day[:, :, 3] >= 128
-                black = solid & (day[:, :, :3].max(2) < 90)
-                band = np.zeros((tall, wide), bool)
-                band[11:17, :] = band[-17:-11, :] = True
-                band[:, 11:17] = band[:, -17:-11] = True
-                top = np.zeros((tall, wide), bool)
-                top[:int(tall * 0.20), :] = True
-                for what, where in (("the frame", band & black), ("the lettering", top & black)):
-                    self.assertGreater(int(where.sum()), 200, f"{what} is not there to measure")
-                    lit = float((night[:, :, :3].min(2)[where] > 150).mean())
-                    self.assertEqual(1.0, lit, f"{1 - lit:.1%} of {what} stayed dark after "
-                                               f"dark, so it reads as nothing")
-
-    def test_the_number_on_each_step_is_the_right_number(self):
-        """THE ONE THAT CATCHES A ROW OF STEPS IN REVERSE, and there was one on the mat.
-
-        The 2.43 release shipped its Urdu and Arabic step pictures backwards: step-hands.ur.png
-        was wholly the seventh tile -- badge 7, the words for washing the feet, and the boy
-        sitting washing his feet -- and step-feet.ur.png was the first. Harry draws those sheets
-        with step 1 on the right, as an Urdu reader expects, and whatever cut them read them
-        left to right. So on an Urdu or Arabic mat the seven steps were shown in reverse, each
-        tile's number and name contradicting the step it opened. Nothing in the app could
-        notice: a picture is a valid picture wherever it is hung.
-
-        The badge settles it with nothing to trust. The digit in it is the same drawing in
-        every language, so the tile whose badge looks most like English step N's IS step N.
-        Run across the seventy 2.43 pictures this answers 6,5,4,3,2,1,0 for Urdu and Arabic --
-        the fault, exactly -- and 0,1,2,3,4,5,6 for the other eight.
-        """
-        import numpy as np
-        from PIL import Image
-
-        def badge(path):
-            with Image.open(path) as opened:
-                grey = opened.convert("L").resize((285, 1027), Image.LANCZOS)
-            return np.asarray(grey).astype(float)[25:102, 94:191]
-
-        english = {step: badge(ASSETS / "wudu" / f"step-{step}.png") for step in self.STEPS}
-        for step, tail, path in self.pictures():
-            if not tail:
-                continue
-            with self.subTest(f"{step}{tail}"):
-                mine = badge(path)
-                apart = {other: float(np.abs(mine - english[other]).mean())
-                         for other in self.STEPS}
-                closest = min(apart, key=apart.get)
-                self.assertEqual(step, closest,
-                                 f"this tile's badge is step {self.STEPS.index(closest) + 1}'s, "
-                                 f"not step {self.STEPS.index(step) + 1}'s: the sheet has gone "
-                                 f"in the wrong way round")
-
-    def test_the_head_is_the_step_drawn_twice_in_every_language(self):
-        """The one check that would have caught the cut going in back to front.
-
-        Harry draws the Urdu and Arabic sheets with step 1 on the RIGHT, and the first run of
-        the installer read all ten left to right and put the feet on the hands in both of
-        them. Nothing in the app can notice a picture in the wrong place -- the mat has already
-        shipped one screen where an Urdu reader pressing Fajr got Isha -- so it is noticed
-        here.
-
-        The head is the one step drawn as two pictures, one above the other, so it is the one
-        column whose drawing comes in two bands down the page. Every other step has one.
-        """
-        for step, tail, path in self.pictures():
-            with self.subTest(f"{step}{tail or '.en'}"):
-                picture = self.read(path)
-                solid = picture[:, :, 3] >= 128
-                colour = picture[:, :, :3].max(2) - picture[:, :, :3].min(2)
-                rows = ((solid & (colour >= 40)).sum(1) > 3)
-                bands = int(((rows[1:]) & (~rows[:-1])).sum()) + int(rows[0])
-                self.assertEqual(2 if step == "head" else 1, bands,
-                                 f"this column has {bands} bands of drawing in it, and "
-                                 f"{step} should have {2 if step == 'head' else 1}: the sheet "
-                                 f"has been cut in the wrong order")
 
 
 class TheWorldMapIsTheSameProjectionTest(unittest.TestCase):
@@ -11869,14 +11409,19 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+    # The one exception to "a mat set to Arabic shows the English" (2.95): the wu'du steps were
+    # explained in Arabic before they became a topic, and dropping that would have taken it away from
+    # Arabic mats. The Arabic lives in the topic file, not the Arabic pack. Harry can remove it by
+    # deleting the "ar" entries; the explanation of each page then falls back to English.
+    ARABIC_KEPT = ("wudu",)
 
     @classmethod
     def topic(cls, name):
         return json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
 
-    def test_there_are_eight_files_and_they_are_the_eight_the_screen_knows(self):
+    def test_there_are_nine_files_and_they_are_the_nine_the_screen_knows(self):
         from salaah.topics import TOPICS
         self.assertEqual(self.TOPICS, tuple(TOPICS))
         for name in self.TOPICS:
@@ -11888,21 +11433,26 @@ class TheTopicsOf283Test(unittest.TestCase):
     def test_every_title_note_heading_and_body_is_in_all_nine_languages(self):
         for name in self.TOPICS:
             data = self.topic(name)
-            for key in ("title", "note"):
-                self.assertEqual(set(self.LANGS), set(data[key]), f"{name}.{key}")
+            # Wu'du (2.95) keeps the Arabic the old steps had: see ARABIC_KEPT.
+            langs = set(self.LANGS) | ({"ar"} if name in self.ARABIC_KEPT else set())
+            self.assertEqual(set(self.LANGS), set(data["note"]), f"{name}.note")
+            self.assertEqual(langs, set(data["title"]), f"{name}.title")
             for i, item in enumerate(data["items"]):
                 for key in ("head", "body"):
                     if key not in item:
                         self.assertEqual("names", name, f"{name}[{i}] has no {key}")
                         continue
-                    self.assertEqual(set(self.LANGS), set(item[key]), f"{name}[{i}].{key}")
+                    self.assertEqual(langs, set(item[key]), f"{name}[{i}].{key}")
                     for lang, said in item[key].items():
                         self.assertTrue(said.strip(), f"{name}[{i}].{key}.{lang} is empty")
 
     def test_the_arabic_pack_gets_no_new_strings(self):
         """No topic text in Arabic: the standing rule. A mat set to Arabic shows the English."""
         for name in self.TOPICS:
+            if name in self.ARABIC_KEPT:
+                continue
             self.assertNotIn('"ar"', json.dumps(self.topic(name), ensure_ascii=False))
+        self.assertEqual(("wudu",), self.ARABIC_KEPT, "an Arabic exception was added without a decision")
         pack = json.loads((ASSETS / "packs" / "ar" / "pack.json").read_text(encoding="utf-8")) \
             if (ASSETS / "packs" / "ar" / "pack.json").is_file() else {}
         self.assertNotIn("topic", json.dumps(pack, ensure_ascii=False).lower())
@@ -12265,7 +11815,7 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
     # mat on 2.91 will download); 2.93 brings the 23.
-    TOPICS = {"seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
+    TOPICS = {"wudu": 8, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
@@ -12482,3 +12032,96 @@ class TheFridayOf294Test(unittest.TestCase):
         self.assertEqual("Surah al-Kahf", heads[5])
         self.assertEqual("The Friday prayer", heads[7])
         self.assertEqual("The steps in order", heads[9])
+
+
+class TheWuduTopicOf295Test(unittest.TestCase):
+    """2.95. Harry, 14 December 2026: the wu'du section is replaced by a Knowledge topic of eight
+    pages, one a film, on the same layout and in the same colours as the others. What the old
+    section's tests held down is held down here: the counts a translation can get wrong without
+    reading wrong (three washings, once for the head and the ears, right before left), the page
+    for the intention and the name, and the head and the ears as two pages."""
+
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar")
+    # Read off the shipped text, as the old table was (see git history, WuduContentTest). "три раза"
+    # and "трижды" and not a bare "три": Russian "протрите" (wipe) contains "три".
+    WORDS = {
+        "three": {"en": ["three"], "fr": ["trois"], "es": ["tres"], "ur": ["تین"],
+                  "hi": ["तीन"], "zh": ["三"], "ar": ["ثلاث"],
+                  "ru": ["три раза", "трижды"], "pt": ["três"], "bn": ["তিন"]},
+        "once": {"en": ["once"], "fr": ["une seule", "une fois"],
+                 "es": ["una sola", "una vez"], "ur": ["ایک بار"], "hi": ["एक बार"],
+                 "zh": ["一次", "只抹一次"], "ar": ["مرة واحدة"],
+                 "ru": ["один раз"], "pt": ["uma vez", "uma só"], "bn": ["একবার"]},
+        "right": {"en": ["right"], "fr": ["droit"], "es": ["derech"],
+                  "ur": ["دائیں", "دایاں"], "hi": ["दाएँ", "दायाँ"], "zh": ["右"],
+                  "ar": ["يمن"],
+                  "ru": ["прав"], "pt": ["direit"], "bn": ["ডান"]},
+        "left": {"en": ["left"], "fr": ["gauche"], "es": ["izquierd"],
+                 "ur": ["بائیں", "بایاں"], "hi": ["बाएँ", "बायाँ"], "zh": ["左"],
+                 "ar": ["يسر"],
+                 "ru": ["лев"], "pt": ["esquerd"], "bn": ["বাঁ", "বাম"]},
+    }
+    KEYS = ("hands", "mouth", "nose", "face", "arms", "head", "ears", "feet")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = json.loads((ASSETS / "content" / "topics" / "wudu.json").read_text(encoding="utf-8"))
+        cls.items = cls.data["items"]
+
+    @staticmethod
+    def has(said, words):
+        low = said.lower()
+        return any(w.lower() in low for w in words)
+
+    def test_eight_pages_in_order_each_with_its_film_and_the_head_and_ears_apart(self):
+        self.assertEqual(8, len(self.items))
+        heads = [i["head"]["en"] for i in self.items]
+        self.assertEqual(["Wash Hands", "Rinse Mouth", "Rinse Nose", "Wash Face", "Wash Arms",
+                          "Wipe Head", "Wipe Ears", "Wash Feet"], heads)
+        for n in range(1, 9):
+            film = ASSETS / "content" / "topics" / "wudu" / "films" / f"{n:02d}.gif"
+            self.assertTrue(film.is_file(), film.name)
+            self.assertGreater(film.stat().st_size, 100_000)
+        self.assertFalse((ASSETS / "content" / "topics" / "wudu" / "films" / "09.gif").exists())
+
+    def test_every_page_is_written_in_all_ten_languages_and_the_old_section_is_gone(self):
+        for i, item in enumerate(self.items):
+            for key in ("head", "body"):
+                for lang in self.LANGS:
+                    self.assertTrue(item[key].get(lang, "").strip(), f"[{i}].{key}.{lang}")
+        self.assertFalse((ASSETS / "wudu").exists(), "the old step drawings are still shipped")
+        self.assertFalse((ASSETS / "content" / "wudu").exists())
+
+    def test_the_first_page_has_the_intention_and_the_name(self):
+        first = self.items[0]["body"]["en"].lower()
+        self.assertIn("intention", first)
+        self.assertIn("bismillah", first)
+
+    def test_the_head_and_the_ears_are_wiped_once_and_the_rest_washed_three_times(self):
+        for key, item in zip(self.KEYS, self.items):
+            said = item["body"]["en"].lower()
+            if key in ("head", "ears"):
+                self.assertIn("once", said, key)
+            else:
+                self.assertIn("three", said, key)
+
+    def test_the_counts_survived_being_translated(self):
+        for key, item in zip(self.KEYS, self.items):
+            english = item["body"]["en"]
+            for what, table in self.WORDS.items():
+                wanted = self.has(english, table["en"])
+                for lang in self.LANGS:
+                    with self.subTest(f"{key}.{lang}.{what}"):
+                        self.assertEqual(wanted, self.has(item["body"][lang], table[lang]),
+                                         f"{key}/{lang}: {item['body'][lang][:70]!r}")
+
+    def test_it_is_the_topic_the_other_topics_are(self):
+        self.assertEqual("wudu", self.data["topic"])
+        self.assertEqual("hanafi", self.data["school"])
+        self.assertEqual(1, self.data["per_page"])
+        self.assertEqual("Wu'du", self.data["title"]["en"])
+
+    def test_the_eight_films_are_small_enough_to_put_on_a_mat(self):
+        films = sorted((ASSETS / "content" / "topics" / "wudu" / "films").glob("*.gif"))
+        self.assertEqual(8, len(films))
+        self.assertLess(sum(f.stat().st_size for f in films), 18_000_000)

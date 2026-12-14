@@ -40,7 +40,6 @@ from .mosque_maze import Screen as MosqueMazeScreen
 from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
 from .topics import ORDER, TOPICS, KalimaPicture, TopicScreen, banner_title
-from .wudu import WORDS_PX as WUDU_WORDS_PX, Steps, WuduStep
 from .radio import RadioScreen, Stations
 from .local import LocalScreen, Nearby
 from .duaboard import DuaBoard
@@ -2049,7 +2048,6 @@ class MainWindow(QtWidgets.QWidget):
         self.duas = Passages(self.assets, "duas")
         self.kalima = Passages(self.assets, "kalima")
         self.sayings = Passages(self.assets, "hadith", folder="hadith")
-        self.wudu = Steps(self.assets)
         self.stations = Stations(self.assets)
         self.call = Call(volume=settings.volume)   # the call to prayer
         # AND STOP ONE THE LAST RUN LEFT PLAYING. The player is a separate process, so an app
@@ -3302,16 +3300,6 @@ class MainWindow(QtWidgets.QWidget):
                                    font-weight:bold; padding:{px(12)}px {px(30)}px;
                                    min-height:{px(90)}px; min-width:{px(90)}px; }}
             QPushButton#bigBack:pressed {{ background:#8E342C; }}
-            /* Wu'du. The heading sits on the same white plate the prayer names and the Hadith
-               heading wear, so the three screens read as one mat. */
-            QWidget#wuduStep, QWidget#wuduStage {{ background:{c.paper}; }}
-            QLabel#wuduHeading {{ background:white; color:black; font-size:{px(52)}px;
-                                  font-weight:bold; border-radius:{px(10)}px;
-                                  padding:{px(10)}px {px(26)}px; }}
-            /* The size here is the FIRST of the three the A buttons on a step offer, and the
-               step sets its own on the label when another is chosen -- see wudu.WUDU_SIZES.
-               The number comes from there so the two cannot drift apart. */
-            QLabel#wuduWords {{ color:{c.ink}; font-size:{px(WUDU_WORDS_PX)}px; }}
             QLabel#prayerNameBig {{ font-family:'{Fonts.arabic(self.settings.arabic_font)}';
                                     font-size:{px(64)}px; font-weight:bold; }}
             QWidget#banner {{ background:{strip.paper};
@@ -4323,25 +4311,6 @@ class MainWindow(QtWidgets.QWidget):
         self.dua_board.chose.connect(lambda n: self.open_passage("duas", n))
         stack.addWidget(self.dua_board)
 
-        # Wu'du: the seven steps as a row of tall tiles, and one page behind them that the
-        # chosen step is loaded into. One page rather than seven, because each holds a film and
-        # seven films sitting in memory for the six nobody is looking at is a waste of a Pi.
-        # With the banner the Five Pillars wear -- Back, the title, < > -- since 2.87. Harry, 12
-        # December 2026: "the wu'du section does not have a banner like 5 pillars, give it the
-        # same one."
-        self.wudu_menu = DuaMenu(self, names=[f"step-{x['key']}" for x in self.wudu.steps],
-                                 folder="wudu", across=max(1, len(self.wudu.steps)),
-                                 title=banner_title(self.assets, "wudu", self.settings.lang or "en",
-                                                    "Wu'du"))
-        if self.wudu.steps and self.wudu_menu.ready:
-            self.wudu_menu.chose.connect(lambda n: self.open_wudu_step(n.removeprefix("step-")))
-            self.wudu_menu.back.connect(self.open_the_knowledge_menu)
-            self.wudu_menu.step.connect(lambda forward: self.step_in_knowledge("wudu", forward))
-            stack.addWidget(self.wudu_menu)
-        else:
-            self.wudu_menu.deleteLater()
-            self.wudu_menu = None
-
         # The children's games. The sheet is drawn for eighteen tiles and eleven of them now
         # carry a game's name and picture, but only the ones BUILT here are asked for, so the
         # rest are drawing and not buttons: a child pressing one gets nothing, which is the
@@ -4418,7 +4387,7 @@ class MainWindow(QtWidgets.QWidget):
         # the sheet is, so that is how the tiles are laid out here.
         self.knowledge_menu = DuaMenu(self, names=KNOWLEDGE_TILES, folder="knowledge-menu",
                                       across=6)
-        if self.knowledge_menu.ready and self.wudu_menu is not None:
+        if self.knowledge_menu.ready:
             self.knowledge_menu.chose.connect(self.chose_from_the_knowledge_menu)
             stack.addWidget(self.knowledge_menu)
         else:
@@ -4429,12 +4398,6 @@ class MainWindow(QtWidgets.QWidget):
         self.topic_screen.back.connect(self.open_the_knowledge_menu)
         self.topic_screen.elsewhere.connect(self.chose_from_the_knowledge_menu)
         stack.addWidget(self.topic_screen)
-
-        self.wudu_step = WuduStep(self)
-        self.wudu_step.back.connect(self.open_the_wudu_steps)
-        self.wudu_step.stepped.connect(
-            lambda n: self.open_wudu_step(self.wudu.steps[n]["key"]))
-        stack.addWidget(self.wudu_step)
 
         # The same board for the sayings, with the play mark carried down beside the
         # translation rather than sitting over the Arabic.
@@ -4788,7 +4751,6 @@ class MainWindow(QtWidgets.QWidget):
             return self.open_section("kalima")
         if name in TOPICS:
             return self.open_topic(name)
-        self.open_the_wudu_steps()
 
     def chose_a_kalima(self, n: int) -> None:
         """A column of the six kalima picture was touched: the page its arch used to open."""
@@ -4976,34 +4938,6 @@ class MainWindow(QtWidgets.QWidget):
     @property
     def game_open(self) -> bool:
         return self.game_in_front is not None
-
-    def open_the_wudu_steps(self) -> None:
-        """The seven steps. Where the Wu'du tile lands, and where Back on a step returns to."""
-        self.wudu_step.stop()
-        self.corner_screen.setCurrentWidget(self.wudu_menu)
-        self.stack.setCurrentWidget(self.corner_page)
-
-    def open_wudu_step(self, key: str) -> None:
-        """One step: its drawing, its number and name, and what to do."""
-        if self.playing or self.asleep:
-            return
-        self.stir()
-        step = next((x for x in self.wudu.steps if x["key"] == key), None)
-        if step is None:
-            return self.open_the_wudu_steps()
-        named = self.t(f"wudu.{key}")
-        # The same choice the du'a board and the passage reader make, from the same place --
-        # and unlike the du'as and the sayings, the explanation is shown in Arabic rather than
-        # withheld when the mat is set to Arabic only. It is not a translation OF anything:
-        # these are instructions written for this app, so Arabic is simply another language
-        # they were written in, and a wu'du step with its explanation taken away is a drawing
-        # and a number.
-        chosen = self.settings.lang or "en"
-        said = step["text"].get(chosen) or step["text"].get("en", "")
-        self.wudu_step.show_step(step, f"{step['number']} - {named}", said,
-                                 place=self.wudu.steps.index(step), of=len(self.wudu.steps))
-        self.corner_screen.setCurrentWidget(self.wudu_step)
-        self.stack.setCurrentWidget(self.corner_page)
 
     def open_passage(self, which: str, index: int) -> None:
         reader = self.section_readers.get(which)
