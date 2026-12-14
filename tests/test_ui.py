@@ -19708,7 +19708,8 @@ class WuduScreensTest(unittest.TestCase):
                       "the Knowledge tile does not open Knowledge")
         self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget(),
                          "Knowledge lands on the page that says it is coming")
-        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names"],
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
+                          "hajj"],
                          [t.name for t in w.knowledge_menu.tiles])
 
         w.knowledge_menu.chose.emit("wudu")
@@ -28025,7 +28026,8 @@ class MoreGamesTest(unittest.TestCase):
         win.open_corner("knowledge")
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
-        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names"], named)
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
+                          "hajj"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.wudu_menu,
@@ -33519,7 +33521,8 @@ class TheEditsOf280Test(unittest.TestCase):
         self.assertEqual(17, len(duamenu.CATEGORIES))
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
-        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names"],
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
+                          "hajj"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -34255,7 +34258,7 @@ class TheEditsOf285Test(unittest.TestCase):
 
     def test_there_is_no_page_counter_on_any_topic(self):
         w = self.window()
-        for name in ("pillars", "iman", "fasting", "seerah", "names"):
+        for name in ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj"):
             screen = self.open(w, name)
             self.assertTrue(screen.where.isHidden(), name)
             self.assertFalse(screen.title.isHidden(), name)
@@ -34264,23 +34267,23 @@ class TheEditsOf285Test(unittest.TestCase):
         w = self.window()
         screen = self.open(w, "pillars")
         order = ["pillars"]
-        for _ in range(40):
+        for _ in range(120):     # 75 pages across the seven topics (40 was enough for five)
             if not screen.later.isEnabled():
                 break
             screen.turn(True)
             if screen.topic != order[-1]:
                 order.append(screen.topic)
-        self.assertEqual(["pillars", "iman", "fasting", "seerah", "names"], order)
+        self.assertEqual(["pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj"], order)
         self.assertFalse(screen.later.isEnabled(), "after the last topic there is nothing next")
         # and all the way back
         back = [screen.topic]
-        for _ in range(60):
+        for _ in range(120):
             screen.turn(False)
             if w.corner_screen.currentWidget() is not screen:
                 break
             if screen.topic != back[-1]:
                 back.append(screen.topic)
-        self.assertEqual(["names", "seerah", "fasting", "iman", "pillars"], back)
+        self.assertEqual(["hajj", "umrah", "names", "seerah", "fasting", "iman", "pillars"], back)
         # 2.87: the < from the first topic goes on to the six kalima, which are before it in the
         # menu, rather than out to the menu
         self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
@@ -34440,7 +34443,7 @@ class TheEditsOf286Test(unittest.TestCase):
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
-    TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
+    TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj")
 
     def window(self, **settings):
         # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
@@ -34454,11 +34457,11 @@ class TheEditsOf283Test(unittest.TestCase):
         settle(15)
         return w.topic_screen
 
-    def test_the_knowledge_menu_has_seven_tiles_and_each_topic_opens_its_screen(self):
+    def test_the_knowledge_menu_has_nine_tiles_and_each_topic_opens_its_screen(self):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(7, len(w.knowledge_menu.tiles))
+                self.assertEqual(9, len(w.knowledge_menu.tiles))
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -34853,7 +34856,8 @@ class TheEditsOf287Test(unittest.TestCase):
         screen.back_button.click()
         self.assertEqual(0, screen.viewing)
         self.assertTrue(screen.earlier.isEnabled())
-        self.assertFalse(screen.later.isEnabled(), "after the names there is nothing next")
+        # the names are not the last topic since 2.92: Umrah and Hajj come after them
+        self.assertTrue(screen.later.isEnabled(), "after the names comes Umrah")
 
     def test_the_full_size_picture_is_drawn_whole_and_as_large_as_the_page_allows(self):
         w = self.window()
@@ -35088,7 +35092,7 @@ class TheEditsOf288Test(unittest.TestCase):
     the words, the film on the left and the words on the right, turned round on a mat that reads
     right to left. A page with no film keeps the whole width for its words."""
 
-    FILMED = (("seerah", 15), ("fasting", 11))
+    FILMED = (("seerah", 15), ("fasting", 11), ("umrah", 10), ("hajj", 13))
 
     def window(self, side=False, **settings):
         """A mat with ONE screen unless told otherwise: with a second one the words go to it
@@ -35436,12 +35440,13 @@ class TheEditsOf290Test(unittest.TestCase):
                 if mine.arabic.isHidden() and mine.how.isHidden():
                     self.assertGreater(mine.body_px, w.side_px(48),
                                        f"{topic} {at + 1}: words alone take the screen")
-                    # as large as will fit: the room left over is less than one more line
+                    # as large as will fit: the room left over is less than two more lines (a
+                    # size one step larger can wrap a short page onto two more: Hajj 8, 2.92)
                     shown = [x for x in (mine.head, mine.words, mine.ref) if not x.isHidden()]
                     used = sum(x.height() for x in shown)
                     used += mine.column.spacing() * (len(shown) + 1)
                     used += 2 * mine.column.contentsMargins().top()
-                    self.assertLess(mine.height() - used, 2.2 * mine.body_px,
+                    self.assertLess(mine.height() - used, 2.6 * mine.body_px,
                                     f"{topic} {at + 1}: room for bigger words was left unused")
         # more text, smaller words: among the pages with no scripture
         lengths = {}
@@ -35645,7 +35650,7 @@ class TheEditsOf289Test(unittest.TestCase):
                 w.chose_from_the_knowledge_menu("wudu")
                 settle(15)
                 wudu = w.wudu_menu.banner.back_button.size()
-                for name in ("pillars", "iman", "fasting", "seerah", "names"):
+                for name in ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj"):
                     screen = self.open(w, name)
                     self.assertEqual(wudu, screen.back_button.size(), f"{name} in {lang}")
                 self.open(w, "pillars")
@@ -35688,3 +35693,70 @@ class TheEditsOf289Test(unittest.TestCase):
         self.assertFalse(any("Hanafi particulars" in x for x in labels),
                          "the working notes stay in the file, not on the page")
 
+
+
+class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
+    """2.92: the two new topics open from their tiles, run on the same screen as Ramadan and the
+    Prophet's life, and the Talbiyah, the one page with Arabic, shows it."""
+
+    def window(self, side=True, **settings):
+        return TheEditsOf288Test.window(self, side=side, **settings)
+
+    open = TheEditsOf288Test.open
+
+    def test_each_tile_opens_its_own_topic_with_the_right_number_of_pages(self):
+        w = self.window()
+        for topic, pages in (("umrah", 10), ("hajj", 13)):
+            with self.subTest(topic):
+                screen = self.open(w, topic)
+                self.assertIs(screen, w.corner_screen.currentWidget())
+                self.assertEqual(topic, screen.topic)
+                self.assertEqual(pages, len(screen.pages))
+                self.assertTrue(screen.film_panel.isVisible(), "the first page has its film")
+
+    def test_the_talbiyah_page_puts_its_arabic_and_its_saying_on_the_small_screen(self):
+        w = self.window()
+        screen = self.open(w, "umrah")
+        for at in range(10):
+            screen.at = at
+            screen.show_page()
+            settle(10)
+            mine = screen.companion
+            with self.subTest(at + 1):
+                self.assertEqual(at == 2, mine.arabic.isVisible())
+                self.assertEqual(at == 2, mine.how.isVisible())
+                if at == 2:
+                    self.assertTrue(mine.how.text().startswith("Labbayk"))
+                    self.assertIn("Here I am", mine.words.text())
+
+    def test_on_a_one_screen_mat_the_talbiyah_keeps_its_arabic_beside_the_film(self):
+        w = self.window(side=False)
+        screen = self.open(w, "umrah")
+        screen.at = 2
+        screen.show_page()
+        settle(10)
+        self.assertIsNone(screen.companion)
+        self.assertTrue(screen.arabic.isVisible())
+        self.assertTrue(screen.film_panel.isVisible())
+
+    def test_every_page_in_every_language_fits_the_small_screen(self):
+        for lang in ("en", "fr", "ru", "ur", "hi", "bn", "zh"):
+            w = self.window(lang=lang)
+            for topic, pages in (("umrah", 10), ("hajj", 13)):
+                for at in range(pages):
+                    screen = self.open(w, topic)
+                    screen.at = at
+                    screen.show_page()
+                    settle(8)
+                    mine = screen.companion
+                    with self.subTest(f"{lang} {topic} {at + 1}"):
+                        parts = [x for x in (mine.head, mine.arabic, mine.how, mine.words, mine.ref)
+                                 if x.isVisible()]
+                        top = min(p.geometry().top() for p in parts)
+                        bottom = max(p.geometry().bottom() for p in parts)
+                        self.assertGreaterEqual(top, 0)
+                        self.assertLessEqual(bottom, mine.height(), "runs off the panel")
+                        ordered = sorted(parts, key=lambda p: p.geometry().top())
+                        for above, below in zip(ordered, ordered[1:]):
+                            self.assertLessEqual(above.geometry().bottom(), below.geometry().top() + 1,
+                                                 "two parts overlap")

@@ -1,0 +1,278 @@
+{
+ "topic": "umrah",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Umrah",
+  "fr": "La Omra",
+  "es": "La Umra",
+  "pt": "A Umra",
+  "ru": "Умра",
+  "ur": "عمرہ",
+  "hi": "उमराह",
+  "bn": "ওমরাহ",
+  "zh": "副朝（乌木拉）"
+ },
+ "note": {
+  "en": "The basics, in the Hanafi school. For your own situation, ask a scholar.",
+  "fr": "Les bases, selon l'école hanafite. Pour votre situation, demandez à un savant.",
+  "es": "Lo básico, según la escuela hanafí. Para su caso, consulte a un erudito.",
+  "pt": "O básico, segundo a escola hanafita. Para o seu caso, pergunte a um estudioso.",
+  "ru": "Основы по ханафитскому мазхабу. По своему случаю спросите учёного.",
+  "ur": "بنیادی باتیں، حنفی مسلک کے مطابق۔ اپنے مسئلے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "बुनियादी बातें, हनफ़ी मसलक के मुताबिक़। अपने मसले के लिए किसी आलिम से पूछें।",
+  "bn": "মৌলিক বিষয়, হানাফি মাযহাব অনুযায়ী। নিজের ক্ষেত্রে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据哈乃斐学派的基础知识。具体情况请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Sahih al-Bukhari 1773",
+   "head": {
+    "en": "What Umrah is",
+    "fr": "Ce qu'est la Omra",
+    "es": "Qué es la Umra",
+    "pt": "O que é a Umra",
+    "ru": "Что такое умра",
+    "ur": "عمرہ کیا ہے",
+    "hi": "उमराह क्या है",
+    "bn": "ওমরাহ কী",
+    "zh": "什么是副朝"
+   },
+   "body": {
+    "en": "Umrah is the lesser pilgrimage to the Kaaba in Makkah, and it can be done at any time of the year. The Prophet said one Umrah to the next wipes out the sins between them.",
+    "fr": "La Omra est le petit pèlerinage à la Kaaba, à La Mecque, et on peut la faire à tout moment de l'année. Le Prophète a dit : d'une Omra à l'autre, les péchés commis entre les deux sont effacés.",
+    "es": "La Umra es la peregrinación menor a la Kaaba, en La Meca, y puede hacerse en cualquier época del año. El Profeta dijo: de una Umra a la siguiente, se borran los pecados entre ambas.",
+    "pt": "A Umra é a peregrinação menor à Caaba, em Meca, e pode ser feita em qualquer época do ano. O Profeta disse: de uma Umra à seguinte, apagam-se os pecados entre elas.",
+    "ru": "Умра — малое паломничество к Каабе в Мекке; его можно совершить в любое время года. Пророк сказал: от одной умры до другой прощаются грехи, что между ними.",
+    "ur": "عمرہ کعبہ شریف کی طرف چھوٹا سفرِ حج ہے، جو مکہ میں ہے، اور سال کے کسی بھی وقت کیا جا سکتا ہے۔ نبی صلی اللہ علیہ وسلم نے فرمایا: ایک عمرہ سے دوسرے عمرہ تک کے گناہ مٹ جاتے ہیں۔",
+    "hi": "उमराह मक्का में काबा की छोटी ज़ियारत है, और इसे साल के किसी भी समय किया जा सकता है। नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया: एक उमराह से दूसरे उमराह तक के गुनाह मिट जाते हैं।",
+    "bn": "ওমরাহ মক্কায় কাবা শরিফের ছোট হজযাত্রা, যা বছরের যেকোনো সময় করা যায়। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন: এক ওমরাহ থেকে আরেক ওমরাহ পর্যন্ত মধ্যবর্তী গুনাহ মুছে যায়।",
+    "zh": "副朝是前往麦加天房的小朝，一年中任何时候都可以进行。先知说：从一次副朝到下一次副朝，两者之间的罪过得到赦免。"
+   }
+  },
+  {
+   "head": {
+    "en": "Ihram",
+    "fr": "L'ihram",
+    "es": "El ihram",
+    "pt": "O ihram",
+    "ru": "Ихрам",
+    "ur": "احرام",
+    "hi": "एहराम",
+    "bn": "ইহরাম",
+    "zh": "进入受戒状态（伊赫拉姆）"
+   },
+   "body": {
+    "en": "At the Miqat boundary, enter ihram. Men wear two white unstitched cloths; women wear their ordinary modest clothes. Then make the intention for Umrah.",
+    "fr": "À la limite du Miqat, entrez en ihram. Les hommes portent deux tissus blancs non cousus ; les femmes gardent leurs vêtements pudiques ordinaires. Puis faites l'intention pour la Omra.",
+    "es": "En el límite del Miqat, entre en ihram. Los hombres visten dos telas blancas sin costuras; las mujeres, su ropa modesta habitual. Después haga la intención para la Umra.",
+    "pt": "No limite do Miqat, entre em ihram. Os homens vestem dois panos brancos sem costura; as mulheres, suas roupas modestas habituais. Depois faça a intenção da Umra.",
+    "ru": "У границы микат войдите в ихрам. Мужчины надевают два белых нешитых полотна; женщины — свою обычную скромную одежду. Затем сделайте намерение на умру.",
+    "ur": "میقات کی حد پر احرام باندھیں۔ مرد دو سفید بغیر سلی چادریں پہنتے ہیں؛ خواتین اپنا عام باحیا لباس پہنتی ہیں۔ پھر عمرہ کی نیت کریں۔",
+    "hi": "मीक़ात की हद पर एहराम बाँधें। मर्द दो सफ़ेद बिना सिली चादरें पहनते हैं; औरतें अपने आम शालीन कपड़े पहनती हैं। फिर उमराह की नीयत करें।",
+    "bn": "মীকাতের সীমানায় ইহরাম বাঁধুন। পুরুষরা দুটি সাদা সেলাইবিহীন কাপড় পরেন; নারীরা তাঁদের সাধারণ শালীন পোশাকই পরেন। তারপর ওমরাহর নিয়ত করুন।",
+    "zh": "到达米格特界限时进入伊赫拉姆。男子穿两块白色无缝布；女子穿平常端庄的衣服。然后为副朝立意。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1549",
+   "arabic": "لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ",
+   "said": "Labbayk Allahumma labbayk, labbayk la sharika laka labbayk, innal-hamda wan-ni'mata laka wal-mulk, la sharika lak",
+   "head": {
+    "en": "The Talbiyah",
+    "fr": "La Talbiya",
+    "es": "La Talbiya",
+    "pt": "A Talbiya",
+    "ru": "Тальбия",
+    "ur": "تلبیہ",
+    "hi": "तल्बियह",
+    "bn": "তালবিয়া",
+    "zh": "答应词（塔勒比亚）"
+   },
+   "body": {
+    "en": "Say the Talbiyah again and again: Here I am, O Allah, here I am. Men say it aloud; women say it quietly.",
+    "fr": "Dites la Talbiya encore et encore : Me voici, ô Allah, me voici. Les hommes la disent à voix haute ; les femmes à voix basse.",
+    "es": "Diga la Talbiya una y otra vez: Aquí estoy, oh Allah, aquí estoy. Los hombres la dicen en voz alta; las mujeres, en voz baja.",
+    "pt": "Diga a Talbiya uma vez após a outra: Aqui estou, ó Allah, aqui estou. Os homens a dizem em voz alta; as mulheres, em voz baixa.",
+    "ru": "Повторяйте тальбию снова и снова: Вот я, о Аллах, вот я. Мужчины произносят её вслух, женщины — тихо.",
+    "ur": "تلبیہ بار بار پڑھیں: حاضر ہوں، اے اللہ، میں حاضر ہوں۔ مرد بلند آواز سے پڑھتے ہیں؛ خواتین آہستہ پڑھتی ہیں۔",
+    "hi": "तल्बियह बार-बार पढ़ें: हाज़िर हूँ, ऐ अल्लाह, मैं हाज़िर हूँ। मर्द ऊँची आवाज़ से पढ़ते हैं; औरतें धीमी आवाज़ में।",
+    "bn": "বারবার তালবিয়া পাঠ করুন: আমি হাজির, হে আল্লাহ, আমি হাজির। পুরুষরা উচ্চস্বরে পড়েন; নারীরা নিচুস্বরে।",
+    "zh": "一遍又一遍地念答应词：主啊，我来了，我来应召了。男子大声念，女子轻声念。"
+   }
+  },
+  {
+   "head": {
+    "en": "While in ihram",
+    "fr": "Pendant l'ihram",
+    "es": "Durante el ihram",
+    "pt": "Durante o ihram",
+    "ru": "Пока вы в ихраме",
+    "ur": "احرام کی حالت میں",
+    "hi": "एहराम की हालत में",
+    "bn": "ইহরাম অবস্থায়",
+    "zh": "受戒期间"
+   },
+   "body": {
+    "en": "In ihram, do not cut your hair or nails, use perfume, hunt or argue. Men do not wear stitched clothes or cover the head. Be patient and kind.",
+    "fr": "En ihram, ne coupez ni cheveux ni ongles, ne mettez pas de parfum, ne chassez pas et ne vous disputez pas. Les hommes ne portent pas de vêtements cousus et ne couvrent pas la tête. Soyez patients et bienveillants.",
+    "es": "En ihram, no se corte el pelo ni las uñas, no use perfume, no cace ni discuta. Los hombres no visten ropa cosida ni se cubren la cabeza. Sea paciente y amable.",
+    "pt": "Em ihram, não corte o cabelo nem as unhas, não use perfume, não cace nem discuta. Os homens não vestem roupa costurada nem cobrem a cabeça. Seja paciente e gentil.",
+    "ru": "В ихраме нельзя стричь волосы и ногти, пользоваться благовониями, охотиться и спорить. Мужчинам нельзя носить шитую одежду и покрывать голову. Будьте терпеливы и добры.",
+    "ur": "احرام میں بال یا ناخن نہ کاٹیں، خوشبو نہ لگائیں، شکار نہ کریں اور جھگڑا نہ کریں۔ مرد سلے ہوئے کپڑے نہیں پہنتے اور سر نہیں ڈھانپتے۔ صبر اور نرمی رکھیں۔",
+    "hi": "एहराम में बाल या नाख़ुन न काटें, इत्र न लगाएँ, शिकार न करें और झगड़ा न करें। मर्द सिले कपड़े नहीं पहनते और सिर नहीं ढकते। सब्र और नरमी रखें।",
+    "bn": "ইহরাম অবস্থায় চুল বা নখ কাটবেন না, সুগন্ধি ব্যবহার করবেন না, শিকার করবেন না, ঝগড়া করবেন না। পুরুষরা সেলাই করা কাপড় পরেন না এবং মাথা ঢাকেন না। ধৈর্য ও নম্রতা রাখুন।",
+    "zh": "受戒期间，不剪头发和指甲，不用香料，不狩猎，不争吵。男子不穿缝制的衣服，不遮盖头部。要有耐心、待人和善。"
+   }
+  },
+  {
+   "head": {
+    "en": "Entering the mosque",
+    "fr": "Entrer dans la mosquée",
+    "es": "Entrar en la mezquita",
+    "pt": "Entrar na mesquita",
+    "ru": "Вход в мечеть",
+    "ur": "مسجد میں داخلہ",
+    "hi": "मस्जिद में दाख़िला",
+    "bn": "মসজিদে প্রবেশ",
+    "zh": "进入清真寺"
+   },
+   "body": {
+    "en": "Enter the Masjid al-Haram with your right foot and say the dua for entering a mosque. When you first see the Kaaba, stop and make a heartfelt dua.",
+    "fr": "Entrez dans la Mosquée sacrée du pied droit et dites l'invocation d'entrée dans une mosquée. Quand vous voyez la Kaaba pour la première fois, arrêtez-vous et faites une invocation sincère.",
+    "es": "Entre en la Mezquita Sagrada con el pie derecho y diga la súplica para entrar en una mezquita. Cuando vea la Kaaba por primera vez, deténgase y haga una súplica sincera.",
+    "pt": "Entre na Mesquita Sagrada com o pé direito e diga a súplica de entrada numa mesquita. Quando vir a Caaba pela primeira vez, pare e faça uma súplica sincera.",
+    "ru": "Входите в Заповедную мечеть правой ногой и произнесите дуа при входе в мечеть. Увидев Каабу впервые, остановитесь и от всего сердца обратитесь к Аллаху с мольбой.",
+    "ur": "مسجدِ حرام میں دایاں پاؤں پہلے رکھ کر داخل ہوں اور مسجد میں داخل ہونے کی دعا پڑھیں۔ جب پہلی بار کعبہ نظر آئے تو رک جائیں اور دل سے دعا کریں۔",
+    "hi": "मस्जिदुल-हराम में दायाँ पाँव पहले रखकर दाख़िल हों और मस्जिद में दाख़िल होने की दुआ पढ़ें। जब पहली बार काबा नज़र आए तो रुक जाएँ और दिल से दुआ करें।",
+    "bn": "ডান পা আগে রেখে মসজিদুল হারামে প্রবেশ করুন এবং মসজিদে প্রবেশের দোয়া পড়ুন। প্রথমবার কাবা দেখলে থেমে যান এবং মনপ্রাণ দিয়ে দোয়া করুন।",
+    "zh": "先迈右脚进入禁寺，并念进清真寺的祈祷词。第一次看见天房时，停下来，诚心祈祷。"
+   }
+  },
+  {
+   "ref": "Qur'an 22:29",
+   "head": {
+    "en": "Tawaf",
+    "fr": "Le tawaf",
+    "es": "El tawaf",
+    "pt": "O tawaf",
+    "ru": "Тауаф",
+    "ur": "طواف",
+    "hi": "तवाफ़",
+    "bn": "তাওয়াফ",
+    "zh": "绕行天房（塔瓦夫）"
+   },
+   "body": {
+    "en": "Tawaf is walking around the Kaaba seven times, anticlockwise, with the Kaaba on your left. Start at the corner with the Black Stone and say Allahu Akbar as you pass it.",
+    "fr": "Le tawaf consiste à faire sept tours autour de la Kaaba, dans le sens inverse des aiguilles d'une montre, la Kaaba à votre gauche. Commencez au coin de la Pierre noire et dites Allahu Akbar en la dépassant.",
+    "es": "El tawaf consiste en dar siete vueltas a la Kaaba, en sentido contrario a las agujas del reloj, con la Kaaba a su izquierda. Empiece en la esquina de la Piedra Negra y diga Allahu Akbar al pasarla.",
+    "pt": "O tawaf é dar sete voltas à Caaba, no sentido anti-horário, com a Caaba à sua esquerda. Comece no canto da Pedra Negra e diga Allahu Akbar ao passar por ela.",
+    "ru": "Тауаф — это семь кругов вокруг Каабы против часовой стрелки, так, чтобы Кааба была слева. Начните от угла с Чёрным камнем и говорите «Аллаху акбар», проходя мимо него.",
+    "ur": "طواف کعبہ کے گرد سات چکر لگانا ہے، گھڑی کی الٹی سمت میں، کعبہ آپ کے بائیں طرف رہے۔ حجرِ اسود والے کونے سے شروع کریں اور اس کے سامنے سے گزرتے ہوئے اللہ اکبر کہیں۔",
+    "hi": "तवाफ़ का मतलब है काबा के सात चक्कर लगाना, घड़ी की उलटी दिशा में, काबा आपके बाएँ रहे। हजरे-असवद वाले कोने से शुरू करें और उसके सामने से गुज़रते हुए अल्लाहु अकबर कहें।",
+    "bn": "তাওয়াফ মানে কাবার চারপাশে সাতবার ঘোরা, ঘড়ির কাঁটার উল্টো দিকে, কাবা আপনার বাঁ দিকে থাকবে। হাজরে আসওয়াদের কোণ থেকে শুরু করুন এবং সেটি অতিক্রম করার সময় আল্লাহু আকবার বলুন।",
+    "zh": "绕行天房是围绕天房走七圈，逆时针方向，天房在你的左边。从黑石所在的墙角开始，经过时说“真主至大”。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:125",
+   "head": {
+    "en": "After tawaf",
+    "fr": "Après le tawaf",
+    "es": "Después del tawaf",
+    "pt": "Depois do tawaf",
+    "ru": "После тауафа",
+    "ur": "طواف کے بعد",
+    "hi": "तवाफ़ के बाद",
+    "bn": "তাওয়াফের পর",
+    "zh": "绕行之后"
+   },
+   "body": {
+    "en": "Pray two rak'ahs behind Maqam Ibrahim if you can, or anywhere in the mosque. Then drink Zamzam water.",
+    "fr": "Priez deux rak'at derrière le Maqam Ibrahim si vous le pouvez, ou n'importe où dans la mosquée. Puis buvez de l'eau de Zamzam.",
+    "es": "Rece dos rak'at detrás del Maqam Ibrahim si puede, o en cualquier lugar de la mezquita. Después beba agua de Zamzam.",
+    "pt": "Reze dois rak'ats atrás do Maqam Ibrahim, se puder, ou em qualquer lugar da mesquita. Depois beba água de Zamzam.",
+    "ru": "Совершите два раката позади Макама Ибрахим, если сможете, или в любом месте мечети. Затем напейтесь воды Земзем.",
+    "ur": "اگر ہو سکے تو مقامِ ابراہیم کے پیچھے دو رکعت پڑھیں، ورنہ مسجد میں کہیں بھی۔ پھر زمزم کا پانی پئیں۔",
+    "hi": "हो सके तो मक़ामे-इब्राहीम के पीछे दो रकअत पढ़ें, वरना मस्जिद में कहीं भी। फिर ज़मज़म का पानी पिएँ।",
+    "bn": "সম্ভব হলে মাকামে ইবরাহিমের পেছনে দুই রাকাত নামাজ পড়ুন, না হলে মসজিদের যেকোনো স্থানে। তারপর জমজমের পানি পান করুন।",
+    "zh": "如果可能，在易卜拉欣立足处后面礼两拜，否则在清真寺内任何地方礼两拜。然后饮渗渗泉水。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:158",
+   "head": {
+    "en": "Sa'i",
+    "fr": "Le sa'i",
+    "es": "El sa'i",
+    "pt": "O sa'i",
+    "ru": "Са'и",
+    "ur": "سعی",
+    "hi": "सई",
+    "bn": "সাঈ",
+    "zh": "奔走（赛伊）"
+   },
+   "body": {
+    "en": "Walk seven times between the hills of Safa and Marwa, starting at Safa and ending at Marwa. It remembers Hajar searching for water for her son Ismail.",
+    "fr": "Parcourez sept fois la distance entre les collines de Safa et Marwa, en commençant à Safa et en finissant à Marwa. Cela rappelle Hajar cherchant de l'eau pour son fils Ismaël.",
+    "es": "Camine siete veces entre las colinas de Safa y Marwa, empezando en Safa y terminando en Marwa. Recuerda a Hajar buscando agua para su hijo Ismael.",
+    "pt": "Caminhe sete vezes entre as colinas de Safa e Marwa, começando em Safa e terminando em Marwa. Recorda Hajar procurando água para o seu filho Ismael.",
+    "ru": "Пройдите семь раз между холмами Сафа и Марва, начиная с Сафы и заканчивая на Марве. Это напоминание о том, как Хаджар искала воду для своего сына Исмаила.",
+    "ur": "صفا اور مروہ کی پہاڑیوں کے درمیان سات بار چلیں، صفا سے شروع کریں اور مروہ پر ختم کریں۔ یہ حضرت ہاجرہ کی یاد ہے جو اپنے بیٹے اسماعیل کے لیے پانی تلاش کر رہی تھیں۔",
+    "hi": "सफ़ा और मरवा की पहाड़ियों के बीच सात बार चलें, सफ़ा से शुरू करें और मरवा पर ख़त्म करें। यह हज़रत हाजरा की याद है जो अपने बेटे इस्माईल के लिए पानी ढूँढ रही थीं।",
+    "bn": "সাফা ও মারওয়া পাহাড়ের মাঝে সাতবার চলুন, সাফা থেকে শুরু করে মারওয়ায় শেষ করুন। এটি হাজেরা (আ.)-এর স্মরণ, যিনি তাঁর ছেলে ইসমাঈলের জন্য পানি খুঁজছিলেন।",
+    "zh": "在萨法与麦尔卧两座小山之间往返走七次，从萨法开始，到麦尔卧结束。这是为了纪念哈哲尔为儿子伊斯玛仪寻找水源。"
+   }
+  },
+  {
+   "ref": "Qur'an 48:27",
+   "head": {
+    "en": "Finishing",
+    "fr": "La fin",
+    "es": "Para terminar",
+    "pt": "Para terminar",
+    "ru": "Завершение",
+    "ur": "اختتام",
+    "hi": "समापन",
+    "bn": "সমাপ্তি",
+    "zh": "完成副朝"
+   },
+   "body": {
+    "en": "To finish, men shave their heads or shorten their hair; women trim a fingertip's length. Then you leave ihram, and the Umrah is complete.",
+    "fr": "Pour terminer, les hommes se rasent la tête ou raccourcissent leurs cheveux ; les femmes coupent la longueur d'un bout de doigt. Vous quittez alors l'ihram et la Omra est accomplie.",
+    "es": "Para terminar, los hombres se afeitan la cabeza o se acortan el pelo; las mujeres se cortan la longitud de la punta de un dedo. Luego sale del ihram y la Umra queda completa.",
+    "pt": "Para terminar, os homens raspam a cabeça ou encurtam o cabelo; as mulheres cortam o comprimento da ponta de um dedo. Depois sai do ihram e a Umra está completa.",
+    "ru": "Для завершения мужчины бреют голову или укорачивают волосы; женщины срезают длину кончика пальца. Затем вы выходите из ихрама, и умра завершена.",
+    "ur": "آخر میں مرد سر منڈواتے ہیں یا بال چھوٹے کرواتے ہیں؛ خواتین انگلی کے پور برابر بال کاٹتی ہیں۔ پھر آپ احرام سے نکل آتے ہیں اور عمرہ مکمل ہو جاتا ہے۔",
+    "hi": "आख़िर में मर्द सिर मुँडवाते हैं या बाल छोटे करवाते हैं; औरतें उँगली के पोर बराबर बाल काटती हैं। फिर आप एहराम से निकल जाते हैं और उमराह पूरा हो जाता है।",
+    "bn": "শেষে পুরুষরা মাথা মুণ্ডন করেন বা চুল ছোট করেন; নারীরা আঙুলের এক কর পরিমাণ চুল কাটেন। তারপর ইহরাম থেকে বের হন এবং ওমরাহ সম্পূর্ণ হয়।",
+    "zh": "最后，男子剃光头发或剪短头发；女子剪去指尖长度的头发。然后脱去受戒状态，副朝即告完成。"
+   }
+  },
+  {
+   "head": {
+    "en": "The steps in order",
+    "fr": "Les étapes dans l'ordre",
+    "es": "Los pasos en orden",
+    "pt": "Os passos em ordem",
+    "ru": "Порядок действий",
+    "ur": "ترتیب سے مراحل",
+    "hi": "क्रम से चरण",
+    "bn": "ধাপগুলো ক্রমানুসারে",
+    "zh": "步骤顺序"
+   },
+   "body": {
+    "en": "The Umrah in order: ihram, the Talbiyah, tawaf, two rak'ahs, sa'i, then shaving or shortening. May Allah accept it. Visiting Madinah is not part of Umrah, but many people do.",
+    "fr": "La Omra dans l'ordre : ihram, Talbiya, tawaf, deux rak'at, sa'i, puis rasage ou raccourcissement des cheveux. Qu'Allah l'accepte. Visiter Médine ne fait pas partie de la Omra, mais beaucoup le font.",
+    "es": "La Umra en orden: ihram, Talbiya, tawaf, dos rak'at, sa'i, y luego afeitarse o acortarse el pelo. Que Allah la acepte. Visitar Medina no forma parte de la Umra, pero muchos lo hacen.",
+    "pt": "A Umra em ordem: ihram, Talbiya, tawaf, dois rak'ats, sa'i, e depois raspar ou encurtar o cabelo. Que Allah a aceite. Visitar Medina não faz parte da Umra, mas muitos o fazem.",
+    "ru": "Умра по порядку: ихрам, тальбия, тауаф, два раката, са'и, затем бритьё или укорачивание волос. Да примет её Аллах. Посещение Медины не входит в умру, но многие её посещают.",
+    "ur": "عمرہ ترتیب سے: احرام، تلبیہ، طواف، دو رکعت، سعی، پھر سر منڈوانا یا بال چھوٹے کرنا۔ اللہ اسے قبول فرمائے۔ مدینہ کی زیارت عمرہ کا حصہ نہیں، مگر بہت سے لوگ جاتے ہیں۔",
+    "hi": "उमराह क्रम से: एहराम, तल्बियह, तवाफ़, दो रकअत, सई, फिर सिर मुँडवाना या बाल छोटे करना। अल्लाह इसे क़ुबूल करे। मदीना की ज़ियारत उमराह का हिस्सा नहीं, पर बहुत लोग जाते हैं।",
+    "bn": "ওমরাহ ক্রমানুসারে: ইহরাম, তালবিয়া, তাওয়াফ, দুই রাকাত, সাঈ, তারপর মাথা মুণ্ডন বা চুল ছোট করা। আল্লাহ তা কবুল করুন। মদিনা জিয়ারত ওমরাহর অংশ নয়, তবে অনেকে করেন।",
+    "zh": "副朝的顺序：受戒、答应词、绕行天房、礼两拜、奔走、剃发或剪发。愿真主接受。访问麦地那不属于副朝，但许多人会去。"
+   }
+  }
+ ],
+ "schema": 1
+}

@@ -1,0 +1,354 @@
+{
+ "topic": "hajj",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Hajj",
+  "fr": "Le Hajj",
+  "es": "El Hach",
+  "pt": "O Hajj",
+  "ru": "Хадж",
+  "ur": "حج",
+  "hi": "हज",
+  "bn": "হজ",
+  "zh": "朝觐（哈吉）"
+ },
+ "note": {
+  "en": "The basics, in the Hanafi school. For your own situation, ask a scholar.",
+  "fr": "Les bases, selon l'école hanafite. Pour votre situation, demandez à un savant.",
+  "es": "Lo básico, según la escuela hanafí. Para su caso, consulte a un erudito.",
+  "pt": "O básico, segundo a escola hanafita. Para o seu caso, pergunte a um estudioso.",
+  "ru": "Основы по ханафитскому мазхабу. По своему случаю спросите учёного.",
+  "ur": "بنیادی باتیں، حنفی مسلک کے مطابق۔ اپنے مسئلے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "बुनियादी बातें, हनफ़ी मसलक के मुताबिक़। अपने मसले के लिए किसी आलिम से पूछें।",
+  "bn": "মৌলিক বিষয়, হানাফি মাযহাব অনুযায়ী। নিজের ক্ষেত্রে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据哈乃斐学派的基础知识。具体情况请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Qur'an 3:97",
+   "head": {
+    "en": "What Hajj is",
+    "fr": "Ce qu'est le Hajj",
+    "es": "Qué es el Hach",
+    "pt": "O que é o Hajj",
+    "ru": "Что такое хадж",
+    "ur": "حج کیا ہے",
+    "hi": "हज क्या है",
+    "bn": "হজ কী",
+    "zh": "什么是朝觐"
+   },
+   "body": {
+    "en": "Hajj is the fifth pillar of Islam: the pilgrimage to the Kaaba in Makkah. Every Muslim who is able should do it once in their life.",
+    "fr": "Le Hajj est le cinquième pilier de l'islam : le pèlerinage à la Kaaba, à La Mecque. Tout musulman qui en a les moyens doit l'accomplir une fois dans sa vie.",
+    "es": "El Hach es el quinto pilar del Islam: la peregrinación a la Kaaba, en La Meca. Todo musulmán que pueda debe hacerlo una vez en la vida.",
+    "pt": "O Hajj é o quinto pilar do Islã: a peregrinação à Caaba, em Meca. Todo muçulmano que tenha condições deve fazê-lo uma vez na vida.",
+    "ru": "Хадж — пятый столп ислама: паломничество к Каабе в Мекке. Каждый мусульманин, у которого есть возможность, должен совершить его раз в жизни.",
+    "ur": "حج اسلام کا پانچواں رکن ہے: مکہ میں کعبہ شریف کا سفر۔ ہر وہ مسلمان جو استطاعت رکھتا ہو، زندگی میں ایک بار حج کرے۔",
+    "hi": "हज इस्लाम का पाँचवाँ रुक्न है: मक्का में काबा की ज़ियारत। हर वह मुसलमान जिसमें ताक़त हो, ज़िंदगी में एक बार हज करे।",
+    "bn": "হজ ইসলামের পঞ্চম স্তম্ভ: মক্কায় কাবা শরিফের যাত্রা। সামর্থ্যবান প্রতিটি মুসলিম জীবনে একবার তা করবেন।",
+    "zh": "朝觐是伊斯兰的第五大支柱：前往麦加天房朝圣。每一位有能力的穆斯林，一生中都应朝觐一次。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:197",
+   "head": {
+    "en": "When Hajj is",
+    "fr": "Quand a lieu le Hajj",
+    "es": "Cuándo es el Hach",
+    "pt": "Quando é o Hajj",
+    "ru": "Когда проходит хадж",
+    "ur": "حج کب ہوتا ہے",
+    "hi": "हज कब होता है",
+    "bn": "হজ কখন হয়",
+    "zh": "朝觐的时间"
+   },
+   "body": {
+    "en": "Hajj happens on fixed days, from the 8th to about the 13th of Dhul Hijjah, the twelfth month of the Islamic year. Pilgrims gather in Makkah, Mina, Arafah and Muzdalifah.",
+    "fr": "Le Hajj a lieu à des jours précis, du 8 au 13 environ de Dhoul Hijja, le douzième mois de l'année islamique. Les pèlerins se rassemblent à La Mecque, Mina, Arafat et Mouzdalifa.",
+    "es": "El Hach se hace en días fijos, del 8 al 13 aproximadamente de Dhul Hiyya, el duodécimo mes del año islámico. Los peregrinos se reúnen en La Meca, Mina, Arafat y Muzdalifa.",
+    "pt": "O Hajj acontece em dias fixos, do dia 8 até cerca do dia 13 de Dhul Hijjah, o décimo segundo mês do ano islâmico. Os peregrinos reúnem-se em Meca, Mina, Arafat e Muzdalifa.",
+    "ru": "Хадж проходит в определённые дни — с 8-го примерно по 13-е число зуль-хиджжа, двенадцатого месяца исламского года. Паломники собираются в Мекке, Мине, Арафате и Муздалифе.",
+    "ur": "حج مقررہ دنوں میں ہوتا ہے، ذوالحجہ کی آٹھ تاریخ سے تقریباً تیرہ تاریخ تک، جو اسلامی سال کا بارہواں مہینہ ہے۔ حاجی مکہ، منیٰ، عرفات اور مزدلفہ میں جمع ہوتے ہیں۔",
+    "hi": "हज तय दिनों में होता है, ज़िल-हिज्जा की 8 तारीख़ से लगभग 13 तारीख़ तक, जो इस्लामी साल का बारहवाँ महीना है। हाजी मक्का, मिना, अरफ़ात और मुज़दलिफ़ा में जमा होते हैं।",
+    "bn": "হজ নির্দিষ্ট দিনগুলোতে হয়, জিলহজের ৮ তারিখ থেকে প্রায় ১৩ তারিখ পর্যন্ত, যা ইসলামী বছরের বারোতম মাস। হাজীরা মক্কা, মিনা, আরাফা ও মুজদালিফায় সমবেত হন।",
+    "zh": "朝觐在固定的日子进行，从都尔黑哲月（伊斯兰历十二月）的八日到大约十三日。朝觐者聚集在麦加、米那、阿拉法特和穆兹达里法。"
+   }
+  },
+  {
+   "head": {
+    "en": "Ihram and three ways",
+    "fr": "L'ihram et trois façons",
+    "es": "El ihram y tres maneras",
+    "pt": "O ihram e três modos",
+    "ru": "Ихрам и три способа",
+    "ur": "احرام اور تین طریقے",
+    "hi": "एहराम और तीन तरीक़े",
+    "bn": "ইহরাম ও তিনটি পদ্ধতি",
+    "zh": "受戒与三种方式"
+   },
+   "body": {
+    "en": "Pilgrims enter ihram and say the Talbiyah. There are three ways: Tamattu' (Umrah first, then Hajj), Qiran (both together) and Ifrad (Hajj only). Many pilgrims choose Tamattu'.",
+    "fr": "Les pèlerins entrent en ihram et disent la Talbiya. Il y a trois façons : Tamattou' (Omra d'abord, puis Hajj), Qiran (les deux ensemble) et Ifrad (Hajj seul). Beaucoup choisissent le Tamattou'.",
+    "es": "Los peregrinos entran en ihram y dicen la Talbiya. Hay tres maneras: Tamattu' (primero la Umra y luego el Hach), Qiran (ambos juntos) e Ifrad (solo el Hach). Muchos eligen el Tamattu'.",
+    "pt": "Os peregrinos entram em ihram e dizem a Talbiya. Há três modos: Tamattu' (primeiro a Umra, depois o Hajj), Qiran (ambos juntos) e Ifrad (só o Hajj). Muitos escolhem o Tamattu'.",
+    "ru": "Паломники входят в ихрам и произносят тальбию. Есть три способа: таматту' (сначала умра, потом хадж), кыран (оба вместе) и ифрад (только хадж). Многие выбирают таматту'.",
+    "ur": "حاجی احرام باندھتے ہیں اور تلبیہ پڑھتے ہیں۔ تین طریقے ہیں: تمتع (پہلے عمرہ، پھر حج)، قران (دونوں ایک ساتھ) اور افراد (صرف حج)۔ بہت سے حاجی تمتع کرتے ہیں۔",
+    "hi": "हाजी एहराम बाँधते हैं और तल्बियह पढ़ते हैं। तीन तरीक़े हैं: तमत्तुअ (पहले उमराह, फिर हज), क़िरान (दोनों साथ) और इफ़राद (सिर्फ़ हज)। बहुत से हाजी तमत्तुअ करते हैं।",
+    "bn": "হাজীরা ইহরাম বাঁধেন ও তালবিয়া পড়েন। তিনটি পদ্ধতি আছে: তামাত্তু (আগে ওমরাহ, পরে হজ), কিরান (দুটি একসাথে) ও ইফরাদ (শুধু হজ)। অনেকে তামাত্তু বেছে নেন।",
+    "zh": "朝觐者进入伊赫拉姆并念答应词。有三种方式：先副朝后朝觐（坦米图），两者合并（格兰），只朝觐（伊弗拉德）。许多人选择先副朝后朝觐。"
+   }
+  },
+  {
+   "ref": "Sahih Muslim 1218",
+   "head": {
+    "en": "Mina",
+    "fr": "Mina",
+    "es": "Mina",
+    "pt": "Mina",
+    "ru": "Мина",
+    "ur": "منیٰ",
+    "hi": "मिना",
+    "bn": "মিনা",
+    "zh": "米那"
+   },
+   "body": {
+    "en": "On the 8th, pilgrims go to Mina, a valley of white tents, and pray there from Dhuhr to Fajr, resting and remembering Allah.",
+    "fr": "Le 8, les pèlerins vont à Mina, une vallée de tentes blanches, et y prient de Dhouhr à Fajr, se reposant et invoquant Allah.",
+    "es": "El día 8, los peregrinos van a Mina, un valle de tiendas blancas, y rezan allí desde Dhuhr hasta Fayr, descansando y recordando a Allah.",
+    "pt": "No dia 8, os peregrinos vão a Mina, um vale de tendas brancas, e rezam ali de Dhuhr a Fajr, descansando e lembrando Allah.",
+    "ru": "8-го паломники идут в Мину, долину белых шатров, и молятся там с полуденной до утренней молитвы, отдыхая и поминая Аллаха.",
+    "ur": "آٹھ تاریخ کو حاجی منیٰ جاتے ہیں، جو سفید خیموں کی وادی ہے، اور وہاں ظہر سے فجر تک نمازیں پڑھتے ہیں، آرام کرتے ہیں اور اللہ کو یاد کرتے ہیں۔",
+    "hi": "8 तारीख़ को हाजी मिना जाते हैं, जो सफ़ेद ख़ेमों की वादी है, और वहाँ ज़ुहर से फ़ज्र तक नमाज़ें पढ़ते हैं, आराम करते हैं और अल्लाह को याद करते हैं।",
+    "bn": "৮ তারিখে হাজীরা সাদা তাঁবুর উপত্যকা মিনায় যান এবং সেখানে যোহর থেকে ফজর পর্যন্ত নামাজ পড়েন, বিশ্রাম নেন ও আল্লাহকে স্মরণ করেন।",
+    "zh": "八日，朝觐者前往白色帐篷连绵的山谷米那，在那里从晌礼到晨礼礼拜，休息并记念真主。"
+   }
+  },
+  {
+   "ref": "Jami at-Tirmidhi 889",
+   "head": {
+    "en": "Arafah",
+    "fr": "Arafat",
+    "es": "Arafat",
+    "pt": "Arafat",
+    "ru": "Арафат",
+    "ur": "عرفات",
+    "hi": "अरफ़ात",
+    "bn": "আরাফা",
+    "zh": "阿拉法特"
+   },
+   "body": {
+    "en": "The 9th is Arafah, the heart of Hajj. From noon until sunset, pilgrims stand and make dua. The Prophet said, Hajj is Arafah.",
+    "fr": "Le 9 est le jour d'Arafat, le cœur du Hajj. De midi jusqu'au coucher du soleil, les pèlerins se tiennent debout et invoquent. Le Prophète a dit : le Hajj, c'est Arafat.",
+    "es": "El día 9 es Arafat, el corazón del Hach. Desde el mediodía hasta la puesta del sol, los peregrinos permanecen de pie y hacen súplicas. El Profeta dijo: el Hach es Arafat.",
+    "pt": "O dia 9 é Arafat, o coração do Hajj. Do meio-dia até o pôr do sol, os peregrinos permanecem de pé e fazem súplicas. O Profeta disse: o Hajj é Arafat.",
+    "ru": "9-е — день Арафата, сердце хаджа. С полудня до заката паломники стоят и возносят мольбы. Пророк сказал: хадж — это Арафат.",
+    "ur": "نو تاریخ عرفات کا دن ہے، جو حج کا دل ہے۔ دوپہر سے غروبِ آفتاب تک حاجی کھڑے ہو کر دعا کرتے ہیں۔ نبی صلی اللہ علیہ وسلم نے فرمایا: حج عرفہ ہے۔",
+    "hi": "9 तारीख़ अरफ़ात का दिन है, जो हज का दिल है। दोपहर से सूरज डूबने तक हाजी खड़े होकर दुआ करते हैं। नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया: हज अरफ़ा है।",
+    "bn": "৯ তারিখ আরাফার দিন, হজের প্রাণ। দুপুর থেকে সূর্যাস্ত পর্যন্ত হাজীরা দাঁড়িয়ে দোয়া করেন। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন: হজ হলো আরাফা।",
+    "zh": "九日是阿拉法特日，是朝觐的核心。从正午到日落，朝觐者站立祈祷。先知说：朝觐就是阿拉法特。"
+   }
+  },
+  {
+   "ref": "Sahih Muslim 1218",
+   "head": {
+    "en": "Muzdalifah",
+    "fr": "Mouzdalifa",
+    "es": "Muzdalifa",
+    "pt": "Muzdalifa",
+    "ru": "Муздалифа",
+    "ur": "مزدلفہ",
+    "hi": "मुज़दलिफ़ा",
+    "bn": "মুজদালিফা",
+    "zh": "穆兹达里法"
+   },
+   "body": {
+    "en": "After sunset they travel to Muzdalifah, pray Maghrib and Isha together, sleep under the open sky and gather small pebbles for the next day.",
+    "fr": "Après le coucher du soleil, ils se rendent à Mouzdalifa, prient Maghrib et Isha ensemble, dorment à la belle étoile et ramassent de petits cailloux pour le lendemain.",
+    "es": "Después de la puesta del sol viajan a Muzdalifa, rezan Magrib e Isha juntos, duermen al aire libre y recogen pequeñas piedras para el día siguiente.",
+    "pt": "Depois do pôr do sol viajam para Muzdalifa, rezam Maghrib e Isha juntos, dormem ao ar livre e recolhem pequenas pedras para o dia seguinte.",
+    "ru": "После заката они идут в Муздалифу, совершают вместе вечернюю и ночную молитвы, спят под открытым небом и собирают маленькие камешки на следующий день.",
+    "ur": "غروبِ آفتاب کے بعد وہ مزدلفہ جاتے ہیں، مغرب اور عشاء ایک ساتھ پڑھتے ہیں، کھلے آسمان تلے سوتے ہیں اور اگلے دن کے لیے چھوٹی کنکریاں چنتے ہیں۔",
+    "hi": "सूरज डूबने के बाद वे मुज़दलिफ़ा जाते हैं, मग़रिब और इशा साथ पढ़ते हैं, खुले आसमान के नीचे सोते हैं और अगले दिन के लिए छोटी कंकरियाँ चुनते हैं।",
+    "bn": "সূর্যাস্তের পর তাঁরা মুজদালিফায় যান, মাগরিব ও এশা একসাথে পড়েন, খোলা আকাশের নিচে ঘুমান এবং পরদিনের জন্য ছোট কংকর কুড়ান।",
+    "zh": "日落后，他们前往穆兹达里法，合并礼昏礼和宵礼，露天过夜，并为第二天拾取小石子。"
+   }
+  },
+  {
+   "ref": "Sahih Muslim 1218",
+   "head": {
+    "en": "The stoning",
+    "fr": "La lapidation",
+    "es": "El apedreamiento",
+    "pt": "O apedrejamento",
+    "ru": "Бросание камней",
+    "ur": "کنکریاں مارنا",
+    "hi": "कंकरियाँ मारना",
+    "bn": "কংকর নিক্ষেপ",
+    "zh": "掷石"
+   },
+   "body": {
+    "en": "On the 10th, throw seven pebbles at the largest pillar, Jamrat al-Aqabah, saying Allahu Akbar with each one. It remembers how Ibrahim rejected Shaytan.",
+    "fr": "Le 10, lancez sept cailloux sur la plus grande stèle, Jamrat al-Aqaba, en disant Allahu Akbar à chacun. Cela rappelle comment Ibrahim a repoussé Shaytan.",
+    "es": "El día 10, lance siete piedras al pilar más grande, Jamrat al-Aqaba, diciendo Allahu Akbar con cada una. Recuerda cómo Ibrahim rechazó a Shaytán.",
+    "pt": "No dia 10, atire sete pedras no maior pilar, Jamrat al-Aqaba, dizendo Allahu Akbar a cada uma. Recorda como Ibrahim rejeitou Shaytan.",
+    "ru": "10-го бросьте семь камешков в самую большую стелу, Джамрат аль-Акаба, говоря «Аллаху акбар» с каждым. Это напоминание о том, как Ибрахим отверг Шайтана.",
+    "ur": "دس تاریخ کو سب سے بڑے ستون جمرۂ عقبہ پر سات کنکریاں ماریں، ہر کنکری کے ساتھ اللہ اکبر کہیں۔ یہ اس کی یاد ہے کہ حضرت ابراہیم نے شیطان کو ٹھکرا دیا تھا۔",
+    "hi": "10 तारीख़ को सबसे बड़े सुतून जमरतुल-अक़बा पर सात कंकरियाँ मारें, हर कंकरी के साथ अल्लाहु अकबर कहें। यह याद है कि हज़रत इब्राहीम ने शैतान को ठुकरा दिया था।",
+    "bn": "১০ তারিখে সবচেয়ে বড় স্তম্ভ জামারাতুল আকাবায় সাতটি কংকর মারুন, প্রতিটির সাথে আল্লাহু আকবার বলুন। এটি স্মরণ করায় কীভাবে ইবরাহীম (আ.) শয়তানকে প্রত্যাখ্যান করেছিলেন।",
+    "zh": "十日，向最大的石柱“大石柱”（贾姆拉特·阿格白）投七颗小石子，每投一颗说“真主至大”。这是纪念易卜拉欣拒绝了恶魔。"
+   }
+  },
+  {
+   "ref": "Qur'an 22:28",
+   "head": {
+    "en": "The sacrifice",
+    "fr": "Le sacrifice",
+    "es": "El sacrificio",
+    "pt": "O sacrifício",
+    "ru": "Жертвоприношение",
+    "ur": "قربانی",
+    "hi": "क़ुर्बानी",
+    "bn": "কুরবানি",
+    "zh": "献牲"
+   },
+   "body": {
+    "en": "Pilgrims sacrifice a sheep or goat, or share a camel or cow, remembering Ibrahim and Ismail. The meat is shared with the poor and given as gifts.",
+    "fr": "Les pèlerins sacrifient un mouton ou une chèvre, ou partagent un chameau ou une vache, en souvenir d'Ibrahim et d'Ismaël. La viande est partagée avec les pauvres et offerte en cadeau.",
+    "es": "Los peregrinos sacrifican una oveja o una cabra, o comparten un camello o una vaca, recordando a Ibrahim e Ismael. La carne se reparte con los pobres y se da como regalo.",
+    "pt": "Os peregrinos sacrificam uma ovelha ou cabra, ou dividem um camelo ou vaca, lembrando Ibrahim e Ismael. A carne é repartida com os pobres e dada como presente.",
+    "ru": "Паломники приносят в жертву овцу или козу либо разделяют верблюда или корову, вспоминая Ибрахима и Исмаила. Мясо раздают бедным и дарят.",
+    "ur": "حاجی بھیڑ یا بکری کی قربانی کرتے ہیں، یا اونٹ یا گائے میں شریک ہوتے ہیں، حضرت ابراہیم اور حضرت اسماعیل کی یاد میں۔ گوشت غریبوں میں بانٹا جاتا ہے اور تحفے کے طور پر دیا جاتا ہے۔",
+    "hi": "हाजी भेड़ या बकरी की क़ुर्बानी करते हैं, या ऊँट या गाय में हिस्सा लेते हैं, हज़रत इब्राहीम और इस्माईल की याद में। गोश्त ग़रीबों में बाँटा जाता है और तोहफ़े में दिया जाता है।",
+    "bn": "হাজীরা ভেড়া বা ছাগল কুরবানি করেন, অথবা উট বা গরুতে শরিক হন, ইবরাহীম ও ইসমাঈল (আ.)-এর স্মরণে। মাংস গরিবদের মাঝে বণ্টন করা হয় এবং উপহার হিসেবে দেওয়া হয়।",
+    "zh": "朝觐者宰一只羊，或合宰一头骆驼或牛，以纪念易卜拉欣和伊斯玛仪。肉分给穷人，也作为礼物赠送。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:196",
+   "head": {
+    "en": "Hair",
+    "fr": "Les cheveux",
+    "es": "El cabello",
+    "pt": "O cabelo",
+    "ru": "Волосы",
+    "ur": "بال",
+    "hi": "बाल",
+    "bn": "চুল",
+    "zh": "理发"
+   },
+   "body": {
+    "en": "Then men shave their heads or shorten their hair, and women trim a fingertip's length. Most of the ihram rules now end.",
+    "fr": "Ensuite, les hommes se rasent la tête ou raccourcissent leurs cheveux, et les femmes coupent la longueur d'un bout de doigt. La plupart des interdits de l'ihram prennent alors fin.",
+    "es": "Luego los hombres se afeitan la cabeza o se acortan el pelo, y las mujeres se cortan la longitud de la punta de un dedo. La mayoría de las normas del ihram terminan ahora.",
+    "pt": "Depois os homens raspam a cabeça ou encurtam o cabelo, e as mulheres cortam o comprimento da ponta de um dedo. A maioria das regras do ihram termina agora.",
+    "ru": "Затем мужчины бреют голову или укорачивают волосы, а женщины срезают длину кончика пальца. Большинство запретов ихрама теперь снимаются.",
+    "ur": "پھر مرد سر منڈواتے ہیں یا بال چھوٹے کرواتے ہیں، اور خواتین انگلی کے پور برابر بال کاٹتی ہیں۔ احرام کی زیادہ تر پابندیاں اب ختم ہو جاتی ہیں۔",
+    "hi": "फिर मर्द सिर मुँडवाते हैं या बाल छोटे करवाते हैं, और औरतें उँगली के पोर बराबर बाल काटती हैं। एहराम की ज़्यादातर पाबंदियाँ अब ख़त्म हो जाती हैं।",
+    "bn": "তারপর পুরুষরা মাথা মুণ্ডন করেন বা চুল ছোট করেন, আর নারীরা আঙুলের এক কর পরিমাণ চুল কাটেন। ইহরামের বেশির ভাগ নিষেধাজ্ঞা এখন শেষ হয়।",
+    "zh": "然后，男子剃光头发或剪短头发，女子剪去指尖长度的头发。大部分受戒禁忌此时解除。"
+   }
+  },
+  {
+   "ref": "Qur'an 22:29",
+   "head": {
+    "en": "Tawaf al-Ifadah",
+    "fr": "Le tawaf al-Ifada",
+    "es": "El tawaf al-Ifada",
+    "pt": "O tawaf al-Ifada",
+    "ru": "Тауаф аль-Ифада",
+    "ur": "طوافِ افاضہ",
+    "hi": "तवाफ़े-इफ़ाज़ा",
+    "bn": "তাওয়াফে ইফাযা",
+    "zh": "伊法达绕行"
+   },
+   "body": {
+    "en": "Pilgrims return to Makkah for the Tawaf of Hajj, seven circuits of the Kaaba, then sa'i between Safa and Marwa if it is not done yet. This tawaf is a pillar of Hajj.",
+    "fr": "Les pèlerins retournent à La Mecque pour le tawaf du Hajj, sept tours de la Kaaba, puis le sa'i entre Safa et Marwa s'il n'a pas encore été fait. Ce tawaf est un pilier du Hajj.",
+    "es": "Los peregrinos vuelven a La Meca para el tawaf del Hach, siete vueltas a la Kaaba, y luego el sa'i entre Safa y Marwa si aún no se hizo. Este tawaf es un pilar del Hach.",
+    "pt": "Os peregrinos voltam a Meca para o tawaf do Hajj, sete voltas à Caaba, e depois o sa'i entre Safa e Marwa, se ainda não foi feito. Este tawaf é um pilar do Hajj.",
+    "ru": "Паломники возвращаются в Мекку для тауафа хаджа — семи кругов вокруг Каабы, а затем са'и между Сафой и Марвой, если оно ещё не совершено. Этот тауаф — столп хаджа.",
+    "ur": "حاجی طوافِ حج کے لیے مکہ واپس آتے ہیں، کعبہ کے سات چکر، پھر صفا اور مروہ کے درمیان سعی اگر ابھی نہ کی ہو۔ یہ طواف حج کا رکن ہے۔",
+    "hi": "हाजी हज के तवाफ़ के लिए मक्का लौटते हैं, काबा के सात चक्कर, फिर सफ़ा और मरवा के बीच सई अगर अभी तक न की हो। यह तवाफ़ हज का रुक्न है।",
+    "bn": "হাজীরা হজের তাওয়াফের জন্য মক্কায় ফিরে আসেন, কাবার সাত চক্কর, তারপর সাফা ও মারওয়ার মাঝে সাঈ, যদি এখনো না করে থাকেন। এই তাওয়াফ হজের একটি রুকন।",
+    "zh": "朝觐者返回麦加，进行朝觐的绕行，绕天房七圈；如果尚未奔走，再在萨法与麦尔卧之间奔走。这次绕行是朝觐的支柱。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:203",
+   "head": {
+    "en": "Days in Mina",
+    "fr": "Jours à Mina",
+    "es": "Días en Mina",
+    "pt": "Dias em Mina",
+    "ru": "Дни в Мине",
+    "ur": "منیٰ میں دن",
+    "hi": "मिना के दिन",
+    "bn": "মিনার দিনগুলো",
+    "zh": "米那的日子"
+   },
+   "body": {
+    "en": "On the 11th and 12th, pilgrims stay in Mina, remember Allah, and throw pebbles at all three pillars each day after midday. Some stay until the 13th.",
+    "fr": "Les 11 et 12, les pèlerins restent à Mina, invoquent Allah et lancent des cailloux sur les trois stèles chaque jour après midi. Certains restent jusqu'au 13.",
+    "es": "Los días 11 y 12, los peregrinos se quedan en Mina, recuerdan a Allah y lanzan piedras a los tres pilares cada día después del mediodía. Algunos se quedan hasta el 13.",
+    "pt": "Nos dias 11 e 12, os peregrinos ficam em Mina, lembram Allah e atiram pedras nos três pilares cada dia após o meio-dia. Alguns ficam até ao dia 13.",
+    "ru": "11-го и 12-го паломники остаются в Мине, поминают Аллаха и каждый день после полудня бросают камешки в три стелы. Некоторые остаются до 13-го.",
+    "ur": "گیارہ اور بارہ تاریخ کو حاجی منیٰ میں ٹھہرتے ہیں، اللہ کو یاد کرتے ہیں، اور ہر روز دوپہر کے بعد تینوں ستونوں پر کنکریاں مارتے ہیں۔ کچھ تیرہ تاریخ تک رکتے ہیں۔",
+    "hi": "11 और 12 तारीख़ को हाजी मिना में ठहरते हैं, अल्लाह को याद करते हैं, और हर रोज़ दोपहर के बाद तीनों सुतूनों पर कंकरियाँ मारते हैं। कुछ लोग 13 तारीख़ तक रुकते हैं।",
+    "bn": "১১ ও ১২ তারিখে হাজীরা মিনায় থাকেন, আল্লাহকে স্মরণ করেন এবং প্রতিদিন দুপুরের পর তিনটি স্তম্ভেই কংকর মারেন। কেউ কেউ ১৩ তারিখ পর্যন্ত থাকেন।",
+    "zh": "十一日和十二日，朝觐者留在米那，记念真主，每天正午过后向三根石柱投石子。有些人留到十三日。"
+   }
+  },
+  {
+   "ref": "Sahih Muslim 1327",
+   "head": {
+    "en": "The farewell tawaf",
+    "fr": "Le tawaf d'adieu",
+    "es": "El tawaf de despedida",
+    "pt": "O tawaf de despedida",
+    "ru": "Прощальный тауаф",
+    "ur": "طوافِ وداع",
+    "hi": "तवाफ़े-विदा",
+    "bn": "বিদায়ী তাওয়াফ",
+    "zh": "辞别绕行"
+   },
+   "body": {
+    "en": "Before leaving Makkah, pilgrims make the Farewell Tawaf, a last circuit of the Kaaba. The Prophet said no one should leave until their last act is at the House.",
+    "fr": "Avant de quitter La Mecque, les pèlerins font le tawaf d'adieu, un dernier tour de la Kaaba. Le Prophète a dit que personne ne doit partir avant que son dernier acte soit auprès de la Maison.",
+    "es": "Antes de salir de La Meca, los peregrinos hacen el tawaf de despedida, una última vuelta a la Kaaba. El Profeta dijo que nadie debe irse hasta que su último acto sea en la Casa.",
+    "pt": "Antes de deixar Meca, os peregrinos fazem o tawaf de despedida, uma última volta à Caaba. O Profeta disse que ninguém deve partir até que o seu último ato seja na Casa.",
+    "ru": "Перед отъездом из Мекки паломники совершают прощальный тауаф — последний круг вокруг Каабы. Пророк сказал, что никто не должен уезжать, пока его последнее действие не будет у Дома.",
+    "ur": "مکہ سے روانگی سے پہلے حاجی طوافِ وداع کرتے ہیں، کعبہ کا آخری چکر۔ نبی صلی اللہ علیہ وسلم نے فرمایا: کوئی نہ جائے جب تک اس کا آخری عمل بیت اللہ کے پاس نہ ہو۔",
+    "hi": "मक्का से रवानगी से पहले हाजी तवाफ़े-विदा करते हैं, काबा का आख़िरी चक्कर। नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया: कोई न जाए जब तक उसका आख़िरी अमल बैतुल्लाह के पास न हो।",
+    "bn": "মক্কা ছাড়ার আগে হাজীরা বিদায়ী তাওয়াফ করেন, কাবার শেষ চক্কর। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন: কেউ যেন না যায় যতক্ষণ না তার শেষ কাজ আল্লাহর ঘরের কাছে হয়।",
+    "zh": "离开麦加之前，朝觐者进行辞别绕行，即绕天房的最后一圈。先知说，任何人都不应离开，直到他的最后一个功课是在天房。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1521",
+   "head": {
+    "en": "An accepted Hajj",
+    "fr": "Un Hajj accepté",
+    "es": "Un Hach aceptado",
+    "pt": "Um Hajj aceito",
+    "ru": "Принятый хадж",
+    "ur": "مقبول حج",
+    "hi": "मक़बूल हज",
+    "bn": "কবুল হজ",
+    "zh": "被接受的朝觐"
+   },
+   "body": {
+    "en": "The Prophet said whoever does Hajj without obscene speech or sin comes back as pure as the day his mother bore him. May Allah accept every pilgrim.",
+    "fr": "Le Prophète a dit : celui qui accomplit le Hajj sans parole obscène ni péché revient pur comme au jour où sa mère l'a mis au monde. Qu'Allah accepte chaque pèlerin.",
+    "es": "El Profeta dijo: quien hace el Hach sin lenguaje obsceno ni pecado vuelve tan puro como el día en que lo dio a luz su madre. Que Allah acepte a cada peregrino.",
+    "pt": "O Profeta disse: quem faz o Hajj sem linguagem obscena nem pecado volta tão puro como no dia em que sua mãe o deu à luz. Que Allah aceite cada peregrino.",
+    "ru": "Пророк сказал: кто совершит хадж, не допустив непристойных слов и греха, вернётся чистым, как в день, когда его родила мать. Да примет Аллах каждого паломника.",
+    "ur": "نبی صلی اللہ علیہ وسلم نے فرمایا: جس نے حج کیا اور نہ فحش بات کی نہ گناہ، وہ ایسے لوٹتا ہے جیسے اس دن جب اس کی ماں نے اسے جنا تھا۔ اللہ ہر حاجی کا حج قبول فرمائے۔",
+    "hi": "नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया: जिसने हज किया और न कोई बेहूदा बात की न गुनाह, वह ऐसे लौटता है जैसे उस दिन जब उसकी माँ ने उसे जन्म दिया था। अल्लाह हर हाजी का हज क़ुबूल करे।",
+    "bn": "নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন: যে হজ করে এবং অশ্লীল কথা বা গুনাহ থেকে বেঁচে থাকে, সে সেই দিনের মতো নিষ্পাপ হয়ে ফেরে যেদিন তার মা তাকে জন্ম দিয়েছিলেন। আল্লাহ প্রত্যেক হাজীকে কবুল করুন।",
+    "zh": "先知说：谁朝觐时没有淫秽言行和罪过，他归来时就像母亲生下他的那天一样纯洁。愿真主接受每一位朝觐者。"
+   }
+  }
+ ],
+ "schema": 1
+}

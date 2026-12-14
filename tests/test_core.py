@@ -2674,13 +2674,15 @@ class TheKalimaTileMovedTest(unittest.TestCase):
                                    f"{name} has no Kalima tile drawn")
 
     def test_the_other_knowledge_slots_are_still_empty(self):
-        """spare2 to spare6 became the five topics in 2.83; the rest of the sheet is still
-        empty, and the next topic goes into spare7."""
+        """spare2 to spare6 became the five topics in 2.83 and spare7 and spare8 Umrah and Hajj in
+        2.92; the rest of the sheet is still empty, and the next topic goes into spare9."""
         meta, names = self.films("knowledge-menu")
         self.assertNotIn("spare2", meta["tiles"])
+        self.assertNotIn("spare7", meta["tiles"])
+        self.assertNotIn("spare8", meta["tiles"])
         for name in names:
             with self.subTest(name):
-                box = meta["tiles"]["spare7"]
+                box = meta["tiles"]["spare9"]
                 inner = (box[0] + 30, box[1] + 30, box[2] - 30, box[3] - 30)
                 self.assertEqual(0, self.ink_in(self.ROOT / "knowledge-menu" / name, inner))
 
@@ -11844,14 +11846,14 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("pillars", "iman", "fasting", "seerah", "names")
+    TOPICS = ("pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
 
     @classmethod
     def topic(cls, name):
         return json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
 
-    def test_there_are_five_files_and_they_are_the_five_the_screen_knows(self):
+    def test_there_are_seven_files_and_they_are_the_seven_the_screen_knows(self):
         from salaah.topics import TOPICS
         self.assertEqual(self.TOPICS, tuple(TOPICS))
         for name in self.TOPICS:
@@ -11980,7 +11982,7 @@ class TheTopicsOf283Test(unittest.TestCase):
 
     def test_the_pages_are_one_to_a_page_and_the_names_six(self):
         from salaah.topics import pages_of
-        for name in ("pillars", "iman", "fasting", "seerah"):
+        for name in ("pillars", "iman", "fasting", "seerah", "umrah", "hajj"):
             data = self.topic(name)
             self.assertEqual([1] * len(data["items"]), [len(p) for p in pages_of(data)])
         pages = pages_of(self.topic("names"))
@@ -12238,7 +12240,7 @@ class TheFilmsOf288Test(unittest.TestCase):
     topic, so a topic with 15 pages and 14 films shows the fifteenth in full width rather than
     the wrong film."""
 
-    TOPICS = {"seerah": 15, "fasting": 11}
+    TOPICS = {"seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
@@ -12276,3 +12278,135 @@ class TheFilmsOf288Test(unittest.TestCase):
         for topic in ("pillars", "iman", "names"):
             self.assertIsNone(story_film(ASSETS, topic, 0), f"{topic} has no films")
 
+
+
+class TheUmrahAndHajjOf292Test(unittest.TestCase):
+    """2.92. Harry, 14 December 2026: two more Knowledge topics for children and new Muslims,
+    Umrah (10 pages) and Hajj (13), each with a film a page, a tile in the Knowledge menu and a
+    label under the tile in every language.
+
+    What is held down: the tiles are drawn into every film and theme and MOVE; each label is on
+    the same line as its neighbours' (the labels are pictures drawn by another hand and put in
+    place here, so a slip of a few pixels is the failure to expect); the colour theme's white
+    words carry them; and the text has the shape the brief promised, with the Talbiyah, and only
+    the Talbiyah, in Arabic."""
+
+    KNOW = ASSETS / "knowledge-menu"
+    NEW = ("umrah", "hajj")
+
+    @classmethod
+    def meta(cls):
+        return json.loads((cls.KNOW / "menu.json").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def rows_of_ink(frame, box):
+        import numpy as np
+        x0, y0, x1, y1 = box
+        band = np.array(frame.convert("L"))[y0 + 200:y1 - 14, x0 + 20:x1 - 20]
+        rows = np.where((band < 128).sum(axis=1) > 0)[0]
+        return int(rows.min()), int(rows.max())
+
+    def test_the_two_tiles_took_the_next_two_empty_boxes(self):
+        meta = self.meta()
+        self.assertEqual(["names", "umrah", "hajj"], list(meta["tiles"])[6:9])
+        names, umrah, hajj = (meta["tiles"][n] for n in ("names", "umrah", "hajj"))
+        self.assertEqual(umrah[1], names[1], "level with 99 Names")
+        self.assertEqual(hajj[1], names[1])
+        self.assertEqual([304, 294], [umrah[2] - umrah[0], umrah[3] - umrah[1]])
+        for n in self.NEW:
+            from PIL import Image
+            with Image.open(self.KNOW / f"{n}.png") as still:
+                self.assertEqual((304, 294), still.size)
+
+    def test_each_label_sits_on_the_line_of_its_neighbours_in_every_language(self):
+        from PIL import Image
+        meta = self.meta()
+        for lang, film in sorted(meta["films"].items()):
+            with Image.open(self.KNOW / film) as f:
+                f.seek(10)
+                frame = f.convert("RGB")
+            wide = self.rows_of_ink(frame, meta["tiles"]["seerah"])
+            for n in self.NEW:
+                with self.subTest(f"{lang}/{n}"):
+                    top, bottom = self.rows_of_ink(frame, meta["tiles"][n])
+                    middle, theirs = (top + bottom) / 2, (wide[0] + wide[1]) / 2
+                    self.assertLess(abs(middle - theirs), 14, f"{film}: {n}'s label is not level")
+
+    def test_the_pictures_move_in_every_film(self):
+        import numpy as np
+        from PIL import Image
+        meta = self.meta()
+        for film in sorted(meta["films"].values()) + ["menu-colour.gif"]:
+            with Image.open(self.KNOW / film) as f:
+                shots = []
+                # frames 0, 1, 2 and not 0, 12, 24: Umrah's twelve dots are 30 degrees apart and
+                # a quarter of the lap is exactly three of them, so 12 frames on it looks the same
+                for k in (0, 1, 2):
+                    f.seek(k)
+                    shots.append(np.array(f.convert("L"), dtype=int))
+            for n in self.NEW:
+                x0, y0, x1, y1 = meta["tiles"][n]
+                art = [s[y0 + 14:y0 + 214, x0 + 12:x1 - 12] for s in shots]
+                with self.subTest(f"{film}/{n}"):
+                    self.assertGreater(int((abs(art[0] - art[1]) > 40).sum()), 20, "stands still")
+                    self.assertGreater(int((abs(art[1] - art[2]) > 40).sum()), 20, "stands still")
+
+    def test_the_border_of_each_slot_survived(self):
+        """The picture is laid on with darker/lighter, not pasted: its ground must not rub out
+        the rounded border at the corners."""
+        import numpy as np
+        from PIL import Image
+        meta = self.meta()
+        with Image.open(self.KNOW / "menu.gif") as f:
+            f.seek(0)
+            frame = np.array(f.convert("L"))
+        for n in self.NEW:
+            x0, y0, x1, y1 = meta["tiles"][n]
+            self.assertGreater(int((frame[y0:y0 + 14, x0 + 40:x1 - 40] < 100).sum()), 100, "top edge")
+            self.assertGreater(int((frame[y0 + 40:y1 - 40, x0:x0 + 14] < 100).sum()), 100, "left edge")
+            self.assertGreater(int((frame[y0 + 40:y1 - 40, x1 - 14:x1] < 100).sum()), 100, "right edge")
+
+    def test_the_colour_themes_white_words_carry_both_labels_and_nothing_beyond(self):
+        import numpy as np
+        from PIL import Image
+        meta = self.meta()
+        for lang in meta["films"]:
+            with Image.open(self.KNOW / "words" / f"{lang}.png") as w:
+                alpha = np.array(w.convert("RGBA"))[..., 3]
+            for n in self.NEW:
+                x0, y0, x1, y1 = meta["tiles"][n]
+                with self.subTest(f"{lang}/{n}"):
+                    self.assertGreater(int((alpha[y0 + 216:y0 + 280, x0 + 16:x1 - 16] > 0).sum()), 150)
+                    self.assertEqual(0, int((alpha[y0:y0 + 200, x0:x1] > 0).sum()), "words over the art")
+            x0, y0, x1, y1 = meta["tiles"]["spare9"]
+            self.assertEqual(0, int((alpha[y0:y1, x0:x1] > 0).sum()), "ink in an empty box")
+
+    def test_the_text_has_the_shape_the_brief_promised(self):
+        from salaah.topics import said
+        for name, pages in (("umrah", 10), ("hajj", 13)):
+            data = json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
+            self.assertEqual(pages, len(data["items"]), name)
+            self.assertNotIn("ar", data["title"], "no new strings for the Arabic pack")
+            for i, item in enumerate(data["items"]):
+                for key in ("head", "body"):
+                    for lang in ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
+                        self.assertTrue(item[key].get(lang), f"{name}[{i}].{key}.{lang}")
+                    self.assertNotIn("ar", item[key])
+                self.assertNotIn("ﷺ", json.dumps(item, ensure_ascii=False),
+                                 "the ligature is spelled out, as the other topics do")
+                self.assertEqual(i == 2 and name == "umrah", "arabic" in item, f"{name}[{i}]")
+        umrah = json.loads((ASSETS / "content" / "topics" / "umrah.json").read_text(encoding="utf-8"))
+        talbiyah = umrah["items"][2]
+        self.assertIn("لَبَّيْكَ", talbiyah["arabic"])
+        self.assertTrue(talbiyah["said"].startswith("Labbayk"))
+        self.assertEqual("Here I am", said(talbiyah["body"], "en").split(": ")[1][:9])
+
+    def test_nothing_in_the_text_pictures_the_prophets_or_a_person(self):
+        """The same rule as the films: the Prophet is named in words, never drawn, and the pages
+        say nothing of a sacrifice beyond the animal and the sharing."""
+        for name in self.NEW:
+            data = json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
+            for i, item in enumerate(data["items"]):
+                body = item["body"]["en"]
+                for word in ("blood", "knife", "slaughter", "kill"):
+                    self.assertNotIn(word, body.lower(), f"{name}[{i}]")
