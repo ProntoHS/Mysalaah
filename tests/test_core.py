@@ -12261,10 +12261,9 @@ class TheFilmsOf288Test(unittest.TestCase):
     topic, so a topic with 15 pages and 14 films shows the fifteenth in full width rather than
     the wrong film."""
 
-    # Umrah (10) and Hajj (13) have films too, but 2.92 ships WITHOUT them: with them the release
-    # was 296 MB, over the 256 MiB that a mat on 2.91 will download. 2.92 raises that cap and 2.93
-    # brings the 23 films, and this table with them.
-    TOPICS = {"seerah": 15, "fasting": 11}
+    # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
+    # mat on 2.91 will download); 2.93 brings the 23.
+    TOPICS = {"seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):

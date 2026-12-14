@@ -33751,7 +33751,10 @@ class TheEditsOf282Test(unittest.TestCase):
         return reader
 
     def test_back_the_arrows_and_the_play_button_are_the_quran_pages_size(self):
-        from salaah.reading import RECITE_SHARE
+        # Back and the arrows are the Qur'an page's. The play button was 1.8 times the arrows too
+        # until 2.93, when Harry asked for the bar to match the six kalima's own page: it is now
+        # as tall as the arrows (see TheKalimaBannerOf293Test).
+        from salaah.passages import KALIMA_PLAY_SHARE as RECITE_SHARE
         for lang in ("en", "fr", "ur"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
@@ -33768,7 +33771,8 @@ class TheEditsOf282Test(unittest.TestCase):
                 w.open_surah(1)
                 settle(20)
                 self.assertEqual(w.reader.back_button.size(), reader.back_button.size())
-                self.assertEqual(w.reader.recite_button.size(), reader.say_button.size())
+                # (not the play button: the Qur'an's is 1.8 times the arrows, the kalima's is
+                # the arrows' height since 2.93)
                 self.assertEqual(w.reader.earlier.size(), reader.earlier.size())
 
     def test_back_is_as_far_to_its_edge_as_it_will_go(self):
@@ -35092,8 +35096,7 @@ class TheEditsOf288Test(unittest.TestCase):
     the words, the film on the left and the words on the right, turned round on a mat that reads
     right to left. A page with no film keeps the whole width for its words."""
 
-    # Umrah and Hajj films come with 2.93; 2.92 has none (see TheFilmsOf288Test)
-    FILMED = (("seerah", 15), ("fasting", 11))
+    FILMED = (("seerah", 15), ("fasting", 11), ("umrah", 10), ("hajj", 13))
 
     def window(self, side=False, **settings):
         """A mat with ONE screen unless told otherwise: with a second one the words go to it
@@ -35789,3 +35792,44 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
                         for above, below in zip(ordered, ordered[1:]):
                             self.assertLessEqual(above.geometry().bottom(), below.geometry().top() + 1,
                                                  "two parts overlap")
+
+
+class TheKalimaBannerOf293Test(unittest.TestCase):
+    """2.93. Harry, 14 December 2026: "in the 6 kalima individual screens, their own top banner is
+    different to its parents banner, the buttons and layout should be same size." The six kalima's
+    own page wears a Banner (Back, title, < >); each kalima's page had its play button 1.8 times the
+    arrows, which made the whole bar taller and pushed Back and the arrows down the page."""
+
+    def window(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, **settings}),
+                       scale=1.0, save_settings=False)
+        w.resize(1920, 1080)
+        w.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    @staticmethod
+    def where(widget, root):
+        top = widget.mapTo(root, QtCore.QPoint(0, 0))
+        return top.x(), top.y(), widget.width(), widget.height()
+
+    def test_every_kalima_page_has_the_bar_of_the_page_it_came_from(self):
+        w = self.window()
+        w.open_section("kalima")
+        settle(10)
+        parent = w.kalima_picture.banner
+        mine = {name: self.where(getattr(parent, name), w)
+                for name in ("back_button", "earlier", "later")}
+        for i in range(6):
+            with self.subTest(kalima=i + 1):
+                w.open_passage("kalima", i)
+                settle(10)
+                r = w.section_readers["kalima"]
+                for name, where in mine.items():
+                    got = self.where(getattr(r, "back_button" if name == "back_button" else name), w)
+                    self.assertEqual(where, got, f"{name} is not where, or as big as, the parent's")
+                self.assertEqual(r.earlier.height(), r.say_button.height(),
+                                 "the play button is as tall as the arrows")
+                self.assertEqual(r.earlier.height(), r.say_button.width())

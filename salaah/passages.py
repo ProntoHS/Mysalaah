@@ -55,6 +55,10 @@ STOP = "\u25a0"
 #: '1of6' text, just have <> buttons." Only the kalima: the du'a and hadith pages that share this
 #: reader were not asked about.
 KALIMA = "kalima"
+
+#: The play button on a kalima page, as a share of the arrows' height: 1, the same as Back and
+#: the arrows, so the bar matches the six kalima's own page (2.93).
+KALIMA_PLAY_SHARE = 1.0
 #: The translation under the Arabic, as a multiple of the 30px it was. TWICE since 2.84: Harry,
 #: 12 December 2026, "I had you previously increase the translation text for 6 kalima by 3x, it
 #: should have been 2x." Where it fits; the longest kalima may not, and a translation that pushes
@@ -415,14 +419,18 @@ class PassageReader(QtWidgets.QWidget):
         Reader.match_buttons: Back is a different length in every language."""
         if not self.large:
             return
-        from .reading import RECITE_SHARE
         arrow = self.earlier.size()
         if arrow.width() <= 0 or arrow.height() <= 0:
             return
         wide = max(arrow.width(), self.back_button.sizeHint().width())
         if self.back_button.size() != QtCore.QSize(wide, arrow.height()):
             self.back_button.setFixedSize(wide, arrow.height())
-        side = int(arrow.height() * RECITE_SHARE)
+        # As tall as the arrows and Back, so the bar is the height of the one on the six kalima's
+        # own page (Banner in render.py). Harry, 14 December 2026: "in the 6 kalima individual
+        # screens, their own top banner is different to its parents banner, the buttons and
+        # layout should be same size." It was 1.8 times the arrows, which made the whole bar
+        # taller and pushed everything in it down.
+        side = int(arrow.height() * KALIMA_PLAY_SHARE)
         if self.say_button.size() != QtCore.QSize(side, side):
             self.say_button.setFixedSize(side, side)
             self.draw_say_mark()
