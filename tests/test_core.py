@@ -3866,6 +3866,27 @@ class UpdateTest(unittest.TestCase):
         self.assertIn("nothing has been published", str(caught.exception))
         self.assertNotIn("404", str(caught.exception))
 
+    def test_a_release_may_be_larger_than_256_mib_but_a_manifest_may_not_be_larger_than_1(self):
+        """2.92. The release is the whole app and it reached 296 MB, which the cap of 256 MiB
+        that mats up to 2.91 carry would refuse. The download's cap is the default of fetch(),
+        what a mat really runs, so that is what is read; the manifest, which is held in memory,
+        has its own."""
+        import inspect
+        import io
+        from salaah import update
+        from salaah.update import Refused, check, fetch
+        gib = 1024 * 1024
+        self.assertGreaterEqual(inspect.signature(fetch).parameters["most"].default, 300 * gib,
+                                "a 296 MB release is over the cap")
+        self.assertGreaterEqual(update.MOST, 512 * gib)
+        self.assertLessEqual(update.MANIFEST_MOST, 2 * gib)
+        _, public = self.keypair()
+        with self.assertRaises(Refused) as caught:
+            check("http://example/latest.json", key=public,
+                  opener=lambda url, timeout=None: io.BytesIO(b"x" * (3 * gib)))
+        self.assertIn("far larger", str(caught.exception),
+                      "the manifest was read at the release's cap")
+
     def test_a_dropped_connection_is_tried_again_rather_than_shown_to_anyone(self):
         """Home wifi resets connections. That is not a fault worth putting on a prayer mat."""
         import io
@@ -12240,7 +12261,10 @@ class TheFilmsOf288Test(unittest.TestCase):
     topic, so a topic with 15 pages and 14 films shows the fifteenth in full width rather than
     the wrong film."""
 
-    TOPICS = {"seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13}
+    # Umrah (10) and Hajj (13) have films too, but 2.92 ships WITHOUT them: with them the release
+    # was 296 MB, over the 256 MiB that a mat on 2.91 will download. 2.92 raises that cap and 2.93
+    # brings the 23 films, and this table with them.
+    TOPICS = {"seerah": 15, "fasting": 11}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):

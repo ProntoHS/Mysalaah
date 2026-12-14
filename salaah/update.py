@@ -68,7 +68,18 @@ CHUNK = 64 * 1024
 # it, which it can only do if that release fits under the OLD cap. So FIELD_CAP below is the
 # number releases are actually checked against, and it stays until no mat is left on 1.85 or
 # earlier. Raising this one buys headroom for later; it does not buy any today.
-MOST = 256 * 1024 * 1024
+#
+# RAISED AT 2.92, TO 512 MiB. The release is the whole app, and the whole app reached 296 MB
+# when Umrah and Hajj came, over the 256 MiB this said before. tools/check_release.py refused
+# that release ("the download is far larger than it should be") before it was published, which is
+# the guard doing its job. A mat on 2.91 or earlier still has 256 MiB compiled in, so 2.92 itself
+# had to fit under that; it carries this number so that the release AFTER it can be bigger.
+# Only ever the download. The manifest is read into memory and is held to MANIFEST_MOST.
+MOST = 512 * 1024 * 1024
+
+#: The manifest is a page of JSON. It is read into memory, so it has its own small cap rather
+#: than the release's: a runaway file at the manifest's address must not be able to ask for 512 MiB.
+MANIFEST_MOST = 1024 * 1024
 
 # The smallest cap any mat in the field is running. Releases are tested against this, not
 # against MOST -- see tests/test_core.py, which refuses a release that comes close to it.
@@ -253,7 +264,7 @@ def fetch_once(url: str, into: Path | None, most: int, opener, tick=None) -> byt
 
 def check(url: str = "", opener=None, key: str = "") -> Release:
     """What is being offered. Raises Refused if it cannot be fetched or does not verify."""
-    raw = fetch(url or DEFAULT_URL, opener=opener,
+    raw = fetch(url or DEFAULT_URL, most=MANIFEST_MOST, opener=opener,
                 missing="nothing has been published to update to yet")
     return read_manifest(raw, key)
 

@@ -35092,7 +35092,8 @@ class TheEditsOf288Test(unittest.TestCase):
     the words, the film on the left and the words on the right, turned round on a mat that reads
     right to left. A page with no film keeps the whole width for its words."""
 
-    FILMED = (("seerah", 15), ("fasting", 11), ("umrah", 10), ("hajj", 13))
+    # Umrah and Hajj films come with 2.93; 2.92 has none (see TheFilmsOf288Test)
+    FILMED = (("seerah", 15), ("fasting", 11))
 
     def window(self, side=False, **settings):
         """A mat with ONE screen unless told otherwise: with a second one the words go to it
@@ -35704,6 +35705,10 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
 
     open = TheEditsOf288Test.open
 
+    #: Whether the films are in this tree. They are not at 2.92 (the release was too big for a mat to
+    #: download); they are at 2.93. The tests that need a film skip, and one that needs none runs.
+    FILMS = (ASSETS / "content" / "topics" / "umrah" / "films" / "01.gif").is_file()
+
     def test_each_tile_opens_its_own_topic_with_the_right_number_of_pages(self):
         w = self.window()
         for topic, pages in (("umrah", 10), ("hajj", 13)):
@@ -35712,8 +35717,30 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
                 self.assertIs(screen, w.corner_screen.currentWidget())
                 self.assertEqual(topic, screen.topic)
                 self.assertEqual(pages, len(screen.pages))
-                self.assertTrue(screen.film_panel.isVisible(), "the first page has its film")
+                self.assertEqual(self.FILMS, screen.film_panel.isVisible(), "the first page has its film")
 
+    @unittest.skipIf(FILMS, "the films are here: the small screen has the words")
+    def test_without_films_the_talbiyah_keeps_its_arabic_and_its_saying_on_the_big_screen(self):
+        """2.92 has no films, so a page keeps its words across the whole big screen, the Arabic and
+        its saying included, and nothing goes to the small screen."""
+        w = self.window()
+        screen = self.open(w, "umrah")
+        for at in range(10):
+            screen.at = at
+            screen.show_page()
+            settle(10)
+            with self.subTest(at + 1):
+                self.assertIsNone(screen.companion, "no film, so nothing moves to the small screen")
+                self.assertFalse(screen.film_panel.isVisible())
+                self.assertTrue(screen.words.isVisible())
+                self.assertEqual(at == 2, screen.arabic.isVisible())
+                self.assertEqual(at == 2, screen.how.isVisible())
+                if at == 2:
+                    self.assertTrue(screen.how.text().startswith("Labbayk"))
+                    for part in (screen.head, screen.arabic, screen.how, screen.words):
+                        self.assertLessEqual(part.geometry().bottom(), screen.height(), "off the screen")
+
+    @unittest.skipUnless(FILMS, "the films come with 2.93")
     def test_the_talbiyah_page_puts_its_arabic_and_its_saying_on_the_small_screen(self):
         w = self.window()
         screen = self.open(w, "umrah")
@@ -35729,6 +35756,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
                     self.assertTrue(mine.how.text().startswith("Labbayk"))
                     self.assertIn("Here I am", mine.words.text())
 
+    @unittest.skipUnless(FILMS, "the films come with 2.93")
     def test_on_a_one_screen_mat_the_talbiyah_keeps_its_arabic_beside_the_film(self):
         w = self.window(side=False)
         screen = self.open(w, "umrah")
@@ -35739,6 +35767,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
         self.assertTrue(screen.arabic.isVisible())
         self.assertTrue(screen.film_panel.isVisible())
 
+    @unittest.skipUnless(FILMS, "the films come with 2.93")
     def test_every_page_in_every_language_fits_the_small_screen(self):
         for lang in ("en", "fr", "ru", "ur", "hi", "bn", "zh"):
             w = self.window(lang=lang)
