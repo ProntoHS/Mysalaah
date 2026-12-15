@@ -778,6 +778,9 @@ class TextBox(QtWidgets.QWidget):
         #: Qur'an reader, which sets it). 2.81
         self.progress: tuple[int, int] | None = None
         self.highlight_color: str | None = None   # None: the theme's red
+        #: None: the theme's ink. Set where the Arabic is drawn on a page that has its own
+        #: paper whatever the theme (2.99: the six kalima's cream frames).
+        self.ink_color: str | None = None
         self.lines: list[str] = []
         self.scale = 1.0
         # Normally the box picks the biggest size its text will fit at. Pinning overrides that,
@@ -897,7 +900,7 @@ class TextBox(QtWidgets.QWidget):
         font.setPixelSize(px)
         font.setWeight(QtGui.QFont.Weight(self.weight))
         p.setFont(font)
-        ink = QtGui.QColor(palette().ink)
+        ink = QtGui.QColor(self.ink_color or palette().ink)
         lit_ink = QtGui.QColor(self.highlight_color or palette().highlight)
         p.setPen(ink)
 

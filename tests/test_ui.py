@@ -31973,8 +31973,11 @@ class TheEditsOf277Test(unittest.TestCase):
                 w.open_passage(which, 0)
                 settle(20)
                 self.assertEqual(ARROW_EDGE, self.right_gap(w, reader.later))
-                shown = [part for part in (reader.arabic, reader.said, reader.meaning)
-                         if part.isVisible()]
+                # The kalima's words are laid on a frame since 2.99 (the frame has the margin and
+                # the words are inside it); the du'a and hadith readers have theirs bare.
+                shown = ([reader.frame] if getattr(reader, "large", False) else
+                         [part for part in (reader.arabic, reader.said, reader.meaning)
+                          if part.isVisible()])
                 self.assertTrue(shown, "nothing on the page to measure")
                 for part in shown:
                     self.assertEqual(16, self.left_gap(w, part), "the text lost its margin")
@@ -32501,26 +32504,37 @@ class TheEditsOf282Test(unittest.TestCase):
                             f"the {name} page lost its position text")
             self.assertEqual("backButton", other.back_button.objectName())
 
-    def test_the_translation_is_twice_the_size_where_it_fits_and_never_takes_the_page(self):
-        """Three times in 2.82, twice since 2.84."""
+    def test_the_translation_is_twice_the_size_where_it_fits_and_stays_in_its_band(self):
+        """Three times in 2.82, twice since 2.84; since 2.99 it is fitted to the band under the
+        divider (the bottom quarter of the frame), with the transliteration as one block."""
+        from salaah.passages import FRAME_BAND, FRAME_FLOOR_PX
         w = self.window()
         reader = self.kalima(w, 0)
-        self.assertEqual(w.px(60), reader.meaning_px, "the shortest kalima is not twice")
+        # the shortest kalima gets nearly twice the old size: the band holds the transliteration
+        # too, so a hair under (60 would not leave room for both lines)
+        self.assertGreaterEqual(reader.meaning_px, w.px(48), "the shortest kalima's words are small")
+        biggest = reader.meaning_px
         for n in range(len(reader.passages.items)):
             with self.subTest(kalima=n + 1):
                 w.open_passage("kalima", n)
                 settle(10)
-                self.assertGreaterEqual(reader.meaning_px, w.px(30))
+                self.assertGreaterEqual(reader.meaning_px, w.px(FRAME_FLOOR_PX))
                 self.assertLessEqual(reader.meaning_px, w.px(60))
-                self.assertLessEqual(reader.meaning.sizeHint().height(), int(reader.height() * 0.52),
-                                     "the translation takes more than half the page")
-                self.assertGreater(reader.arabic.height(), reader.height() * 0.2,
-                                   "the Arabic was squeezed out by the translation")
+                self.assertLessEqual(reader.meaning_px, biggest, "a longer kalima has bigger words")
+                band = reader.frame.region(FRAME_BAND)
+                for label in (reader.said, reader.meaning):
+                    self.assertGreaterEqual(label.geometry().top(), band.top() - 1)
+                    self.assertLessEqual(label.geometry().bottom(), band.bottom() + 1,
+                                         "the words run out of the bottom of the frame")
+                self.assertLessEqual(reader.frame.block_height(
+                    band.width(), reader.meaning_px, reader.frame.said_px)[0]
+                    + reader.frame.block_height(band.width(), reader.meaning_px,
+                                                reader.frame.said_px)[1], band.height() + 2)
         for lang in ("ur", "zh", "fr"):
             with self.subTest(lang):
                 w2 = self.window(lang=lang)
                 r2 = self.kalima(w2, 4)
-                self.assertGreaterEqual(r2.meaning_px, w2.px(30))
+                self.assertGreaterEqual(r2.meaning_px, w2.px(FRAME_FLOOR_PX))
 
     def test_the_du_a_and_hadith_readers_keep_their_old_translation_size(self):
         w = self.window()
@@ -33570,69 +33584,82 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
         self.assertEqual({}, w.arch_menus)
         self.assertEqual([], w.findChildren(ArchMenu), "the arches are still built")
-        self.assertFalse(w.kalima_picture.picture.source.isNull())
+        self.assertIsNotNone(w.kalima_picture.film.film, "the menu film is not loaded")
+        self.assertTrue(str(w.kalima_picture.film.path).endswith("kalima/films/01.gif"))
         self.assertEqual("The six kalima", w.kalima_picture.banner.title.text())
 
-    def test_it_is_one_english_picture_for_every_language_and_one_per_theme(self):
-        for theme in ("light", "dark", "colour"):
-            for lang in ("en", "fr", "ur", "ar", "zh"):
-                with self.subTest((theme, lang)):
-                    w = self.window(theme=theme, lang=lang)
-                    w.open_section("kalima")
-                    settle(10)
-                    self.assertTrue(w.kalima_picture.picture.path.endswith(
-                        f"content/topics/kalima/{theme}/six-kalimas.png"), w.kalima_picture.picture.path)
-
-    def column_point(self, picture, n):
-        """The middle of kalima n's column on screen, from the picture's drawn size and place."""
-        wide, high = picture.width(), picture.height()
-        scale = min(wide / 1920, high / 1080)
-        left, top = (wide - 1920 * scale) / 2, (high - 1080 * scale) / 2
-        return int(left + (30 + 313 * (n - 1) + 147) * scale), int(top + 600 * scale)
-
-    def test_each_column_opens_the_page_its_arch_opened(self):
-        w = self.window()
-        w.open_section("kalima")
-        settle(15)
-        picture = w.kalima_picture.picture
-        for n in range(1, 7):
-            with self.subTest(n):
+    def test_it_is_a_film_with_the_names_written_in_the_mats_language_and_mirrored_for_arabic_and_urdu(self):
+        """2.99: the new menu. The film has no words but the numbers; the names are labels laid
+        over it in each of ten languages, and Arabic and Urdu have the mirrored film."""
+        for lang in ("en", "fr", "ur", "ar", "zh", "bn"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
                 w.open_section("kalima")
-                settle(5)
-                x, y = self.column_point(picture, n)
-                tap(picture, x, y)
-                settle(5)
-                reader = w.section_readers["kalima"]
-                self.assertIs(reader, w.corner_screen.currentWidget())
-                self.assertEqual(n - 1, reader.at)
-                reader.back_button.click()
-                self.assertIs(w.kalima_picture, w.corner_screen.currentWidget(), "Back did not return to the picture")
+                settle(10)
+                film = w.kalima_picture.film
+                want = "01-rtl.gif" if lang in ("ar", "ur") else "01.gif"
+                self.assertTrue(str(film.path).endswith(f"kalima/films/{want}"), film.path)
+                self.assertEqual(6, len(film.taps))
+                self.assertEqual(6, len(film.labels), "a name is missing off the picture")
 
-    def test_a_touch_that_is_not_on_a_column_opens_nothing(self):
+    def point_of(self, film, n):
+        """The middle of kalima n's tap on screen, from where the film is drawn."""
+        left, top, scale = film.placement()
+        x, y, w, h = film.taps[n - 1]
+        return int(left + (x + w / 2) * scale), int(top + (y + h / 2) * scale)
+
+    def test_each_tile_opens_its_kalima_in_both_directions(self):
+        for lang in ("en", "ar"):
+            w = self.window(lang=lang)
+            w.open_section("kalima")
+            settle(15)
+            film = w.kalima_picture.film
+            for n in range(1, 7):
+                with self.subTest((lang, n)):
+                    w.open_section("kalima")
+                    settle(5)
+                    x, y = self.point_of(film, n)
+                    tap(film, x, y)
+                    settle(5)
+                    reader = w.section_readers["kalima"]
+                    self.assertIs(reader, w.corner_screen.currentWidget())
+                    self.assertEqual(n - 1, reader.at)
+                    reader.back_button.click()
+                    self.assertIs(w.kalima_picture, w.corner_screen.currentWidget(), "Back did not return to the picture")
+
+    def test_the_mirrored_menu_puts_the_first_kalima_on_the_right(self):
+        w = self.window(lang="ar")
+        w.open_section("kalima")
+        settle(10)
+        film = w.kalima_picture.film
+        self.assertGreater(self.point_of(film, 1)[0], self.point_of(film, 2)[0])
+        self.assertGreater(self.point_of(film, 2)[0], self.point_of(film, 3)[0])
+        w = self.window(lang="en")
+        w.open_section("kalima")
+        settle(10)
+        film = w.kalima_picture.film
+        self.assertLess(self.point_of(film, 1)[0], self.point_of(film, 2)[0])
+
+    def test_a_touch_that_is_not_on_a_tile_opens_nothing(self):
         w = self.window()
         w.open_section("kalima")
         settle(15)
-        picture = w.kalima_picture.picture
-        wide, high = picture.width(), picture.height()
-        scale = min(wide / 1920, high / 1080)
-        left, top = (wide - 1920 * scale) / 2, (high - 1080 * scale) / 2
-        for name, (x, y) in {"the title": (960, 120), "between two columns": (334, 600),
-                             "above the columns": (180, 150), "beside the last": (1910, 600)}.items():
+        film = w.kalima_picture.film
+        left, top, scale = film.placement()
+        for name, (x, y) in {"between two columns": (433, 180), "above the tiles": (640, 20),
+                             "below them": (640, 560), "the corner": (5, 5)}.items():
             with self.subTest(name):
-                tap(picture, int(left + x * scale), int(top + y * scale))
+                tap(film, int(left + x * scale), int(top + y * scale))
                 self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
 
-    def test_a_column_lights_while_it_is_touched_and_a_drag_off_it_opens_nothing(self):
+    def test_a_drag_off_a_tile_opens_nothing(self):
         w = self.window()
         w.open_section("kalima")
         settle(15)
-        picture = w.kalima_picture.picture
-        x, y = self.column_point(picture, 3)
-        tap(picture, x, y, release=False)
-        self.assertEqual(2, picture.lit)
-        tap(picture, x, y, to=(x + 400, y))
-        self.assertEqual(-1, picture.lit)
-        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget(), "a drag off the column opened it")
+        film = w.kalima_picture.film
+        x, y = self.point_of(film, 3)
+        tap(film, x, y, to=(x + 400, y))
+        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget(), "a drag off the tile opened it")
 
     def test_the_kalima_bar_goes_back_to_the_menu_and_its_arrows_to_wudu_and_the_pillars(self):
         w = self.window()
@@ -33652,12 +33679,13 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertIs(w.topic_screen, w.corner_screen.currentWidget())
         self.assertEqual("wudu", w.topic_screen.topic)
 
-    def test_the_picture_takes_its_page_from_its_own_background(self):
+    def test_the_picture_takes_its_page_from_the_themes_paper(self):
+        from salaah.theme import palette
         for theme in ("light", "dark", "colour"):
             w = self.window(theme=theme)
             w.open_section("kalima")
             settle(10)
-            self.assertIn(w.kalima_picture.picture.background(), w.kalima_picture.styleSheet(), theme)
+            self.assertIn(palette().paper, w.kalima_picture.styleSheet(), theme)
 
     def test_the_arrows_walk_the_whole_menu_from_wudu_to_friday_and_back(self):
         from salaah.ui import KNOWLEDGE_TILES
@@ -34437,9 +34465,9 @@ class TheKalimaBannerOf293Test(unittest.TestCase):
                 for name, where in mine.items():
                     got = self.where(getattr(r, "back_button" if name == "back_button" else name), w)
                     self.assertEqual(where, got, f"{name} is not where, or as big as, the parent's")
-                self.assertEqual(r.earlier.height(), r.say_button.height(),
-                                 "the play button is as tall as the arrows")
-                self.assertEqual(r.earlier.height(), r.say_button.width())
+                self.assertEqual(int(r.earlier.height() * 1.8), r.say_button.height(),
+                                 "the play button is the Qur'an's size, 1.8 times the arrows (2.99)")
+                self.assertEqual(r.say_button.height(), r.say_button.width())
 
 
 class TheWuduTopicOf295Test(unittest.TestCase):
@@ -34678,7 +34706,7 @@ class TheCountdownOf297Test(unittest.TestCase):
             img = g.grab().toImage()
             return sum(1 for x in range(img.width()) for y in range(img.height())
                        if QtGui.QColor(img.pixel(x, y)).alpha() > 200 and
-                       QtGui.QColor(img.pixel(x, y)).lightness() > 200)   # the faint track is not counted
+                       QtGui.QColor(img.pixel(x, y)).red() > 150)   # red since 2.99; the faint track is not counted
         full, half, late = self._glass(20, 0.04), self._glass(20, 0.5), self._glass(20, 0.96)
         for g in (full, half, late):
             g.setStyleSheet("background:#000")
@@ -35072,3 +35100,184 @@ class TheTouchScrollingOf298SpyTest(unittest.TestCase):
         d(self, self.spy, 100, 40, 40, steps=1)
         self.assertEqual(["press", "release"], [k for k, _ in self.spy.seen if k != "move"])
         self.assertEqual([1], self.clicked)
+
+
+class TheCountdownIsRedOf299Test(unittest.TestCase):
+    """Harry, 15 December 2026: "the countdown timer in update box is great but make it red
+    instead of white." The same red as Back and the other ways out."""
+
+    def drawn(self):
+        g = Countdown(69)
+        g.began = time.monotonic() - 20
+        g.run = 0.5
+        g.setStyleSheet("background:#000")
+        return g.grab().toImage()
+
+    def test_nothing_in_it_is_white_and_the_ring_and_figure_are_the_back_buttons_red(self):
+        from salaah.ui import BRICK, COUNTDOWN_RED
+        self.assertEqual(BRICK, COUNTDOWN_RED)
+        img = self.drawn()
+        brick = QtGui.QColor(BRICK)
+        solid = [QtGui.QColor(img.pixel(x, y)) for x in range(img.width()) for y in range(img.height())
+                 if QtGui.QColor(img.pixel(x, y)).alpha() > 200]
+        self.assertFalse([c for c in solid if min(c.red(), c.green(), c.blue()) > 170], "something is still white")
+        self.assertTrue([c for c in solid if abs(c.red() - brick.red()) < 12 and abs(c.green() - brick.green()) < 12
+                         and abs(c.blue() - brick.blue()) < 12], "the ring is not the Back button's red")
+
+    def test_the_faint_track_is_red_too_and_not_grey(self):
+        """The whole ring, faint, behind the part still to go: white at a third strength is grey on
+        the black box, red at a third is a dark red."""
+        img = self.drawn()
+        faint = [QtGui.QColor(img.pixel(x, y)) for x in range(img.width()) for y in range(img.height())
+                 if QtGui.QColor(img.pixel(x, y)).red() > 25]
+        self.assertTrue(faint)
+        grey = [c for c in faint if abs(c.red() - c.green()) < 15 and abs(c.red() - c.blue()) < 15]
+        self.assertFalse(grey, f"{len(grey)} grey pixels: the track is not red")
+
+    def test_the_figure_is_red_too(self):
+        """The middle of the ring, where the figure is, holds red and no white."""
+        img = self.drawn()
+        mid = [QtGui.QColor(img.pixel(x, y)) for x in range(20, 50) for y in range(20, 50)]
+        self.assertTrue([c for c in mid if c.red() > 150 and c.green() < 110], "no red figure in the middle")
+        self.assertFalse([c for c in mid if min(c.red(), c.green(), c.blue()) > 170], "a white figure")
+
+
+class TheKalimasOf299Test(unittest.TestCase):
+    """2.99. Harry, 15 December 2026: the six kalima are replaced with a new pack: a menu picture
+    and six frames, with the Arabic drawn live so each word turns red as it is said, the translation
+    in the band under the divider, and the play button the Qur'an's size."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def kalima(self, w, n=0):
+        return TheEditsOf282Test.kalima(self, w, n)
+
+    def test_the_page_is_the_frame_for_its_number_and_turns_with_the_arrows(self):
+        w = self.window()
+        r = self.kalima(w, 0)
+        for n in range(6):
+            with self.subTest(n + 1):
+                w.open_passage("kalima", n)
+                settle(5)
+                self.assertEqual(n + 1, r.frame.number)
+                self.assertFalse(r.frame.picture.isNull())
+        r.turn(False)
+        self.assertEqual(5, r.frame.number)
+
+    def test_the_arabic_is_ink_green_and_the_said_words_red_on_every_theme(self):
+        """The frame is cream on every theme, so the ink is the frame's own and not the theme's:
+        white Arabic on cream, on a dark mat, would be nothing."""
+        from salaah.passages import FRAME_INK, FRAME_RED
+        for theme in ("light", "dark", "colour"):
+            with self.subTest(theme):
+                w = self.window(theme=theme)
+                r = self.kalima(w, 1)
+                self.assertEqual(FRAME_INK, r.arabic.ink_color)
+                self.assertEqual(FRAME_RED, r.arabic.highlight_color)
+                img = r.frame.grab().toImage()
+                self.assertTrue(any(QtGui.QColor(img.pixel(x, y)).lightness() < 100
+                                    for x in range(0, img.width(), 3) for y in range(0, img.height(), 3)))
+
+    def drawn_colours(self, r):
+        img = r.arabic.grab().toImage()
+        dark = red = 0
+        for x in range(img.width()):
+            for y in range(0, img.height(), 2):
+                c = QtGui.QColor(img.pixel(x, y))
+                if c.alpha() < 200:
+                    continue
+                if c.red() > 150 and c.green() < 110:
+                    red += 1
+                elif c.lightness() < 110:
+                    dark += 1
+        return dark, red
+
+    def test_the_words_go_red_as_they_are_said_and_the_rest_stay_green(self):
+        w = self.window()
+        r = self.kalima(w, 1)
+        before = self.drawn_colours(r)
+        self.assertEqual(0, before[1], "red before anything is said")
+        self.assertGreater(before[0], 0)
+        r.arabic.set_progress((0, 4))
+        mid = self.drawn_colours(r)
+        self.assertGreater(mid[1], 0, "the words said did not turn red")
+        self.assertGreater(mid[0], 0, "the words not yet said were reddened too")
+        r.arabic.set_progress((0, len(r.passages.items[1].arabic.split()) - 1))
+        end = self.drawn_colours(r)
+        self.assertGreater(end[1], mid[1])
+        self.assertEqual(0, end[0], "a word is left green at the end")
+
+    def test_the_stopped_voice_clears_the_red(self):
+        w = self.window()
+        r = self.kalima(w, 1)
+        TheEditsOf282Test.stub_audio(self, w, r)
+        r.start_saying()
+        r.arabic.set_progress((0, 3))
+        r.stop_saying()
+        self.assertEqual(0, self.drawn_colours(r)[1])
+
+    def test_the_translation_fits_the_band_for_every_kalima_in_every_language_and_on_both_screens(self):
+        from salaah.passages import FRAME_BAND
+        for lang in ("en", "fr", "ur", "ar", "zh", "bn"):
+            for size in ((1920, 1080), (1920, 1200)):
+                w = self.window(lang=lang)
+                w.resize(*size)
+                settle(10)
+                r = self.kalima(w, 0)
+                for n in range(6):
+                    with self.subTest((lang, size, n + 1)):
+                        w.open_passage("kalima", n)
+                        settle(8)
+                        band = r.frame.region(FRAME_BAND)
+                        f = r.frame
+                        total = sum(f.block_height(band.width(), f.meaning_px, f.said_px))
+                        self.assertLessEqual(total, band.height() + 2, "the words overflow the band")
+                        self.assertGreaterEqual(f.meaning.geometry().top(), band.top())
+                        self.assertLessEqual(f.meaning.geometry().bottom(), band.bottom() + 1)
+
+    def test_the_words_use_the_bottom_quarter_and_the_arabic_the_rest(self):
+        w = self.window()
+        r = self.kalima(w, 0)
+        f = r.frame
+        left, top, scale = f.placement()
+        self.assertGreater(f.arabic.geometry().top(), top)
+        self.assertLessEqual(f.arabic.geometry().bottom(), top + 405 * scale)
+        self.assertGreater(f.said.geometry().top(), top + 432 * scale, "the words start above the divider")
+        self.assertLessEqual(f.meaning.geometry().bottom(), top + 562 * scale)
+
+    def test_the_words_have_no_background_of_their_own(self):
+        """They sit on the cream frame: a white box round them showed in the first build."""
+        w = self.window(theme="dark")
+        r = self.kalima(w, 5)
+        for label in (r.said, r.meaning):
+            self.assertIn("background:transparent", label.styleSheet())
+
+    def test_a_mat_with_no_frame_pictures_still_shows_readable_cream(self):
+        w = self.window(theme="dark")
+        r = self.kalima(w, 0)
+        r.frame.picture = QtGui.QPixmap()
+        r.frame.update()
+        img = r.frame.grab().toImage()
+        left, top, scale = r.frame.placement()
+        self.assertGreater(QtGui.QColor(img.pixel(int(left + 60 * scale), int(top + 300 * scale))).lightness(), 200,
+                           "no card behind the green ink")
+
+    def test_the_play_button_is_the_qurans_size_and_the_back_and_arrows_stay_where_they_were(self):
+        from salaah.reading import RECITE_SHARE
+        w = self.window()
+        r = self.kalima(w, 0)
+        self.assertEqual(int(r.earlier.height() * RECITE_SHARE), r.say_button.height())
+        w.open_section("kalima")
+        settle(5)
+        bar = w.kalima_picture.banner
+        w.open_passage("kalima", 0)
+        settle(10)
+        for name in ("back_button", "earlier", "later"):
+            a = getattr(bar, name).mapTo(w, QtCore.QPoint(0, 0))
+            b = getattr(r, name).mapTo(w, QtCore.QPoint(0, 0))
+            self.assertEqual((a.x(), a.y()), (b.x(), b.y()), f"{name} moved off the parent's place")
+
+    def test_the_quran_reader_is_untouched_by_the_kalima_play_change(self):
+        from salaah.reading import RECITE_SHARE
+        self.assertEqual(1.8, RECITE_SHARE)

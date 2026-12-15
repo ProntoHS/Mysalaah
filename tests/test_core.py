@@ -11725,45 +11725,91 @@ class TheTilesOf287Test(unittest.TestCase):
 
     KALIMA = ASSETS / "content" / "topics" / "kalima"
 
-    def kalima_tiles(self):
-        data = json.loads((self.KALIMA / "six-kalimas.json").read_text(encoding="utf-8"))
-        self.assertEqual([1920, 1080], data["size"])
-        return data["tiles"]
+    KALIMA_NAMES = ("tayyabah", "shahadat", "tamjeed", "tawheed", "istighfar", "radd-e-kufr")
+    LANGS10 = ("en", "ar", "ur", "es", "fr", "pt", "ru", "hi", "bn", "zh")
 
-    def test_there_is_one_picture_of_the_six_kalima_per_theme_and_none_per_language(self):
+    def test_the_old_one_english_picture_and_its_columns_are_gone(self):
+        for theme in self.THEMES:
+            self.assertFalse((self.KALIMA / theme).exists(), f"the {theme} picture is still here")
+        self.assertFalse((self.KALIMA / "six-kalimas.json").exists())
+
+    def test_the_menu_is_a_film_and_its_mirror_at_the_size_the_taps_are_drawn_for(self):
+        """2.99. The pack: 1280x580, 72 frames, and the same film mirrored for Arabic and Urdu."""
         from PIL import Image
-        for theme in self.THEMES:
-            self.assertEqual((1920, 1080), Image.open(self.KALIMA / theme / "six-kalimas.png").size, theme)
-            self.assertEqual(["six-kalimas.png"], sorted(p.name for p in (self.KALIMA / theme).iterdir()),
-                             "the six kalima are one English picture for every language")
+        for name in ("01.gif", "01-rtl.gif"):
+            im = Image.open(self.KALIMA / "films" / name)
+            self.assertEqual((1280, 580), im.size, name)
+            self.assertEqual(72, im.n_frames, name)
 
-    def test_the_six_columns_stand_where_the_columns_are_drawn(self):
+    def test_the_six_taps_name_the_six_kalima_in_order_and_do_not_overlap(self):
+        data = json.loads((self.KALIMA / "menu" / "taps.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(self.KALIMA_NAMES), data["order"])
+        self.assertEqual([1280, 580], data["canvas"])
+        for side in ("ltr", "rtl"):
+            boxes = [data[side][k]["tap"] for k in data["order"]]
+            for i, (x, y, w, h) in enumerate(boxes):
+                self.assertLessEqual(x + w, 1280)
+                self.assertLessEqual(y + h, 580)
+                for j, (x2, y2, w2, h2) in enumerate(boxes[:i]):
+                    self.assertTrue(x >= x2 + w2 or x2 >= x + w or y >= y2 + h2 or y2 >= y + h,
+                                    f"{side}: taps {j + 1} and {i + 1} overlap")
+        # the mirror: the first kalima is at the far right of the top row
+        self.assertGreater(data["rtl"]["tayyabah"]["tap"][0], data["rtl"]["shahadat"]["tap"][0])
+        self.assertLess(data["ltr"]["tayyabah"]["tap"][0], data["ltr"]["shahadat"]["tap"][0])
+
+    def test_every_name_has_a_label_in_every_language_at_one_size(self):
         from PIL import Image
-        tiles = self.kalima_tiles()
-        self.assertEqual(6, len(tiles))
-        for a, b in zip(tiles, tiles[1:]):
-            self.assertGreater(b[0], a[0] + a[2], "two columns overlap, or they are out of order")
-        for theme in self.THEMES:
-            im = Image.open(self.KALIMA / theme / "six-kalimas.png")
-            bg = self.rgb_at(im, 2, 2)
-            for i, (x, y, w, h) in enumerate(tiles):
-                with self.subTest((theme, i + 1)):
-                    self.assertLessEqual(x + w, 1920)
-                    self.assertLessEqual(y + h, 1080)
-                    self.assertNotEqual(bg, self.rgb_at(im, x + 12, y + 30), "the column's heading is not here")
-                    self.assertEqual(bg, self.rgb_at(im, x + w // 2, y - 12), "something is drawn above the column")
-                    if i:
-                        gap = x - 9
-                        self.assertEqual(bg, self.rgb_at(im, gap, y + h // 2), "the gap is not empty")
+        for key in self.KALIMA_NAMES:
+            for lang in self.LANGS10:
+                with self.subTest((key, lang)):
+                    path = self.KALIMA / "menu" / "labels" / f"{key}.{lang}.png"
+                    self.assertTrue(path.is_file())
+                    self.assertEqual((148, 130), Image.open(path).size)
 
-    def test_the_kalima_picture_is_found_by_theme_and_is_none_when_it_is_missing(self):
-        from salaah.topics import kalima_picture, kalima_tiles
-        for theme in self.THEMES:
-            self.assertTrue(str(kalima_picture(ASSETS, theme)).endswith(f"kalima/{theme}/six-kalimas.png"))
+    def test_the_menu_is_found_by_the_picture_menu_machinery_for_every_language(self):
+        from salaah.topics import menu_film, menu_taps
+        for lang in self.LANGS10:
+            with self.subTest(lang):
+                want = "01-rtl.gif" if lang in ("ar", "ur") else "01.gif"
+                self.assertEqual(want, menu_film(ASSETS, "kalima", lang).name)
+                taps, labels, canvas = menu_taps(ASSETS, "kalima", lang)
+                self.assertEqual((6, 6, (1280, 580)), (len(taps), len(labels), canvas))
         with tempfile.TemporaryDirectory() as empty:
-            self.assertIsNone(kalima_picture(Path(empty), "light"))
-            self.assertEqual([], kalima_tiles(Path(empty)))
-        self.assertEqual([tuple(t) for t in self.kalima_tiles()], kalima_tiles(ASSETS))
+            self.assertIsNone(menu_film(Path(empty), "kalima", "en"))
+            self.assertEqual([], menu_taps(Path(empty), "kalima", "en")[0])
+
+    def test_each_kalima_has_a_frame_with_the_arabic_rubbed_out_and_the_band_plain(self):
+        """The Arabic is drawn live, so it must not also be in the picture; and the band the words
+        go in, under the divider, is plain."""
+        from PIL import Image
+        from salaah.passages import FRAME_ARABIC, FRAME_BAND, FRAME_SIZE, frame_picture
+        for n in range(1, 7):
+            with self.subTest(n):
+                path = frame_picture(ASSETS, n)
+                self.assertIsNotNone(path)
+                im = Image.open(path).convert("RGB")
+                self.assertEqual(FRAME_SIZE, im.size)
+                ground = im.getpixel((640, 500))
+                for name, (x, y, w, h) in (("arabic", FRAME_ARABIC), ("band", FRAME_BAND)):
+                    box = im.crop((x, y, x + w, y + h))
+                    self.assertEqual({ground}, set(box.getdata()), f"something is drawn in the {name} zone")
+                # but the frame is not blank: the number and the divider are there
+                self.assertNotEqual({ground}, set(im.crop((30, 30, 100, 100)).getdata()))
+                self.assertNotEqual({ground}, set(im.crop((440, 410, 840, 426)).getdata()))
+        self.assertIsNone(frame_picture(ASSETS, 7))
+
+    def test_the_arabic_zone_is_the_top_three_quarters_and_the_band_is_under_the_divider(self):
+        from salaah.passages import FRAME_ARABIC, FRAME_BAND
+        self.assertLessEqual(FRAME_ARABIC[1] + FRAME_ARABIC[3], 405, "the Arabic runs onto the divider")
+        self.assertGreater(FRAME_BAND[1], 432, "the words start above the divider")
+        self.assertLessEqual(FRAME_BAND[1] + FRAME_BAND[3], 562, "the words run through the frame")
+        self.assertGreaterEqual(FRAME_ARABIC[0], 110, "the Arabic runs into the number")
+
+    def test_the_play_button_is_the_quran_recite_buttons_size(self):
+        from salaah.passages import KALIMA_PLAY_SHARE
+        from salaah.reading import RECITE_SHARE
+        self.assertEqual(RECITE_SHARE, KALIMA_PLAY_SHARE)
+        self.assertEqual(1.8, KALIMA_PLAY_SHARE)
 
     def test_the_wudu_title_is_in_every_language_but_arabic(self):
         from salaah.topics import banner_title

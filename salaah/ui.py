@@ -372,18 +372,21 @@ class Countdown(QtWidgets.QWidget):
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
         side = min(self.width(), self.height())
-        white = QtGui.QColor("#FFFFFF")
+        # RED, THE BACK BUTTONS' RED, since 2.99. Harry, 15 December 2026: "the countdown timer in
+        # update box is great but make it red instead of white." The track, the ring and the
+        # numbers all take it; the box is black, where this red reads.
+        red = QtGui.QColor(COUNTDOWN_RED)
         width = max(2.0, side * 0.09)
         box = QtCore.QRectF(width / 2, width / 2, side - width, side - width)
         # The whole ring, faint, and over it the part still to go, emptying from the top.
-        faint = QtGui.QColor(white)
+        faint = QtGui.QColor(red)
         faint.setAlpha(70)
         pen = QtGui.QPen(faint)
         pen.setWidthF(width)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawEllipse(box)
-        pen = QtGui.QPen(white)
+        pen = QtGui.QPen(red)
         pen.setWidthF(width)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(pen)
@@ -395,7 +398,7 @@ class Countdown(QtWidgets.QWidget):
         font.setBold(True)
         font.setPixelSize(max(8, round(side * (0.27 if len(text) > 4 else 0.31))))
         painter.setFont(font)
-        painter.setPen(white)
+        painter.setPen(red)
         painter.drawText(QtCore.QRectF(0, 0, side, side), int(Qt.AlignmentFlag.AlignCenter), text)
         painter.end()
 
@@ -647,6 +650,8 @@ STONE = "#6B737A"
 LINE = "#D9DCD6"
 MINT = "#3C8D6B"
 BRICK = "#B4443A"
+#: The update box's countdown, 2.99: the same red as Back and the other ways out.
+COUNTDOWN_RED = BRICK
 #: The one type size on the prayer screen's strip -- prayer, rak'ah, Translation and
 #: Transliteration alike, at 1080p. 2.74. See ThePrayerStripFitsTest for how it was chosen.
 STRIP_WORDS = 30

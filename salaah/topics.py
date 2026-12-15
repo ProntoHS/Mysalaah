@@ -415,97 +415,21 @@ class FittedPicture(QtWidgets.QLabel):
         self.rescale()
 
 
-class TappablePicture(FittedPicture):
-    """A fitted picture with touch targets drawn on it (2.87: the six kalima).
-
-    [tiles] are rectangles in the PICTURE's own pixels -- (x, y, width, height) -- and `tapped`
-    carries the number, from 1, of the one that was touched. The picture is drawn aspect-fit in
-    the middle of the label, so a touch is turned into picture pixels the way it was drawn
-    rather than being compared with the label's own size, which on a screen of another shape
-    would be off by the bars either side. A tile lights while a finger is on it.
-    """
-
-    tapped = Signal(int)
-
-    PAD = 7             # of the picture's pixels, into the gap: under half of it
-
-    def __init__(self, window):
-        super().__init__(window)
-        self.tiles: list[tuple] = []
-        self.down = -1
-        self.lit = -1
-
-    def placement(self) -> tuple[float, float, float]:
-        """Where the picture is drawn: the left, the top and the scale from picture to screen."""
-        shown = self.pixmap()
-        if self.source.isNull() or shown is None or shown.isNull():
-            return 0.0, 0.0, 1.0
-        wide, high = shown.deviceIndependentSize().width(), shown.deviceIndependentSize().height()
-        return (self.width() - wide) / 2, (self.height() - high) / 2, wide / self.source.width()
-
-    def tile_at(self, pos) -> int:
-        left, top, scale = self.placement()
-        if scale <= 0:
-            return -1
-        x, y = (pos.x() - left) / scale, (pos.y() - top) / scale
-        for i, (tx, ty, tw, th) in enumerate(self.tiles):
-            if tx - self.PAD <= x <= tx + tw + self.PAD and ty - self.PAD <= y <= ty + th + self.PAD:
-                return i
-        return -1
-
-    def mousePressEvent(self, ev):
-        self.down = self.lit = self.tile_at(ev.position().toPoint())
-        self.update()
-        super().mousePressEvent(ev)
-
-    def mouseReleaseEvent(self, ev):
-        was, self.down, self.lit = self.down, -1, -1
-        self.update()
-        if was >= 0 and self.tile_at(ev.position().toPoint()) == was:
-            self.tapped.emit(was + 1)
-        super().mouseReleaseEvent(ev)
-
-    def paintEvent(self, ev):
-        super().paintEvent(ev)
-        if self.lit < 0 or self.lit >= len(self.tiles):
-            return
-        left, top, scale = self.placement()
-        x, y, w, h = self.tiles[self.lit]
-        painter = QtGui.QPainter(self)
-        light = QtGui.QColor(self.background()).lightness() > 128
-        painter.fillRect(QtCore.QRectF(left + x * scale, top + y * scale, w * scale, h * scale),
-                         QtGui.QColor(0, 0, 0, 40) if light else QtGui.QColor(255, 255, 255, 50))
-
-
-KALIMA_FOLDER = ("content", "topics", "kalima")
-
-
-def kalima_picture(assets: Path, theme: str) -> Path | None:
-    """The picture of the six kalima for a theme: one drawing, English, for every language (Harry,
-    12 December 2026: the six kalima do not need a language pack, "this will be the default for
-    all languages")."""
-    path = assets.joinpath(*KALIMA_FOLDER) / theme / "six-kalimas.png"
-    return path if path.is_file() else None
-
-
-def kalima_tiles(assets: Path) -> list[tuple]:
-    """The six columns as (x, y, width, height) in the picture's pixels, from six-kalimas.json."""
-    try:
-        data = json.loads((assets.joinpath(*KALIMA_FOLDER) / "six-kalimas.json")
-                          .read_text(encoding="utf-8"))
-        return [tuple(int(v) for v in t) for t in data["tiles"]]
-    except (OSError, ValueError, KeyError, TypeError):
-        return []
+KALIMA_TOPIC = "kalima"
 
 
 class KalimaPicture(QtWidgets.QWidget):
-    """The six kalima as one picture with six touchable columns, in place of the mosque's six
-    arches (2.87). Harry, 12 December 2026: "I want to remove the main 6 kalima page with the 6
-    doors and instead replace it with the image supplied in the zip ... I want each tile to be
-    clickable and proceed to the page that was already wired previously."
+    """The six kalima as a picture to touch, in place of the mosque's six arches (2.87) -- and
+    since 2.99 an animated one: each parchment glows in turn, its name is written over it in the
+    mat's language, and a touch opens that kalima's page. Harry, 15 December 2026: "i want to
+    replace the 6 kalima version with this one instead. i have a main menu image & 5 [six]
+    individual pages."
 
-    Back, the title and < > are the same bar the other Knowledge pages wear. `chose` carries the
-    kalima's number, from 1, and the window opens the page it has always opened for it.
+    It is the picture menu the pillars, the articles of faith and Wu'du have (TapFilm, menu_film,
+    menu_taps), whose files sit in assets/content/topics/kalima: films/01.gif, and 01-rtl.gif
+    mirrored for Arabic and Urdu; menu/taps.json and menu/labels/. Back, the title and < > are
+    the bar the other Knowledge pages wear. `chose` carries the kalima's number, from 1, and the
+    window opens the page it has always opened for it.
     """
 
     chose = Signal(int)
@@ -523,25 +447,29 @@ class KalimaPicture(QtWidgets.QWidget):
         self.banner.back.connect(self.back.emit)
         self.banner.step.connect(self.step.emit)
         lay.addWidget(self.banner)
-        self.picture = TappablePicture(window)
-        self.picture.tiles = kalima_tiles(window.assets)
-        self.picture.tapped.connect(self.chose.emit)
-        lay.addWidget(self.picture, 1)
+        self.film = TapFilm()
+        self.film.tapped.connect(self.chose.emit)
+        lay.addWidget(self.film, 1)
         self.show_it()
+
+    def lang(self) -> str:
+        return self.win.settings.lang or "en"
 
     @property
     def ready(self) -> bool:
-        return bool(self.picture.tiles) and any(
-            kalima_picture(self.win.assets, t) for t in ("colour", "light", "dark"))
+        taps = menu_taps(self.win.assets, KALIMA_TOPIC, self.lang())[0]
+        return len(taps) == 6 and menu_film(self.win.assets, KALIMA_TOPIC, "en") is not None
 
     def show_it(self) -> None:
-        theme = self.win.settings.theme or "light"
-        path = kalima_picture(self.win.assets, theme)
-        if path is None:
-            return
-        if self.picture.path != str(path):
-            self.picture.show_picture(path)
-        self.setStyleSheet(f"QWidget#kalimaPicture {{ background:{self.picture.background()}; }}")
+        """The film and the names for the mat's language, as of now."""
+        from .theme import palette
+        lang = self.lang()
+        path = menu_film(self.win.assets, KALIMA_TOPIC, lang)
+        taps, labels, canvas = menu_taps(self.win.assets, KALIMA_TOPIC, lang)
+        self.film.set_menu(taps, labels, canvas)
+        if path is not None:
+            self.film.show_path(path)
+        self.setStyleSheet(f"QWidget#kalimaPicture {{ background:{palette().paper}; }}")
 
     def showEvent(self, ev):
         super().showEvent(ev)

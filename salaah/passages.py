@@ -25,6 +25,7 @@ from pathlib import Path
 from .audio import WHOLE, Span
 from .mosque import MosqueScreen
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
+from .reading import RECITE_SHARE
 from .render import ArrowButton, Fonts, TextBox, arrows_to_the_edge, edge_px
 
 # The Arabic is never drawn smaller than this (at 1080p), nor larger.
@@ -56,19 +57,174 @@ STOP = "\u25a0"
 #: reader were not asked about.
 KALIMA = "kalima"
 
-#: The play button on a kalima page, as a share of the arrows' height: 1, the same as Back and
-#: the arrows, so the bar matches the six kalima's own page (2.93).
-KALIMA_PLAY_SHARE = 1.0
+#: The play button on a kalima page, as a share of the arrows' height: the Qur'an reader's own,
+#: 1.8 (2.99). Harry, 15 December 2026: "make this play button the same size as the play button in
+#: quran recitation." It was 1 (2.93) so the bar would match the six kalima's own page; the
+#: asking since is the later one, and it is the Qur'an's number rather than a copy of it so the
+#: two cannot drift apart.
+KALIMA_PLAY_SHARE = RECITE_SHARE
 #: The translation under the Arabic, as a multiple of the 30px it was. TWICE since 2.84: Harry,
 #: 12 December 2026, "I had you previously increase the translation text for 6 kalima by 3x, it
 #: should have been 2x." Where it fits; the longest kalima may not, and a translation that pushes
 #: the Arabic off the page is worse than one that is a little smaller. See PassageReader.fit_the_meaning.
 MEANING_TIMES = 2
 MEANING_BASE_PX = 30
-#: How much of the page the translation may take, whatever it is multiplied by.
-MEANING_SHARE = 0.46
 #: After the last word, the page stays red for this long (ms), then goes white. As the Qur'an.
 RED_AFTER_THE_END = 2500
+
+
+#: THE SIX KALIMA'S PAGES, since 2.99: one frame each (assets/content/topics/kalima/pages/N.png,
+#: 1280x580, the Arabic rubbed out of the artwork) with the Arabic drawn over it LIVE, so each
+#: word can turn red as it is said, and the translation in the band under the divider.
+#: Harry, 15 December 2026: "i want the words to change red ... one fitted block, make use of the
+#: 25% space." The frame is cream whatever the theme, so the ink is its own and not the theme's.
+KALIMA_PAGES = ("content", "topics", "kalima", "pages")
+FRAME_SIZE = (1280, 580)
+#: (x, y, width, height) in the frame's own pixels: where the Arabic goes (the top three
+#: quarters, above the divider at y 418) and the band below it for the words.
+FRAME_ARABIC = (120, 36, 1040, 362)
+FRAME_BAND = (80, 436, 1120, 124)
+FRAME_PAPER = "#FCF8EC"
+FRAME_INK = "#20463F"          # the artwork's own green
+FRAME_SAID = "#6A5A3C"
+FRAME_RED = "#C0392B"          # the Qur'an's red for a word being said, on a light page
+#: The words in the band are as large as they will go down from this (a multiple of 30px, as
+#: before) and never smaller than FRAME_FLOOR_PX; the transliteration goes at SAID_SHARE of it.
+FRAME_FLOOR_PX = 20
+SAID_SHARE = 0.7
+
+
+def frame_picture(assets: Path, number: int) -> Path | None:
+    path = Path(assets).joinpath(*KALIMA_PAGES) / f"{number}.png"
+    return path if path.is_file() else None
+
+
+class KalimaFrame(QtWidgets.QWidget):
+    """One kalima's page: the frame, the Arabic over it, and the words in the band below.
+
+    The picture is drawn aspect-fit and the three things on it are placed by the same scale, so
+    a screen of another shape moves nothing relative to the frame. The transliteration and the
+    translation are ONE BLOCK, fitted together: the biggest the translation will go (twice the
+    old size, as 2.84) while both still fit in the band, centred in it.
+    """
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.setObjectName("kalimaFrame")
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
+                           QtWidgets.QSizePolicy.Policy.Expanding)
+        self.number = 0
+        self.picture = QtGui.QPixmap()
+        self.arabic = TextBox(Fonts.arabic(window.settings.arabic_font),
+                              ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
+        self.arabic.setParent(self)
+        self.arabic.scale = window.s
+        self.arabic.ink_color = FRAME_INK
+        self.arabic.highlight_color = FRAME_RED
+        self.said = QtWidgets.QLabel(self)
+        self.said.setObjectName("passageSaid")
+        self.said.setWordWrap(True)
+        self.said.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.meaning = QtWidgets.QLabel(self)
+        self.meaning.setObjectName("kalimaMeaning")
+        self.meaning.setWordWrap(True)
+        self.meaning.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.meaning_px = 0
+        self.said_px = 0
+        self.shown = (0, 0)
+
+    def show_page(self, number: int) -> None:
+        if number == self.number:
+            return
+        self.number = number
+        path = frame_picture(self.win.assets, number)
+        self.picture = QtGui.QPixmap(str(path)) if path else QtGui.QPixmap()
+        self.update()
+
+    def placement(self) -> tuple[float, float, float]:
+        """The left, the top and the scale from frame pixels to screen pixels."""
+        wide, high = FRAME_SIZE
+        scale = min(self.width() / wide, self.height() / high) if self.width() > 0 else 1.0
+        return ((self.width() - wide * scale) / 2, (self.height() - high * scale) / 2, scale)
+
+    def region(self, box: tuple) -> QtCore.QRect:
+        left, top, scale = self.placement()
+        x, y, w, h = box
+        return QtCore.QRect(round(left + x * scale), round(top + y * scale),
+                            max(1, round(w * scale)), max(1, round(h * scale)))
+
+    def paintEvent(self, _):
+        left, top, scale = self.placement()
+        wide, high = FRAME_SIZE
+        where = QtCore.QRectF(left, top, wide * scale, high * scale)
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        if self.picture.isNull():
+            # No frame on this mat (an update that brought the code and not the pictures): a
+            # plain cream card, so the green ink is never left on a dark page.
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QtGui.QColor(FRAME_PAPER))
+            p.drawRoundedRect(where, 24 * scale, 24 * scale)
+        else:
+            p.drawPixmap(where, self.picture, QtCore.QRectF(self.picture.rect()))
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.lay_out()
+
+    def lay_out(self) -> None:
+        """Put the Arabic and the block of words where the frame has room for them."""
+        self.arabic.setGeometry(self.region(FRAME_ARABIC))
+        band = self.region(FRAME_BAND)
+        self.fit_the_words(band)
+
+    def block_height(self, width: int, size: int, said_size: int) -> tuple[int, int]:
+        """(the transliteration's height, the translation's) at these sizes, wrapped to [width]."""
+        flags = int(Qt.TextFlag.TextWordWrap) | int(Qt.AlignmentFlag.AlignCenter)
+        heights = []
+        for label, px, italic in ((self.said, said_size, True), (self.meaning, size, False)):
+            text = label.text()
+            if not text or label.isHidden():
+                heights.append(0)
+                continue
+            font = QtGui.QFont(label.font())
+            font.setPixelSize(px)
+            font.setItalic(italic)
+            heights.append(QtGui.QFontMetrics(font).boundingRect(
+                QtCore.QRect(0, 0, width, 10 ** 5), flags, text).height())
+        return heights[0], heights[1]
+
+    def fit_the_words(self, band: QtCore.QRect | None = None) -> None:
+        band = band or self.region(FRAME_BAND)
+        if band.width() <= 0 or band.height() <= 0:
+            return
+        px = self.win.px
+        size = px(MEANING_BASE_PX * MEANING_TIMES)
+        floor = px(FRAME_FLOOR_PX)
+        gap = px(6)
+        step = max(1, px(2))
+        while True:
+            said_size = max(px(14), round(size * SAID_SHARE))
+            said_h, mean_h = self.block_height(band.width(), size, said_size)
+            both = said_h and mean_h
+            total = said_h + mean_h + (gap if both else 0)
+            if total <= band.height() or size <= floor:
+                break
+            size = max(floor, size - step)
+        top = band.top() + max(0, (band.height() - total) // 2)
+        self.said.setGeometry(band.left(), top, band.width(), said_h)
+        self.meaning.setGeometry(band.left(), top + said_h + (gap if both else 0),
+                                 band.width(), mean_h)
+        if (size, said_size) != self.shown:
+            # A style sheet on the labels themselves, because the app's own sheet sets every
+            # widget's type size and colour and a setFont() is quietly overruled by it.
+            self.shown = (size, said_size)
+            self.meaning_px, self.said_px = size, said_size
+            self.meaning.setStyleSheet(f"font-size:{size}px; color:{FRAME_INK}; background:transparent;")
+            self.said.setStyleSheet(f"font-size:{said_size}px; color:{FRAME_SAID}; "
+                                    f"font-style:italic; background:transparent;")
 
 
 @dataclass(frozen=True)
@@ -343,7 +499,11 @@ class PassageReader(QtWidgets.QWidget):
         self.back_button.setObjectName("readerBack" if self.large else "backButton")
         self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.back_button.clicked.connect(self.back.emit)
-        bar.addWidget(self.back_button)
+        # TOP-ALIGNED ON THE KALIMA (2.99): the play button is the Qur'an's size now, 1.8 times the
+        # arrows, so a centred bar would drop Back and the arrows below where the six kalima's own
+        # banner has them. At the top they stay put and the play button hangs below them.
+        top = Qt.AlignmentFlag.AlignTop if self.large else Qt.AlignmentFlag(0)
+        bar.addWidget(self.back_button, 0, top)
 
         self.say_button = QtWidgets.QPushButton("" if self.large else PLAY)
         self.say_button.setObjectName("reciteButton")
@@ -354,7 +514,7 @@ class PassageReader(QtWidgets.QWidget):
 
         self.title = QtWidgets.QLabel()
         self.title.setObjectName("readerTitle")
-        bar.addWidget(self.title)
+        bar.addWidget(self.title, 0, top)
         bar.addStretch(1)
 
         # The language buttons that sat here have gone, with the matching row on the Qur'an
@@ -372,9 +532,9 @@ class PassageReader(QtWidgets.QWidget):
             b.clicked.connect(lambda _=False, f=forward: self.turn(f))
         self.where = QtWidgets.QLabel()
         self.where.setObjectName("readerWhere")
-        bar.addWidget(self.earlier)
+        bar.addWidget(self.earlier, 0, top)
         bar.addWidget(self.where)
-        bar.addWidget(self.later)
+        bar.addWidget(self.later, 0, top)
         # "1 of 6" has gone from the kalima: the arrows grey at either end and say the same.
         self.where.setVisible(not self.large)
         outer.addLayout(bar)
@@ -385,22 +545,29 @@ class PassageReader(QtWidgets.QWidget):
         body.setSpacing(self.win.px(8))
         outer.addLayout(body, 1)
 
-        self.arabic = TextBox(Fonts.arabic(self.win.settings.arabic_font),
-                              ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
-        self.arabic.scale = self.win.s
-        body.addWidget(self.arabic, 3)
+        if self.large:
+            # The kalima's page is a frame with the words laid on it (2.99): KalimaFrame.
+            self.frame = KalimaFrame(self.win)
+            body.addWidget(self.frame, 1)
+            self.arabic, self.said, self.meaning = (self.frame.arabic, self.frame.said,
+                                                    self.frame.meaning)
+        else:
+            self.arabic = TextBox(Fonts.arabic(self.win.settings.arabic_font),
+                                  ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
+            self.arabic.scale = self.win.s
+            body.addWidget(self.arabic, 3)
 
-        self.said = QtWidgets.QLabel()
-        self.said.setObjectName("passageSaid")
-        self.said.setWordWrap(True)
-        self.said.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        body.addWidget(self.said, 0)
+            self.said = QtWidgets.QLabel()
+            self.said.setObjectName("passageSaid")
+            self.said.setWordWrap(True)
+            self.said.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            body.addWidget(self.said, 0)
 
-        self.meaning = QtWidgets.QLabel()
-        self.meaning.setObjectName("kalimaMeaning" if self.large else "passageMeaning")
-        self.meaning.setWordWrap(True)
-        self.meaning.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        body.addWidget(self.meaning, 0)
+            self.meaning = QtWidgets.QLabel()
+            self.meaning.setObjectName("passageMeaning")
+            self.meaning.setWordWrap(True)
+            self.meaning.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            body.addWidget(self.meaning, 0)
 
         self.saying = False
         self.follow = QtCore.QTimer(self)
@@ -460,34 +627,16 @@ class PassageReader(QtWidgets.QWidget):
             self.fit_the_meaning()
 
     def fit_the_meaning(self) -> None:
-        """The translation three times its old size where that fits, smaller where it does not.
-        Measured, not guessed: the longest kalima at three times the size would take the page."""
+        """The words in the band under the Arabic, as large as the band lets them be: measured,
+        not guessed, because the longest kalima's translation at twice the old size would not
+        fit. KalimaFrame does it, the transliteration and the translation as one block."""
         if not self.large:
             return
-        text = self.meaning.text()
-        if not text or self.width() <= 0:
-            return
-        top = self.win.px(MEANING_BASE_PX * MEANING_TIMES)
-        floor = self.win.px(MEANING_BASE_PX)
-        width = max(1, self.meaning.width() or self.width() - self.win.px(40))
-        allowed = int(self.height() * MEANING_SHARE) if self.height() > 0 else 10 ** 6
-        flags = int(Qt.TextFlag.TextWordWrap) | int(Qt.AlignmentFlag.AlignCenter)
-        font = QtGui.QFont(self.meaning.font())
-        size = top
-        while size > floor:
-            font.setPixelSize(size)
-            box = QtGui.QFontMetrics(font).boundingRect(QtCore.QRect(0, 0, width, 10 ** 5),
-                                                         flags, text)
-            if box.height() <= allowed:
-                break
-            size -= max(1, self.win.px(2))
-        size = max(size, floor)
-        if getattr(self, "meaning_px", None) != size:
-            # A style sheet on the label itself, because the app's own sheet sets every widget's
-            # type size and a setFont() is quietly overruled by it (found by measuring: the
-            # label stayed at 24).
-            self.meaning_px = size
-            self.meaning.setStyleSheet(f"font-size:{size}px;")
+        self.frame.lay_out()
+
+    @property
+    def meaning_px(self) -> int:
+        return self.frame.meaning_px if self.large else 0
 
     # Saying it aloud
 
@@ -609,6 +758,8 @@ class PassageReader(QtWidgets.QWidget):
             self.say_where()
             return
         lang = self.language()
+        if self.large:
+            self.frame.show_page(self.at + 1)
         self.title.setText(f"{item.title} · {item.ref}" if item.ref else item.title)
         # The sayings show no Arabic at all. Harry asked for the translation and the play
         # button and nothing else, and a reader that still opened on the Arabic would be the
