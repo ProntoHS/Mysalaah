@@ -33269,90 +33269,6 @@ class TheEditsOf284Test(unittest.TestCase):
         settle(10)
         return w.topic_screen
 
-    def test_the_pillars_are_one_page_in_the_look_of_each_theme(self):
-        """Colour: black with five coloured columns. Light: white, grey boxes, black lines. Dark:
-        black, grey boxes, white lines. All three are Harry's artwork."""
-        looks = {"colour": ("#000000", "#FFFFFF"), "light": ("#FFFFFF", "#000000"),
-                 "dark": ("#000000", "#FFFFFF")}
-        for theme, (page, ink) in looks.items():
-            with self.subTest(theme):
-                w = self.window(theme=theme)
-                screen = self.open_pillars(w)
-                board = screen.board
-                self.assertTrue(board.isVisible())
-                self.assertEqual(1, len(screen.pages))
-                self.assertEqual(5, len(board.texts))
-                self.assertEqual("The Five Pillars of Islam", board.title.text())
-                self.assertEqual("Islam is built on five", board.sub.text())
-                self.assertTrue(screen.where.isHidden(), "the page counter is gone")
-                self.assertFalse(screen.title.isHidden(), "the title belongs in the top bar")
-                self.assertEqual(board.title.text(), screen.title.text())
-                image = screen.grab().toImage()
-                shot = board.grab().toImage()
-                for fx, fy in ((0.02, 0.5), (0.5, 0.97), (0.98, 0.3)):
-                    self.assertEqual(QtGui.QColor(page).rgb(),
-                                     shot.pixelColor(int(shot.width() * fx), int(shot.height() * fy)).rgb(),
-                                     f"{theme}: the board is not {page} at {fx},{fy}")
-                seen_all = []
-                for i, colour in enumerate(("#FFD43B", "#4DB2FF", "#3EF0B4", "#FF6B8E", "#A78BFF")):
-                    x = int(image.width() * (i + 0.5) / 5)
-                    seen = {image.pixelColor(x, y).name().upper() for y in range(0, image.height(), 6)}
-                    seen_all.append(colour in seen)
-                if theme == "colour":
-                    self.assertTrue(all(seen_all), "the five colours are not all on the glass")
-                else:
-                    self.assertFalse(any(seen_all), f"{theme} shows the coloured columns")
-                    grey = "#AAAAAA" if theme == "light" else "#555555"
-                    seen = {image.pixelColor(int(image.width() * 0.1), y).name().upper()
-                            for y in range(0, image.height(), 3)}
-                    self.assertIn(grey, seen, f"{theme}: no grey boxes")
-                    # the ink: the sentences are drawn in the theme's ink on its page
-                    inks = {shot.pixelColor(x, y).name().upper() for x in range(0, shot.width(), 3)
-                            for y in range(0, shot.height(), 3)}
-                    self.assertIn(ink, inks, f"{theme}: nothing is drawn in {ink}")
-
-    def test_every_sentence_fits_its_column_in_every_language_and_the_lettering_is_legible(self):
-        for lang in ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar"):
-            with self.subTest(lang):
-                w = self.window(lang=lang)
-                screen = self.open_pillars(w)
-                board = screen.board
-                self.assertGreaterEqual(board.text_px, w.px(board.FLOOR_PX))
-                for t in board.texts:
-                    self.assertTrue(t.text().strip())
-                    need = t.heightForWidth(t.width()) if t.hasHeightForWidth() else t.sizeHint().height()
-                    self.assertLessEqual(need, t.height() + w.px(4),
-                                         f"{lang}: a sentence runs out of its column")
-                # Arabic shows the English: the pack gets no new strings
-                if lang == "ar":
-                    self.assertEqual("Shahada", board.names[0].text())
-
-    def test_a_small_screen_makes_the_sentences_smaller_and_they_still_fit(self):
-        w = self.window()
-        screen = self.open_pillars(w)
-        board = screen.board
-        big = board.text_px
-        w.resize(960, 540)
-        settle(20)
-        board.fit()
-        self.assertLess(board.text_px, big, "the sentences did not follow the screen down")
-        self.assertGreaterEqual(board.text_px, w.px(board.FLOOR_PX))
-        for t in board.texts:
-            need = t.heightForWidth(t.width()) if t.hasHeightForWidth() else t.sizeHint().height()
-            self.assertLessEqual(need, t.height() + w.px(4))
-
-    def test_back_leaves_the_board_and_the_next_topic_is_not_left_black(self):
-        w = self.window()
-        screen = self.open_pillars(w)
-        screen.back_button.click()
-        settle(10)
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-        w.chose_from_the_knowledge_menu("fasting")
-        settle(15)
-        self.assertTrue(w.topic_screen.board.isHidden())
-        self.assertEqual("", w.topic_screen.styleSheet(), "the next topic kept the black page")
-        self.assertFalse(w.topic_screen.later.isHidden())
-
 
 class TheEditsOf285Test(unittest.TestCase):
     """2.85: Back at the far left, no page counter, arrows that walk the Knowledge section, the 99
@@ -33524,49 +33440,6 @@ class TheEditsOf286Test(unittest.TestCase):
 
     # Item 2
 
-    def test_the_six_articles_are_one_picture_with_no_scrollbar_in_every_theme_and_language(self):
-        seen = set()
-        for theme in ("light", "dark", "colour"):
-            for lang in ("en", "ar", "ur", "zh"):
-                w = self.window(theme=theme, lang=lang)
-                screen = self.open(w, "iman")
-                self.assertTrue(screen.fitted.isVisible(), (theme, lang))
-                self.assertTrue(screen.scroller.isHidden(), "the six articles do not scroll")
-                self.assertFalse(screen.fitted.source.isNull(), (theme, lang))
-                self.assertTrue(screen.where.isHidden())
-                self.assertFalse(screen.title.isHidden(), "the top banner stays")
-                seen.add(screen.fitted.path)
-        self.assertEqual(12, len(seen))
-
-    def test_the_picture_is_drawn_whole_whatever_the_shape_of_the_screen(self):
-        w = self.window()
-        screen = self.open(w, "iman")
-        pix = screen.fitted.pixmap()
-        self.assertLessEqual(pix.width(), screen.fitted.width())
-        self.assertLessEqual(pix.height(), screen.fitted.height())
-        self.assertAlmostEqual(1920 / 1080, pix.width() / pix.height(), delta=0.02, msg="distorted")
-        self.assertTrue(pix.width() == screen.fitted.width() or pix.height() == screen.fitted.height(),
-                        "as large as it can be")
-
-    def test_every_six_articles_picture_is_1920_by_1080(self):
-        from PIL import Image
-        for theme in ("light", "dark", "colour"):
-            files = sorted((ASSETS / "content" / "topics" / "iman" / theme).glob("*.png"))
-            self.assertEqual(10, len(files), theme)
-            for f in files:
-                self.assertEqual((1920, 1080), Image.open(f).size, f.name)
-
-    def test_back_and_the_arrows_still_work_on_the_six_articles(self):
-        w = self.window()
-        screen = self.open(w, "iman")
-        self.assertLessEqual(screen.back_button.mapTo(screen, QtCore.QPoint(0, 0)).x(), 1)
-        screen.turn(True)
-        self.assertEqual("fasting", screen.topic)
-        screen.turn(False)
-        self.assertEqual("iman", screen.topic)
-        screen.turn(False)
-        self.assertEqual("pillars", screen.topic)
-
 
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
@@ -33635,8 +33508,14 @@ class TheEditsOf283Test(unittest.TestCase):
         self.assertEqual(0, screen.at)
         screen.turn(False)
         self.assertEqual("iman", screen.topic)
+        for _ in range(6):           # (2.96: the articles are a picture and six pages, from the last)
+            screen.turn(False)
+        self.assertEqual(0, screen.at)
         screen.turn(False)
         self.assertEqual("pillars", screen.topic)
+        for _ in range(5):           # (2.96: the pillars are a picture and five pages, from the last)
+            screen.turn(False)
+        self.assertEqual(0, screen.at)
         screen.turn(False)           # before the first topic are the six kalima (2.87)
         settle(10)
         self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
@@ -34273,12 +34152,12 @@ class TheEditsOf288Test(unittest.TestCase):
 
     def test_the_other_topics_and_the_names_page_have_no_film(self):
         w = self.window()
-        for name in ("pillars", "iman", "names"):
+        for name in ("names",):          # (the pillars and the articles have films since 2.96)
             screen = self.open(w, name)
             self.assertFalse(screen.film_panel.isVisible(), name)
             self.assertFalse(screen.film_panel.running(), name)
         # and the film of a filmed topic does not stay up when the same screen is reused for one
-        for filmed, other in (("seerah", "pillars"), ("fasting", "names"), ("seerah", "iman")):
+        for filmed, other in (("seerah", "names"), ("fasting", "names"), ("pillars", "names")):
             with self.subTest(f"{filmed} then {other}"):
                 screen = self.open(w, filmed, 1)
                 self.assertTrue(screen.film_panel.isVisible())
@@ -34605,7 +34484,7 @@ class TheEditsOf290Test(unittest.TestCase):
         screen = self.page(w, "seerah", 2)
         w.open_the_knowledge_menu()
         settle(10)
-        w.chose_from_the_knowledge_menu("pillars")
+        w.chose_from_the_knowledge_menu("names")
         settle(15)
         self.assertIsNot(screen.companion, w.side.stack.currentWidget())
         self.assertFalse(screen.film_panel.isVisible())
@@ -34733,13 +34612,6 @@ class TheEditsOf289Test(unittest.TestCase):
                 w.open_section("kalima")
                 settle(10)
                 self.assertEqual(wudu, w.kalima_picture.banner.back_button.size())
-
-    def test_the_pillars_back_is_as_tall_as_its_arrows(self):
-        w = self.window()
-        screen = self.open(w, "pillars")
-        self.assertTrue(screen.board.isVisible())
-        self.assertEqual(screen.earlier.height(), screen.back_button.height())
-        self.assertGreaterEqual(screen.back_button.width(), screen.earlier.width())
 
     def test_the_sources_page_owns_up_to_what_the_knowledge_section_added(self):
         from salaah import sources
@@ -34988,3 +34860,110 @@ class TheWuduTopicOf295Test(unittest.TestCase):
         w = self.window()
         wudu = self.open(w, "wudu").back_button.size()
         self.assertEqual(wudu, self.open(w, "pillars").back_button.size())
+
+
+class ThePictureTopicsOf296Test(unittest.TestCase):
+    """2.96: the pillars and the six articles open on an animated picture to touch; each name on it
+    opens that page, with its film alone on the big screen and its words on the 7in."""
+
+    open = TheEditsOf288Test.open
+
+    def window(self, side=True, **settings):
+        return TheWuduTopicOf295Test.window(self, side=side, **settings)
+
+    @staticmethod
+    def press_and_lift(widget, point):
+        for kind in (QtCore.QEvent.Type.MouseButtonPress, QtCore.QEvent.Type.MouseButtonRelease):
+            event = QtGui.QMouseEvent(kind, QtCore.QPointF(point), QtCore.QPointF(widget.mapToGlobal(point)),
+                                      Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton,
+                                      Qt.KeyboardModifier.NoModifier)
+            QtWidgets.QApplication.sendEvent(widget, event)
+
+    def click(self, screen, n):
+        """Touch tap [n] (from 1) the way a finger would: in the middle of its rectangle."""
+        panel = screen.film_panel
+        left, top, scale = panel.placement()
+        x, y, w, h = panel.taps[n - 1]
+        point = QtCore.QPoint(int(left + (x + w / 2) * scale), int(top + (y + h / 2) * scale))
+        self.press_and_lift(panel, point)
+        settle(8)
+
+    def test_the_first_page_is_the_picture_with_its_taps_and_labels_and_the_words_on_the_small_screen(self):
+        w = self.window()
+        for name, taps in (("pillars", 5), ("iman", 6)):
+            with self.subTest(name):
+                screen = self.open(w, name)
+                self.assertEqual(0, screen.at)
+                self.assertTrue(screen.film_panel.isVisible())
+                self.assertEqual(taps, len(screen.film_panel.taps))
+                self.assertEqual(taps, len(screen.film_panel.labels))
+                self.assertIsNotNone(screen.companion, "the introduction goes to the small screen")
+                self.assertFalse(screen.words.isVisible())
+
+    def test_touching_a_name_opens_its_page_and_the_taps_are_gone_from_that_page(self):
+        w = self.window()
+        for name, taps in (("pillars", 5), ("iman", 6)):
+            screen = self.open(w, name)
+            for n in range(1, taps + 1):
+                with self.subTest(f"{name} {n}"):
+                    screen.at = 0
+                    screen.show_page()
+                    settle(8)
+                    self.click(screen, n)
+                    self.assertEqual(n, screen.at)
+                    self.assertEqual([], screen.film_panel.taps)
+                    self.assertTrue(screen.film_panel.isVisible())
+                    self.assertIn(f"{n + 1:02d}.gif", screen.film_panel.path.name)
+
+    def test_a_touch_beside_the_names_does_nothing(self):
+        w = self.window()
+        screen = self.open(w, "pillars")
+        panel = screen.film_panel
+        left, top, scale = panel.placement()
+        self.press_and_lift(panel, QtCore.QPoint(int(left + 640 * scale), int(top + 20 * scale)))
+        settle(5)
+        self.assertEqual(0, screen.at)
+
+    def test_in_urdu_and_arabic_the_picture_is_the_mirrored_one_and_shahada_is_on_the_right(self):
+        for lang in ("en", "ur", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                screen = self.open(w, "pillars")
+                mirrored = lang != "en"
+                self.assertEqual(mirrored, screen.film_panel.path.name == "01-rtl.gif")
+                xs = [t[0] for t in screen.film_panel.taps]
+                self.assertEqual(mirrored, xs[0] > xs[-1], "Shahada's tap is first and on the right")
+                self.click(screen, 1)
+                self.assertEqual(1, screen.at, "the tap that is on the right is Shahada")
+                belief = self.open(w, "iman")
+                self.assertEqual(mirrored, belief.film_panel.taps[0][0] > belief.film_panel.taps[1][0],
+                                 "Allah is first, and on the right in Arabic and Urdu")
+
+    def test_the_arrows_walk_the_picture_then_every_page_then_the_next_topic(self):
+        w = self.window()
+        screen = self.open(w, "pillars")
+        seen = []
+        for _ in range(6):
+            seen.append((screen.topic, screen.at))
+            screen.turn(True)
+        self.assertEqual([("pillars", i) for i in range(6)], seen)
+        self.assertEqual(("iman", 0), (screen.topic, screen.at), "off the last pillar, the next topic")
+        screen.turn(False)
+        self.assertEqual(("pillars", 5), (screen.topic, screen.at), "and back to the last pillar")
+
+    def test_the_labels_are_drawn_on_the_film_and_move_with_it(self):
+        w = self.window()
+        screen = self.open(w, "iman")
+        panel = screen.film_panel
+        with_labels = panel.grab().toImage()
+        left, top, scale = panel.placement()
+        pix, lx, ly = panel.labels[0]
+        box = QtCore.QRect(int(left + lx * scale), int(top + ly * scale),
+                           int(pix.width() * scale), int(pix.height() * scale))
+        panel.set_menu(panel.taps, [], panel.canvas)
+        without = panel.grab().toImage()
+        differ = sum(1 for x in range(box.left(), box.right(), 3) for y in range(box.top(), box.bottom(), 3)
+                     if with_labels.pixel(x, y) != without.pixel(x, y))
+        self.assertGreater(differ, 50, "the first label is not drawn on the film")
+        self.assertEqual(6, len(self.open(w, "iman").film_panel.labels))
+

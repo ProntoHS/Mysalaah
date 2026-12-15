@@ -11473,39 +11473,12 @@ class TheTopicsOf283Test(unittest.TestCase):
         self.assertEqual("As-Sabur", names[-1]["translit"])
 
     def test_the_pillars_are_five_and_the_articles_of_faith_are_six(self):
-        pillars = self.topic("pillars")["columns"]      # one page of five columns since 2.84
-        iman = [i for i in self.topic("iman")["items"] if not i.get("wide")]
-        self.assertEqual(5, len(pillars))
-        self.assertEqual(6, len(iman))
-        self.assertIn("Sahih al-Bukhari 8", self.topic("pillars")["items"][0]["ref"])
-        self.assertIn("Sahih Muslim 8", self.topic("iman")["items"][0]["ref"])
-
-    def test_the_pillars_are_the_one_page_board_harry_supplied_in_all_nine_languages(self):
-        """2.84: the six pages became one board. The English is the supplied artwork word for
-        word; the five colours are the artwork's."""
-        data = self.topic("pillars")
-        self.assertEqual("columns", data["layout"])
-        self.assertEqual(["Shahada", "Salah", "Zakat", "Sawm", "Hajj"],
-                         [c["name"]["en"] for c in data["columns"]])
-        self.assertEqual(["Faith", "Prayer", "Almsgiving", "Fasting", "Pilgrimage"],
-                         [c["gloss"]["en"] for c in data["columns"]])
-        self.assertEqual(["#FFD43B", "#4DB2FF", "#3EF0B4", "#FF6B8E", "#A78BFF"],
-                         [c["colour"] for c in data["columns"]])
-        self.assertEqual("The Five Pillars of Islam", data["title"]["en"])
-        self.assertEqual("Islam is built on five", data["items"][0]["head"]["en"])
-        self.assertEqual("Sahih al-Bukhari 8", data["items"][0]["ref"])
-        self.assertEqual("The act of fasting during the holy month of Ramadan.",
-                         data["columns"][3]["text"]["en"])
-        self.assertTrue(data["columns"][4]["text"]["en"].startswith("The sacred pilgrimage to Mecca"))
-        langs = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
-        for c in data["columns"]:
-            for field in ("name", "gloss", "text"):
-                for lang in langs:
-                    self.assertTrue(c[field].get(lang, "").strip(), (c["name"]["en"], field, lang))
-                self.assertNotIn("ar", c[field], "the Arabic pack gets no new text")
-        # one page: the board is not paged
-        from salaah.topics import pages_of
-        self.assertEqual(1, len(pages_of(data)))
+        pillars = self.topic("pillars")["items"]       # the hadith, then a page for each (2.96)
+        iman = self.topic("iman")["items"]
+        self.assertEqual(6, len(pillars))
+        self.assertEqual(7, len(iman))
+        self.assertEqual("Sahih al-Bukhari 8", pillars[0]["ref"])
+        self.assertEqual("Sahih Muslim 8", iman[0]["ref"])
 
     def test_the_hanafi_particulars_are_where_a_scholar_will_look_for_them(self):
         said = " ".join(i["body"]["en"] for i in self.topic("fasting")["items"])
@@ -11815,14 +11788,17 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
     # mat on 2.91 will download); 2.93 brings the 23.
-    TOPICS = {"wudu": 8, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
+    TOPICS = {"pillars": 6, "iman": 7, "wudu": 8, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
         for topic, pages in self.TOPICS.items():
             files = sorted(p.name for p in (self.FILMS / topic / "films").iterdir())
-            self.assertEqual([f"{i:02d}.gif" for i in range(1, pages + 1)], files, topic)
             data = json.loads((self.FILMS / f"{topic}.json").read_text(encoding="utf-8"))
+            want = [f"{i:02d}.gif" for i in range(1, pages + 1)]
+            if data.get("menu"):            # 2.96: the first page's picture, mirrored for ar and ur
+                want.append("01-rtl.gif")
+            self.assertEqual(sorted(want), files, topic)
             self.assertEqual(pages, len(data["items"]), f"{topic}: a film a page")
 
     def test_each_film_is_what_the_brief_asked_for(self):
@@ -11850,8 +11826,7 @@ class TheFilmsOf288Test(unittest.TestCase):
                 self.assertEqual(f"{i + 1:02d}.gif", found.name)
             self.assertIsNone(story_film(ASSETS, topic, pages), "one past the last")
             self.assertIsNone(story_film(ASSETS, topic, -1))
-        for topic in ("pillars", "iman", "names"):
-            self.assertIsNone(story_film(ASSETS, topic, 0), f"{topic} has no films")
+        self.assertIsNone(story_film(ASSETS, "names", 0), "the names have no films")
 
 
 
@@ -12125,3 +12100,95 @@ class TheWuduTopicOf295Test(unittest.TestCase):
         films = sorted((ASSETS / "content" / "topics" / "wudu" / "films").glob("*.gif"))
         self.assertEqual(8, len(films))
         self.assertLess(sum(f.stat().st_size for f in films), 18_000_000)
+
+
+class ThePictureTopicsOf296Test(unittest.TestCase):
+    """2.96. Harry, 14 December 2026: the five pillars and the six articles of faith are replaced by
+    the artwork he supplied, an animated picture to touch and a film for each pillar or article."""
+
+    TOPICS = ASSETS / "content" / "topics"
+    KEYS = {"pillars": ["shahada", "salah", "zakat", "sawm", "hajj"],
+            "iman": ["allah", "angels", "books", "prophets", "last_day", "qadar"]}
+    LANGS = ("en", "ar", "ur", "es", "fr", "pt", "ru", "hi", "bn", "zh")
+
+    def topic(self, name):
+        return json.loads((self.TOPICS / f"{name}.json").read_text(encoding="utf-8"))
+
+    def taps(self, name):
+        return json.loads((self.TOPICS / name / "menu" / "taps.json").read_text(encoding="utf-8"))
+
+    def test_the_old_board_and_the_old_stills_are_gone(self):
+        for name in self.KEYS:
+            data = self.topic(name)
+            for gone in ("layout", "columns", "images", "picture"):
+                self.assertNotIn(gone, data, f"{name} still says {gone}")
+            self.assertTrue(data["menu"])
+        for theme in ("light", "dark", "colour"):
+            self.assertFalse((self.TOPICS / "iman" / theme).exists(), theme)
+        import salaah.topics as topics
+        self.assertFalse(hasattr(topics, "PillarsBoard"))
+
+    def test_the_first_page_is_the_introduction_and_a_page_follows_for_each_name(self):
+        for name, keys in self.KEYS.items():
+            items = self.topic(name)["items"]
+            self.assertEqual(len(keys) + 1, len(items), name)
+            self.assertTrue(items[0].get("wide"), "the introduction is a page of its own")
+            self.assertIn(self.topic(name)["items"][0]["ref"][:6], ("Sahih ",))
+            self.assertEqual(keys, self.taps(name)["order"], "the taps go in the order of the pages")
+
+    def test_the_pillars_pages_are_the_old_sentences_with_one_more_in_nine_languages(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+        import pillars_text as T
+        items = self.topic("pillars")["items"][1:]
+        for item, key in zip(items, self.KEYS["pillars"]):
+            for lang in T.LANGS:
+                with self.subTest(f"{key}.{lang}"):
+                    self.assertTrue(item["body"][lang].endswith(T.EXTRA[key][lang]))
+                    self.assertTrue(item["head"][lang].strip())
+            self.assertNotIn("ar", item["body"], "the Arabic pack gets no new text")
+        self.assertEqual("Shahada — Faith", items[0]["head"]["en"])
+        self.assertIn("لَا إِلَٰهَ", items[0]["arabic"])
+        self.assertIn("Muhammadur Rasulullah", items[0]["said"])
+        self.assertEqual("Zakat — Charity", items[2]["head"]["en"], "the artwork's label says Charity")
+        self.assertIn("2.5%", items[2]["body"]["en"])
+        self.assertIn("Fajr, Dhuhr, Asr, Maghrib and Isha", items[1]["body"]["en"])
+
+    def test_the_tap_areas_stand_on_the_picture_and_the_right_to_left_one_is_a_mirror(self):
+        for name, keys in self.KEYS.items():
+            data = self.taps(name)
+            wide, high = data["canvas"]
+            for side in ("ltr", "rtl"):
+                spots = [data[side][k] for k in keys]
+                for k, spot in zip(keys, spots):
+                    x, y, w, h = spot["tap"]
+                    self.assertTrue(0 <= x and x + w <= wide and 0 <= y and y + h <= high, (name, side, k))
+            for k in keys:                  # every tap has its mirror image, to a few pixels
+                x, _, w, _ = data["ltr"][k]["tap"]
+                self.assertLessEqual(abs(data["rtl"][k]["tap"][0] - (wide - x - w)), 12, (name, k))
+            if name == "pillars":
+                ltr = [data["ltr"][k]["tap"][0] for k in keys]
+                rtl = [data["rtl"][k]["tap"][0] for k in keys]
+                self.assertEqual(ltr, sorted(ltr))
+                self.assertEqual(rtl, sorted(rtl, reverse=True), "Shahada is on the right in Arabic and Urdu")
+
+    def test_every_name_has_a_label_in_every_language(self):
+        from PIL import Image
+        for name, keys in self.KEYS.items():
+            data = self.taps(name)
+            for k in keys:
+                for lang in self.LANGS:
+                    path = self.TOPICS / name / "menu" / "labels" / f"{k}.{lang}.png"
+                    with self.subTest(f"{name}.{k}.{lang}"):
+                        self.assertTrue(path.is_file())
+                        with Image.open(path) as im:
+                            self.assertEqual(tuple(data["label_size"]), im.size)
+
+    def test_the_picture_for_arabic_and_urdu_is_the_mirrored_one(self):
+        from salaah.topics import menu_film
+        for name in self.KEYS:
+            for lang in ("en", "fr", "zh"):
+                self.assertEqual("01.gif", menu_film(ASSETS, name, lang).name)
+            for lang in ("ar", "ur"):
+                self.assertEqual("01-rtl.gif", menu_film(ASSETS, name, lang).name)
+

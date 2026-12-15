@@ -1,0 +1,142 @@
+{
+ "canvas": [
+  1280,
+  580
+ ],
+ "label_size": [
+  148,
+  130
+ ],
+ "ltr": {
+  "allah": {
+   "label_left": 226,
+   "label_top": 107,
+   "tap": [
+    46,
+    70,
+    364,
+    204
+   ]
+  },
+  "angels": {
+   "label_left": 636,
+   "label_top": 107,
+   "tap": [
+    456,
+    70,
+    364,
+    204
+   ]
+  },
+  "books": {
+   "label_left": 1045,
+   "label_top": 107,
+   "tap": [
+    865,
+    70,
+    364,
+    204
+   ]
+  },
+  "prophets": {
+   "label_left": 226,
+   "label_top": 323,
+   "tap": [
+    46,
+    286,
+    364,
+    204
+   ]
+  },
+  "last_day": {
+   "label_left": 636,
+   "label_top": 323,
+   "tap": [
+    456,
+    286,
+    364,
+    204
+   ]
+  },
+  "qadar": {
+   "label_left": 1045,
+   "label_top": 323,
+   "tap": [
+    865,
+    286,
+    364,
+    204
+   ]
+  }
+ },
+ "rtl": {
+  "books": {
+   "label_left": 82,
+   "label_top": 107,
+   "tap": [
+    46,
+    70,
+    364,
+    204
+   ]
+  },
+  "angels": {
+   "label_left": 492,
+   "label_top": 107,
+   "tap": [
+    456,
+    70,
+    364,
+    204
+   ]
+  },
+  "allah": {
+   "label_left": 901,
+   "label_top": 107,
+   "tap": [
+    865,
+    70,
+    364,
+    204
+   ]
+  },
+  "qadar": {
+   "label_left": 82,
+   "label_top": 323,
+   "tap": [
+    46,
+    286,
+    364,
+    204
+   ]
+  },
+  "last_day": {
+   "label_left": 492,
+   "label_top": 323,
+   "tap": [
+    456,
+    286,
+    364,
+    204
+   ]
+  },
+  "prophets": {
+   "label_left": 901,
+   "label_top": 323,
+   "tap": [
+    865,
+    286,
+    364,
+    204
+   ]
+  }
+ },
+ "order": [
+  "allah",
+  "angels",
+  "books",
+  "prophets",
+  "last_day",
+  "qadar"
+ ]
+}

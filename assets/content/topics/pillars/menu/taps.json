@@ -1,0 +1,112 @@
+{
+ "canvas": [
+  1280,
+  580
+ ],
+ "label_size": [
+  200,
+  94
+ ],
+ "label_top": 372,
+ "ltr": {
+  "shahada": {
+   "label_left": 71,
+   "tap": [
+    59,
+    90,
+    224,
+    390
+   ]
+  },
+  "salah": {
+   "label_left": 309,
+   "tap": [
+    297,
+    90,
+    224,
+    390
+   ]
+  },
+  "zakat": {
+   "label_left": 540,
+   "tap": [
+    528,
+    90,
+    224,
+    390
+   ]
+  },
+  "sawm": {
+   "label_left": 772,
+   "tap": [
+    760,
+    90,
+    224,
+    390
+   ]
+  },
+  "hajj": {
+   "label_left": 1018,
+   "tap": [
+    1006,
+    90,
+    224,
+    390
+   ]
+  }
+ },
+ "rtl": {
+  "shahada": {
+   "label_left": 1018,
+   "tap": [
+    1006,
+    90,
+    224,
+    390
+   ]
+  },
+  "salah": {
+   "label_left": 772,
+   "tap": [
+    760,
+    90,
+    224,
+    390
+   ]
+  },
+  "zakat": {
+   "label_left": 540,
+   "tap": [
+    528,
+    90,
+    224,
+    390
+   ]
+  },
+  "sawm": {
+   "label_left": 309,
+   "tap": [
+    297,
+    90,
+    224,
+    390
+   ]
+  },
+  "hajj": {
+   "label_left": 71,
+   "tap": [
+    59,
+    90,
+    224,
+    390
+   ]
+  }
+ },
+ "order": [
+  "shahada",
+  "salah",
+  "zakat",
+  "sawm",
+  "hajj"
+ ]
+}
