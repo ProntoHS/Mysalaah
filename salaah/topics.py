@@ -194,7 +194,7 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.setWidgetResizable(False)
         self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.label = TapLabel(window.px(16))
         self.label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
         self.label.tapped.connect(self.touched)
@@ -203,15 +203,12 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.path = ""
         self.grid: dict | None = None
         self.crawl = None
-        self.dim = False
         self.lit = 0            # the name whose card is up on the small screen (2.97), or 0
 
-    def show_picture(self, path: Path, grid: dict | None = None, crawl: bool = True,
-                     dim: bool = False) -> bool:
+    def show_picture(self, path: Path, grid: dict | None = None, crawl: bool = True) -> bool:
         pixmap = QtGui.QPixmap(str(path))
         self.path = str(path)
-        self.source = dimmed(pixmap) if dim and not pixmap.isNull() else pixmap
-        self.dim = dim
+        self.source = pixmap
         self.lit = 0
         self.grid = grid
         self.verticalScrollBar().setValue(0)
@@ -289,18 +286,6 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.rescale()
 
 
-DIM = 0.5          # how much of its light a picture keeps on the dark and colour themes (2.97)
-
-
-def dimmed(pixmap: QtGui.QPixmap, keep: float = DIM) -> QtGui.QPixmap:
-    """A copy of [pixmap] with its light turned down to [keep], for a night screen."""
-    out = QtGui.QPixmap(pixmap)
-    p = QtGui.QPainter(out)
-    p.fillRect(out.rect(), QtGui.QColor(0, 0, 0, round(255 * (1 - keep))))
-    p.end()
-    return out
-
-
 class NameCard(QtWidgets.QWidget):
     """One of the 99 names at full size, drawn for the 7in screen (2.97).
 
@@ -317,19 +302,20 @@ class NameCard(QtWidgets.QWidget):
     INK = "#21443D"                 # the ink of the Arabic on the cards
     BIGGEST, SMALLEST = 120, 44     # the meaning's size, in card pixels
 
-    def __init__(self, window):
-        super().__init__()
+    def __init__(self, window, parent=None):
+        # A PARENT, always: a widget with none is a top-level window that nothing deletes, and the
+        # suite counts those (the globe's test) -- two of these were left behind by every window.
+        super().__init__(parent)
         self.win = window
         self.source = QtGui.QPixmap()
         self.path = ""
         self.meaning = ""
         self.rtl = False
-        self.dim = False
         self.size_used = 0
         self.setMinimumSize(1, 1)
 
-    def show_card(self, path: Path, meaning: str, rtl: bool = False, dim: bool = False) -> bool:
-        self.path, self.meaning, self.rtl, self.dim = str(path), meaning, rtl, dim
+    def show_card(self, path: Path, meaning: str, rtl: bool = False) -> bool:
+        self.path, self.meaning, self.rtl = str(path), meaning, rtl
         self.source = QtGui.QPixmap(str(path))
         self.update()
         return not self.source.isNull()
@@ -385,8 +371,6 @@ class NameCard(QtWidgets.QWidget):
             p.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.rtl else Qt.LayoutDirection.LeftToRight)
             p.drawText(self.meaning_rect(), int(Qt.AlignmentFlag.AlignCenter) | int(Qt.TextFlag.TextWordWrap),
                        self.meaning)
-        if self.dim:
-            p.fillRect(QtCore.QRect(0, 0, wide, high), QtGui.QColor(0, 0, 0, round(255 * (1 - DIM))))
 
 
 class FittedPicture(QtWidgets.QLabel):
@@ -1102,9 +1086,10 @@ class TopicScreen(QtWidgets.QWidget):
         outer.addWidget(self.scroller, 1)
         self.scroller.tapped.connect(self.show_a_tile)
         # One name at full size, opened from the long picture (2.87)
-        self.tile_view = NameCard(window)       # a name's card, here when there is no small screen
+        self.tile_view = NameCard(window, self)  # a name's card, here when there is no small screen
         self.tile_view.hide()
-        self.card_side = NameCard(window)       # and this one is the small screen's
+        self.card_side = NameCard(window, self)  # and this one is the small screen's
+        self.card_side.hide()
         outer.addWidget(self.tile_view, 1)
         self.body_widgets = (self.head, self.arabic, self.how, self.words, self.grid_holder, self.ref)
         #: The page's words on the 7in when its film has this screen to itself (2.90). Built the
@@ -1286,7 +1271,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.scroller.show()
         if path is not None:
             self.scroller.show_picture(path, tiles_index(self.win.assets, theme, lang),
-                                       dim=theme != "light")
+)
 
     # One name at full size (2.87)
 
@@ -1312,14 +1297,14 @@ class TopicScreen(QtWidgets.QWidget):
             return
         lang = self.lang()
         theme = self.win.settings.theme or "light"
-        meaning, dim = self.meaning_of(n, lang), theme != "light"
+        meaning = self.meaning_of(n, lang)
         side = getattr(self.win, "side", None)
         was = self.viewing
         self.viewing = n
         self.earlier.setEnabled(n > 1)
         self.later.setEnabled(n < NAMES)
         if side is not None:
-            self.card_side.show_card(path, meaning, self.rtl_text(), dim)
+            self.card_side.show_card(path, meaning, self.rtl_text())
             side.show_topic(self.card_side)
             self.aside = True
             self.tile_view.hide()
@@ -1331,7 +1316,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.covered = True
         self.scroller.hide()
         self.tile_view.show()
-        self.tile_view.show_card(path, meaning, self.rtl_text(), dim)
+        self.tile_view.show_card(path, meaning, self.rtl_text())
         self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.tile_view.background()}; }}")
 
     def leave_the_tile(self) -> None:

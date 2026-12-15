@@ -1,0 +1,184 @@
+{
+ "canvas": [
+  1280,
+  580
+ ],
+ "label_size": [
+  262,
+  56
+ ],
+ "ltr": {
+  "wash-hands": {
+   "label_left": 30,
+   "label_top": 208,
+   "tap": [
+    21,
+    84,
+    280,
+    193
+   ]
+  },
+  "rinse-mouth": {
+   "label_left": 351,
+   "label_top": 208,
+   "tap": [
+    342,
+    84,
+    280,
+    193
+   ]
+  },
+  "rinse-nose": {
+   "label_left": 671,
+   "label_top": 208,
+   "tap": [
+    662,
+    84,
+    280,
+    193
+   ]
+  },
+  "wash-face": {
+   "label_left": 992,
+   "label_top": 208,
+   "tap": [
+    983,
+    84,
+    280,
+    193
+   ]
+  },
+  "wash-arms": {
+   "label_left": 30,
+   "label_top": 427,
+   "tap": [
+    21,
+    303,
+    280,
+    193
+   ]
+  },
+  "wipe-head": {
+   "label_left": 351,
+   "label_top": 427,
+   "tap": [
+    342,
+    303,
+    280,
+    193
+   ]
+  },
+  "wipe-ears": {
+   "label_left": 671,
+   "label_top": 427,
+   "tap": [
+    662,
+    303,
+    280,
+    193
+   ]
+  },
+  "wash-feet": {
+   "label_left": 992,
+   "label_top": 427,
+   "tap": [
+    983,
+    303,
+    280,
+    193
+   ]
+  }
+ },
+ "rtl": {
+  "wash-face": {
+   "label_left": 30,
+   "label_top": 208,
+   "tap": [
+    21,
+    84,
+    280,
+    193
+   ]
+  },
+  "rinse-nose": {
+   "label_left": 351,
+   "label_top": 208,
+   "tap": [
+    342,
+    84,
+    280,
+    193
+   ]
+  },
+  "rinse-mouth": {
+   "label_left": 671,
+   "label_top": 208,
+   "tap": [
+    662,
+    84,
+    280,
+    193
+   ]
+  },
+  "wash-hands": {
+   "label_left": 992,
+   "label_top": 208,
+   "tap": [
+    983,
+    84,
+    280,
+    193
+   ]
+  },
+  "wash-feet": {
+   "label_left": 30,
+   "label_top": 427,
+   "tap": [
+    21,
+    303,
+    280,
+    193
+   ]
+  },
+  "wipe-ears": {
+   "label_left": 351,
+   "label_top": 427,
+   "tap": [
+    342,
+    303,
+    280,
+    193
+   ]
+  },
+  "wipe-head": {
+   "label_left": 671,
+   "label_top": 427,
+   "tap": [
+    662,
+    303,
+    280,
+    193
+   ]
+  },
+  "wash-arms": {
+   "label_left": 992,
+   "label_top": 427,
+   "tap": [
+    983,
+    303,
+    280,
+    193
+   ]
+  }
+ },
+ "order": [
+  "wash-hands",
+  "rinse-mouth",
+  "rinse-nose",
+  "wash-face",
+  "wash-arms",
+  "wipe-head",
+  "wipe-ears",
+  "wash-feet"
+ ]
+}

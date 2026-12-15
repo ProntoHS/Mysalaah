@@ -4757,69 +4757,6 @@ class ArrowsPointTheWayTheReadingGoesTest(unittest.TestCase):
                                         "both arrows are drawn pointing the same way")
 
 
-class ListSliderIsThickEnoughForAThumbTest(unittest.TestCase):
-    """The slider down the side of the surah list, and the other lists that share it.
-
-    A desktop draws this 14px wide, which is a target for a mouse pointer. It went to 42 when
-    the lists were built, to 56 when Harry had dragged it on glass, and to 84 when he had
-    dragged it again -- about a centimetre and a half on the mat's screen, which is the width
-    of the thumb doing the dragging rather than the width of a line somebody thought looked
-    right.
-    """
-
-    def window(self, lang="en"):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury", lang=lang),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        return w
-
-    def test_the_surah_list_slider_is_drawn_at_the_width_asked_for(self):
-        from salaah.reading import LIST_BAR
-        w = self.window()
-        w.open_corner("quran")
-        settle(8)
-        bar = w.surah_list.scroll.verticalScrollBar()
-        self.assertTrue(bar.isVisible(), "there is no slider on a list of 114")
-        self.assertGreaterEqual(bar.width(), int(LIST_BAR * w.s) - 2,
-                                f"the slider came out {bar.width()}px")
-
-    def test_it_is_thicker_than_it_was_and_far_thicker_than_a_desktops(self):
-        """Measured against the numbers that mean something: 14px is what Qt gives a mouse,
-        42 is where this was before Harry used it, and 56 is where it was when he asked for
-        it half again as wide."""
-        from salaah.reading import LIST_BAR
-        self.assertGreaterEqual(LIST_BAR, int(56 * 1.5), "not half again as wide as it was")
-        self.assertGreater(LIST_BAR, 14 * 3)
-        self.assertLess(LIST_BAR, 120, "a slider, not a column")
-
-    def test_the_rows_are_still_the_bigger_part_of_the_screen(self):
-        """The guard on asking for it wider again: the slider takes its room out of the rows,
-        so there is a width at which the list is a slider with some surahs beside it."""
-        w = self.window()
-        w.open_corner("quran")
-        settle(8)
-        bar = w.surah_list.scroll.verticalScrollBar()
-        self.assertLess(bar.width(), w.surah_list.width() * 0.1,
-                        f"the slider is {bar.width()}px of a {w.surah_list.width()}px screen")
-
-    def test_the_list_gives_up_the_width_rather_than_being_sat_on(self):
-        """A fatter slider must take its room out of the rows, not cover them. The rows are
-        what somebody is aiming at, and a surah with its last word under the slider is worse
-        than a thin slider."""
-        w = self.window()
-        w.open_corner("quran")
-        settle(8)
-        bar = w.surah_list.scroll.verticalScrollBar()
-        inner = w.surah_list.scroll.widget()
-        self.assertLessEqual(inner.width(), w.surah_list.scroll.width() - bar.width() + 2,
-                             "the rows run underneath the slider")
 
 
 
@@ -10982,139 +10919,6 @@ class SoundSettingsTogetherTest(unittest.TestCase):
         self.assertNotEqual(was, w.settings.azaan, "moving it broke it")
 
 
-class TouchableSliderTest(unittest.TestCase):
-    """The slider down the side of the lists is slid with a finger, not pointed at with a mouse."""
-
-    def window(self):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None)
-        w.resize(1920, 1080)
-        w.show()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        return w
-
-    def surahs(self, w):
-        w.open_corner_list()
-        settle()
-        return w.surah_list
-
-    def duas(self, w):
-        w.open_section("duas")
-        settle()
-        return w.section_lists["duas"]
-
-    def test_every_slider_on_the_mat_is_the_touchable_one(self):
-        """THIS REVERSES A DECISION, and the two tests it replaces are the record of it.
-
-        Until 1.95 Settings deliberately kept a 14px slider. The reason written down was that
-        "widening every slider in the app would have eaten the settings columns for a screen
-        nobody scrolls with a finger", and at the time that was a fair call. Harry asked for
-        the three to match, so the old reason was measured rather than argued with, and it does
-        not survive the measurement: SETTINGS DRAWS NO SLIDER AT ALL ON THE MAT. At 1920x1200,
-        which is the mat, and at 1920x1080 and 1280x800, its content fits and the bar is never
-        shown. It appears first at 1024x600. So the width being protected was the width of
-        something that is not on the screen, and the columns it was protecting were never at
-        risk on the device this runs on.
-
-        What WAS on the screen and wrong: the Sources page had no rule of its own at all, so Qt
-        drew it whatever it draws for a mouse. That is the thin slider anybody actually saw.
-
-        Measured against LIST_BAR rather than a number written in here. It was exactly three
-        times the settings one until Harry used it and asked for more, at which point a test
-        saying "three times" failed on a change that was the point of the exercise.
-        """
-        from salaah.reading import LIST_BAR
-        w = self.window()
-        w.open_settings()
-        settle()
-        want = w.px(LIST_BAR)
-        self.assertEqual(want, w.settings_scroll.verticalScrollBar().width(),
-                         "Settings is off the shared rule again")
-        for name, listing in (("surahs", self.surahs(w)), ("du'as", self.duas(w))):
-            wide = listing.scroll.verticalScrollBar().width()
-            self.assertEqual(want, wide, f"the {name} slider is {wide}px, not {want}")
-
-    @MEASURES_DRAWN_TEXT
-    def test_settings_does_not_draw_a_slider_at_the_sizes_the_mat_runs_at(self):
-        """The measurement the reversal above rests on, kept so it cannot quietly stop being
-        true. If a later change makes Settings scroll on the mat, the width it scrolls at
-        becomes a real question again and this is the test that says so."""
-        w = self.window()
-        for height in (1200, 1080, 800):
-            w.resize(1920, height)
-            settle()
-            w.open_settings()
-            settle()
-            bar = w.settings_scroll.verticalScrollBar()
-            self.assertFalse(bar.isVisible() and bar.maximum() > 0,
-                             f"Settings now scrolls at 1920x{height}, so the width of its "
-                             f"slider matters again -- see the test above")
-
-    def test_the_rows_gave_up_the_width_and_kept_their_height(self):
-        """What was asked for: narrower rectangles, same height. The lists resize to whatever
-        the slider leaves, so this is what should have happened by itself."""
-        w = self.window()
-        for listing in (self.surahs(w), self.duas(w)):
-            rows = [b for b in listing.findChildren(QtWidgets.QPushButton)
-                    if b.objectName() == "surahRow"]
-            self.assertTrue(rows)
-            self.assertEqual({w.px(96)}, {b.height() for b in rows}, "the height should not move")
-            edge = max(b.mapTo(listing, b.rect().topRight()).x() for b in rows)
-            bar = listing.scroll.verticalScrollBar()
-            self.assertLessEqual(edge, bar.mapTo(listing, bar.rect().topLeft()).x(),
-                                 "a row runs under the slider instead of stopping short of it")
-
-    def test_the_handle_is_a_finger_sized_target_and_is_actually_drawn(self):
-        """Rendered: a slider styled to a width it then paints nothing into is not a target.
-        The surah list is 114 rows, so its handle is as small as the handle ever gets."""
-        w = self.window()
-        listing = self.surahs(w)
-        bar = listing.scroll.verticalScrollBar()
-        self.assertTrue(bar.isVisible(), "114 surahs should need scrolling")
-        self.assertGreaterEqual(bar.height(), w.px(300))
-        image = bar.grab().toImage()
-        rows_painted = 0
-        for y in range(image.height()):
-            across = sum(1 for x in range(image.width())
-                         if QtGui.QColor(image.pixel(x, y)).lightness() > 90)
-            if across > image.width() * 0.6:
-                rows_painted += 1
-        self.assertGreaterEqual(rows_painted, w.px(100),
-                                f"only {rows_painted}px of handle is painted; it is a groove, "
-                                f"not a handle")
-
-    def test_the_slider_actually_scrolls_the_list(self):
-        w = self.window()
-        listing = self.surahs(w)
-        bar = listing.scroll.verticalScrollBar()
-        self.assertEqual(0, bar.value())
-        self.assertGreater(bar.maximum(), 0)
-        bar.setValue(bar.maximum())
-        settle()
-        self.assertEqual(bar.maximum(), bar.value(), "the slider did not take")
-
-    def test_the_kalima_list_behind_the_arches_got_it_too(self):
-        """The kalima are chosen off the mosque, but the list is still there when the drawing
-        is missing, and it is the same widget -- so it should not be the one left behind."""
-        w = self.window()
-        # Shown directly: open_section puts the arches up instead, so going that way leaves the
-        # list never laid out and its slider at an unrealised default width.
-        listing = w.section_lists["kalima"]
-        w.stack.setCurrentWidget(w.corner_page)
-        w.corner_screen.setCurrentWidget(listing)
-        settle()
-        self.assertTrue(listing.isVisible(), "the list was never actually shown")
-        self.assertEqual("listScroll", listing.scroll.objectName(), "the rule would not reach it")
-        # Six kalima fit without scrolling, so the slider is hidden and its width means nothing
-        # until it is asked for. Turned on, it should be the same wide one as the others.
-        listing.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
-        settle()
-        from salaah.reading import LIST_BAR
-        bar = listing.scroll.verticalScrollBar()
-        self.assertTrue(bar.isVisible())
-        self.assertEqual(w.px(LIST_BAR), bar.width())
 
 
 class MuezzinPictureTest(unittest.TestCase):
@@ -16860,32 +16664,6 @@ class TheLayoutEditsOf274Test(unittest.TestCase):
                              "the version label is stretched; its words sit in the middle")
         self.assertEqual(w.px(VERSION_FOOT), version.contentsMargins().bottom())
 
-    def test_every_scroll_bar_is_the_houses_width(self):
-        """"wherever there is a scrollbar, make it slightly thicker, same width as the red box
-        which has the home icon in top banner." """
-        w = self.window()
-        w.open_settings()
-        w.open_bluetooth()
-        settle()
-        house = w.home_side()
-        # EVERY SCROLL AREA THE MAT HAS TODAY IS ONE OF THE THREE NAMED ONES -- checked while
-        # writing this -- so the catch-all rule ("wherever there is a scrollbar") can only be
-        # seen on one added here. The first version of this test looked only at what was on
-        # screen, found nothing unnamed, and passed with the catch-all removed.
-        newcomer = QtWidgets.QScrollArea(w.settings_screen)
-        newcomer.setWidget(QtWidgets.QWidget())
-        newcomer.widget().setMinimumHeight(5000)
-        newcomer.resize(400, 300)
-        newcomer.show()
-        settle()
-        areas = w.findChildren(QtWidgets.QScrollArea)
-        self.assertIn(newcomer, areas)
-        from salaah.reading import LIST_BAR
-        self.assertGreater(house, w.px(LIST_BAR), "on this screen the house is not the wider")
-        for area in areas:
-            self.assertEqual(max(w.px(LIST_BAR), house), area.verticalScrollBar().sizeHint().width(),
-                             f"{area.objectName() or type(area.parentWidget()).__name__}")
-
     def test_the_volume_fills_the_strip_from_speaker_to_house(self):
         """"can I have the volume slider occupy the entire width between the speaker and home
         icon." In both directions: Urdu has the speaker on the right."""
@@ -18616,105 +18394,6 @@ class HowWideTheSurahListIsTest(unittest.TestCase):
                                     "an icon is too small a target for a fingertip")
 
 
-class TheSlidersAreAllTheSameTest(unittest.TestCase):
-    """One mat, one slider. Harry, of the Local page: "barely visible".
-
-    The stylesheet has carried a note since 2.09 saying a screen added later gets the wide
-    slider "by joining the list" of names in that rule. Local shipped at 2.32 without joining
-    it, so it had the 14px bar Qt draws for a mouse pointer -- on a screen dragged with a
-    thumb. This is the check that would have caught it, and it is written against every screen
-    that has one of these lists rather than against the three Harry happened to name.
-    """
-
-    def test_every_list_on_the_mat_has_the_same_slider(self):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-
-        from salaah.reading import LIST_BAR
-        w.open_corner_list()
-        settle()
-        quran = w.surah_list.scroll.verticalScrollBar().width()
-        self.assertEqual(w.px(LIST_BAR), quran, "the Qur'an list's slider has changed width")
-
-        w.open_corner("local")
-        settle()
-        self.assertEqual(quran, w.local_screen.scroll.verticalScrollBar().width(),
-                         "the Local page's slider is not the one the lists share")
-
-        # Where the words come from, which has a rule of its own name in the same selector.
-        w.open_sources()
-        settle()
-        found = [s for s in w.findChildren(QtWidgets.QScrollArea)
-                 if s.objectName() == "sourcesScroll"]
-        self.assertTrue(found, "no sources list to look at")
-        self.assertEqual(quran, found[0].verticalScrollBar().width(),
-                         "the sources list's slider is not the one the lists share")
-
-    def test_every_slider_sits_against_the_right_hand_edge_of_the_screen(self):
-        """Harry: "make sure scroll bar is on far right of screen like the others".
-
-        The Local page's was 64px in from the edge, because the page's padding was on the
-        scroll area, which insets the slider along with everything else. The padding is on the
-        cards now and the scroll area reaches the edge. Same edge for all three, checked
-        against each other rather than against a number.
-        """
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=True, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-
-        def right_edge(scroll):
-            bar = scroll.verticalScrollBar()
-            return bar.mapTo(w, bar.rect().topRight()).x()
-
-        w.open_corner_list()
-        settle()
-        quran = right_edge(w.surah_list.scroll)
-        self.assertGreaterEqual(quran, w.width() - w.px(4),
-                                "the Qur'an list's slider is not against the screen edge")
-        w.open_corner("local")
-        settle()
-        self.assertEqual(quran, right_edge(w.local_screen.scroll),
-                         "the Local page's slider is not at the same edge as the others")
-        w.open_sources()
-        settle()
-        found = [s for s in w.findChildren(QtWidgets.QScrollArea)
-                 if s.objectName() == "sourcesScroll"]
-        self.assertTrue(found, "no sources list to look at")
-        self.assertEqual(quran, right_edge(found[0]),
-                         "the sources list's slider is not at the same edge as the others")
-
-    def test_a_list_that_forgets_to_join_the_rule_is_caught(self):
-        """The fault itself, reproduced: a scroll area with no name gets the mouse-sized bar.
-
-        This is here so that the number in the test above is known to mean something. Without
-        it, `assertEqual(84, 84)` could be two readings of the same default.
-        """
-        unnamed = QtWidgets.QScrollArea()
-        self.addCleanup(unnamed.deleteLater)
-        unnamed.setWidgetResizable(True)
-        inner = QtWidgets.QWidget()
-        inner.setMinimumHeight(5000)
-        unnamed.setWidget(inner)
-        unnamed.resize(400, 400)
-        unnamed.show()
-        settle()
-        self.assertLess(unnamed.verticalScrollBar().width(), 40,
-                        "an unnamed list already has a wide slider, so the rule proves nothing")
 
 
 class TheVolumeControlOnTheStripTest(unittest.TestCase):
@@ -26943,54 +26622,6 @@ class EveryBannerOffersTheWayHomeTest(unittest.TestCase):
         self.assertEqual([], missing, f"a banner with no way home on: {missing}")
 
 
-class ScrollBarsAgreeTest(unittest.TestCase):
-    """Every screen scrolled with a finger gets the same slider.
-
-    They did not. The surah lists had the wide touchable one at LIST_BAR, Settings carried a
-    14px slider of its own, and the Sources page had no rule at all so Qt drew it whatever
-    width it draws for a mouse -- three thicknesses on one device, on three screens a child
-    scrolls exactly the same way. Harry asked for one of them; the fix was to put all three on
-    one selector list so a fourth screen cannot quietly become a fourth width.
-
-    Measured off the widget rather than read out of the stylesheet, because the stylesheet
-    saying 84 and the slider being 84 are different claims and only the second one matters.
-    """
-
-    def window(self):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="light", recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.veil.stop()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        return w
-
-    def widths(self, w):
-        out = {}
-        for go, label in ((w.open_settings, "settingsScroll"),
-                          (w.open_sources, "sourcesScroll"),
-                          (w.open_corner_list, "listScroll")):
-            w.go_home()
-            settle()
-            go()
-            settle()
-            for area in w.findChildren(QtWidgets.QScrollArea):
-                if area.objectName() == label and area.isVisible():
-                    out[label] = area.verticalScrollBar().width()
-        return out
-
-    def test_settings_and_sources_scroll_like_the_quran_list(self):
-        from salaah.reading import LIST_BAR
-        w = self.window()
-        got = self.widths(w)
-        self.assertEqual({"listScroll", "settingsScroll", "sourcesScroll"}, set(got),
-                         f"a screen's scroll area went missing: {sorted(got)}")
-        self.assertEqual(1, len(set(got.values())),
-                         f"three sliders, {len(set(got.values()))} widths: {got}")
-        self.assertEqual(w.px(LIST_BAR), got["listScroll"],
-                         "the shared width is no longer the touchable one")
 
 
 class MoreGamesTest(unittest.TestCase):
@@ -31435,50 +31066,6 @@ class TheEditsOf275Test(unittest.TestCase):
         settle()
         yield "quran", [a for a in w.surah_list.findChildren(QtWidgets.QScrollArea)][0]
 
-    def test_every_list_has_the_same_bar_in_the_same_place(self):
-        """"in wifi page, the scroll bar is wider than the others, make consistent, I want a
-        round edge scroll bar like the where the words come from scrollbar."
-
-        MEASURED BEFORE CHANGING: every bar was already the house's width with a round handle.
-        What differed was where the Wi-Fi and Bluetooth bars SAT -- 20px off the edge -- so
-        this checks the three things that make a bar look like the others: its width, its
-        rounded handle, and that it is against the edge of the screen under the house."""
-        for lang in ("en", "ar"):
-            with self.subTest(lang):
-                w = self.window(lang)
-                house = w.home_side()
-                mirrored = w.layoutDirection() == Qt.LayoutDirection.RightToLeft
-                for name, area in self.lists(w):
-                    bar = area.verticalScrollBar()
-                    self.assertTrue(bar.isVisible(), f"{name}: no bar showing, so this proves nothing")
-                    self.assertEqual(house, bar.width(), f"{name}: not the house's width")
-                    left = bar.mapTo(w, QtCore.QPoint(0, 0)).x()
-                    edge = left if mirrored else w.width() - (left + bar.width())
-                    self.assertEqual(0, edge, f"{name}: the bar is {edge}px off the screen's edge")
-
-    def test_the_handle_is_round_on_every_list(self):
-        """The same rounded handle on all of them: the stylesheet gives every scroll area a
-        radius of half the bar, so a list that is not covered shows as a square one."""
-        w = self.window()
-        sheet = w.styleSheet()
-        radius = (w.home_side()) // 2
-        self.assertIn(f"border-radius:{radius}px", sheet.replace(" ", ""),
-                      "the handle is not rounded to half the house's width")
-        # And painted, not merely written. Where the handle's top edge is in the middle of the
-        # bar, the pixel in the same row against the bar's own edge must be paper: a square
-        # handle fills the corner, a round one leaves it. On every list, the Wi-Fi one included.
-        for name, area in self.lists(w):
-            bar = area.verticalScrollBar()
-            img = bar.grab().toImage()
-            mid = img.width() // 2
-            paper = img.pixel(1, img.height() - 2)
-            top = next((y for y in range(img.height()) if img.pixel(mid, y) != paper), None)
-            self.assertIsNotNone(top, f"{name}: no handle is drawn at all")
-            self.assertEqual(paper, img.pixel(1, top + 1),
-                             f"{name}: the handle's corner is filled -- it is square")
-            self.assertNotEqual(paper, img.pixel(mid, top + img.width() // 2),
-                                f"{name}: the handle is not drawn where it should be")
-
     def test_what_sits_above_the_list_keeps_its_margin(self):
         """Giving the list the whole width must not take the margin from the heading, the "Not
         connected" line or the sentence under them -- only the bar goes to the edge."""
@@ -31506,21 +31093,6 @@ class TheEditsOf275Test(unittest.TestCase):
                          + label.contentsMargins().right())
                 self.assertGreaterEqual(left, w.px(20), f"{name}: a label touches the left edge")
                 self.assertGreaterEqual(right, w.px(20), f"{name}: a label touches the right edge")
-
-    def test_a_row_never_touches_the_bar(self):
-        """With the list given the whole width the rows carry their own margin, so the bar
-        does not press on them."""
-        w = self.window()
-        w.open_wifi()
-        self.quiet(w.wifi_screen)
-        w.wifi_screen.found(self.networks())
-        settle()
-        area = w.wifi_screen.scroll
-        bar = area.verticalScrollBar()
-        row = w.wifi_screen.network_rows()[0]
-        right = row.mapTo(w, QtCore.QPoint(row.width(), 0)).x()
-        barleft = bar.mapTo(w, QtCore.QPoint(0, 0)).x()
-        self.assertGreaterEqual(barleft - right, w.px(10), "a row touches the scroll bar")
 
     # 5 ---------------------------------------------------------------------------------
 
@@ -33332,21 +32904,19 @@ class TheEditsOf285Test(unittest.TestCase):
         # menu, rather than out to the menu
         self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
 
-    def test_the_names_picture_is_one_picture_for_every_theme_and_language_dimmed_after_dark(self):
-        from salaah.topics import DIM
+    def test_the_names_picture_is_one_picture_for_every_theme_and_language_at_full_strength(self):
+        from PIL import Image
+        seen = set()
         for theme in ("light", "dark", "colour"):
             for lang in ("en", "ar", "ur", "zh"):
                 w = self.window(theme=theme, lang=lang)
                 screen = self.open(w, "names")
                 self.assertTrue(screen.scroller.path.endswith("names/99-names.png"), (theme, lang, screen.scroller.path))
-                self.assertFalse(screen.scroller.source.isNull(), (theme, lang))
-                self.assertEqual(theme != "light", screen.scroller.dim, (theme, lang))
-        light = self.open(self.window(theme="light"), "names").scroller.source.toImage()
-        dark = self.open(self.window(theme="dark"), "names").scroller.source.toImage()
-        point = (light.width() // 2, 30)
-        self.assertEqual(light.size(), dark.size())
-        a, b = QtGui.QColor(light.pixel(*point)), QtGui.QColor(dark.pixel(*point))
-        self.assertAlmostEqual(a.lightness() * DIM, b.lightness(), delta=6, msg="it is not dimmed to DIM")
+                seen.add(screen.scroller.source.toImage().pixel(960, 30))
+                self.assertFalse(hasattr(screen.scroller, "dim"), "the picture can still be dimmed")
+        self.assertEqual(1, len(seen), "the picture differs between themes: it is dimmed")
+        ink = Image.open(ASSETS / "content" / "topics" / "names" / "99-names.png").convert("RGB").getpixel((960, 30))
+        self.assertEqual(ink, QtGui.QColor(seen.pop()).getRgb()[:3], "the picture on screen is not the picture")
 
     def test_a_language_with_no_picture_falls_back_to_the_one_picture(self):
         from salaah.topics import picture_for
@@ -33819,13 +33389,12 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertEqual(next(i for i in screen.data["items"] if i.get("n") == 7)["body"]["en"],
                          screen.card_side.meaning, "the Arabic pack has no new strings: English stands in")
 
-    def test_the_meaning_is_drawn_in_the_plain_band_and_the_card_is_dimmed_after_dark(self):
+    def test_the_meaning_is_drawn_in_the_plain_band(self):
         from salaah.topics import NameCard
         w = self.window(theme="light")
         screen = self.open(w, "names")
         screen.show_a_tile(12)
         card = screen.card_side
-        self.assertFalse(card.dim, "the light theme is dimmed")
         card.resize(600, 1024)
         bare = card.grab().toImage()
         meaning, card.meaning = card.meaning, ""
@@ -33841,16 +33410,15 @@ class TheEditsOf287Test(unittest.TestCase):
         outside = sum(1 for x in range(0, bare.width(), 3) for y in range(0, min(bare.height(), int(top + 1390 * scale)), 3)
                       if bare.pixel(x, y) != empty.pixel(x, y))
         self.assertEqual(0, outside, "the meaning spilled above the band")
-        card.dim = False
-        card.update()
-        plain = QtGui.QColor(card.grab().toImage().pixel(300, 300)).lightness()
-        card.dim = True
-        card.update()
-        night = QtGui.QColor(card.grab().toImage().pixel(300, 300)).lightness()
-        self.assertLess(night, plain * 0.75, "the card is not dimmed")
-        s2 = self.open(self.window(theme="dark"), "names")
-        s2.show_a_tile(12)
-        self.assertTrue(s2.card_side.dim)
+        for theme in ("light", "dark", "colour"):
+            c2 = self.open(self.window(theme=theme), "names")
+            c2.show_a_tile(12)
+            c2.card_side.resize(600, 1024)
+            c2.card_side.meaning = ""
+            got = c2.card_side.grab().toImage().pixel(300, 300)
+            self.assertEqual(QtGui.QColor(empty.pixel(300, 300)).getRgb(), QtGui.QColor(got).getRgb(),
+                             f"{theme}: the card is not at full strength")
+            self.assertFalse(hasattr(c2.card_side, "dim"))
 
     def test_a_long_meaning_is_made_smaller_to_fit_the_band(self):
         w = self.window()
@@ -33962,6 +33530,17 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertTrue(screen.earlier.isEnabled())
         # the names are not the last topic since 2.92: Umrah and Hajj come after them
         self.assertTrue(screen.later.isEnabled(), "after the names comes Umrah")
+
+    def test_the_cards_are_owned_by_the_page_and_neither_is_showing_until_a_name_is_touched(self):
+        """A card with no parent is a window of its own that nothing deletes (it leaked two with
+        every mat window, which the globe's test counts); one that is a child and not hidden is
+        drawn over the page."""
+        w = self.window()
+        screen = self.open(w, "names")
+        for card in (screen.card_side, screen.tile_view):
+            self.assertIs(screen, card.parentWidget(), "a card with no page to belong to")
+            self.assertTrue(card.isHidden() or not card.isVisible(), "a card is showing over the picture")
+        self.assertFalse(screen.card_side.isVisible())
 
     def test_a_language_with_no_cards_of_its_own_shows_the_same_card(self):
         w = self.window()
@@ -34742,7 +34321,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
 
     def test_each_tile_opens_its_own_topic_with_the_right_number_of_pages(self):
         w = self.window()
-        for topic, pages in (("wudu", 8), ("umrah", 10), ("hajj", 13), ("friday", 10)):
+        for topic, pages in (("wudu", 9), ("umrah", 10), ("hajj", 13), ("friday", 10)):
             with self.subTest(topic):
                 screen = self.open(w, topic)
                 self.assertIs(screen, w.corner_screen.currentWidget())
@@ -34802,7 +34381,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
     def test_every_page_in_every_language_fits_the_small_screen(self):
         for lang in ("en", "fr", "ru", "ur", "hi", "bn", "zh"):
             w = self.window(lang=lang)
-            for topic, pages in (("wudu", 8), ("umrah", 10), ("hajj", 13), ("friday", 10)):
+            for topic, pages in (("wudu", 9), ("umrah", 10), ("hajj", 13), ("friday", 10)):
                 for at in range(pages):
                     screen = self.open(w, topic)
                     screen.at = at
@@ -34897,8 +34476,8 @@ class TheWuduTopicOf295Test(unittest.TestCase):
         screen = w.corner_screen.currentWidget()
         self.assertIs(w.topic_screen, screen)
         self.assertEqual("wudu", screen.topic)
-        self.assertEqual(8, len(screen.pages))
-        for at in range(8):
+        self.assertEqual(9, len(screen.pages), "the menu and the eight steps")
+        for at in range(9):
             screen.at = at
             screen.show_page()
             settle(8)
@@ -34912,8 +34491,11 @@ class TheWuduTopicOf295Test(unittest.TestCase):
             w = self.window(lang=lang)
             screen = self.open(w, "wudu")
             with self.subTest(lang):
+                screen.at = 1
+                screen.show_page()
+                settle(8)
                 first = screen.companion.head.text()
-                screen.at = 7
+                screen.at = 8
                 screen.show_page()
                 settle(8)
                 last = screen.companion.head.text()
@@ -34923,7 +34505,7 @@ class TheWuduTopicOf295Test(unittest.TestCase):
         w = self.window()
         screen = self.open(w, "wudu")
         self.assertFalse(screen.earlier.isEnabled() and screen.at > 0)
-        screen.at = 7
+        screen.at = 8
         screen.show_page()
         settle(8)
         screen.turn(True)
@@ -35125,7 +34707,7 @@ class TheBackOf297Test(unittest.TestCase):
 
     def test_a_page_of_the_pillars_or_the_articles_goes_back_to_their_picture_not_the_menu(self):
         w = self.window()
-        for name, pages in (("pillars", 6), ("iman", 7)):
+        for name, pages in (("pillars", 6), ("iman", 7), ("wudu", 9)):
             screen = self.open(w, name)
             for page in range(1, pages):
                 with self.subTest((name, page)):
@@ -35167,3 +34749,326 @@ class TheBackOf297Test(unittest.TestCase):
         self.assertIs(screen, w.corner_screen.currentWidget())
         screen.pressed_back()
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+
+class TheTouchScrollingOf298Test(unittest.TestCase):
+    """Harry, 15 December 2026: "lets get rid of the vertical scrollbar for the mat entirely and
+    make the entire touch scrollable." No page shows a scrollbar; a finger drags any page that has
+    somewhere to go; a tap is still a tap."""
+
+    def window(self, **settings):
+        return TheEditsOf280Test.window(self, **settings)
+
+    def open(self, w, name):
+        return TheEditsOf283Test.open(self, w, name)
+
+    @staticmethod
+    def mouse(widget, kind, glob, buttons):
+        """An event at a place on the SCREEN. A finger does not move when the page under it does,
+        so the place inside the widget is worked out when the event is made."""
+        g = QtCore.QPointF(*glob)
+        local = QtCore.QPointF(widget.mapFromGlobal(g.toPoint()))
+        return QtGui.QMouseEvent(kind, local, g, Qt.MouseButton.LeftButton, buttons, Qt.KeyboardModifier.NoModifier)
+
+    def drag(self, widget, x, y0, y1, steps=10, x1=None):
+        """A finger down at (x, y0) of [widget], moving to (x1 or x, y1) in steps, and up there."""
+        E, L, N = QtCore.QEvent.Type, Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        send = QtWidgets.QApplication.sendEvent
+        o = widget.mapToGlobal(QtCore.QPoint(0, 0))
+        gx, gy = o.x() + x, o.y() + y0
+        send(widget, self.mouse(widget, E.MouseButtonPress, (gx, gy), L))
+        for i in range(1, steps + 1):
+            send(widget, self.mouse(widget, E.MouseMove, (gx + ((x1 or x) - x) * i / steps, gy + (y1 - y0) * i / steps), L))
+        send(widget, self.mouse(widget, E.MouseButtonRelease, (gx + ((x1 or x) - x), gy + (y1 - y0)), N))
+
+    def picture(self, w):
+        screen = self.open(w, "names")
+        settle(10)
+        sc = screen.scroller
+        if sc.crawl is not None:
+            sc.crawl.taken_over = True
+            sc.crawl.clock.stop()
+        sc.verticalScrollBar().setValue(1000)
+        return screen, sc
+
+    def test_no_page_shows_a_vertical_scrollbar(self):
+        w = self.window()
+        w.go_home()
+        for go in (w.open_settings, w.open_sources, w.open_corner_list):
+            go()
+            settle(15)
+            for area in w.findChildren(QtWidgets.QAbstractScrollArea):
+                if area.isVisible():
+                    self.assertEqual(Qt.ScrollBarPolicy.ScrollBarAlwaysOff, area.verticalScrollBarPolicy(), area.objectName())
+                    self.assertFalse(area.verticalScrollBar().isVisible(), area.objectName())
+            w.go_home()
+        screen = self.open(w, "names")
+        self.assertFalse(screen.scroller.verticalScrollBar().isVisible())
+        self.assertGreater(screen.scroller.verticalScrollBar().maximum(), 3000, "the page lost its length")
+
+    def test_a_scroll_area_made_later_loses_its_bar_too(self):
+        w = self.window()
+        area = QtWidgets.QScrollArea(w)
+        inner = QtWidgets.QWidget()
+        inner.setFixedHeight(5000)
+        area.setWidget(inner)
+        area.resize(300, 300)
+        area.show()
+        settle(5)
+        self.assertFalse(area.verticalScrollBar().isVisible())
+        self.assertGreater(area.verticalScrollBar().maximum(), 0)
+
+    def test_the_page_follows_the_finger_exactly(self):
+        w = self.window()
+        screen, sc = self.picture(w)
+        bar = sc.verticalScrollBar()
+        self.drag(sc.label, 300, 600, 300)
+        self.assertEqual(1300, bar.value(), "a finger 300 up should take the page 300 up")
+        self.drag(sc.label, 300, 300, 500)
+        self.assertEqual(1100, bar.value())
+        self.assertEqual(0, screen.viewing, "a drag opened a name")
+
+    def test_the_page_stops_at_its_ends(self):
+        w = self.window()
+        screen, sc = self.picture(w)
+        bar = sc.verticalScrollBar()
+        t = w.touch_scrolling
+        self.drag(sc.label, 300, 100, 1300)
+        t.stop_carrying()
+        self.assertEqual(0, bar.value(), "dragged past the top")
+        bar.setValue(bar.maximum() - 100)
+        self.drag(sc.label, 300, 1000, 100, steps=40)
+        t.stop_carrying()
+        self.assertEqual(bar.maximum(), bar.value(), "dragged past the foot")
+
+    def test_a_small_wobble_or_a_sideways_drag_is_not_a_scroll(self):
+        w = self.window()
+        screen, sc = self.picture(w)
+        bar = sc.verticalScrollBar()
+        self.drag(sc.label, 300, 60, 60 - 6)           # on the heading, which is no tile
+        self.assertEqual(1000, bar.value(), "a wobble scrolled")
+        self.drag(sc.label, 300, 60, 20, x1=900)
+        self.assertEqual(1000, bar.value(), "a drag that is mostly sideways scrolled the page")
+
+    def test_a_tap_on_a_tile_still_opens_it_and_a_drag_that_starts_on_one_does_not(self):
+        w = self.window()
+        screen, sc = self.picture(w)
+        row, col = divmod(6, 5)
+        grid = TheEditsOf287Test.grid(w)
+        scale = sc.label.width() / sc.source.width()
+        x = int((grid["cols"][col][0] + grid["cols"][col][1] / 2) * scale)
+        y = int((grid["rows"][row][0] + 108) * scale)
+        sc.verticalScrollBar().setValue(max(0, y - 300))
+        y_local = y
+        tap(sc.label, x, y_local)
+        self.assertEqual(7, screen.viewing)
+        screen.pressed_back()
+        sc.verticalScrollBar().setValue(max(0, y - 300))
+        self.drag(sc.label, x, y, y - 200)
+        self.assertEqual(0, screen.viewing, "a drag opened the name it started on")
+
+    def test_a_button_is_not_clicked_by_a_drag_that_starts_on_it(self):
+        w = self.window()
+        w.go_home()
+        w.open_corner_list()
+        settle(15)
+        area = next(a for a in w.findChildren(QtWidgets.QScrollArea)
+                    if a.isVisible() and a.verticalScrollBar().maximum() > 0)
+        button = next(b for b in area.findChildren(QtWidgets.QAbstractButton) if b.isVisible())
+        clicked = []
+        button.clicked.connect(lambda *_: clicked.append(1))
+        centre = button.rect().center()
+        bar = area.verticalScrollBar()
+        bar.setValue(0)
+        before = bar.value()
+        self.drag(button, centre.x(), centre.y(), centre.y() - 120)
+        self.assertEqual([], clicked, "a scroll clicked the button under the finger")
+        self.assertGreater(bar.value(), before, "the page did not scroll from a drag on a button")
+        QtTest = QtWidgets.QApplication
+        tap(button, centre.x(), bar.value() * 0 + centre.y())
+        self.assertEqual([1], clicked, "a plain tap no longer clicks the button")
+
+    def test_a_page_that_fits_is_left_alone(self):
+        from salaah.touchscroll import scroll_area_of
+        w = self.window()
+        area = QtWidgets.QScrollArea(w)
+        inner = QtWidgets.QWidget()
+        inner.setFixedHeight(50)
+        area.setWidget(inner)
+        area.resize(300, 300)
+        area.show()
+        settle(5)
+        self.assertIsNone(scroll_area_of(inner), "a page with nowhere to go was taken over")
+
+    def test_a_slider_keeps_its_own_touch(self):
+        from salaah.touchscroll import scroll_area_of
+        w = self.window()
+        area = QtWidgets.QScrollArea(w)
+        inner = QtWidgets.QWidget(); inner.setFixedHeight(5000)
+        slider = QtWidgets.QSlider(Qt.Orientation.Vertical, inner)
+        area.setWidget(inner)
+        area.resize(300, 300)
+        area.show()
+        settle(5)
+        self.assertIsNone(scroll_area_of(slider))
+        self.assertIs(area, scroll_area_of(inner))
+
+    def test_the_page_carries_on_after_the_finger_and_comes_to_rest(self):
+        w = self.window()
+        screen, sc = self.picture(w)
+        bar = sc.verticalScrollBar()
+        t = w.touch_scrolling
+        bar.setValue(500)
+        t.carrying, t.speed, t.last_tick = sc, 2000.0, time.monotonic()
+        t.carry.start()
+        start = time.monotonic()
+        while t.carry.isActive() and time.monotonic() - start < 10:
+            settle(5)
+        self.assertFalse(t.carry.isActive(), "it never came to rest")
+        self.assertGreater(bar.value(), 700, "it did not carry on")
+        self.assertLess(bar.value(), bar.maximum())
+
+    def test_touching_the_page_stops_it_carrying(self):
+        w = self.window()
+        screen, sc = self.picture(w)
+        t = w.touch_scrolling
+        t.carrying, t.speed, t.last_tick = sc, 3000.0, time.monotonic()
+        t.carry.start()
+        tap(sc.label, 20, 20)
+        self.assertFalse(t.carry.isActive())
+        self.assertEqual(0.0, t.speed)
+
+    def test_a_fast_flick_sets_it_going_and_a_slow_lift_does_not(self):
+        w = self.window()
+        screen, sc = self.picture(w)
+        t = w.touch_scrolling
+        self.drag(sc.label, 300, 800, 300, steps=4)
+        self.assertTrue(t.carry.isActive(), "a quick flick left the page dead")
+        self.assertGreater(t.speed, 0, "the page was not sent down the page by a finger going up")
+        t.stop_carrying()
+        self.drag(sc.label, 300, 300, 800, steps=4)
+        self.assertLess(t.speed, 0, "a finger going down did not send the page up")
+        t.stop_carrying()
+        bar = sc.verticalScrollBar()
+        bar.setValue(2000)
+        self.drag(sc.label, 300, 800, 300, steps=10)
+        t.stop_carrying()
+        t.speed = 0.0
+        self.drag(sc.label, 300, 300, 301, steps=1)
+        self.assertFalse(t.carry.isActive(), "a tap set the page going")
+
+    def test_the_first_touch_still_ends_the_names_crawl(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        crawl = screen.scroller.crawl
+        crawl.set_off()
+        self.drag(screen.scroller.label, 300, 500, 400)
+        self.assertTrue(crawl.taken_over)
+        self.assertFalse(crawl.clock.isActive())
+
+
+class TheWuduMenuOf298UiTest(unittest.TestCase):
+    """2.98: Wu'du opens on a picture of its eight steps; touching one opens its film."""
+
+    open = TheEditsOf288Test.open
+
+    def window(self, **settings):
+        return TheWuduTopicOf295Test.window(self, side=True, **settings)
+
+    click = ThePictureTopicsOf296Test.click
+    press_and_lift = staticmethod(ThePictureTopicsOf296Test.press_and_lift)
+
+    def test_it_opens_on_the_picture_with_its_taps_and_labels_and_the_introduction_beside(self):
+        w = self.window()
+        screen = self.open(w, "wudu")
+        self.assertEqual(0, screen.at)
+        self.assertTrue(screen.film_panel.isVisible())
+        self.assertEqual(8, len(screen.film_panel.taps))
+        self.assertEqual(8, len(screen.film_panel.labels))
+        self.assertIsNotNone(screen.companion)
+        self.assertFalse(screen.words.isVisible())
+
+    def test_each_card_opens_its_own_step_and_back_returns_to_the_picture(self):
+        w = self.window()
+        screen = self.open(w, "wudu")
+        for n in range(1, 9):
+            with self.subTest(n):
+                screen.at = 0
+                screen.show_page()
+                settle(8)
+                self.click(screen, n)
+                self.assertEqual(n, screen.at, "the card opened another step")
+                self.assertEqual(screen.data["items"][n]["head"]["en"], screen.companion.head.text())
+                self.assertEqual(0, len(screen.film_panel.taps), "the taps are still there on a step")
+                screen.back_button.click()
+                settle(8)
+                self.assertEqual(0, screen.at)
+        screen.back_button.click()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_in_arabic_and_urdu_the_first_step_is_at_the_top_right(self):
+        for lang in ("ar", "ur"):
+            w = self.window(lang=lang)
+            screen = self.open(w, "wudu")
+            first = screen.film_panel.taps[0]
+            self.assertGreater(first[0], 900, lang)
+            screen.at = 0
+            self.click(screen, 1)
+            self.assertEqual(1, screen.at, lang)
+            self.assertTrue(str(screen.film_panel.path).endswith("02.gif"), screen.film_panel.path)
+
+
+class TheTouchScrollingOf298SpyTest(unittest.TestCase):
+    """What a widget under the finger is told when the finger turns out to be scrolling: that it
+    was pressed, and then that the finger went off somewhere else -- and nothing more."""
+
+    mouse = staticmethod(TheTouchScrollingOf298Test.mouse)
+
+    class Spy(QtWidgets.QPushButton):
+        def __init__(self, parent):
+            super().__init__("x", parent)
+            self.seen = []
+
+        def mousePressEvent(self, ev):
+            self.seen.append(("press", ev.position().toPoint()))
+            super().mousePressEvent(ev)
+
+        def mouseMoveEvent(self, ev):
+            self.seen.append(("move", ev.position().toPoint()))
+            super().mouseMoveEvent(ev)
+
+        def mouseReleaseEvent(self, ev):
+            self.seen.append(("release", ev.position().toPoint()))
+            super().mouseReleaseEvent(ev)
+
+    def setUp(self):
+        self.w = TheEditsOf280Test.window(self)
+        self.area = QtWidgets.QScrollArea(self.w)
+        inner = QtWidgets.QWidget()
+        inner.setFixedSize(300, 5000)
+        self.spy = self.Spy(inner)
+        self.spy.setGeometry(20, 600, 200, 80)
+        self.area.setWidget(inner)
+        self.area.resize(300, 800)
+        self.area.show()
+        settle(5)
+        self.clicked = []
+        self.spy.clicked.connect(lambda *_: self.clicked.append(1))
+
+    def test_a_scroll_tells_the_widget_the_finger_left_and_stops_sending_it_the_moves(self):
+        d = TheTouchScrollingOf298Test.drag
+        d(self, self.spy, 100, 40, -160, steps=10)
+        kinds = [k for k, _ in self.spy.seen]
+        self.assertEqual("press", kinds[0])
+        self.assertEqual(1, kinds.count("release"), f"the widget saw {kinds}")
+        self.assertLessEqual(kinds.count("move"), 1, f"the widget was sent the moves of a scroll: {kinds}")
+        where = next(p for k, p in self.spy.seen if k == "release")
+        self.assertFalse(self.spy.rect().contains(where), "the cancelling lift was on the widget")
+        self.assertEqual([], self.clicked)
+        self.assertGreater(self.area.verticalScrollBar().value(), 100)
+
+    def test_a_plain_tap_is_sent_through_whole(self):
+        d = TheTouchScrollingOf298Test.drag
+        d(self, self.spy, 100, 40, 40, steps=1)
+        self.assertEqual(["press", "release"], [k for k, _ in self.spy.seen if k != "move"])
+        self.assertEqual([1], self.clicked)

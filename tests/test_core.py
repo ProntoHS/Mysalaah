@@ -11442,7 +11442,10 @@ class TheTopicsOf283Test(unittest.TestCase):
                     if key not in item:
                         self.assertEqual("names", name, f"{name}[{i}] has no {key}")
                         continue
-                    self.assertEqual(langs, set(item[key]), f"{name}[{i}].{key}")
+                    # 2.98: the introduction to the wu'du menu is new, so it has no Arabic (the Arabic
+                    # pack gets no new strings and the page reads in English), as the pillars' has not.
+                    here = set(self.LANGS) if (name == "wudu" and i == 0) else langs
+                    self.assertEqual(here, set(item[key]), f"{name}[{i}].{key}")
                     for lang, said in item[key].items():
                         self.assertTrue(said.strip(), f"{name}[{i}].{key}.{lang} is empty")
 
@@ -11784,7 +11787,7 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
     # mat on 2.91 will download); 2.93 brings the 23.
-    TOPICS = {"pillars": 6, "iman": 7, "wudu": 8, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
+    TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
@@ -12037,7 +12040,7 @@ class TheWuduTopicOf295Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = json.loads((ASSETS / "content" / "topics" / "wudu.json").read_text(encoding="utf-8"))
-        cls.items = cls.data["items"]
+        cls.items = cls.data["items"][1:]        # 2.98: the first page is the introduction to the menu
 
     @staticmethod
     def has(said, words):
@@ -12049,11 +12052,11 @@ class TheWuduTopicOf295Test(unittest.TestCase):
         heads = [i["head"]["en"] for i in self.items]
         self.assertEqual(["Wash Hands", "Rinse Mouth", "Rinse Nose", "Wash Face", "Wash Arms",
                           "Wipe Head", "Wipe Ears", "Wash Feet"], heads)
-        for n in range(1, 9):
+        for n in range(2, 10):          # 2.98: the menu is film 1, so the steps are 2 to 9
             film = ASSETS / "content" / "topics" / "wudu" / "films" / f"{n:02d}.gif"
             self.assertTrue(film.is_file(), film.name)
             self.assertGreater(film.stat().st_size, 100_000)
-        self.assertFalse((ASSETS / "content" / "topics" / "wudu" / "films" / "09.gif").exists())
+        self.assertFalse((ASSETS / "content" / "topics" / "wudu" / "films" / "10.gif").exists())
 
     def test_every_page_is_written_in_all_ten_languages_and_the_old_section_is_gone(self):
         for i, item in enumerate(self.items):
@@ -12094,8 +12097,70 @@ class TheWuduTopicOf295Test(unittest.TestCase):
 
     def test_the_eight_films_are_small_enough_to_put_on_a_mat(self):
         films = sorted((ASSETS / "content" / "topics" / "wudu" / "films").glob("*.gif"))
-        self.assertEqual(8, len(films))
-        self.assertLess(sum(f.stat().st_size for f in films), 18_000_000)
+        self.assertEqual(10, len(films), "the menu and its mirror, and the eight steps")
+        self.assertLess(sum(f.stat().st_size for f in films), 22_000_000)
+
+
+class TheWuduMenuOf298Test(unittest.TestCase):
+    """2.98. Harry, 15 December 2026: a main menu page before the wu'du steps, an animated picture
+    of the eight steps to touch, as the pillars have."""
+
+    TOPIC = ASSETS / "content" / "topics"
+    STEPS = ["wash-hands", "rinse-mouth", "rinse-nose", "wash-face", "wash-arms", "wipe-head", "wipe-ears", "wash-feet"]
+    LANGS = ("en", "ar", "ur", "es", "fr", "pt", "ru", "hi", "bn", "zh")
+
+    def taps(self):
+        return json.loads((self.TOPIC / "wudu" / "menu" / "taps.json").read_text(encoding="utf-8"))
+
+    def test_the_topic_opens_on_the_menu_and_an_introduction_comes_first(self):
+        data = json.loads((self.TOPIC / "wudu.json").read_text(encoding="utf-8"))
+        self.assertTrue(data["menu"])
+        self.assertEqual(9, len(data["items"]))
+        intro = data["items"][0]
+        self.assertTrue(intro.get("wide"))
+        for lang in self.LANGS:
+            if lang == "ar":        # the Arabic pack gets no new words: English stands in
+                self.assertNotIn(lang, intro["body"])
+                continue
+            self.assertTrue(intro["head"].get(lang, "").strip() and intro["body"].get(lang, "").strip(), lang)
+        self.assertEqual("Wash Hands", data["items"][1]["head"]["en"], "the steps moved")
+        self.assertEqual("Wash Feet", data["items"][8]["head"]["en"])
+
+    def test_the_menu_and_its_mirror_are_1280_by_580_and_move(self):
+        from PIL import Image
+        for name in ("01.gif", "01-rtl.gif"):
+            im = Image.open(self.TOPIC / "wudu" / "films" / name)
+            self.assertEqual((1280, 580), im.size, name)
+            self.assertGreater(im.n_frames, 30, name)
+
+    def test_there_is_a_tap_for_each_step_in_order_inside_the_picture_and_mirrored_for_arabic(self):
+        d = self.taps()
+        self.assertEqual(self.STEPS, d["order"])
+        self.assertEqual([1280, 580], d["canvas"])
+        for side in ("ltr", "rtl"):
+            self.assertEqual(set(self.STEPS), set(d[side]), side)
+            for key, spot in d[side].items():
+                x, y, w, h = spot["tap"]
+                self.assertTrue(0 <= x and x + w <= 1280 and 0 <= y and y + h <= 580, (side, key))
+        for key in self.STEPS:
+            x, y, w, h = d["ltr"][key]["tap"]
+            first = next(k for k in self.STEPS if d["ltr"][k]["tap"][1] == y)
+            row = [k for k in self.STEPS if d["ltr"][k]["tap"][1] == y]
+            mirrored = d["rtl"][key]["tap"]
+            self.assertEqual(y, mirrored[1], key)
+            here = row.index(key)
+            twin = d["ltr"][row[len(row) - 1 - here]]["tap"]
+            self.assertEqual(twin, mirrored, f"{key}: the Arabic menu is not the English one turned round")
+
+    def test_every_step_has_its_name_in_every_language(self):
+        d = self.taps()
+        for key in self.STEPS:
+            for lang in self.LANGS:
+                path = self.TOPIC / "wudu" / "menu" / "labels" / f"{key}.{lang}.png"
+                self.assertTrue(path.is_file(), path.name)
+        from PIL import Image
+        self.assertEqual((262, 56), Image.open(self.TOPIC / "wudu" / "menu" / "labels" / "wash-hands.en.png").size)
+        self.assertEqual(80, len(list((self.TOPIC / "wudu" / "menu" / "labels").glob("*.png"))))
 
 
 class ThePictureTopicsOf296Test(unittest.TestCase):

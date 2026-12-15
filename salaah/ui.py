@@ -39,13 +39,14 @@ from .journey_jigsaw import Screen as JourneyJigsawScreen
 from .mosque_maze import Screen as MosqueMazeScreen
 from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
+from .touchscroll import DRAG, TouchScrolling
 from .topics import ORDER, TOPICS, KalimaPicture, TopicScreen, banner_title
 from .radio import RadioScreen, Stations
 from .local import LocalScreen, Nearby
 from .duaboard import DuaBoard
 from .recite import Store, WordTimes
 from .call import Adhan, CallBox
-from .reading import (COLUMN_TEXT, LIST_BAR, NUMBER_LINE, READING_TEXT_SIZE_PX, Reader,
+from .reading import (COLUMN_TEXT, NUMBER_LINE, READING_TEXT_SIZE_PX, Reader,
                       SurahList)
 from .qibla import MOVED, Facing, NoCompass, bearing_to_kaaba, turn_needed
 from .power import Fan, Halt, Layout, Outputs, StatusLed
@@ -2112,6 +2113,9 @@ class MainWindow(QtWidgets.QWidget):
                 self.side.compass.done.connect(self.side_lined_up)
         self.rebuild()
         QtWidgets.QApplication.instance().installEventFilter(self)
+        # EVERY PAGE THAT SCROLLS IS SCROLLED WITH A FINGER, AND NONE HAS A SCROLLBAR (2.98)
+        self.touch_scrolling = TouchScrolling(self, self.px(DRAG))
+        QtWidgets.QApplication.instance().installEventFilter(self.touch_scrolling)
 
         # These two run whatever else is happening, including while the mat is asleep -- which
         # is the whole point of them. The ten-second clock is stopped when the screens go off,
@@ -3011,7 +3015,6 @@ class MainWindow(QtWidgets.QWidget):
         # same width as the red box"; on his 1920x1200 mat the house is 118, so this is the
         # house's width there and the old 84 wherever the house is smaller.
         self.styled_for_side = self.home_side()
-        bar = max(px(LIST_BAR), self.styled_for_side)
         # How much bigger the surah list's words are drawn, which depends on how many columns
         # it is laid out in. Read from the setting rather than from the list itself, because
         # this is built before the list exists and again every time the theme changes.
@@ -3106,56 +3109,8 @@ class MainWindow(QtWidgets.QWidget):
             QScrollArea#settingsScroll > QWidget > QWidget {{ background:{c.paper}; }}
             QScrollArea#sourcesScroll {{ background:{c.paper}; border:none; }}
             QScrollArea#sourcesScroll > QWidget > QWidget {{ background:{c.paper}; }}
-            /* The lists -- the surahs, the du'as, the kalima -- are scrolled with a finger, so
-               their slider is three times the width a desktop gives it, and the handle is in
-               the colour of the quieter text rather than the divider line, which on the dark
-               screen was barely there. The arrow buttons at the ends go: they are a mouse's
-               idea of scrolling and at this width they would be two big blank squares.
-
-               SETTINGS AND SOURCES ARE ON THE SAME RULE since 1.95, rather than each carrying
-               a slider of its own width. Settings had a 14px bar and Sources had no rule at
-               all, so it fell back to whatever Qt draws for a mouse -- three thicknesses of
-               slider on one device, on screens that are all scrolled with the same finger.
-               One selector list rather than three blocks: three blocks is how they came to
-               disagree, and a fourth screen added later gets this by joining the list. */
-            /* EVERY SCROLL BAR, AND THE HOUSE'S WIDTH, since 2.74. Harry, 9 December 2026:
-               "wherever there is a scrollbar, make it slightly thicker, same width as the red
-               box which has the home icon in top banner." So the three named lists above are
-               joined by every other scroll area on this screen (the radio, the du'as, Wi-Fi,
-               Bluetooth...), and the width is measured off the house -- home_side() -- rather
-               than written down, so the two cannot drift. It was LIST_BAR, 84 at 1080p.
-
-               QAbstractScrollArea AND NOT QScrollArea in the catch-all, measured: on this Qt
-               "QScrollArea QScrollBar" matched nothing at all and left a new scroll area at the
-               desktop's 14px, while the abstract class matches every kind -- scroll areas,
-               lists, a drop-down's list. A test adds an unnamed one to prove it. */
-            QAbstractScrollArea QScrollBar:vertical,
-            QScrollArea#listScroll QScrollBar:vertical,
-            QScrollArea#settingsScroll QScrollBar:vertical,
-            QScrollArea#sourcesScroll QScrollBar:vertical {{
-                background:{c.paper}; width:{bar}px; margin:0; border:none; }}
-            QAbstractScrollArea QScrollBar::handle:vertical,
-            QScrollArea#listScroll QScrollBar::handle:vertical,
-            QScrollArea#settingsScroll QScrollBar::handle:vertical,
-            QScrollArea#sourcesScroll QScrollBar::handle:vertical {{
-                background:{c.stone}; border-radius:{bar // 2}px;
-                min-height:{px(110)}px; }}
-            QAbstractScrollArea QScrollBar::add-line:vertical,
-            QAbstractScrollArea QScrollBar::sub-line:vertical {{ height:0; }}
-            QAbstractScrollArea QScrollBar::add-page:vertical,
-            QAbstractScrollArea QScrollBar::sub-page:vertical {{ background:transparent; }}
-            QScrollArea#listScroll QScrollBar::add-line:vertical,
-            QScrollArea#listScroll QScrollBar::sub-line:vertical,
-            QScrollArea#settingsScroll QScrollBar::add-line:vertical,
-            QScrollArea#settingsScroll QScrollBar::sub-line:vertical,
-            QScrollArea#sourcesScroll QScrollBar::add-line:vertical,
-            QScrollArea#sourcesScroll QScrollBar::sub-line:vertical {{ height:0; }}
-            QScrollArea#listScroll QScrollBar::add-page:vertical,
-            QScrollArea#listScroll QScrollBar::sub-page:vertical,
-            QScrollArea#settingsScroll QScrollBar::add-page:vertical,
-            QScrollArea#settingsScroll QScrollBar::sub-page:vertical,
-            QScrollArea#sourcesScroll QScrollBar::add-page:vertical,
-            QScrollArea#sourcesScroll QScrollBar::sub-page:vertical {{ background:transparent; }}
+            /* No scrollbar anywhere since 2.98: every page that scrolls is scrolled with a finger
+               (touchscroll.py), and the bars are switched off there. */
             /* Settings is set larger since 1.83. Harry: "increase font sizes to take
                advantage of extra room now" -- the room being what the cog, the school picker
                and the recitation note gave back. The rise is close to the same proportion on
