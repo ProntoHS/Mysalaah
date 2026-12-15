@@ -57,10 +57,26 @@
   },
   {
    "n": 1,
+   "arabic": "اللّٰه",
+   "translit": "Allah",
+   "body": {
+    "en": "Allah",
+    "fr": "Allah",
+    "es": "Allah",
+    "pt": "Allah",
+    "ru": "Аллах",
+    "ur": "اللہ",
+    "hi": "अल्लाह",
+    "bn": "আল্লাহ",
+    "zh": "真主"
+   }
+  },
+  {
+   "n": 2,
    "arabic": "الرَّحْمَن",
    "translit": "Ar-Rahman",
    "body": {
-    "en": "The Most Gracious",
+    "en": "The Most Compassionate",
     "fr": "Le Tout Miséricordieux",
     "es": "El Compasivo",
     "pt": "O Clemente",
@@ -72,9 +88,9 @@
    }
   },
   {
-   "n": 2,
+   "n": 3,
    "arabic": "الرَّحِيم",
-   "translit": "Ar-Rahim",
+   "translit": "Ar-Raheem",
    "body": {
     "en": "The Most Merciful",
     "fr": "Le Très Miséricordieux",
@@ -88,7 +104,7 @@
    }
   },
   {
-   "n": 3,
+   "n": 4,
    "arabic": "الْمَلِك",
    "translit": "Al-Malik",
    "body": {
@@ -104,7 +120,7 @@
    }
   },
   {
-   "n": 4,
+   "n": 5,
    "arabic": "الْقُدُّوس",
    "translit": "Al-Quddus",
    "body": {
@@ -120,7 +136,7 @@
    }
   },
   {
-   "n": 5,
+   "n": 6,
    "arabic": "السَّلَام",
    "translit": "As-Salam",
    "body": {
@@ -136,11 +152,11 @@
    }
   },
   {
-   "n": 6,
+   "n": 7,
    "arabic": "الْمُؤْمِن",
    "translit": "Al-Mu'min",
    "body": {
-    "en": "The Giver of Security",
+    "en": "The Granter of Security",
     "fr": "Celui qui donne la sécurité",
     "es": "El Dador de seguridad",
     "pt": "O Doador de segurança",
@@ -152,7 +168,7 @@
    }
   },
   {
-   "n": 7,
+   "n": 8,
    "arabic": "الْمُهَيْمِن",
    "translit": "Al-Muhaymin",
    "body": {
@@ -168,9 +184,9 @@
    }
   },
   {
-   "n": 8,
+   "n": 9,
    "arabic": "الْعَزِيز",
-   "translit": "Al-Aziz",
+   "translit": "Al-Azeez",
    "body": {
     "en": "The Almighty",
     "fr": "Le Tout-Puissant",
@@ -184,7 +200,7 @@
    }
   },
   {
-   "n": 9,
+   "n": 10,
    "arabic": "الْجَبَّار",
    "translit": "Al-Jabbar",
    "body": {
@@ -200,11 +216,11 @@
    }
   },
   {
-   "n": 10,
+   "n": 11,
    "arabic": "الْمُتَكَبِّر",
    "translit": "Al-Mutakabbir",
    "body": {
-    "en": "The Supreme in Greatness",
+    "en": "The Supreme",
     "fr": "Le Très Grand",
     "es": "El Majestuoso",
     "pt": "O Majestoso",
@@ -216,7 +232,7 @@
    }
   },
   {
-   "n": 11,
+   "n": 12,
    "arabic": "الْخَالِق",
    "translit": "Al-Khaliq",
    "body": {
@@ -232,11 +248,11 @@
    }
   },
   {
-   "n": 12,
+   "n": 13,
    "arabic": "الْبَارِئ",
    "translit": "Al-Bari'",
    "body": {
-    "en": "The Maker of Order",
+    "en": "The Originator",
     "fr": "Le Producteur",
     "es": "El Hacedor",
     "pt": "O Formador",
@@ -248,11 +264,11 @@
    }
   },
   {
-   "n": 13,
+   "n": 14,
    "arabic": "الْمُصَوِّر",
    "translit": "Al-Musawwir",
    "body": {
-    "en": "The Shaper of Forms",
+    "en": "The Fashioner",
     "fr": "Le Formateur",
     "es": "El Formador",
     "pt": "O Modelador",
@@ -264,11 +280,11 @@
    }
   },
   {
-   "n": 14,
+   "n": 15,
    "arabic": "الْغَفَّار",
    "translit": "Al-Ghaffar",
    "body": {
-    "en": "The Ever-Forgiving",
+    "en": "The Constant Forgiver",
     "fr": "Le Grand Pardonneur",
     "es": "El Perdonador",
     "pt": "O Perdoador",
@@ -280,7 +296,7 @@
    }
   },
   {
-   "n": 15,
+   "n": 16,
    "arabic": "الْقَهَّار",
    "translit": "Al-Qahhar",
    "body": {
@@ -296,7 +312,7 @@
    }
   },
   {
-   "n": 16,
+   "n": 17,
    "arabic": "الْوَهَّاب",
    "translit": "Al-Wahhab",
    "body": {
@@ -312,7 +328,7 @@
    }
   },
   {
-   "n": 17,
+   "n": 18,
    "arabic": "الرَّزَّاق",
    "translit": "Ar-Razzaq",
    "body": {
@@ -328,7 +344,7 @@
    }
   },
   {
-   "n": 18,
+   "n": 19,
    "arabic": "الْفَتَّاح",
    "translit": "Al-Fattah",
    "body": {
@@ -344,9 +360,9 @@
    }
   },
   {
-   "n": 19,
+   "n": 20,
    "arabic": "الْعَلِيم",
-   "translit": "Al-Alim",
+   "translit": "Al-Aleem",
    "body": {
     "en": "The All-Knowing",
     "fr": "L'Omniscient",
@@ -360,7 +376,7 @@
    }
   },
   {
-   "n": 20,
+   "n": 21,
    "arabic": "الْقَابِض",
    "translit": "Al-Qabid",
    "body": {
@@ -376,7 +392,7 @@
    }
   },
   {
-   "n": 21,
+   "n": 22,
    "arabic": "الْبَاسِط",
    "translit": "Al-Basit",
    "body": {
@@ -392,7 +408,7 @@
    }
   },
   {
-   "n": 22,
+   "n": 23,
    "arabic": "الْخَافِض",
    "translit": "Al-Khafid",
    "body": {
@@ -408,7 +424,7 @@
    }
   },
   {
-   "n": 23,
+   "n": 24,
    "arabic": "الرَّافِع",
    "translit": "Ar-Rafi'",
    "body": {
@@ -424,11 +440,11 @@
    }
   },
   {
-   "n": 24,
+   "n": 25,
    "arabic": "الْمُعِز",
    "translit": "Al-Mu'izz",
    "body": {
-    "en": "The Giver of Honour",
+    "en": "The Honorer",
     "fr": "Celui qui donne la puissance",
     "es": "El Que honra",
     "pt": "O Que dá honra",
@@ -440,11 +456,11 @@
    }
   },
   {
-   "n": 25,
+   "n": 26,
    "arabic": "الْمُذِل",
    "translit": "Al-Mudhill",
    "body": {
-    "en": "The Giver of Dishonour",
+    "en": "The Humiliator",
     "fr": "Celui qui humilie",
     "es": "El Que humilla",
     "pt": "O Que humilha",
@@ -456,9 +472,9 @@
    }
   },
   {
-   "n": 26,
+   "n": 27,
    "arabic": "السَّمِيع",
-   "translit": "As-Sami'",
+   "translit": "As-Samee'",
    "body": {
     "en": "The All-Hearing",
     "fr": "L'Audient",
@@ -472,9 +488,9 @@
    }
   },
   {
-   "n": 27,
+   "n": 28,
    "arabic": "الْبَصِير",
-   "translit": "Al-Basir",
+   "translit": "Al-Baseer",
    "body": {
     "en": "The All-Seeing",
     "fr": "Le Clairvoyant",
@@ -488,7 +504,7 @@
    }
   },
   {
-   "n": 28,
+   "n": 29,
    "arabic": "الْحَكَم",
    "translit": "Al-Hakam",
    "body": {
@@ -504,7 +520,7 @@
    }
   },
   {
-   "n": 29,
+   "n": 30,
    "arabic": "الْعَدْل",
    "translit": "Al-Adl",
    "body": {
@@ -520,11 +536,11 @@
    }
   },
   {
-   "n": 30,
+   "n": 31,
    "arabic": "اللَّطِيف",
-   "translit": "Al-Latif",
+   "translit": "Al-Lateef",
    "body": {
-    "en": "The Subtle, the Kind",
+    "en": "The Subtle",
     "fr": "Le Subtil",
     "es": "El Sutil",
     "pt": "O Sutil",
@@ -536,9 +552,9 @@
    }
   },
   {
-   "n": 31,
+   "n": 32,
    "arabic": "الْخَبِير",
-   "translit": "Al-Khabir",
+   "translit": "Al-Khabeer",
    "body": {
     "en": "The All-Aware",
     "fr": "Le Parfaitement Informé",
@@ -552,9 +568,9 @@
    }
   },
   {
-   "n": 32,
+   "n": 33,
    "arabic": "الْحَلِيم",
-   "translit": "Al-Halim",
+   "translit": "Al-Haleem",
    "body": {
     "en": "The Forbearing",
     "fr": "Le Longanime",
@@ -568,9 +584,9 @@
    }
   },
   {
-   "n": 33,
+   "n": 34,
    "arabic": "الْعَظِيم",
-   "translit": "Al-Azim",
+   "translit": "Al-Azeem",
    "body": {
     "en": "The Magnificent",
     "fr": "L'Immense",
@@ -584,9 +600,9 @@
    }
   },
   {
-   "n": 34,
+   "n": 35,
    "arabic": "الْغَفُور",
-   "translit": "Al-Ghafur",
+   "translit": "Al-Ghafoor",
    "body": {
     "en": "The Oft-Forgiving",
     "fr": "Le Pardonneur",
@@ -600,9 +616,9 @@
    }
   },
   {
-   "n": 35,
+   "n": 36,
    "arabic": "الشَّكُور",
-   "translit": "Ash-Shakur",
+   "translit": "Ash-Shakoor",
    "body": {
     "en": "The Appreciative",
     "fr": "Le Reconnaissant",
@@ -616,9 +632,9 @@
    }
   },
   {
-   "n": 36,
+   "n": 37,
    "arabic": "الْعَلِي",
-   "translit": "Al-Ali",
+   "translit": "Al-Aliyy",
    "body": {
     "en": "The Most High",
     "fr": "Le Très Haut",
@@ -632,11 +648,11 @@
    }
   },
   {
-   "n": 37,
+   "n": 38,
    "arabic": "الْكَبِير",
-   "translit": "Al-Kabir",
+   "translit": "Al-Kabeer",
    "body": {
-    "en": "The Most Great",
+    "en": "The Great",
     "fr": "Le Très Grand",
     "es": "El Grandioso",
     "pt": "O Grandioso",
@@ -648,9 +664,9 @@
    }
   },
   {
-   "n": 38,
+   "n": 39,
    "arabic": "الْحَفِيظ",
-   "translit": "Al-Hafiz",
+   "translit": "Al-Hafeez",
    "body": {
     "en": "The Preserver",
     "fr": "Le Gardien",
@@ -664,9 +680,9 @@
    }
   },
   {
-   "n": 39,
+   "n": 40,
    "arabic": "الْمُقِيت",
-   "translit": "Al-Muqit",
+   "translit": "Al-Muqeet",
    "body": {
     "en": "The Sustainer",
     "fr": "Le Nourricier",
@@ -680,9 +696,9 @@
    }
   },
   {
-   "n": 40,
+   "n": 41,
    "arabic": "الْحَسِيب",
-   "translit": "Al-Hasib",
+   "translit": "Al-Haseeb",
    "body": {
     "en": "The Reckoner",
     "fr": "Celui qui suffit",
@@ -696,9 +712,9 @@
    }
   },
   {
-   "n": 41,
+   "n": 42,
    "arabic": "الْجَلِيل",
-   "translit": "Al-Jalil",
+   "translit": "Al-Jaleel",
    "body": {
     "en": "The Majestic",
     "fr": "Le Majestueux",
@@ -712,9 +728,9 @@
    }
   },
   {
-   "n": 42,
+   "n": 43,
    "arabic": "الْكَرِيم",
-   "translit": "Al-Karim",
+   "translit": "Al-Kareem",
    "body": {
     "en": "The Generous",
     "fr": "Le Généreux",
@@ -728,9 +744,9 @@
    }
   },
   {
-   "n": 43,
+   "n": 44,
    "arabic": "الرَّقِيب",
-   "translit": "Ar-Raqib",
+   "translit": "Ar-Raqeeb",
    "body": {
     "en": "The Watchful",
     "fr": "Le Vigilant",
@@ -744,9 +760,9 @@
    }
   },
   {
-   "n": 44,
+   "n": 45,
    "arabic": "الْمُجِيب",
-   "translit": "Al-Mujib",
+   "translit": "Al-Mujeeb",
    "body": {
     "en": "The Responsive",
     "fr": "Celui qui exauce",
@@ -760,7 +776,7 @@
    }
   },
   {
-   "n": 45,
+   "n": 46,
    "arabic": "الْوَاسِع",
    "translit": "Al-Wasi'",
    "body": {
@@ -776,11 +792,11 @@
    }
   },
   {
-   "n": 46,
+   "n": 47,
    "arabic": "الْحَكِيم",
-   "translit": "Al-Hakim",
+   "translit": "Al-Hakeem",
    "body": {
-    "en": "The All-Wise",
+    "en": "The Wise",
     "fr": "Le Sage",
     "es": "El Sabio",
     "pt": "O Sábio",
@@ -792,11 +808,11 @@
    }
   },
   {
-   "n": 47,
+   "n": 48,
    "arabic": "الْوَدُود",
-   "translit": "Al-Wadud",
+   "translit": "Al-Wadood",
    "body": {
-    "en": "The Most Loving",
+    "en": "The Loving",
     "fr": "Le Très Aimant",
     "es": "El Amoroso",
     "pt": "O Amoroso",
@@ -808,9 +824,9 @@
    }
   },
   {
-   "n": 48,
+   "n": 49,
    "arabic": "الْمَجِيد",
-   "translit": "Al-Majid",
+   "translit": "Al-Majeed",
    "body": {
     "en": "The Glorious",
     "fr": "Le Glorieux",
@@ -824,7 +840,7 @@
    }
   },
   {
-   "n": 49,
+   "n": 50,
    "arabic": "الْبَاعِث",
    "translit": "Al-Ba'ith",
    "body": {
@@ -840,9 +856,9 @@
    }
   },
   {
-   "n": 50,
+   "n": 51,
    "arabic": "الشَّهِيد",
-   "translit": "Ash-Shahid",
+   "translit": "Ash-Shaheed",
    "body": {
     "en": "The Witness",
     "fr": "Le Témoin",
@@ -856,11 +872,11 @@
    }
   },
   {
-   "n": 51,
+   "n": 52,
    "arabic": "الْحَق",
    "translit": "Al-Haqq",
    "body": {
-    "en": "The Absolute Truth",
+    "en": "The Truth",
     "fr": "La Vérité",
     "es": "La Verdad",
     "pt": "A Verdade",
@@ -872,9 +888,9 @@
    }
   },
   {
-   "n": 52,
+   "n": 53,
    "arabic": "الْوَكِيل",
-   "translit": "Al-Wakil",
+   "translit": "Al-Wakeel",
    "body": {
     "en": "The Trustee",
     "fr": "Le Garant",
@@ -888,11 +904,11 @@
    }
   },
   {
-   "n": 53,
+   "n": 54,
    "arabic": "الْقَوِي",
-   "translit": "Al-Qawi",
+   "translit": "Al-Qawiyy",
    "body": {
-    "en": "The All-Strong",
+    "en": "The Strong",
     "fr": "Le Fort",
     "es": "El Fuerte",
     "pt": "O Forte",
@@ -904,9 +920,9 @@
    }
   },
   {
-   "n": 54,
+   "n": 55,
    "arabic": "الْمَتِين",
-   "translit": "Al-Matin",
+   "translit": "Al-Mateen",
    "body": {
     "en": "The Firm",
     "fr": "Le Ferme",
@@ -920,9 +936,9 @@
    }
   },
   {
-   "n": 55,
+   "n": 56,
    "arabic": "الْوَلِي",
-   "translit": "Al-Wali",
+   "translit": "Al-Waliyy",
    "body": {
     "en": "The Protecting Friend",
     "fr": "Le Protecteur",
@@ -936,9 +952,9 @@
    }
   },
   {
-   "n": 56,
+   "n": 57,
    "arabic": "الْحَمِيد",
-   "translit": "Al-Hamid",
+   "translit": "Al-Hameed",
    "body": {
     "en": "The Praiseworthy",
     "fr": "Le Digne de louange",
@@ -952,11 +968,11 @@
    }
   },
   {
-   "n": 57,
+   "n": 58,
    "arabic": "الْمُحْصِي",
    "translit": "Al-Muhsi",
    "body": {
-    "en": "The Counter",
+    "en": "The Enumerator",
     "fr": "Celui qui dénombre",
     "es": "El Que enumera",
     "pt": "O Que enumera",
@@ -968,11 +984,11 @@
    }
   },
   {
-   "n": 58,
+   "n": 59,
    "arabic": "الْمُبْدِئ",
    "translit": "Al-Mubdi'",
    "body": {
-    "en": "The Originator",
+    "en": "The Initiator",
     "fr": "Celui qui commence",
     "es": "El Iniciador",
     "pt": "O Iniciador",
@@ -984,9 +1000,9 @@
    }
   },
   {
-   "n": 59,
+   "n": 60,
    "arabic": "الْمُعِيد",
-   "translit": "Al-Mu'id",
+   "translit": "Al-Mu'eed",
    "body": {
     "en": "The Restorer",
     "fr": "Celui qui recommence",
@@ -1000,7 +1016,7 @@
    }
   },
   {
-   "n": 60,
+   "n": 61,
    "arabic": "الْمُحْيِي",
    "translit": "Al-Muhyi",
    "body": {
@@ -1016,11 +1032,11 @@
    }
   },
   {
-   "n": 61,
+   "n": 62,
    "arabic": "الْمُمِيت",
-   "translit": "Al-Mumit",
+   "translit": "Al-Mumeet",
    "body": {
-    "en": "The Giver of Death",
+    "en": "The Bringer of Death",
     "fr": "Celui qui donne la mort",
     "es": "El Dador de muerte",
     "pt": "O Doador de morte",
@@ -1032,11 +1048,11 @@
    }
   },
   {
-   "n": 62,
+   "n": 63,
    "arabic": "الْحَي",
    "translit": "Al-Hayy",
    "body": {
-    "en": "The Ever-Living",
+    "en": "The Living",
     "fr": "Le Vivant",
     "es": "El Viviente",
     "pt": "O Vivo",
@@ -1048,7 +1064,7 @@
    }
   },
   {
-   "n": 63,
+   "n": 64,
    "arabic": "الْقَيُّوم",
    "translit": "Al-Qayyum",
    "body": {
@@ -1064,7 +1080,7 @@
    }
   },
   {
-   "n": 64,
+   "n": 65,
    "arabic": "الْوَاجِد",
    "translit": "Al-Wajid",
    "body": {
@@ -1080,11 +1096,11 @@
    }
   },
   {
-   "n": 65,
+   "n": 66,
    "arabic": "الْمَاجِد",
    "translit": "Al-Majid",
    "body": {
-    "en": "The Noble",
+    "en": "The Illustrious",
     "fr": "Le Noble",
     "es": "El Noble",
     "pt": "O Nobre",
@@ -1096,7 +1112,7 @@
    }
   },
   {
-   "n": 66,
+   "n": 67,
    "arabic": "الْوَاحِد",
    "translit": "Al-Wahid",
    "body": {
@@ -1109,22 +1125,6 @@
     "hi": "एक",
     "bn": "এক",
     "zh": "唯一者"
-   }
-  },
-  {
-   "n": 67,
-   "arabic": "الْأَحَد",
-   "translit": "Al-Ahad",
-   "body": {
-    "en": "The Only One",
-    "fr": "L'Un",
-    "es": "El Único",
-    "pt": "O Um",
-    "ru": "Единственный",
-    "ur": "یکتا",
-    "hi": "यकता",
-    "bn": "অদ্বিতীয়",
-    "zh": "独一者"
    }
   },
   {
@@ -1148,7 +1148,7 @@
    "arabic": "الْقَادِر",
    "translit": "Al-Qadir",
    "body": {
-    "en": "The All-Able",
+    "en": "The Able",
     "fr": "Le Capable",
     "es": "El Capaz",
     "pt": "O Capaz",
@@ -1164,7 +1164,7 @@
    "arabic": "الْمُقْتَدِر",
    "translit": "Al-Muqtadir",
    "body": {
-    "en": "The All-Powerful",
+    "en": "The Powerful",
     "fr": "Le Tout-Puissant",
     "es": "El Omnipotente",
     "pt": "O Onipotente",
@@ -1180,7 +1180,7 @@
    "arabic": "الْمُقَدِّم",
    "translit": "Al-Muqaddim",
    "body": {
-    "en": "The Advancer",
+    "en": "The Expediter",
     "fr": "Celui qui avance",
     "es": "El Que adelanta",
     "pt": "O Que adianta",
@@ -1292,7 +1292,7 @@
    "arabic": "الْمُتَعَالِي",
    "translit": "Al-Muta'ali",
    "body": {
-    "en": "The Most Exalted",
+    "en": "The Supremely Exalted",
     "fr": "Le Très Élevé",
     "es": "El Sublime",
     "pt": "O Sublime",
@@ -1308,7 +1308,7 @@
    "arabic": "الْبَر",
    "translit": "Al-Barr",
    "body": {
-    "en": "The Source of Goodness",
+    "en": "The Beneficent",
     "fr": "Le Bienfaisant",
     "es": "El Benefactor",
     "pt": "O Benfeitor",
@@ -1354,7 +1354,7 @@
   {
    "n": 82,
    "arabic": "الْعَفُو",
-   "translit": "Al-Afuw",
+   "translit": "Al-Afuww",
    "body": {
     "en": "The Pardoner",
     "fr": "Celui qui efface",
@@ -1372,7 +1372,7 @@
    "arabic": "الرَّءُوف",
    "translit": "Ar-Ra'uf",
    "body": {
-    "en": "The Most Kind",
+    "en": "The Kind",
     "fr": "Le Très Doux",
     "es": "El Compasivo",
     "pt": "O Compassivo",
@@ -1388,7 +1388,7 @@
    "arabic": "مَالِكُ الْمُلْك",
    "translit": "Malik-ul-Mulk",
    "body": {
-    "en": "The Owner of All Sovereignty",
+    "en": "Owner of Dominion",
     "fr": "Le Maître du royaume",
     "es": "El Dueño de la soberanía",
     "pt": "O Dono da soberania",
@@ -1404,7 +1404,7 @@
    "arabic": "ذُو الْجَلَالِ وَالْإِكْرَام",
    "translit": "Dhul-Jalali wal-Ikram",
    "body": {
-    "en": "The Lord of Majesty and Generosity",
+    "en": "Possessor of Majesty",
     "fr": "Le Détenteur de la majesté et de la générosité",
     "es": "El Señor de la majestad y la generosidad",
     "pt": "O Senhor da majestade e da generosidade",
@@ -1450,9 +1450,9 @@
   {
    "n": 88,
    "arabic": "الْغَنِي",
-   "translit": "Al-Ghani",
+   "translit": "Al-Ghaniyy",
    "body": {
-    "en": "The Self-Sufficient",
+    "en": "The Rich",
     "fr": "Le Riche par Soi-même",
     "es": "El Autosuficiente",
     "pt": "O Autossuficiente",
@@ -1500,7 +1500,7 @@
    "arabic": "الضَّار",
    "translit": "Ad-Darr",
    "body": {
-    "en": "The Distresser",
+    "en": "The Harmer",
     "fr": "Celui qui afflige",
     "es": "El Que aflige",
     "pt": "O Que aflige",
@@ -1516,7 +1516,7 @@
    "arabic": "النَّافِع",
    "translit": "An-Nafi'",
    "body": {
-    "en": "The Benefactor",
+    "en": "The Benefiter",
     "fr": "Celui qui avantage",
     "es": "El Que beneficia",
     "pt": "O Que beneficia",
@@ -1564,7 +1564,7 @@
    "arabic": "الْبَدِيع",
    "translit": "Al-Badi'",
    "body": {
-    "en": "The Incomparable Originator",
+    "en": "The Originator",
     "fr": "Le Créateur sans précédent",
     "es": "El Creador sin precedente",
     "pt": "O Criador sem precedente",
@@ -1596,7 +1596,7 @@
    "arabic": "الْوَارِث",
    "translit": "Al-Warith",
    "body": {
-    "en": "The Inheritor of All",
+    "en": "The Inheritor",
     "fr": "L'Héritier",
     "es": "El Heredero",
     "pt": "O Herdeiro",
@@ -1610,9 +1610,9 @@
   {
    "n": 98,
    "arabic": "الرَّشِيد",
-   "translit": "Ar-Rashid",
+   "translit": "Ar-Rasheed",
    "body": {
-    "en": "The Guide to the Right Path",
+    "en": "The Rightly Guiding",
     "fr": "Celui qui guide sur la bonne voie",
     "es": "El Guía al buen camino",
     "pt": "O Guia ao caminho certo",

@@ -23,7 +23,7 @@ from salaah.qt import API, QtCore, QtGui, QtWidgets, Qt  # noqa: E402
 from salaah.render import MIN_ARABIC_PX  # noqa: E402
 from salaah.settings import Settings  # noqa: E402
 from salaah.knowledge import TILES as KNOWLEDGE_TILES  # noqa: E402
-from salaah.ui import AskWhoDidIt, Hourglass, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
+from salaah.ui import AskWhoDidIt, Countdown, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
 
 # --- standing in for a process, portably ------------------------------------------------------
 #
@@ -30574,7 +30574,7 @@ class ResettingTheHighScoresTest(unittest.TestCase):
                                      f"settings scrolls in {lang} once the reset is showing")
 
 
-class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
+class TheCountdownOnTheUpdateBoxTest(unittest.TestCase):
     """Harry, 28 November 2026: "when applying update & the pop up box appears when
     downloading update, could i have a spinning hourglass in the top right of the pop up box,
     this will give a visual indication that it is being downloaded and be patient."
@@ -30630,7 +30630,7 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
 
         release = U.Release(version="0.2", url="https://example.invalid/x.zip",
                             sha256=U.digest(blob), bytes=len(raw), notes="")
-        glass = Hourglass(69)
+        glass = Countdown(69)
         glass.fill()
         self.assertEqual(0.0, glass.run, "a filled glass is full")
         here = {"part": "(before anything)"}
@@ -30798,7 +30798,7 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         """An updater that grows a fourth step must not be able to move the glass by naming
         a part this version has never heard of — the same reasoning as UPDATE_STAGES, where
         an unknown stage says nothing rather than raising."""
-        glass = Hourglass(69)
+        glass = Countdown(69)
         glass.fill()
         glass.working_on("downloading")
         glass.showing(50, 100)
@@ -30811,20 +30811,20 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         # tick then maps into 0..1 instead of into the part, and the sand leaps to the end.
         glass.showing(1, 1)
         self.assertLessEqual(
-            glass.run, Hourglass.PARTS["downloading"][1] + 1e-9,
+            glass.run, Countdown.PARTS["downloading"][1] + 1e-9,
             "after an unknown part, one tick threw the sand past the part it was in")
 
     def test_a_part_that_cannot_say_how_big_it_is_stays_inside_its_own_span(self):
         """The blind case: no total, so the sand creeps. It must keep moving, must never
         leave the part it is in, and must never wrap — the wrap is what broke 2.62."""
-        glass = Hourglass(69)
+        glass = Countdown(69)
         glass.fill()
         # A PART IN THE MIDDLE, deliberately. Tried first on "unpacking", which ends at 1.0
         # -- where leaving your own part and being clamped at the end of the glass are the
         # same number, so a step that overran could not be told from one that did not. On
         # "checking" the span ends at 0.89 and an overrun shows.
         glass.working_on("checking")
-        low, high = Hourglass.PARTS["checking"]
+        low, high = Countdown.PARTS["checking"]
         self.assertLess(high, 1.0, "this test needs a part that is not the last one")
         was = glass.run
         for _ in range(5000):
@@ -30838,7 +30838,7 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         w = self.window()
         w.say("Downloading…")
         settle()
-        glass = w.notice.hourglass
+        glass = w.notice.countdown
         self.assertFalse(glass.isVisible(), "every other notice now carries an hourglass")
         glass.show()
         settle()
@@ -30858,7 +30858,7 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         w = self.window()
         w.say("Downloading…")
         settle()
-        glass = w.notice.hourglass
+        glass = w.notice.countdown
         glass.show()
         settle()
         head = [l for l in w.notice.findChildren(QtWidgets.QLabel)
@@ -30874,7 +30874,7 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         w.say("Downloading version 2.62…")
         settle()
         shut_width = w.notice.width()
-        w.notice.hourglass.show()
+        w.notice.countdown.show()
         settle()
         self.assertLessEqual(w.notice.width(), shut_width,
                              "the hourglass made the box wider")
@@ -30887,8 +30887,8 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         """The whole design. The update owns the UI thread -- apply_update says so -- so a
         QTimer cannot fire during the download and a timer-driven spinner would stand still
         for all of it. A frozen spinner on a frozen screen reads as a crash."""
-        from salaah.ui import Hourglass
-        glass = Hourglass(60)
+        from salaah.ui import Countdown
+        glass = Countdown(60)
         glass.show()
         self.addCleanup(glass.close)
         settle()
@@ -30903,8 +30903,8 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
     def test_with_no_total_it_still_moves(self):
         """Unpacking has no byte count to divide by, and a glass that stopped there would
         freeze exactly where somebody had started to trust it."""
-        from salaah.ui import Hourglass
-        glass = Hourglass(60)
+        from salaah.ui import Countdown
+        glass = Countdown(60)
         glass.show()
         self.addCleanup(glass.close)
         settle()
@@ -30917,8 +30917,8 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
     def test_it_never_throws_into_the_download(self):
         """It is called from inside install(), on the UI thread, with a widget that may have
         been torn down by a theme change. An hourglass must not be able to fail an update."""
-        from salaah.ui import Hourglass
-        glass = Hourglass(60)
+        from salaah.ui import Countdown
+        glass = Countdown(60)
         glass.showing(5, 10)            # never shown, never laid out
         glass.close()
         glass.showing(6, 10)            # and again after closing
@@ -30930,12 +30930,12 @@ class TheHourglassOnTheUpdateBoxTest(unittest.TestCase):
         w = self.window()
         w.say("Downloading…")
         settle()
-        w.notice.hourglass.show()
+        w.notice.countdown.show()
         settle()
-        self.assertTrue(w.notice.hourglass.isVisible())
+        self.assertTrue(w.notice.countdown.isVisible())
         w.put_the_glass_away()
         settle()
-        self.assertFalse(w.notice.hourglass.isVisible(), "it was left turning nothing")
+        self.assertFalse(w.notice.countdown.isVisible(), "it was left turning nothing")
 
     def test_putting_it_away_when_there_is_no_box_does_nothing(self):
         """apply_update's failure path can run after the notice has gone."""
@@ -33332,33 +33332,34 @@ class TheEditsOf285Test(unittest.TestCase):
         # menu, rather than out to the menu
         self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
 
-    def test_the_names_picture_follows_the_theme_and_the_language(self):
-        seen = set()
+    def test_the_names_picture_is_one_picture_for_every_theme_and_language_dimmed_after_dark(self):
+        from salaah.topics import DIM
         for theme in ("light", "dark", "colour"):
             for lang in ("en", "ar", "ur", "zh"):
                 w = self.window(theme=theme, lang=lang)
                 screen = self.open(w, "names")
-                self.assertTrue(screen.scroller.path.endswith(
-                    f"{theme}/99-names.png" if lang == "en" else f"{theme}/99-names.{lang}.png")
-                    or lang == "en", (theme, lang, screen.scroller.path))
+                self.assertTrue(screen.scroller.path.endswith("names/99-names.png"), (theme, lang, screen.scroller.path))
                 self.assertFalse(screen.scroller.source.isNull(), (theme, lang))
-                seen.add(screen.scroller.path)
-        self.assertEqual(12, len(seen), "two themes or languages share one picture")
+                self.assertEqual(theme != "light", screen.scroller.dim, (theme, lang))
+        light = self.open(self.window(theme="light"), "names").scroller.source.toImage()
+        dark = self.open(self.window(theme="dark"), "names").scroller.source.toImage()
+        point = (light.width() // 2, 30)
+        self.assertEqual(light.size(), dark.size())
+        a, b = QtGui.QColor(light.pixel(*point)), QtGui.QColor(dark.pixel(*point))
+        self.assertAlmostEqual(a.lightness() * DIM, b.lightness(), delta=6, msg="it is not dimmed to DIM")
 
-    def test_a_language_with_no_picture_falls_back_to_english(self):
+    def test_a_language_with_no_picture_falls_back_to_the_one_picture(self):
         from salaah.topics import picture_for
         data = {"topic": "names", "images": "names", "picture": "99-names"}
-        path = picture_for(ASSETS, data, "dark", "xx")
-        self.assertTrue(str(path).endswith("dark/99-names.png"))
-        self.assertIsNone(picture_for(ASSETS, data, "nonsense", "en"))
+        for theme, lang in (("dark", "xx"), ("light", "en"), ("nonsense", "en"), ("colour", "ur")):
+            path = picture_for(ASSETS, data, theme, lang)
+            self.assertTrue(str(path).endswith("names/99-names.png"), (theme, lang, path))
+        self.assertIsNone(picture_for(ASSETS, {"images": "names", "picture": "nothing-here"}, "dark", "en"))
 
     def test_every_picture_is_one_tall_1920_wide_image(self):
         from PIL import Image
-        for theme in ("light", "dark", "colour"):
-            for f in sorted((ASSETS / "content" / "topics" / "names" / theme).glob("*.png")):
-                w, h = Image.open(f).size
-                self.assertEqual(1920, w, f.name)
-                self.assertGreater(h, 4000, f.name)
+        w, h = Image.open(ASSETS / "content" / "topics" / "names" / "99-names.png").size
+        self.assertEqual((1920, 4806), (w, h))
 
     def test_the_picture_is_scaled_to_the_screens_width(self):
         w = self.window()
@@ -33704,9 +33705,7 @@ class TheEditsOf287Test(unittest.TestCase):
     def label_point(self, screen, n, lang):
         """Where name n is on the label of the long picture, worked out from the artwork's fixed
         grid (24 + 378 a column, 234 a row) and not from the index under test, for the column."""
-        row, col = divmod(n - 1, 5)
-        if lang in ("ar", "ur"):
-            col = 4 - col
+        row, col = divmod(n - 1, 5)         # the one picture is English: left to right in every language
         grid = self.grid(screen.win, lang)
         y_src = grid["rows"][row][0] + 108
         x_src = 24 + 378 * col + 180
@@ -33778,7 +33777,7 @@ class TheEditsOf287Test(unittest.TestCase):
 
     # The 99 names: the tiles
 
-    def test_each_tile_opens_its_own_full_size_picture_in_every_theme_and_language(self):
+    def test_a_tile_opens_its_card_on_the_small_screen_and_the_long_picture_stays(self):
         for theme in ("light", "dark", "colour"):
             for lang in ("en", "ar", "zh"):
                 w = self.window(theme=theme, lang=lang)
@@ -33788,19 +33787,118 @@ class TheEditsOf287Test(unittest.TestCase):
                         x, y = self.label_point(screen, n, lang)
                         tap(screen.scroller.label, x, y)
                         self.assertEqual(n, screen.viewing)
-                        self.assertTrue(screen.tile_view.path.endswith(f"tiles/{theme}/{lang}/{n:02d}.png"),
-                                        screen.tile_view.path)
-                        self.assertFalse(screen.tile_view.isHidden())
-                        self.assertTrue(screen.scroller.isHidden(), "the long picture is still up")
+                        self.assertTrue(screen.card_side.path.endswith(f"names/cards/{n:02d}.png"), screen.card_side.path)
+                        self.assertIs(screen.card_side, w.side.stack.currentWidget(), "the card is not on the 7in")
+                        self.assertFalse(screen.scroller.isHidden(), "the long picture went away")
+                        self.assertTrue(screen.tile_view.isHidden(), "the card is on the big screen as well")
+                        self.assertEqual(n, screen.scroller.lit, "the name is not marked on the picture")
                         screen.pressed_back()
+                        self.assertEqual(0, screen.scroller.lit)
+                        self.assertIsNot(screen.card_side, w.side.stack.currentWidget(), "the card stayed on the 7in")
 
-    def test_in_arabic_the_first_name_is_the_right_hand_tile(self):
+    def test_in_arabic_the_first_name_is_still_the_left_hand_tile(self):
+        """The picture is English whatever the language, so it is not mirrored in Arabic."""
         w = self.window(lang="ar")
         screen = self.open(w, "names")
         x, y = self.label_point(screen, 1, "ar")
-        self.assertGreater(x, screen.scroller.label.width() * 0.7)
+        self.assertLess(x, screen.scroller.label.width() * 0.3)
         tap(screen.scroller.label, x, y)
         self.assertEqual(1, screen.viewing)
+
+    def test_the_card_carries_the_meaning_in_the_language_of_the_app(self):
+        for lang, n in (("en", 7), ("fr", 7), ("ur", 85), ("zh", 12)):
+            w = self.window(lang=lang)
+            screen = self.open(w, "names")
+            screen.show_a_tile(n)
+            want = next(i for i in screen.data["items"] if i.get("n") == n)["body"][lang]
+            self.assertEqual(want, screen.card_side.meaning, (lang, n))
+            self.assertEqual(lang in ("ar", "ur"), screen.card_side.rtl, lang)
+        w = self.window(lang="ar")
+        screen = self.open(w, "names")
+        screen.show_a_tile(7)
+        self.assertEqual(next(i for i in screen.data["items"] if i.get("n") == 7)["body"]["en"],
+                         screen.card_side.meaning, "the Arabic pack has no new strings: English stands in")
+
+    def test_the_meaning_is_drawn_in_the_plain_band_and_the_card_is_dimmed_after_dark(self):
+        from salaah.topics import NameCard
+        w = self.window(theme="light")
+        screen = self.open(w, "names")
+        screen.show_a_tile(12)
+        card = screen.card_side
+        self.assertFalse(card.dim, "the light theme is dimmed")
+        card.resize(600, 1024)
+        bare = card.grab().toImage()
+        meaning, card.meaning = card.meaning, ""
+        card.update()
+        empty = card.grab().toImage()
+        card.meaning = meaning
+        left, top, scale = card.placement()
+        band = QtCore.QRect(int(left + 100 * scale), int(top + NameCard.BAND[0] * scale),
+                            int(1000 * scale), int((NameCard.BAND[1] - NameCard.BAND[0]) * scale))
+        changed = sum(1 for x in range(band.left(), band.right(), 2) for y in range(band.top(), band.bottom(), 2)
+                      if bare.pixel(x, y) != empty.pixel(x, y))
+        self.assertGreater(changed, 150, "the meaning is not written in the band")
+        outside = sum(1 for x in range(0, bare.width(), 3) for y in range(0, min(bare.height(), int(top + 1390 * scale)), 3)
+                      if bare.pixel(x, y) != empty.pixel(x, y))
+        self.assertEqual(0, outside, "the meaning spilled above the band")
+        card.dim = False
+        card.update()
+        plain = QtGui.QColor(card.grab().toImage().pixel(300, 300)).lightness()
+        card.dim = True
+        card.update()
+        night = QtGui.QColor(card.grab().toImage().pixel(300, 300)).lightness()
+        self.assertLess(night, plain * 0.75, "the card is not dimmed")
+        s2 = self.open(self.window(theme="dark"), "names")
+        s2.show_a_tile(12)
+        self.assertTrue(s2.card_side.dim)
+
+    def test_a_long_meaning_is_made_smaller_to_fit_the_band(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        screen.show_a_tile(12)
+        card = screen.card_side
+        card.resize(600, 1024)
+        card.meaning = "Short"
+        card.grab()
+        short = card.size_used
+        card.meaning = "A meaning that goes on and on and on across a good many words indeed " * 3
+        card.grab()
+        self.assertLess(card.size_used, short)
+        self.assertGreaterEqual(card.size_used, card.SMALLEST)
+
+    def test_with_no_small_screen_the_card_takes_the_big_one_and_back_gives_it_back(self):
+        w = self.window()
+        w.side = None
+        screen = self.open(w, "names")
+        screen.scroller.verticalScrollBar().setValue(900)
+        screen.show_a_tile(33)
+        settle(5)
+        self.assertTrue(screen.scroller.isHidden())
+        self.assertFalse(screen.tile_view.isHidden())
+        self.assertTrue(screen.tile_view.path.endswith("cards/33.png"))
+        screen.scroller.verticalScrollBar().setValue(0)
+        screen.pressed_back()
+        settle(5)
+        self.assertEqual(900, screen.scroller.verticalScrollBar().value())
+        self.assertTrue(screen.tile_view.isHidden())
+
+    def test_the_marked_tile_is_outlined_and_brought_into_view(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        sc = screen.scroller
+        sc.verticalScrollBar().setValue(0)
+        plain = sc.label.pixmap().toImage()
+        sc.light(90)
+        settle(5)
+        bar = sc.verticalScrollBar()
+        scale = sc.label.width() / sc.source.width()
+        x, y, wide, high = sc.tile_box(90)
+        self.assertLessEqual(bar.value(), (y + high) * scale)
+        self.assertGreaterEqual(bar.value() + sc.viewport().height(), y * scale, "the marked name is off screen")
+        marked = sc.label.pixmap().toImage()
+        self.assertNotEqual(plain, marked)
+        sc.light(0)
+        self.assertEqual(plain, sc.label.pixmap().toImage(), "the mark was not taken off")
 
     def test_a_drag_is_not_a_tap(self):
         w = self.window()
@@ -33826,19 +33924,16 @@ class TheEditsOf287Test(unittest.TestCase):
                 tap(label, int(x * scale), int(y * scale))
                 self.assertEqual(0, screen.viewing)
 
-    def test_back_from_a_name_returns_to_the_picture_at_the_place_it_was_left(self):
+    def test_back_from_a_name_closes_it_and_the_picture_stays_where_it_was(self):
         w = self.window()
         screen = self.open(w, "names")
         screen.scroller.verticalScrollBar().setValue(1500)
         screen.show_a_tile(30)
         settle(5)
-        screen.scroller.verticalScrollBar().setValue(0)         # whatever happened meanwhile
         screen.back_button.click()
         settle(5)
         self.assertEqual(0, screen.viewing)
-        self.assertTrue(screen.tile_view.isHidden())
         self.assertFalse(screen.scroller.isHidden())
-        self.assertEqual(1500, screen.scroller.verticalScrollBar().value())
         self.assertIs(screen, w.corner_screen.currentWidget(), "Back from a name left the topic")
         screen.back_button.click()
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(), "Back from the picture did not leave")
@@ -33851,7 +33946,8 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertTrue(screen.later.isEnabled())
         screen.later.click()
         self.assertEqual(2, screen.viewing)
-        self.assertTrue(screen.tile_view.path.endswith("02.png"))
+        self.assertTrue(screen.card_side.path.endswith("02.png"))
+        self.assertEqual(2, screen.scroller.lit, "the mark did not move with the arrow")
         screen.earlier.click()
         self.assertEqual(1, screen.viewing)
         screen.show_a_tile(99)
@@ -33867,23 +33963,11 @@ class TheEditsOf287Test(unittest.TestCase):
         # the names are not the last topic since 2.92: Umrah and Hajj come after them
         self.assertTrue(screen.later.isEnabled(), "after the names comes Umrah")
 
-    def test_the_full_size_picture_is_drawn_whole_and_as_large_as_the_page_allows(self):
-        w = self.window()
-        screen = self.open(w, "names")
-        screen.show_a_tile(7)
-        settle(10)
-        shown, view = screen.tile_view.pixmap(), screen.tile_view
-        self.assertAlmostEqual(16 / 9, shown.width() / shown.height(), delta=0.02, msg="it was squashed")
-        self.assertTrue(shown.width() >= view.width() - 2 or shown.height() >= view.height() - 2,
-                        "it could be larger")
-        self.assertLessEqual(shown.width(), view.width())
-        self.assertLessEqual(shown.height(), view.height())
-
-    def test_a_language_with_no_pictures_shows_the_english_name(self):
+    def test_a_language_with_no_cards_of_its_own_shows_the_same_card(self):
         w = self.window()
         screen = self.open(w, "names")
         screen.lang = lambda: "xx"
-        self.assertTrue(str(screen.tile_for(5)).endswith("tiles/light/en/05.png"))
+        self.assertTrue(str(screen.tile_for(5)).endswith("names/cards/05.png"))
 
     def test_opening_the_topic_again_starts_on_the_long_picture(self):
         w = self.window()
@@ -34967,3 +35051,119 @@ class ThePictureTopicsOf296Test(unittest.TestCase):
         self.assertGreater(differ, 50, "the first label is not drawn on the film")
         self.assertEqual(6, len(self.open(w, "iman").film_panel.labels))
 
+
+
+class TheCountdownOf297Test(unittest.TestCase):
+    """Harry, 15 December 2026: "the hourglass in downloading & update box, could it be a
+    countdown timer, counting down instead?" A ring that empties with m:ss in the middle."""
+
+    def test_the_time_is_written_as_minutes_and_seconds(self):
+        from salaah.ui import clock_text
+        self.assertEqual("…", clock_text(None))
+        self.assertEqual("0:00", clock_text(0))
+        self.assertEqual("0:07", clock_text(7))
+        self.assertEqual("1:05", clock_text(65))
+        self.assertEqual("12:30", clock_text(750))
+
+    def _glass(self, spent, run):
+        g = Countdown(69)
+        g.began = time.monotonic() - spent
+        g.run = run
+        return g
+
+    def test_it_says_nothing_until_there_is_enough_to_go_on(self):
+        self.assertIsNone(self._glass(10, 0.01).seconds_left(), "guessed from 1%")
+        self.assertIsNone(self._glass(1, 0.5).seconds_left(), "guessed after one second")
+
+    def test_the_time_left_is_the_rate_so_far_carried_to_the_end(self):
+        # 20 s for a quarter of it: 60 s still to go
+        self.assertAlmostEqual(60, self._glass(20, 0.25).seconds_left(), delta=1)
+        self.assertAlmostEqual(20, self._glass(80, 0.8).seconds_left(), delta=1)
+
+    def test_it_only_counts_down_and_is_not_nought_until_done(self):
+        g = self._glass(20, 0.25)
+        first = g.seconds_left()
+        g.run = 0.30
+        g.began = time.monotonic() - 100         # a slow patch: the guess would now be 233 s
+        self.assertLessEqual(g.seconds_left(), first, "it went back up")
+        g = self._glass(100, 0.999)
+        self.assertEqual(1, g.seconds_left(), "nought before the end")
+        g.run = 1.0
+        self.assertEqual(0, g.seconds_left())
+
+    def test_the_figure_is_drawn_and_the_ring_empties(self):
+        def lit(g):
+            img = g.grab().toImage()
+            return sum(1 for x in range(img.width()) for y in range(img.height())
+                       if QtGui.QColor(img.pixel(x, y)).alpha() > 200 and
+                       QtGui.QColor(img.pixel(x, y)).lightness() > 200)   # the faint track is not counted
+        full, half, late = self._glass(20, 0.04), self._glass(20, 0.5), self._glass(20, 0.96)
+        for g in (full, half, late):
+            g.setStyleSheet("background:#000")
+        a, b, c = lit(full), lit(half), lit(late)
+        self.assertLess(b, a * 0.75, "the ring did not empty")
+        self.assertLess(c, b * 0.75, "the ring did not go on emptying")
+        self.assertGreater(c, 0, "the figure is gone at the end")
+        self.assertNotEqual(self._glass(20, 0.5).grab().toImage(), self._glass(40, 0.5).grab().toImage(),
+                            "the figure does not change with the time left")
+
+    def test_the_hourglass_is_gone(self):
+        import salaah.ui as ui
+        self.assertFalse(hasattr(ui, "Hourglass"))
+        self.assertFalse(hasattr(ui, "HOURGLASS_SIZE"))
+
+
+class TheBackOf297Test(unittest.TestCase):
+    """Harry, 15 December 2026: "for the back button in 99 names, 5 pillars, 6 beliefs, it should
+    go back to its parent menu & not the knowledge menu." One step up each time: a page to the
+    picture it was chosen on, a name to the long picture, and only then out to the Knowledge menu."""
+
+    open = TheEditsOf288Test.open
+
+    def window(self, **settings):
+        return TheWuduTopicOf295Test.window(self, side=True, **settings)
+
+    def test_a_page_of_the_pillars_or_the_articles_goes_back_to_their_picture_not_the_menu(self):
+        w = self.window()
+        for name, pages in (("pillars", 6), ("iman", 7)):
+            screen = self.open(w, name)
+            for page in range(1, pages):
+                with self.subTest((name, page)):
+                    screen.chose_a_page(page)
+                    settle(5)
+                    self.assertEqual(page, screen.at)
+                    screen.back_button.click()
+                    settle(5)
+                    self.assertEqual(0, screen.at, "Back did not go to the picture")
+                    self.assertIs(screen, w.corner_screen.currentWidget(), "Back left the topic")
+                    self.assertTrue(screen.film_panel.isVisible())
+            screen.back_button.click()
+            self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(), f"{name}: Back from the picture")
+
+    def test_back_after_walking_with_the_arrows_still_goes_to_the_picture(self):
+        w = self.window()
+        screen = self.open(w, "pillars")
+        screen.chose_a_page(2)
+        screen.turn(True)
+        screen.turn(True)
+        self.assertEqual(4, screen.at)
+        screen.pressed_back()
+        self.assertEqual(0, screen.at)
+
+    def test_a_topic_with_no_picture_of_its_own_still_goes_straight_back_to_the_menu(self):
+        w = self.window()
+        screen = self.open(w, "umrah")
+        screen.at = 1
+        screen.show_page()
+        screen.pressed_back()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_a_name_goes_back_to_the_long_picture_and_that_back_to_the_menu(self):
+        w = self.window()
+        screen = self.open(w, "names")
+        screen.show_a_tile(40)
+        screen.pressed_back()
+        self.assertEqual(0, screen.viewing)
+        self.assertIs(screen, w.corner_screen.currentWidget())
+        screen.pressed_back()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())

@@ -123,7 +123,7 @@ def tiles_index(assets: Path, theme: str, lang: str) -> dict | None:
                            .read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return index.get(f"{theme}/{lang}") or index.get(f"{theme}/en")
+    return index.get(f"{theme}/{lang}") or index.get(f"{theme}/en") or index.get("all")
 
 
 def name_at(grid: dict | None, x: float, y: float, pad: int = 8) -> int | None:
@@ -203,11 +203,16 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.path = ""
         self.grid: dict | None = None
         self.crawl = None
+        self.dim = False
+        self.lit = 0            # the name whose card is up on the small screen (2.97), or 0
 
-    def show_picture(self, path: Path, grid: dict | None = None, crawl: bool = True) -> bool:
+    def show_picture(self, path: Path, grid: dict | None = None, crawl: bool = True,
+                     dim: bool = False) -> bool:
         pixmap = QtGui.QPixmap(str(path))
         self.path = str(path)
-        self.source = pixmap
+        self.source = dimmed(pixmap) if dim and not pixmap.isNull() else pixmap
+        self.dim = dim
+        self.lit = 0
         self.grid = grid
         self.verticalScrollBar().setValue(0)
         self.rescale()
@@ -233,12 +238,45 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         if n is not None:
             self.tapped.emit(n)
 
+    def tile_box(self, n: int) -> tuple[float, float, float, float] | None:
+        """Name [n]'s tile in the picture's own pixels: (x, y, width, height)."""
+        grid = self.grid
+        if not grid or not 1 <= n <= NAMES:
+            return None
+        row, col = divmod(n - 1, ACROSS)
+        if grid.get("rtl"):
+            col = ACROSS - 1 - col
+        (x, wide), (y, high) = grid["cols"][col], grid["rows"][row]
+        return x, y, wide, high
+
+    def light(self, n: int) -> None:
+        """Mark name [n] on the picture (0 for none) and bring it into view if it is out of it."""
+        self.lit = n
+        self.rescale()
+        box = self.tile_box(n) if n else None
+        if box is not None and self.label.width() > 0 and not self.source.isNull():
+            scale = self.label.width() / self.source.width()
+            top, bottom = box[1] * scale, (box[1] + box[3]) * scale
+            bar = self.verticalScrollBar()
+            if top < bar.value() or bottom > bar.value() + self.viewport().height():
+                bar.setValue(round(top - (self.viewport().height() - (bottom - top)) / 2))
+
     def rescale(self) -> None:
         if self.source.isNull():
             self.label.clear()
             return
         width = max(1, self.viewport().width())
         scaled = self.source.scaledToWidth(width, Qt.TransformationMode.SmoothTransformation)
+        box = self.tile_box(self.lit) if self.lit else None
+        if box is not None:
+            scale = scaled.width() / self.source.width()
+            p = QtGui.QPainter(scaled)
+            p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            pen = QtGui.QPen(QtGui.QColor("#E0A526"), max(3.0, 9 * scale))
+            p.setPen(pen)
+            p.drawRoundedRect(QtCore.QRectF(box[0] * scale, box[1] * scale, box[2] * scale, box[3] * scale),
+                              18 * scale, 18 * scale)
+            p.end()
         self.label.setPixmap(scaled)
         self.label.resize(scaled.size())
 
@@ -249,6 +287,106 @@ class ScrollingPicture(QtWidgets.QScrollArea):
     def showEvent(self, ev):
         super().showEvent(ev)
         self.rescale()
+
+
+DIM = 0.5          # how much of its light a picture keeps on the dark and colour themes (2.97)
+
+
+def dimmed(pixmap: QtGui.QPixmap, keep: float = DIM) -> QtGui.QPixmap:
+    """A copy of [pixmap] with its light turned down to [keep], for a night screen."""
+    out = QtGui.QPixmap(pixmap)
+    p = QtGui.QPainter(out)
+    p.fillRect(out.rect(), QtGui.QColor(0, 0, 0, round(255 * (1 - keep))))
+    p.end()
+    return out
+
+
+class NameCard(QtWidgets.QWidget):
+    """One of the 99 names at full size, drawn for the 7in screen (2.97).
+
+    The card is the artwork's: the number, the Arabic and the transliteration, with the lower
+    part left plain on purpose. The meaning of the name goes there, written here in the
+    language of the app and the app's own font, so the 99 cards are the same in every language.
+    Drawn aspect-fit in the middle of whatever room it has, on the card's own background
+    colour, so the big screen of a mat with no small one can carry the same widget.
+    """
+
+    CARD = (1200, 2048)             # the card's own pixels
+    BAND = (1400, 1880)             # where the plain parchment is, from top to bottom
+    SIDE = 100                      # clear space either side of the meaning
+    INK = "#21443D"                 # the ink of the Arabic on the cards
+    BIGGEST, SMALLEST = 120, 44     # the meaning's size, in card pixels
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+        self.source = QtGui.QPixmap()
+        self.path = ""
+        self.meaning = ""
+        self.rtl = False
+        self.dim = False
+        self.size_used = 0
+        self.setMinimumSize(1, 1)
+
+    def show_card(self, path: Path, meaning: str, rtl: bool = False, dim: bool = False) -> bool:
+        self.path, self.meaning, self.rtl, self.dim = str(path), meaning, rtl, dim
+        self.source = QtGui.QPixmap(str(path))
+        self.update()
+        return not self.source.isNull()
+
+    def background(self) -> str:
+        if self.source.isNull():
+            return "#000000"
+        return QtGui.QColor(self.source.toImage().pixel(2, 2)).name()
+
+    def placement(self) -> tuple[float, float, float]:
+        """The left, the top and the scale from the card's pixels to this widget's."""
+        wide, high = self.CARD
+        scale = min(self.width() / wide, self.height() / high)
+        return (self.width() - wide * scale) / 2, (self.height() - high * scale) / 2, scale
+
+    def meaning_rect(self) -> QtCore.QRect:
+        wide, _ = self.CARD
+        return QtCore.QRect(self.SIDE, self.BAND[0] + 40, wide - 2 * self.SIDE, self.BAND[1] - self.BAND[0] - 80)
+
+    def fit(self, font: QtGui.QFont) -> int:
+        """The largest size, in card pixels, at which the meaning fits the plain band."""
+        room = self.meaning_rect()
+        flags = int(Qt.AlignmentFlag.AlignCenter) | int(Qt.TextFlag.TextWordWrap)
+        size = self.BIGGEST
+        while size > self.SMALLEST:
+            font.setPixelSize(size)
+            box = QtGui.QFontMetrics(font).boundingRect(QtCore.QRect(0, 0, room.width(), 10 ** 5), flags,
+                                                        self.meaning)
+            if box.height() <= room.height():
+                break
+            size -= 4
+        return size
+
+    def paintEvent(self, ev):
+        p = QtGui.QPainter(self)
+        p.fillRect(self.rect(), QtGui.QColor(self.background()))
+        if self.source.isNull():
+            return
+        p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+        p.setRenderHint(QtGui.QPainter.RenderHint.TextAntialiasing)
+        left, top, scale = self.placement()
+        p.translate(left, top)
+        p.scale(scale, scale)
+        wide, high = self.CARD
+        p.drawPixmap(QtCore.QRect(0, 0, wide, high), self.source)
+        if self.meaning:
+            font = QtGui.QFont(self.font())
+            font.setWeight(QtGui.QFont.Weight.Medium)
+            self.size_used = self.fit(font)
+            font.setPixelSize(self.size_used)
+            p.setFont(font)
+            p.setPen(QtGui.QColor(self.INK))
+            p.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.rtl else Qt.LayoutDirection.LeftToRight)
+            p.drawText(self.meaning_rect(), int(Qt.AlignmentFlag.AlignCenter) | int(Qt.TextFlag.TextWordWrap),
+                       self.meaning)
+        if self.dim:
+            p.fillRect(QtCore.QRect(0, 0, wide, high), QtGui.QColor(0, 0, 0, round(255 * (1 - DIM))))
 
 
 class FittedPicture(QtWidgets.QLabel):
@@ -435,7 +573,9 @@ def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
         path = folder / theme / stem
         if path.is_file():
             return path
-    return None
+    # one picture for every theme and language (2.97: the 99 names)
+    path = folder / f"{name}.png"
+    return path if path.is_file() else None
 
 
 def story_film(assets: Path, topic: str, index: int) -> Path | None:
@@ -863,6 +1003,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.topic = ""
         self.viewing = 0            # which of the 99 names is up full size, or 0
         self.scroll_at = 0          # where the long picture was when a name was opened
+        self.covered = False        # whether that name's card is over the picture, not beside it
         self.data: dict | None = None
         self.pages: list[list[dict]] = []
         self.at = 0
@@ -961,8 +1102,9 @@ class TopicScreen(QtWidgets.QWidget):
         outer.addWidget(self.scroller, 1)
         self.scroller.tapped.connect(self.show_a_tile)
         # One name at full size, opened from the long picture (2.87)
-        self.tile_view = FittedPicture(window)
+        self.tile_view = NameCard(window)       # a name's card, here when there is no small screen
         self.tile_view.hide()
+        self.card_side = NameCard(window)       # and this one is the small screen's
         outer.addWidget(self.tile_view, 1)
         self.body_widgets = (self.head, self.arabic, self.how, self.words, self.grid_holder, self.ref)
         #: The page's words on the 7in when its film has this screen to itself (2.90). Built the
@@ -1002,9 +1144,14 @@ class TopicScreen(QtWidgets.QWidget):
         return ORDER[i] if 0 <= i < len(ORDER) else None
 
     def pressed_back(self) -> None:
-        """Back: out of a name to the long picture when one is up, else out of the topic."""
+        """Back, one step up: out of a name to the long picture, out of a pillar's or an article's
+        page to the picture of them, and from there out of the topic."""
         if self.viewing:
             self.leave_the_tile()
+        elif self.data and self.data.get("menu") and self.at > 0:
+            # (2.97) out of a pillar's or an article's page to the picture it was chosen on
+            self.at = 0
+            self.show_page()
         else:
             self.back.emit()
 
@@ -1037,6 +1184,7 @@ class TopicScreen(QtWidgets.QWidget):
             return
         lang = self.lang()
         self.viewing = 0
+        self.scroller.light(0)
         self.tile_view.hide()
         self.film_panel.hide()
         self.earlier.setEnabled(True)
@@ -1118,13 +1266,13 @@ class TopicScreen(QtWidgets.QWidget):
         """
         self.aside = False
         side = getattr(self.win, "side", None)
-        if side is None or self.companion is None:
+        if side is None:
             return
         try:
-            mine = side.stack.currentWidget() is self.companion
+            now = side.stack.currentWidget()
         except RuntimeError:       # the window is closing and the small screen has gone already
             return
-        if mine:
+        if now is not None and now in (self.companion, self.card_side):
             side.show_idle()
 
     def show_the_scroll(self, lang: str) -> None:
@@ -1137,44 +1285,67 @@ class TopicScreen(QtWidgets.QWidget):
         path = picture_for(self.win.assets, self.data, theme, lang)
         self.scroller.show()
         if path is not None:
-            self.scroller.show_picture(path, tiles_index(self.win.assets, theme, lang))
+            self.scroller.show_picture(path, tiles_index(self.win.assets, theme, lang),
+                                       dim=theme != "light")
 
     # One name at full size (2.87)
 
     def tile_for(self, n: int) -> Path | None:
-        """The full-size picture of name [n]: assets/content/topics/names/tiles/<theme>/<lang>/
-        NN.png, in English where the language has none."""
-        theme = self.win.settings.theme or "light"
-        folder = self.win.assets / "content" / "topics" / "names" / "tiles" / theme
-        for lang in (self.lang(), "en"):
-            path = folder / lang / f"{n:02d}.png"
-            if path.is_file():
-                return path
-        return None
+        """The card of name [n]: assets/content/topics/names/cards/NN.png, one set for every
+        theme and language (2.97: the words that change are drawn over it)."""
+        path = self.win.assets / "content" / "topics" / "names" / "cards" / f"{n:02d}.png"
+        return path if path.is_file() else None
+
+    def meaning_of(self, n: int, lang: str) -> str:
+        items = self.data.get("items", []) if self.data else []
+        for item in items:
+            if item.get("n") == n:
+                return said(item.get("body", {}), lang)
+        return ""
 
     def show_a_tile(self, n: int) -> None:
-        """Name [n] at full size, in place of the long picture. The long picture stays where it
-        was, so Back lands on the same name it left."""
+        """Name [n]'s card: on the small screen when there is one, the long picture staying
+        where it is with the name marked; otherwise over the long picture, which keeps its place
+        so that Back lands on the same name it left."""
         path = self.tile_for(n)
         if path is None or not 1 <= n <= NAMES:
             return
-        if not self.viewing:
-            self.scroll_at = self.scroller.verticalScrollBar().value()
+        lang = self.lang()
+        theme = self.win.settings.theme or "light"
+        meaning, dim = self.meaning_of(n, lang), theme != "light"
+        side = getattr(self.win, "side", None)
+        was = self.viewing
         self.viewing = n
-        self.scroller.hide()
-        self.tile_view.show()
-        self.tile_view.show_picture(path)
-        self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.tile_view.background()}; }}")
         self.earlier.setEnabled(n > 1)
         self.later.setEnabled(n < NAMES)
+        if side is not None:
+            self.card_side.show_card(path, meaning, self.rtl_text(), dim)
+            side.show_topic(self.card_side)
+            self.aside = True
+            self.tile_view.hide()
+            self.scroller.show()
+            self.scroller.light(n)
+            return
+        if not was:
+            self.scroll_at = self.scroller.verticalScrollBar().value()
+        self.covered = True
+        self.scroller.hide()
+        self.tile_view.show()
+        self.tile_view.show_card(path, meaning, self.rtl_text(), dim)
+        self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.tile_view.background()}; }}")
 
     def leave_the_tile(self) -> None:
-        """Back from a name to the long picture, at the place it was left."""
+        """Back from a name to the long picture: the small screen is given back, the mark is
+        taken off, and the picture is at the place it was left."""
         self.viewing = 0
         self.tile_view.hide()
         self.setStyleSheet("")
         self.scroller.show()
-        self.scroller.verticalScrollBar().setValue(self.scroll_at)
+        self.scroller.light(0)
+        self.give_back_the_side()
+        if self.covered:
+            self.scroller.verticalScrollBar().setValue(self.scroll_at)
+        self.covered = False
         self.earlier.setEnabled(True)
         self.later.setEnabled(self.neighbour(True) is not None)
 

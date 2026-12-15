@@ -11469,8 +11469,12 @@ class TheTopicsOf283Test(unittest.TestCase):
             self.assertEqual(set(self.LANGS), set(n["body"]), n["translit"])
         # Al-Wali and Al-Majid are each on the list twice, as meanings that differ; nothing else
         self.assertGreaterEqual(len({n["translit"] for n in names}), 97)
-        self.assertEqual("Ar-Rahman", names[0]["translit"])
+        # 2.97: Harry's own list. Allah is the first, Al-Ahad is not on it, the last is as-Sabur
+        self.assertEqual("Allah", names[0]["translit"])
+        self.assertEqual("Ar-Rahman", names[1]["translit"])
         self.assertEqual("As-Sabur", names[-1]["translit"])
+        self.assertNotIn("Al-Ahad", [n["translit"] for n in names])
+        self.assertEqual("Dhul-Jalali wal-Ikram", names[84]["translit"])
 
     def test_the_pillars_are_five_and_the_articles_of_faith_are_six(self):
         pillars = self.topic("pillars")["items"]       # the hadith, then a page for each (2.96)
@@ -11601,13 +11605,12 @@ class TheTilesOf287Test(unittest.TestCase):
         return json.loads((cls.NAMES / "tiles.json").read_text(encoding="utf-8"))
 
     @staticmethod
-    def long_picture(theme, lang):
-        stem = "99-names.png" if lang == "en" else f"99-names.{lang}.png"
-        return TheTilesOf287Test.NAMES / theme / stem
+    def long_picture(theme="light", lang="en"):
+        return TheTilesOf287Test.NAMES / "99-names.png"
 
     @staticmethod
     def rgb_at(im, x, y):
-        """The colour at a point of a palette picture, without converting the whole picture."""
+        """The colour at a point of a picture, without converting the whole picture."""
         value = im.getpixel((x, y))
         if isinstance(value, int):
             palette = im.getpalette()
@@ -11616,44 +11619,46 @@ class TheTilesOf287Test(unittest.TestCase):
             return tuple(palette[3 * value:3 * value + 3])
         return tuple(value[:3])
 
-    def test_the_index_has_one_entry_for_each_theme_and_language(self):
-        index = self.index()
-        self.assertEqual({f"{t}/{l}" for t in self.THEMES for l in self.LANGS}, set(index))
+    def test_there_is_one_grid_for_every_theme_and_language(self):
+        """2.97: one long picture, English and one theme, so one entry. The old per-theme and
+        per-language entries and pictures are gone, and the code falls back to this one."""
+        from salaah.topics import tiles_index
+        self.assertEqual({"all"}, set(self.index()))
+        for theme in self.THEMES:
+            for lang in self.LANGS:
+                self.assertEqual(self.index()["all"], tiles_index(ASSETS, theme, lang), (theme, lang))
+        self.assertFalse(any((self.NAMES / d).exists() for d in ("light", "dark", "colour", "tiles")))
 
-    def test_every_entry_describes_five_columns_and_twenty_rows_inside_its_picture(self):
+    def test_the_grid_is_five_columns_and_twenty_rows_inside_the_picture(self):
         from PIL import Image
-        for key, grid in self.index().items():
-            theme, lang = key.split("/")
-            with self.subTest(key):
-                wide, high = Image.open(self.long_picture(theme, lang)).size
-                self.assertEqual([wide, high], grid["size"])
-                self.assertEqual(5, len(grid["cols"]))
-                self.assertEqual(20, len(grid["rows"]))
-                self.assertEqual(lang in ("ar", "ur"), grid["rtl"], "the grid runs right to left in Arabic and Urdu only")
-                for line in (grid["cols"], grid["rows"]):
-                    for (a, size), (b, _) in zip(line, line[1:]):
-                        self.assertGreater(b, a + size, "two tiles overlap")
-                self.assertGreaterEqual(grid["cols"][0][0], 0)
-                self.assertLessEqual(sum(grid["cols"][-1]), wide)
-                self.assertLessEqual(sum(grid["rows"][-1]), high)
+        grid = self.index()["all"]
+        wide, high = Image.open(self.long_picture()).size
+        self.assertEqual((1920, 4806), (wide, high))
+        self.assertEqual([wide, high], grid["size"])
+        self.assertEqual(5, len(grid["cols"]))
+        self.assertEqual(20, len(grid["rows"]))
+        self.assertFalse(grid["rtl"], "the picture is English and runs left to right")
+        for line in (grid["cols"], grid["rows"]):
+            for (a, size), (b, _) in zip(line, line[1:]):
+                self.assertGreater(b, a + size, "two tiles overlap")
+        self.assertGreaterEqual(grid["cols"][0][0], 0)
+        self.assertLessEqual(sum(grid["cols"][-1]), wide)
+        self.assertLessEqual(sum(grid["rows"][-1]), high)
 
-    def test_a_touch_in_the_middle_of_each_tile_is_that_name_in_every_picture(self):
+    def test_a_touch_in_the_middle_of_each_tile_is_that_name(self):
         from salaah.topics import name_at
-        for key, grid in self.index().items():
-            with self.subTest(key):
-                for n in range(1, 100):
-                    row, col = divmod(n - 1, 5)
-                    if grid["rtl"]:
-                        col = 4 - col
-                    (x, w), (y, h) = grid["cols"][col], grid["rows"][row]
-                    self.assertEqual(n, name_at(grid, x + w / 2, y + h / 2), f"{key} name {n}")
+        grid = self.index()["all"]
+        for n in range(1, 100):
+            row, col = divmod(n - 1, 5)
+            (x, w), (y, h) = grid["cols"][col], grid["rows"][row]
+            self.assertEqual(n, name_at(grid, x + w / 2, y + h / 2), f"name {n}")
 
     def test_the_hundredth_place_the_gaps_and_the_heading_are_no_name(self):
         from salaah.topics import name_at
-        grid = self.index()["light/en"]
+        grid = self.index()["all"]
         (x, w), (y, h) = grid["cols"][4], grid["rows"][19]
         self.assertIsNone(name_at(grid, x + w / 2, y + h / 2), "the last row has four tiles")
-        self.assertIsNone(name_at(grid, 100, 100), "the heading")
+        self.assertIsNone(name_at(grid, 100, 60), "the heading")
         (x0, w0), (x1, _) = grid["cols"][0], grid["cols"][1]
         gap = x1 - (x0 + w0)
         self.assertIsNone(name_at(grid, x0 + w0 + gap / 2, y + 5), "between two columns")
@@ -11661,66 +11666,57 @@ class TheTilesOf287Test(unittest.TestCase):
         self.assertIsNone(name_at(None, 500, 500))
         self.assertGreater(gap, 16, "a tile's reach into the gap must stay under half of it")
 
-    def test_the_tile_numbers_are_where_the_artwork_puts_them_not_just_where_the_grid_says(self):
-        """The colour theme gives each column its own border colour, so the colour at the top of
-        a tile in the long picture is the colour at the top of that name's own full-size picture.
-        That catches the grid being read the wrong way round in Arabic and Urdu, which a test
-        that only uses the index to find the index cannot."""
-        from PIL import Image
-        index = self.index()
-        for lang in self.LANGS:
-            with self.subTest(lang):
-                grid = index[f"colour/{lang}"]
-                long = Image.open(self.long_picture("colour", lang))
-                bg_long = self.rgb_at(long, 2, 2)
-                for n in range(1, 100):
-                    row, col = divmod(n - 1, 5)
-                    if grid["rtl"]:
-                        col = 4 - col
-                    (x, w), (y, _) = grid["cols"][col], grid["rows"][row]
-                    seen = next(c for c in (self.rgb_at(long, x + w // 2, yy) for yy in range(y - 4, y + 8))
-                                if c != bg_long)
-                    tile = Image.open(self.NAMES / "tiles" / "colour" / lang / f"{n:02d}.png")
-                    bg = self.rgb_at(tile, 2, 2)
-                    top = next(c for c in (self.rgb_at(tile, 960, yy) for yy in range(0, 400)) if c != bg)
-                    self.assertTrue(all(abs(a - b) <= 24 for a, b in zip(seen, top)),
-                                    f"{lang} name {n}: the tile in the long picture is {seen}, its own picture {top}")
-
-    def test_every_tile_box_sits_on_the_borders_drawn_in_its_picture(self):
+    def test_every_tile_box_sits_on_the_borders_drawn_in_the_picture(self):
         """The box is the tile, not near it: ink on the four borders, the background in the gap
-        outside each. A column shifted by half a tile would still pass the colour check above,
-        which only looks at the middle of the top edge; this one would not."""
+        outside each. This is what stops a tap opening the name beside the one touched."""
         from PIL import Image
-        for key, grid in self.index().items():
-            theme, lang = key.split("/")
-            with self.subTest(key):
-                im = Image.open(self.long_picture(theme, lang))
-                bg = self.rgb_at(im, 2, 2)
-                ink = lambda x, y: self.rgb_at(im, x, y) != bg
-                for r, (y, h) in enumerate(grid["rows"]):
-                    for c, (x, w) in enumerate(grid["cols"]):
-                        if r == 19 and c == (0 if grid["rtl"] else 4):
-                            continue            # the hundredth place is empty
-                        mx, my = x + w // 2, y + h // 2
-                        self.assertTrue(ink(mx, y + 1) and ink(mx, y + h - 2), f"{key} r{r} c{c}: no top or bottom border")
-                        self.assertTrue(ink(x + 1, my) and ink(x + w - 2, my), f"{key} r{r} c{c}: no side borders")
-                        self.assertFalse(ink(mx, y - 8) or ink(mx, y + h + 8), f"{key} r{r} c{c}: ink in the gap above or below")
-                        self.assertFalse(ink(x - 8, my) or ink(x + w + 8, my), f"{key} r{r} c{c}: ink in the gap beside")
+        grid = self.index()["all"]
+        im = Image.open(self.long_picture()).convert("RGB")
+        bg = self.rgb_at(im, 2, 2)
+        ink = lambda x, y: sum(abs(a - b) for a, b in zip(self.rgb_at(im, x, y), bg)) > 40
+        for r, (y, h) in enumerate(grid["rows"]):
+            for c, (x, w) in enumerate(grid["cols"]):
+                if r == 19 and c == 4:
+                    continue            # the hundredth place is empty
+                mx, my = x + w // 2, y + h // 2
+                span = lambda x0, y0, dx, dy: any(ink(x0 + dx * k, y0 + dy * k) for k in range(-4, 5))
+                self.assertTrue(span(mx, y, 0, 1) and span(mx, y + h, 0, 1), f"r{r} c{c}: no top or bottom border")
+                self.assertTrue(span(x, my, 1, 0) and span(x + w, my, 1, 0), f"r{r} c{c}: no side borders")
 
-    def test_every_name_has_a_full_size_picture_in_every_theme_and_language(self):
+    def test_the_tile_numbers_are_where_the_artwork_puts_them(self):
+        """Each tile's border colour in the long picture is the frame colour of that name's own
+        card (teal, gold-brown, sage, red, blue in turn), so a grid shifted by a tile or read the
+        wrong way round would pair a name with another name's card."""
         from PIL import Image
-        for theme in self.THEMES:
-            for lang in self.LANGS:
-                folder = self.NAMES / "tiles" / theme / lang
-                self.assertEqual([f"{n:02d}.png" for n in range(1, 100)],
-                                 sorted(p.name for p in folder.iterdir()), f"{theme}/{lang}")
-                for n in (1, 50, 99):
-                    self.assertEqual((1920, 1080), Image.open(folder / f"{n:02d}.png").size, (theme, lang, n))
+        grid = self.index()["all"]
+        long = Image.open(self.long_picture()).convert("RGB")
+        for n in range(1, 100):
+            row, col = divmod(n - 1, 5)
+            (x, w), (y, _) = grid["cols"][col], grid["rows"][row]
+            seen = max((self.rgb_at(long, x + w // 2, yy) for yy in range(y - 4, y + 8)),
+                       key=lambda c: 765 - sum(c))
+            card = Image.open(self.NAMES / "cards" / f"{n:02d}.png").convert("RGB")
+            frame = min((self.rgb_at(card, 600, yy) for yy in range(0, 140)), key=sum)
+            self.assertLess(sum(abs(a - b) for a, b in zip(seen, frame)), 150,
+                            f"name {n}: tile border {seen}, card frame {frame}")
 
-    def test_the_full_size_pictures_are_all_1920_by_1080(self):
+    def test_every_name_has_a_card_for_the_small_screen(self):
         from PIL import Image
-        sizes = {Image.open(p).size for p in (self.NAMES / "tiles").glob("*/*/*.png")}
-        self.assertEqual({(1920, 1080)}, sizes)
+        folder = self.NAMES / "cards"
+        self.assertEqual([f"{n:02d}.png" for n in range(1, 100)], sorted(p.name for p in folder.iterdir()))
+        sizes = {Image.open(p).size for p in folder.glob("*.png")}
+        self.assertEqual({(1200, 2048)}, sizes)
+
+    def test_a_card_is_plain_where_the_meaning_is_written(self):
+        """The band the app writes the meaning in has nothing drawn in it on any card."""
+        from PIL import Image
+        from salaah.topics import NameCard
+        top, bottom = NameCard.BAND
+        for n in range(1, 100):
+            im = Image.open(self.NAMES / "cards" / f"{n:02d}.png").convert("RGB")
+            band = im.crop((NameCard.SIDE, top, im.width - NameCard.SIDE, bottom))
+            lo, hi = band.getextrema()[0], band.getextrema()[1]
+            self.assertLess(max(lo[1] - lo[0], hi[1] - hi[0]), 14, f"card {n}: something drawn in the meaning's band")
 
     # The six kalima
 

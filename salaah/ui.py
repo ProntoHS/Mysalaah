@@ -225,40 +225,62 @@ class ClosesWhenNobodyTouchesIt(QtCore.QObject):
         return False
 
 
-#: How big the hourglass on the Downloading box is drawn, before px() scales it for the
-#: screen. It shipped at 46 in 2.60 and Harry asked for half as much again on the day.
-HOURGLASS_SIZE = round(46 * 1.5)
+#: How big the countdown on the Downloading box is drawn, before px() scales it for the
+#: screen. (It was an hourglass until 2.97, drawn at 46 * 1.5; the size is kept.)
+COUNTDOWN_SIZE = round(46 * 1.5)
+
+#: How much of an update has to be done, and for how long it has been going, before the
+#: countdown dares to say a time. Before that a guess from a few bytes swings wildly.
+COUNTDOWN_MIN_DONE = 0.03
+COUNTDOWN_MIN_SECONDS = 2.0
 
 
-class Hourglass(QtWidgets.QWidget):
-    """An hourglass that empties as the update arrives, and turns over when it is full.
+def clock_text(seconds: int | None) -> str:
+    """m:ss for a time left, or "…" while there is not yet enough to say one."""
+    if seconds is None:
+        return "…"
+    seconds = max(0, int(seconds))
+    return f"{seconds // 60}:{seconds % 60:02d}"
 
-    IT IS DRIVEN BY THE DOWNLOAD, NOT BY A TIMER, and that is the design rather than a
-    detail. The update runs on the UI thread -- apply_update says so in as many words, and
-    moving it off is a far larger change because the whole update path assumes it owns the
-    app. A QTimer cannot fire while that thread is inside install(), so a timer-driven
-    spinner would stand perfectly still for the entire download: a frozen spinner on a frozen
-    screen says "this has crashed" much louder than no spinner says anything.
 
-    IT DOES NOT SPIN, AND HARRY ASKED FOR SPINNING. "could i have a spinning hourglass in the
-    top right of the pop up box". It was built that way first and then looked at, and a small
-    hourglass at an arbitrary angle is not an hourglass -- it is a scribble. Rendered at
-    92px, six frames in a row, the shape was unreadable at every angle except upright, with
-    or without end caps. What is here instead stays upright, where it is unmistakable, and
-    moves by DRAINING: the sand falls from the top chamber into the bottom as the bytes
-    arrive, and when the bottom is full it turns over and starts again.
+class Countdown(QtWidgets.QWidget):
+    """A countdown for the update box: a ring that empties with the minutes and seconds left
+    in the middle of it (2.97; Harry: "could it be a countdown timer, counting down instead?").
 
-    That is better than the spin in a way worth having rather than merely different. A
-    spinner says only "something is happening". This says HOW FAR ALONG IT IS -- the release
-    manifest carries the byte count, so the sand level is the real fraction of a real
-    download -- and it still says it without a single word, so there is nothing to translate.
-    If Harry would rather have the spin back, it is the two lines in paintEvent that were
-    taken out.
+    THE TIME LEFT IS WORKED OUT FROM THE DOWNLOAD, AND IT IS REDRAWN WHEN BYTES ARRIVE, NOT BY
+    A QTimer. The update runs on the UI thread, so no timer can fire while install() has it; a
+    countdown on a timer would stand still for the whole download. What it reads is the share
+    of the whole update done so far and the time since it began: time left = time so far
+    divided by that share, less the time so far. Until 3% is done and two seconds have gone
+    it says "…" rather than a guess. It never counts upwards (a slow patch of wifi holds it
+    rather than putting it back), and it does not reach 0:00 until the update is done, so a
+    slow ending reads as 0:01 and not as a broken clock. There are no words, so nothing to
+    translate.
     """
+
+    def __init__(self, size: int):
+        super().__init__()
+        self.setFixedSize(size, size)
+        self.run = 0.0
+        self.painted = 0.0
+        self.known = False
+        self.part = (0.0, 1.0)
+        self.began = time.monotonic()
+        self.left: int | None = None
+
+    def seconds_left(self) -> int | None:
+        """The seconds to show now, or None while it is too early to say. Never rises."""
+        spent = time.monotonic() - self.began
+        if self.run >= 1.0:
+            self.left = 0
+        elif self.run >= COUNTDOWN_MIN_DONE and spent >= COUNTDOWN_MIN_SECONDS:
+            guess = max(1, round(spent / self.run - spent))
+            self.left = guess if self.left is None else min(self.left, guess)
+        return self.left
 
     #: How often it is allowed to repaint, in milliseconds. A 137MB release arrives in about
     #: two thousand 64KB lumps, and repainting on every one would have the mat spending its
-    #: time drawing an hourglass instead of reading its wifi.
+    #: time drawing a countdown instead of reading its wifi.
     EVERY = 80
 
     #: How much sand a part of unknown length moves per call, as a share of whatever is left
@@ -293,14 +315,18 @@ class Hourglass(QtWidgets.QWidget):
     def __init__(self, size: int):
         super().__init__()
         self.setFixedSize(size, size)
-        self.run = 0.0              # 0 full at the top, 1 all fallen through
+        self.run = 0.0              # 0 at the start of the update, 1 when it is done
+        self.began = time.monotonic()
+        self.left = None            # the seconds shown, once there is enough to go on
         self.painted = 0.0
         self.known = False          # whether `run` is a real fraction or just motion
         self.part = (0.0, 1.0)      # the span of the glass the part now running owns
 
     def fill(self) -> None:
-        """Back to full, at the start of one update and nowhere else."""
+        """Back to the start, at the start of one update and nowhere else."""
         self.run = 0.0
+        self.began = time.monotonic()
+        self.left = None
         self.known = False
         self.part = (0.0, 1.0)
         self.update()
@@ -328,7 +354,7 @@ class Hourglass(QtWidgets.QWidget):
             here = low + (high - low) * min(1.0, max(0.0, got / total))
         else:
             here = self.run + (high - self.run) * self.BLIND_SHARE
-        # THE SAND ONLY EVER FALLS. This is the whole fix, and it is one word: max.
+        # THE COUNT ONLY EVER FALLS (the progress only ever grows). This is the whole fix, and it is one word: max.
         self.run = min(1.0, max(self.run, here))
         now = time.monotonic()
         if now - self.painted < self.EVERY / 1000:
@@ -345,57 +371,31 @@ class Hourglass(QtWidgets.QWidget):
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
         side = min(self.width(), self.height())
-        painter.translate(self.width() / 2, self.height() / 2)
         white = QtGui.QColor("#FFFFFF")
-        half, neck = side * 0.29, side * 0.035
-        cap, lip = side * 0.36, side * 0.08
-        wide = half * 1.18
-
-        # The two end caps. Without them the glass reads as a bow tie.
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(white)
-        painter.drawRoundedRect(QtCore.QRectF(-cap, -half - lip, cap * 2, lip),
-                                lip / 2, lip / 2)
-        painter.drawRoundedRect(QtCore.QRectF(-cap, half, cap * 2, lip), lip / 2, lip / 2)
-
-        upper = QtGui.QPolygonF([QtCore.QPointF(-wide, -half), QtCore.QPointF(wide, -half),
-                                 QtCore.QPointF(neck, 0), QtCore.QPointF(-neck, 0)])
-        lower = QtGui.QPolygonF([QtCore.QPointF(-neck, 0), QtCore.QPointF(neck, 0),
-                                 QtCore.QPointF(wide, half), QtCore.QPointF(-wide, half)])
-
-        # THE SAND, clipped to each chamber so it cannot draw outside the glass. The top
-        # empties from its own top down; the bottom fills from its floor up.
-        left = 1.0 - self.run
-        painter.setBrush(white)
-        if left > 0.01:
-            painter.save()
-            shape = QtGui.QPainterPath()
-            shape.addPolygon(upper)
-            painter.setClipPath(shape)
-            painter.drawRect(QtCore.QRectF(-wide, -half * left, wide * 2, half * left + 1))
-            painter.restore()
-        if self.run > 0.01:
-            painter.save()
-            shape = QtGui.QPainterPath()
-            shape.addPolygon(lower)
-            painter.setClipPath(shape)
-            painter.drawRect(QtCore.QRectF(-wide, half - half * self.run,
-                                           wide * 2, half * self.run + 1))
-            painter.restore()
-            # A thread of sand still falling, while there is any left to fall.
-            if left > 0.01:
-                painter.drawRect(QtCore.QRectF(-neck * 0.5, 0, neck, half * 0.9))
-
-        # The glass itself, over the sand.
-        pen = QtGui.QPen(white)
-        pen.setWidthF(max(1.5, side * 0.065))
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        width = max(2.0, side * 0.09)
+        box = QtCore.QRectF(width / 2, width / 2, side - width, side - width)
+        # The whole ring, faint, and over it the part still to go, emptying from the top.
+        faint = QtGui.QColor(white)
+        faint.setAlpha(70)
+        pen = QtGui.QPen(faint)
+        pen.setWidthF(width)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawPolygon(QtGui.QPolygonF([
-            QtCore.QPointF(-wide, -half), QtCore.QPointF(wide, -half),
-            QtCore.QPointF(neck, 0), QtCore.QPointF(wide, half),
-            QtCore.QPointF(-wide, half), QtCore.QPointF(-neck, 0)]))
+        painter.drawEllipse(box)
+        pen = QtGui.QPen(white)
+        pen.setWidthF(width)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        left = max(0.0, 1.0 - self.run)
+        if left > 0.005:
+            painter.drawArc(box, 90 * 16, round(left * 360 * 16))
+        text = clock_text(self.seconds_left())
+        font = QtGui.QFont(self.font())
+        font.setBold(True)
+        font.setPixelSize(max(8, round(side * (0.27 if len(text) > 4 else 0.31))))
+        painter.setFont(font)
+        painter.setPen(white)
+        painter.drawText(QtCore.QRectF(0, 0, side, side), int(Qt.AlignmentFlag.AlignCenter), text)
         painter.end()
 
 
@@ -1103,9 +1103,9 @@ class Notice(QtWidgets.QDialog):
         # hourglass a little bigger by 50%." It went in at 46 and this is 46 * 1.5, written
         # as the sum so that the next person can see it is a deliberate enlargement of the
         # original rather than a number somebody liked.
-        self.hourglass = Hourglass(px(HOURGLASS_SIZE))
-        self.hourglass.hide()
-        crown.addWidget(self.hourglass, 0, Qt.AlignmentFlag.AlignTop)
+        self.countdown = Countdown(px(COUNTDOWN_SIZE))
+        self.countdown.hide()
+        crown.addWidget(self.countdown, 0, Qt.AlignmentFlag.AlignTop)
         lay.addLayout(crown)
 
         self.text = QtWidgets.QLabel("")
@@ -8179,7 +8179,7 @@ class MainWindow(QtWidgets.QWidget):
         # of it -- which reads as a crash rather than as patience. install() calls this back
         # once per 64KB lump instead, so the glass turns because bytes are arriving, and
         # stops if they stop.
-        glass = self.notice.hourglass if self.notice is not None else None
+        glass = self.notice.countdown if self.notice is not None else None
         if glass is not None:
             # FILLED ONCE, HERE, AND NOWHERE ELSE. One update is one fall of sand: the glass
             # is turned over at the top of this method and put away at the bottom of it, and
@@ -8208,7 +8208,7 @@ class MainWindow(QtWidgets.QWidget):
         notice = getattr(self, "notice", None)
         if notice is None or sip_deleted(notice):
             return
-        glass = getattr(notice, "hourglass", None)
+        glass = getattr(notice, "countdown", None)
         if glass is not None and not sip_deleted(glass):
             glass.hide()
 
@@ -8231,7 +8231,7 @@ class MainWindow(QtWidgets.QWidget):
         to the glass so the sand it draws is a true fraction of THAT part rather than of the
         update. The glass keeps the spans; this only names the part.
         """
-        glass = getattr(getattr(self, "notice", None), "hourglass", None)
+        glass = getattr(getattr(self, "notice", None), "countdown", None)
         if glass is not None and not sip_deleted(glass):
             glass.working_on(stage)
         key = self.UPDATE_STAGES.get(stage)
