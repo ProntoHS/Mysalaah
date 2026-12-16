@@ -25,10 +25,10 @@ from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
                      back_to_the_edge, balance, both_edges, lay_out_words, pads)
 
-#: How long each of the 99 names stays on the small screen on its own (3.00): "2 secs apart".
-TOUR_MS = 2000
+#: How long each of the 99 names stays on the small screen on its own (3.00): "2 secs apart", then "from 2 to 5 seconds" (3.01).
+TOUR_MS = 5000
 
-TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
+TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa")
 #: The Knowledge menu's order, which is the order < and > walk (2.87). Wu'du and the six kalima
 #: are not topic screens but they are in the menu, and a < that stops at the pillars when the
 #: menu has two tiles before them is a < that skips them.

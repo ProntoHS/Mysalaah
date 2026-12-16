@@ -2675,16 +2675,17 @@ class TheKalimaTileMovedTest(unittest.TestCase):
 
     def test_the_other_knowledge_slots_are_still_empty(self):
         """spare2 to spare6 became the five topics in 2.83, spare7 and spare8 Umrah and Hajj in
-        2.92 and spare9 Friday in 2.94; the rest of the sheet is still empty, and the next topic
-        goes into spare10."""
+        2.92, spare9 Friday in 2.94 and spare10 Prophet Isa in 3.01; the rest of the sheet is still
+        empty, and the next topic goes into spare11."""
         meta, names = self.films("knowledge-menu")
         self.assertNotIn("spare2", meta["tiles"])
         self.assertNotIn("spare7", meta["tiles"])
         self.assertNotIn("spare8", meta["tiles"])
         self.assertNotIn("spare9", meta["tiles"])
+        self.assertNotIn("spare10", meta["tiles"])
         for name in names:
             with self.subTest(name):
-                box = meta["tiles"]["spare10"]
+                box = meta["tiles"]["spare11"]
                 inner = (box[0] + 30, box[1] + 30, box[2] - 30, box[3] - 30)
                 self.assertEqual(0, self.ink_in(self.ROOT / "knowledge-menu" / name, inner))
 
@@ -11357,7 +11358,7 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
     # The one exception to "a mat set to Arabic shows the English" (2.95): the wu'du steps were
     # explained in Arabic before they became a topic, and dropping that would have taken it away from
@@ -11781,7 +11782,7 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
     # mat on 2.91 will download); 2.93 brings the 23.
-    TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10}
+    TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10, "isa": 12}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
@@ -11835,7 +11836,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
     the Talbiyah, in Arabic."""
 
     KNOW = ASSETS / "knowledge-menu"
-    NEW = ("umrah", "hajj", "friday")        # the tiles (Friday joined at 2.94)
+    NEW = ("umrah", "hajj", "friday", "isa")        # the tiles (Friday joined at 2.94, Isa at 3.01)
     TEXT = ("umrah", "hajj")                  # the two topics whose text this class checks
 
     @classmethod
@@ -11853,7 +11854,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj", "friday"], list(meta["tiles"])[6:10])
+        self.assertEqual(["names", "umrah", "hajj", "friday", "isa"], list(meta["tiles"])[6:11])
         names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
@@ -11924,7 +11925,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
                 with self.subTest(f"{lang}/{n}"):
                     self.assertGreater(int((alpha[y0 + 216:y0 + 280, x0 + 16:x1 - 16] > 0).sum()), 150)
                     self.assertEqual(0, int((alpha[y0:y0 + 200, x0:x1] > 0).sum()), "words over the art")
-            x0, y0, x1, y1 = meta["tiles"]["spare10"]
+            x0, y0, x1, y1 = meta["tiles"]["spare11"]
             self.assertEqual(0, int((alpha[y0:y1, x0:x1] > 0).sum()), "ink in an empty box")
 
     def test_the_text_has_the_shape_the_brief_promised(self):
@@ -12247,3 +12248,108 @@ class ThePictureTopicsOf296Test(unittest.TestCase):
             for lang in ("ar", "ur"):
                 self.assertEqual("01-rtl.gif", menu_film(ASSETS, name, lang).name)
 
+
+
+class ThePropheIsaOf301Test(unittest.TestCase):
+    """3.01. Harry, 16 December 2026: Prophet Isa (peace be upon him) in the Knowledge menu, with twelve
+    pictures of his own (isa-gifs.zip). What is held down is the brief that came with them: twelve pages in
+    the order of the pictures, each resting on the verses it names, nothing that pictures a person or says
+    what the Qur'an does not, no Arabic strings, and the tile on the sheet with its label in every
+    language."""
+
+    TOPIC = ASSETS / "content" / "topics" / "isa.json"
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+
+    @classmethod
+    def data(cls):
+        return json.loads(cls.TOPIC.read_text(encoding="utf-8"))
+
+    def test_twelve_pages_in_the_order_of_the_pictures_each_with_its_sources(self):
+        data = self.data()
+        self.assertEqual("isa", data["topic"])
+        self.assertEqual(12, len(data["items"]))
+        refs = [i["ref"] for i in data["items"]]
+        self.assertIn("Al Imran 3:35-37", refs[0])
+        self.assertIn("Maryam 19:22-26", refs[2])
+        self.assertIn("Al Ma'idah 5:110", refs[4])
+        self.assertIn("Al Ma'idah 5:112-115", refs[6])
+        self.assertIn("An-Nisa 4:157-158", refs[9])
+        self.assertEqual("Sahih al-Bukhari 3448; Sahih Muslim 2937; Az-Zukhruf 43:61", refs[10])
+        self.assertIn("Maryam 19:36", refs[11])
+
+    def test_every_language_is_on_every_page_and_the_arabic_pack_gets_nothing(self):
+        data = self.data()
+        self.assertEqual(set(self.LANGS), set(data["title"]))
+        self.assertEqual(set(self.LANGS), set(data["note"]))
+        for i, item in enumerate(data["items"]):
+            for key in ("head", "body"):
+                self.assertEqual(set(self.LANGS), set(item[key]), f"[{i}].{key}")
+                for lang, said in item[key].items():
+                    self.assertTrue(said.strip(), f"[{i}].{key}.{lang}")
+        self.assertNotIn('"ar"', json.dumps(data, ensure_ascii=False))
+        self.assertNotIn("ﷺ", self.TOPIC.read_text(encoding="utf-8"))
+
+    def test_peace_be_upon_him_follows_every_prophet_in_English_and_Isa_is_introduced_in_full(self):
+        data = self.data()
+        for i, item in enumerate(data["items"]):
+            body = item["body"]["en"]
+            for m in re.finditer(r"Isa|Zakariyya|Muhammad", body):
+                after = body[m.end():]
+                if after.startswith(" son of Maryam"):
+                    continue          # his name as the verse gives it, in the glad tidings
+                self.assertTrue(re.match(r"(?: \(Jesus\))?(?:, | \()peace be upon him", after),
+                                f"[{i}] {m.group()} -> {after[:40]!r}")
+        self.assertIn("Isa (Jesus), peace be upon him", data["items"][0]["body"]["en"])
+
+    def test_nothing_pictures_a_person_a_cross_or_what_the_quran_leaves_unsaid(self):
+        items = self.data()["items"]
+        english = " ".join(i["body"]["en"] + " " + i["head"]["en"] for i in items).lower()
+        for word in ("cross", "church", "halo", "twelve", "bread", "bake", "years old", "age of"):
+            self.assertIsNone(re.search(rf"\b{word}\b", english), word)
+        every = " ".join(i["body"][l] for i in items for l in self.LANGS)
+        for digit in re.findall(r"\d+", every):
+            self.fail(f"a number on a page the Qur'an gives none for: {digit}")
+        # He was not killed and not crucified: the page says it as the verse does
+        ten = self.data()["items"][9]["body"]["en"]
+        self.assertIn("did not kill", ten)
+        self.assertIn("did not crucify", ten)
+        self.assertIn("raised him up to Himself", ten)
+        # and the return is a hadith: the minaret and the sign of the Hour, nothing more
+        self.assertIn("white minaret", self.data()["items"][10]["body"]["en"])
+
+    def test_the_films_are_the_twelve_that_were_sent(self):
+        from PIL import Image
+        folder = ASSETS / "content" / "topics" / "isa" / "films"
+        self.assertEqual([f"{i:02d}.gif" for i in range(1, 13)], sorted(p.name for p in folder.iterdir()))
+        for p in sorted(folder.iterdir()):
+            self.assertLessEqual(p.stat().st_size, 2_500_000, p.name)
+            with Image.open(p) as film:
+                self.assertEqual((1280, 580), film.size, p.name)
+                self.assertEqual(72, film.n_frames, p.name)
+                self.assertEqual(80, film.info.get("duration"), p.name)
+
+    def test_the_tile_is_on_the_sheet_with_its_picture_and_its_label_in_every_language(self):
+        from PIL import Image
+        meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
+        self.assertEqual("isa", list(meta["tiles"])[10])
+        self.assertEqual("spare11", list(meta["tiles"])[11])
+        with Image.open(ASSETS / "knowledge-menu" / "isa.png") as still:
+            self.assertEqual((304, 294), still.size)
+        self.assertEqual(set(self.LANGS) | {"ar"}, set(meta["films"]))
+        # the tile's own animation: it moves, in the light films and the colour one
+        import numpy as np
+        box = meta["tiles"]["isa"]
+        for film in ("menu.gif", "menu.fr.gif", "menu-colour.gif"):
+            with Image.open(ASSETS / "knowledge-menu" / film) as f:
+                shots = []
+                for k in (0, 6):
+                    f.seek(k)
+                    shots.append(np.array(f.convert("L"), dtype=int)[box[1] + 14:box[1] + 214, box[0] + 12:box[2] - 12])
+            self.assertGreater(int((abs(shots[0] - shots[1]) > 40).sum()), 20, film)
+
+    def test_the_sleep_warning_has_its_words_in_every_pack_but_the_arabic(self):
+        for lang in self.LANGS:
+            pack = json.loads((ASSETS / "content" / "packs" / lang / "pack.json").read_text(encoding="utf-8"))
+            self.assertTrue(pack["ui"].get("sleep.title", "").strip(), lang)
+        arabic = json.loads((ASSETS / "content" / "packs" / "ar" / "pack.json").read_text(encoding="utf-8"))
+        self.assertNotIn("sleep.title", arabic["ui"], "the Arabic pack gets no new strings")

@@ -731,7 +731,7 @@ ARABIC_ONLY = "ar"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                   "hajj", "friday")
+                   "hajj", "friday", "isa")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -2448,6 +2448,8 @@ class MainWindow(QtWidgets.QWidget):
 
     def ask_to_shut_down(self) -> None:
         """The switch held down: offer to halt, and take silence for no."""
+        if self.warning_of_sleep:
+            self.cancel_the_sleep_warning()   # the hand that held the switch is the answer (3.01)
         if self.notice is not None:
             return                       # something is already being asked; one question at a time
         # WAKE FIRST. Asleep, the main screen is under a black sheet with its backlight at zero,
@@ -2641,6 +2643,10 @@ class MainWindow(QtWidgets.QWidget):
         """
         if self.asleep:
             return
+        box = self.sleep_box
+        if box is not None and not sip_deleted(box) and box is self.notice:
+            box.slept = False                       # the power button got there first
+            box.reject()
         self.asleep = True
         # THE LIGHT GOES OUT FIRST, before anything is darkened or powered down. Harry's brief
         # asks for it immediately before sleep, and before is the useful order: if a screen
@@ -5167,7 +5173,71 @@ class MainWindow(QtWidgets.QWidget):
             return self.stir()
         if self.playing and self.something_is_sounding():
             return self.stir()
-        self.sleep()
+        self.warn_before_sleep()
+
+    #: How long the "Entering sleep mode" box waits for a press before the mat sleeps (3.01).
+    SLEEP_WARNING_FOR = 10_000       # milliseconds
+
+    def warn_before_sleep(self) -> None:
+        """The idle time is up: say so, and give a hand ten seconds to say no (3.01).
+
+        Harry, 16 December 2026: "we have a auto sleep function if no activity, could I have a pop
+        up box before it sleeps saying Entering sleep mode and a button to press to cancel, this
+        popup will reset sleep timer, if no button is pressed when pop up box is on it will enter
+        sleep".
+
+        THE SHUTDOWN QUESTION'S OWN BOX, turned the other way about: that one takes silence for
+        no, this one takes silence for yes. The countdown is parented to the box so that it goes
+        with it (a loose timer reaching into a closed box takes the process down: see
+        ask_to_shut_down), and what closed the box is remembered, because a box that vanished some
+        other way -- the call to prayer let go of it, the language changed -- is not the mat
+        being left alone and must not put it to sleep.
+        """
+        if self.asleep or self.notice is not None:
+            return self.stir()
+        self.say("", title="sleep.title", times=self.SHUTDOWN_TIMES)
+        box = self.notice
+        box.slept = False
+        box.choose("", ((self.t("wifi.cancel").upper(), box.accept, False),))
+        box.finished.connect(lambda *_: self.sleep_warning_over(box))
+        countdown = QtCore.QTimer(box)
+        countdown.setSingleShot(True)
+        countdown.timeout.connect(lambda: self.nobody_answered(box))
+        countdown.start(self.SLEEP_WARNING_FOR)
+        self.sleep_box = box
+
+    sleep_box = None
+
+    @property
+    def warning_of_sleep(self) -> bool:
+        """Whether the "Entering sleep mode" box is the one on the screen now."""
+        box = self.sleep_box
+        return (box is not None and box is self.notice and not sip_deleted(box)
+                and box.isVisible())
+
+    def nobody_answered(self, box) -> None:
+        """The ten seconds are up with no press: close the box and go to sleep."""
+        if box is not self.notice or sip_deleted(box):
+            return
+        box.slept = True
+        box.reject()
+
+    def sleep_warning_over(self, box) -> None:
+        """The box has closed. If nobody answered, sleep; whatever else closed it, stay awake and
+        start the going-to-sleep clock again from the top (that is what the button is for)."""
+        if self.sleep_box is box:
+            self.sleep_box = None
+        if getattr(box, "slept", False):
+            # Deferred so the box has finished closing before the screens go black under it.
+            QtCore.QTimer.singleShot(0, self.sleep)
+        else:
+            QtCore.QTimer.singleShot(0, self.stir)
+
+    def cancel_the_sleep_warning(self) -> None:
+        """Answer the box for the hand that is there: any press at all means somebody is."""
+        box = self.sleep_box
+        if box is not None and not sip_deleted(box) and box is self.notice:
+            box.accept()
 
     def recitation_is_held(self) -> bool:
         """Is the voice paused -- held by the ring or the button, not playing and not stopped?"""
@@ -6556,6 +6626,10 @@ class MainWindow(QtWidgets.QWidget):
         # stays because the next screen wired into on_button would be the one it mattered for.
         if self.asleep:
             self.wake()
+            return
+        # A PRESS OF THE RING WHILE THE SLEEP WARNING IS UP IS SOMEBODY BEING THERE (3.01).
+        if self.warning_of_sleep:
+            self.cancel_the_sleep_warning()
             return
         self.stir()
         # WHILE THE SHUTDOWN QUESTION IS UP, THE RING ANSWERS IT: the volume buttons step

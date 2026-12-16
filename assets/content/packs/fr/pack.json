@@ -455,7 +455,8 @@
   "wudu.hands": "Laver les mains",
   "wudu.head": "Essuyer la tête et les oreilles",
   "wudu.mouth": "Rincer la bouche",
-  "wudu.nose": "Rincer le nez"
+  "wudu.nose": "Rincer le nez",
+  "sleep.title": "MISE EN VEILLE"
  },
  "version": 0
 }

@@ -711,7 +711,8 @@
   "wudu.hands": "Wash Hands",
   "wudu.head": "Wipe Head & Ears",
   "wudu.mouth": "Rinse Mouth",
-  "wudu.nose": "Rinse Nose"
+  "wudu.nose": "Rinse Nose",
+  "sleep.title": "ENTERING SLEEP MODE"
  },
  "version": 0,
  "transliterationSource": "Written by ear by Harry against his own recordings, 5 December 2026, replacing a machine draft; standardised by tools/land_transliteration.py. NOT REVIEWED: a placeholder until someone with a better-trained ear has listened to the recordings and read this. The red word follows transliterationLights, worked out by tools/align_transliteration.py.",

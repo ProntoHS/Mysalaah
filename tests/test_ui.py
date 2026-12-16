@@ -210,6 +210,14 @@ def rows_of(tiles):
     rows.append(row)
     return [sorted(r, key=lambda t: t.geometry().x()) for r in rows]
 
+def let_it_sleep(w):
+    """The idle time is up and nobody answers the "Entering sleep mode" box (3.01): the mat sleeps."""
+    w.maybe_sleep()
+    if w.warning_of_sleep:
+        w.nobody_answered(w.notice)
+    settle()
+
+
 def settle(rounds=5):
     """Let queued work finish before looking at pixels.
 
@@ -7290,7 +7298,7 @@ class CallToPrayerTest(unittest.TestCase):
 
     def test_nothing_pressed_for_a_while_and_it_sleeps(self):
         w = self.window()
-        w.maybe_sleep()
+        let_it_sleep(w)
         self.assertTrue(w.asleep)
 
     def test_a_prayer_left_alone_does_eventually_sleep(self):
@@ -7314,7 +7322,7 @@ class CallToPrayerTest(unittest.TestCase):
         w.start("dhuhr", w.school.prayers["dhuhr"][0])
         APP.processEvents()
         self.assertTrue(w.playing, "no prayer is running, so this proves nothing")
-        w.maybe_sleep()
+        let_it_sleep(w)
         self.assertTrue(w.asleep,
                         "a prayer screen left alone still refuses to sleep, which is the "
                         "battery drain Harry found")
@@ -7347,12 +7355,14 @@ class CallToPrayerTest(unittest.TestCase):
         w.recitation.playing = True
         self.assertTrue(w.something_is_sounding(), "nothing is sounding, so this guards nothing")
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         self.assertFalse(w.asleep, "the mat went dark over a recitation")
 
     def test_it_does_not_sleep_while_the_azaan_is_sounding(self):
         w = self.window()
         self.at(w, "dhuhr")
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         self.assertFalse(w.asleep, "it should not go dark part way through calling")
 
     def test_it_does_not_sleep_with_a_message_waiting_to_be_answered(self):
@@ -7364,6 +7374,7 @@ class CallToPrayerTest(unittest.TestCase):
                                    version="0.1", url="http://x/x.zip", sha256="0" * 64)):
             w.check_for_update()
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         self.assertFalse(w.asleep)
 
     def test_a_press_puts_sleep_off(self):
@@ -8477,6 +8488,7 @@ class ReciteTest(unittest.TestCase):
         r.recite_button.click()
         settle()
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         settle()
         self.assertFalse(w.asleep, "going to sleep mid-recitation would be the rudest moment")
         self.assertTrue(r.reciting)
@@ -8881,6 +8893,7 @@ class KalimaVoiceTest(unittest.TestCase):
         r.say_button.click()
         settle()
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         settle()
         self.assertFalse(w.asleep)
         self.assertTrue(r.saying)
@@ -8898,6 +8911,7 @@ class KalimaVoiceTest(unittest.TestCase):
         r.say_button.click()
         settle()
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         settle()
         self.assertFalse(w.asleep, "it went to sleep while reading a du'a")
         self.assertTrue(r.saying)
@@ -17519,6 +17533,7 @@ class DuaPlayTest(unittest.TestCase):
         board.cards[0].button.click()
         settle()
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         settle()
         self.assertFalse(w.asleep, "it went to sleep while reading a du'a aloud")
         board.stop_saying()
@@ -26857,7 +26872,7 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                          "hajj", "friday"], named)
+                          "hajj", "friday", "isa"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -32299,7 +32314,7 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                          "hajj", "friday"],
+                          "hajj", "friday", "isa"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -32967,7 +32982,7 @@ class TheEditsOf285Test(unittest.TestCase):
 
     def test_there_is_no_page_counter_on_any_topic(self):
         w = self.window()
-        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday"):
+        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa"):
             screen = self.open(w, name)
             self.assertTrue(screen.where.isHidden(), name)
             self.assertFalse(screen.title.isHidden(), name)
@@ -33049,12 +33064,13 @@ class TheEditsOf286Test(unittest.TestCase):
 
     def test_a_paused_recitation_lets_the_mat_go_to_sleep(self):
         w = self.set_up(held=True)
-        w.maybe_sleep()
+        let_it_sleep(w)
         self.assertTrue(w.asleep, "a paused recitation kept the mat awake")
 
     def test_a_recitation_that_is_playing_still_keeps_it_awake(self):
         w = self.set_up(held=False)
         w.maybe_sleep()
+        self.assertFalse(w.warning_of_sleep, "it warned of sleep over something it must not sleep over")
         self.assertFalse(w.asleep, "the mat slept over a recitation being heard")
 
     def test_a_paused_recitation_gets_the_prayers_three_minute_floor(self):
@@ -33085,7 +33101,7 @@ class TheEditsOf286Test(unittest.TestCase):
             stopped = 0
             def stop(self): self.stopped += 1; self.held = False
         w.recitation = Voice()
-        w.maybe_sleep()
+        let_it_sleep(w)
         self.assertTrue(w.asleep)
         self.assertGreater(w.recitation.stopped, 0, "the held voice was left suspended")
 
@@ -33095,7 +33111,7 @@ class TheEditsOf286Test(unittest.TestCase):
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa")
 
     def window(self, **settings):
         # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
@@ -33109,11 +33125,11 @@ class TheEditsOf283Test(unittest.TestCase):
         settle(15)
         return w.topic_screen
 
-    def test_the_knowledge_menu_has_ten_tiles_and_each_topic_opens_its_screen(self):
+    def test_the_knowledge_menu_has_eleven_tiles_and_each_topic_opens_its_screen(self):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(10, len(w.knowledge_menu.tiles))
+                self.assertEqual(11, len(w.knowledge_menu.tiles))   # ten until Isa (3.01)
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -33696,7 +33712,7 @@ class TheEditsOf288Test(unittest.TestCase):
     the words, the film on the left and the words on the right, turned round on a mat that reads
     right to left. A page with no film keeps the whole width for its words."""
 
-    FILMED = (("wudu", 8), ("seerah", 15), ("fasting", 11), ("umrah", 10), ("hajj", 13), ("friday", 10))
+    FILMED = (("wudu", 8), ("seerah", 15), ("fasting", 11), ("umrah", 10), ("hajj", 13), ("friday", 10), ("isa", 12))
 
     def window(self, side=False, **settings):
         """A mat with ONE screen unless told otherwise: with a second one the words go to it
@@ -34254,7 +34270,7 @@ class TheEditsOf289Test(unittest.TestCase):
                 w.chose_from_the_knowledge_menu("wudu")
                 settle(15)
                 wudu = self.open(w, "wudu").back_button.size()
-                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday"):
+                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa"):
                     screen = self.open(w, name)
                     self.assertEqual(wudu, screen.back_button.size(), f"{name} in {lang}")
                 self.open(w, "pillars")
@@ -34307,7 +34323,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
 
     def test_each_tile_opens_its_own_topic_with_the_right_number_of_pages(self):
         w = self.window()
-        for topic, pages in (("wudu", 9), ("umrah", 10), ("hajj", 13), ("friday", 10)):
+        for topic, pages in (("wudu", 9), ("umrah", 10), ("hajj", 13), ("friday", 10), ("isa", 12)):
             with self.subTest(topic):
                 screen = self.open(w, topic)
                 self.assertIs(screen, w.corner_screen.currentWidget())
@@ -34367,7 +34383,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
     def test_every_page_in_every_language_fits_the_small_screen(self):
         for lang in ("en", "fr", "ru", "ur", "hi", "bn", "zh"):
             w = self.window(lang=lang)
-            for topic, pages in (("wudu", 9), ("umrah", 10), ("hajj", 13), ("friday", 10)):
+            for topic, pages in (("wudu", 9), ("umrah", 10), ("hajj", 13), ("friday", 10), ("isa", 12)):
                 for at in range(pages):
                     screen = self.open(w, topic)
                     screen.at = at
@@ -35373,7 +35389,7 @@ class TheEditsOf300Test(unittest.TestCase):
 
     def test_the_arrows_stay_inside_the_topic_they_are_in(self):
         w = self.window()
-        for name in ("pillars", "wudu", "iman", "fasting", "seerah", "umrah", "hajj", "friday"):
+        for name in ("pillars", "wudu", "iman", "fasting", "seerah", "umrah", "hajj", "friday", "isa"):
             with self.subTest(name):
                 s = self.topic(w, name)
                 self.assertEqual(name, s.topic)
@@ -35449,7 +35465,7 @@ class TheEditsOf300Test(unittest.TestCase):
         self.assertIs(s.card_side, w.side.stack.currentWidget())
         self.assertFalse(s.scroller.isHidden(), "the long picture went away")
         self.assertTrue(s.tour.isActive())
-        self.assertEqual(2000, s.tour.interval())
+        self.assertEqual(5000, s.tour.interval())
 
     def test_the_title_picture_is_a_card_of_the_cards_size(self):
         from PIL import Image
@@ -35547,3 +35563,170 @@ class TheEditsOf300Test(unittest.TestCase):
         settle(10)
         self.assertFalse(s2.tour.isActive(), "the tour runs on in a screen nobody can see")
         self.assertIsNot(s2.card_side, w2.side.stack.currentWidget())
+
+
+class TheEditsOf301Test(unittest.TestCase):
+    """3.01. Harry, 16 December 2026: Prophet Isa (peace be upon him) joins the Knowledge menu; the 99 names
+    tour changes from two seconds to five; and the mat says "Entering sleep mode", with a button to
+    cancel, before it goes to sleep on its own."""
+
+    def window(self, lang="en", side=True, **kw):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=True, place="Bury", lang=lang, volume=60, **kw),
+                       scale=1.0, save_settings=False, aspect=None, side=side)
+        w.resize(1920, 1080)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    # -- the Isa topic -------------------------------------------------------------------------
+
+    def test_the_tile_opens_the_topic_with_its_twelve_pages_and_pictures(self):
+        w = self.window()
+        w.open_corner("knowledge")
+        settle()
+        tile = next(t for t in w.knowledge_menu.tiles if t.name == "isa")
+        self.assertTrue(tile.isEnabled())
+        tile.click()
+        settle(15)
+        s = w.topic_screen
+        self.assertIs(s, w.corner_screen.currentWidget())
+        self.assertEqual("isa", s.topic)
+        self.assertEqual(12, len(s.pages))
+        self.assertEqual("Prophet Isa (Jesus)", s.title.text())
+        for n in range(1, 12):
+            s.turn(True)
+            self.assertEqual(n, s.at)
+        self.assertFalse(s.later.isEnabled(), "> goes on from the last page of the topic")
+        s.turn(True)
+        self.assertEqual(("isa", 11), (s.topic, s.at))
+
+    def test_every_page_has_its_film_and_its_words_in_every_language(self):
+        for lang in ("en", "ur", "zh", "hi", "bn", "ru"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                w.open_topic("isa")
+                settle(15)
+                s = w.topic_screen
+                for n in range(12):
+                    s.at = n
+                    s.show_page()
+                    settle(3)
+                    self.assertTrue(s.film_panel.isVisible(), f"page {n + 1} has no picture")
+                    self.assertTrue(s.words.text().strip() or s.how.text().strip(), f"page {n + 1} has no words")
+
+    # -- the names tour: five seconds ------------------------------------------------------------
+
+    def test_the_names_tour_is_five_seconds_not_two(self):
+        from salaah.topics import TOUR_MS
+        self.assertEqual(5000, TOUR_MS)
+        w = self.window()
+        w.open_topic("names")
+        settle(15)
+        s = w.topic_screen
+        self.assertTrue(s.tour.isActive())
+        self.assertEqual(5000, s.tour.interval())
+
+    # -- the sleep warning ------------------------------------------------------------------------
+
+    def idle_out(self, w):
+        w.maybe_sleep()
+        settle(3)
+
+    def test_the_idle_time_opens_the_box_and_the_mat_is_still_awake_behind_it(self):
+        w = self.window()
+        self.idle_out(w)
+        self.assertTrue(w.warning_of_sleep)
+        self.assertFalse(w.asleep, "it slept at once, with no warning")
+        self.assertEqual("ENTERING SLEEP MODE", w.notice.title.text() if hasattr(w.notice, "title") else
+                         w.t("sleep.title"))
+        self.assertEqual(1, len(w.notice.choices))
+        self.assertEqual("CANCEL", w.notice.choices[0].text())
+
+    def test_the_box_is_in_the_mats_language(self):
+        w = self.window(lang="fr")
+        self.idle_out(w)
+        self.assertTrue(w.warning_of_sleep)
+        self.assertEqual("ANNULER", w.notice.choices[0].text().upper())
+        self.assertNotEqual("ENTERING SLEEP MODE", w.t("sleep.title"))
+
+    def test_cancel_keeps_it_awake_and_starts_the_clock_again(self):
+        w = self.window()
+        self.idle_out(w)
+        w.idle.stop()
+        w.notice.choices[0].click()
+        settle(8)
+        self.assertFalse(w.asleep)
+        self.assertIsNone(w.notice, "the box is still on the screen")
+        self.assertTrue(w.idle.isActive(), "the going-to-sleep clock was not started again")
+        self.assertFalse(w.warning_of_sleep)
+
+    def test_ten_seconds_with_no_press_and_it_sleeps(self):
+        w = self.window()
+        self.idle_out(w)
+        box = w.notice
+        self.assertEqual(10_000, w.SLEEP_WARNING_FOR)
+        clocks = [t for t in box.findChildren(QtCore.QTimer) if t.isSingleShot() and t.interval() == 10_000]
+        self.assertEqual(1, len(clocks), "the box has no ten-second clock of its own")
+        self.assertTrue(clocks[0].isActive())
+        clocks[0].timeout.emit()
+        settle(8)
+        self.assertTrue(w.asleep, "nobody pressed and it did not sleep")
+        self.assertIsNone(w.notice)
+
+    def test_a_press_of_the_ring_is_somebody_being_there(self):
+        from salaah.buttons import NEXT, LOUDER
+        for action in (NEXT, LOUDER):
+            with self.subTest(action):
+                w = self.window()
+                self.idle_out(w)
+                w.on_button(action)
+                settle(8)
+                self.assertFalse(w.asleep)
+                self.assertIsNone(w.notice)
+                self.assertTrue(w.idle.isActive())
+
+    def test_the_power_button_while_it_is_up_sleeps_the_mat_once_and_closes_the_box(self):
+        w = self.window()
+        self.idle_out(w)
+        w.toggle_sleep()
+        settle(8)
+        self.assertTrue(w.asleep)
+        self.assertIsNone(w.notice, "the box was left up over a sleeping mat")
+        w.wake()
+        settle(8)
+        self.assertFalse(w.asleep, "a second sleep followed the power button's")
+
+    def test_a_box_closed_by_anything_else_does_not_put_the_mat_to_sleep(self):
+        w = self.window()
+        self.idle_out(w)
+        w.let_go_of_the_box()            # what the call to prayer does to whatever is up
+        settle(8)
+        self.assertFalse(w.asleep)
+        self.assertTrue(w.idle.isActive())
+
+    def test_holding_the_switch_while_it_is_up_asks_the_shutdown_question_instead(self):
+        w = self.window()
+        self.idle_out(w)
+        w.ask_to_shut_down()
+        settle(8)
+        self.assertFalse(w.asleep)
+        self.assertTrue(w.answering_the_shutdown)
+        self.assertFalse(w.warning_of_sleep)
+
+    def test_a_message_already_on_the_screen_is_never_covered_by_it(self):
+        w = self.window()
+        w.say("", title="update.title")
+        first = w.notice
+        self.idle_out(w)
+        self.assertIs(first, w.notice)
+        self.assertFalse(w.warning_of_sleep)
+        self.assertFalse(w.asleep)
+        # and the box's own guard, which maybe_sleep's comes ahead of: called straight, it still
+        # leaves the message where it is
+        w.warn_before_sleep()
+        settle(3)
+        self.assertIs(first, w.notice)
+        self.assertFalse(w.warning_of_sleep)

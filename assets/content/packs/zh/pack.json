@@ -455,7 +455,8 @@
   "wudu.hands": "洗手",
   "wudu.head": "抹头和耳",
   "wudu.mouth": "漱口",
-  "wudu.nose": "洗鼻"
+  "wudu.nose": "洗鼻",
+  "sleep.title": "即将进入睡眠模式"
  },
  "version": 0
 }
