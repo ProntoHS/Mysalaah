@@ -2675,17 +2675,19 @@ class TheKalimaTileMovedTest(unittest.TestCase):
 
     def test_the_other_knowledge_slots_are_still_empty(self):
         """spare2 to spare6 became the five topics in 2.83, spare7 and spare8 Umrah and Hajj in
-        2.92, spare9 Friday in 2.94 and spare10 Prophet Isa in 3.01; the rest of the sheet is still
-        empty, and the next topic goes into spare11."""
+        2.92, spare9 Friday in 2.94, spare10 Prophet Isa in 3.01 and spare11 and spare12 Nuh and
+        Musa in 3.02; the rest of the sheet is still empty, and the next topic goes into spare13."""
         meta, names = self.films("knowledge-menu")
         self.assertNotIn("spare2", meta["tiles"])
         self.assertNotIn("spare7", meta["tiles"])
         self.assertNotIn("spare8", meta["tiles"])
         self.assertNotIn("spare9", meta["tiles"])
         self.assertNotIn("spare10", meta["tiles"])
+        self.assertNotIn("spare11", meta["tiles"])
+        self.assertNotIn("spare12", meta["tiles"])
         for name in names:
             with self.subTest(name):
-                box = meta["tiles"]["spare11"]
+                box = meta["tiles"]["spare13"]
                 inner = (box[0] + 30, box[1] + 30, box[2] - 30, box[3] - 30)
                 self.assertEqual(0, self.ink_in(self.ROOT / "knowledge-menu" / name, inner))
 
@@ -11358,7 +11360,7 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
     # The one exception to "a mat set to Arabic shows the English" (2.95): the wu'du steps were
     # explained in Arabic before they became a topic, and dropping that would have taken it away from
@@ -11782,7 +11784,7 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
     # mat on 2.91 will download); 2.93 brings the 23.
-    TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10, "isa": 12}
+    TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10, "isa": 12, "nuh": 12, "musa": 15}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
@@ -11836,7 +11838,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
     the Talbiyah, in Arabic."""
 
     KNOW = ASSETS / "knowledge-menu"
-    NEW = ("umrah", "hajj", "friday", "isa")        # the tiles (Friday joined at 2.94, Isa at 3.01)
+    NEW = ("umrah", "hajj", "friday", "isa", "nuh", "musa")   # the tiles (Friday 2.94, Isa 3.01, Nuh and Musa 3.02)
     TEXT = ("umrah", "hajj")                  # the two topics whose text this class checks
 
     @classmethod
@@ -11854,7 +11856,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj", "friday", "isa"], list(meta["tiles"])[6:11])
+        self.assertEqual(["names", "umrah", "hajj", "friday", "isa", "nuh", "musa"], list(meta["tiles"])[6:13])
         names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
@@ -11925,7 +11927,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
                 with self.subTest(f"{lang}/{n}"):
                     self.assertGreater(int((alpha[y0 + 216:y0 + 280, x0 + 16:x1 - 16] > 0).sum()), 150)
                     self.assertEqual(0, int((alpha[y0:y0 + 200, x0:x1] > 0).sum()), "words over the art")
-            x0, y0, x1, y1 = meta["tiles"]["spare11"]
+            x0, y0, x1, y1 = meta["tiles"]["spare13"]
             self.assertEqual(0, int((alpha[y0:y1, x0:x1] > 0).sum()), "ink in an empty box")
 
     def test_the_text_has_the_shape_the_brief_promised(self):
@@ -12332,7 +12334,7 @@ class ThePropheIsaOf301Test(unittest.TestCase):
         from PIL import Image
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         self.assertEqual("isa", list(meta["tiles"])[10])
-        self.assertEqual("spare11", list(meta["tiles"])[11])
+        self.assertEqual("nuh", list(meta["tiles"])[11])
         with Image.open(ASSETS / "knowledge-menu" / "isa.png") as still:
             self.assertEqual((304, 294), still.size)
         self.assertEqual(set(self.LANGS) | {"ar"}, set(meta["films"]))
@@ -12353,3 +12355,138 @@ class ThePropheIsaOf301Test(unittest.TestCase):
             self.assertTrue(pack["ui"].get("sleep.title", "").strip(), lang)
         arabic = json.loads((ASSETS / "content" / "packs" / "ar" / "pack.json").read_text(encoding="utf-8"))
         self.assertNotIn("sleep.title", arabic["ui"], "the Arabic pack gets no new strings")
+
+
+class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
+    """3.02. Harry, 16 December 2026: Prophet Nuh (twelve pages) and Prophet Musa (fifteen) in the Knowledge
+    menu, with the pictures he sent (nuh-gifs.zip, musa-gifs.zip). What is held down is the brief that came
+    with them: the pages in the order of the pictures, each resting on the verses it names, no Arabic strings,
+    peace be upon him after every prophet, nothing the briefs forbid, and the tiles on the sheet."""
+
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+    PAGES = {"nuh": 12, "musa": 15}
+    BANNED = {"nuh": ("dove", "olive", "rainbow", "cross", "church", "halo", "forty", "fifty", "hundred", "thousand",
+                      "cubits", "feet", "metres", "meters", "mount ararat", "ararat"),
+              "musa": ("calf", "idol", "idols", "statue", "snake", "serpent", "cross", "plague", "plagues",
+                       "years old", "age of", "khidr", "khadir", "al-khidr")}
+
+    @classmethod
+    def data(cls, name):
+        return json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
+
+    def test_the_pages_are_in_the_order_of_the_pictures_each_with_its_sources(self):
+        nuh, musa = self.data("nuh")["items"], self.data("musa")["items"]
+        self.assertEqual(12, len(nuh))
+        self.assertEqual(15, len(musa))
+        self.assertIn("Nuh 71:5-9", nuh[0]["ref"])
+        self.assertIn("Al-Ankabut 29:14", nuh[0]["ref"])
+        self.assertIn("Hud 11:40", nuh[4]["ref"])
+        self.assertIn("Al-Qamar 54:11-12", nuh[6]["ref"])
+        self.assertIn("Hud 11:48", nuh[10]["ref"])
+        self.assertIn("Al-Isra 17:3", nuh[11]["ref"])
+        self.assertIn("Al-Qasas 28:7", musa[0]["ref"])
+        self.assertIn("Al-Qasas 28:20-28", musa[2]["ref"])
+        self.assertIn("Ta-Ha 20:9-16", musa[3]["ref"])
+        self.assertIn("Ash-Shu'ara 26:60-67", musa[8]["ref"])
+        self.assertIn("Al-A'raf 7:142-145", musa[10]["ref"])
+        self.assertIn("2:60", musa[12]["ref"])
+        self.assertIn("Al-Kahf 18:60-82", musa[13]["ref"])
+        self.assertIn("Sahih al-Bukhari 349", musa[14]["ref"])
+
+    def test_every_language_is_on_every_page_and_the_arabic_pack_gets_nothing(self):
+        for name, pages in self.PAGES.items():
+            data = self.data(name)
+            self.assertEqual(name, data["topic"])
+            self.assertEqual(set(self.LANGS), set(data["title"]))
+            self.assertEqual(set(self.LANGS), set(data["note"]))
+            for i, item in enumerate(data["items"]):
+                for key in ("head", "body"):
+                    self.assertEqual(set(self.LANGS), set(item[key]), f"{name}[{i}].{key}")
+                    for lang, said in item[key].items():
+                        self.assertTrue(said.strip(), f"{name}[{i}].{key}.{lang}")
+            text = (ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8")
+            self.assertNotIn('"ar"', text)
+            self.assertNotIn("ﷺ", text)
+
+    def test_peace_be_upon_him_follows_every_prophet_and_each_is_introduced_in_full(self):
+        for name, who, full in (("nuh", r"Nuh", "Nuh (Noah), peace be upon him"),
+                                ("musa", r"Musa|Harun|Muhammad", "Musa (Moses), peace be upon him")):
+            data = self.data(name)
+            for i, item in enumerate(data["items"]):
+                body = item["body"]["en"]
+                seen = set()          # the blessing goes after a name where the page first uses it
+                for m in re.finditer(who, body):
+                    before, after = body[:m.start()], body[m.end():]
+                    if m.group() in seen:
+                        continue
+                    if before.endswith("Lord of ") or before.endswith("Musa and ") and "Lord of" in before[-20:]:
+                        continue          # "the Lord of Musa and Harun": the sorcerers' words, not a mention
+                    if after.startswith("'s ") and not after.startswith("'s staff"):
+                        continue          # "Musa's people" and the like
+                    seen.add(m.group())
+                    ok = re.match(r"(?: \((?:Noah|Moses)\))?, peace be upon (?:him|them)", after) \
+                        or re.match(r" and Harun, peace be upon them", after)
+                    self.assertTrue(ok, f"{name}[{i}] {m.group()} -> {after[:40]!r}")
+            self.assertIn(full, data["items"][0]["body"]["en"])
+
+    def test_nothing_pictures_a_person_or_says_what_the_quran_leaves_unsaid(self):
+        for name, banned in self.BANNED.items():
+            items = self.data(name)["items"]
+            english = " ".join(i["body"]["en"] + " " + i["head"]["en"] for i in items).lower()
+            for word in banned:
+                self.assertIsNone(re.search(rf"\b{re.escape(word)}\b", english), f"{name}: {word}")
+            every = " ".join(i["body"][l] + i["head"][l] for i in items for l in self.LANGS)
+            allowed = {"950"} if name == "nuh" else set()      # Al-Ankabut 29:14, the one number the verse gives
+            for digit in re.findall(r"\d+", every):
+                if digit not in allowed:
+                    self.fail(f"{name}: a number on a page: {digit}")
+
+    def test_the_numbers_the_pages_may_give_are_the_ones_the_quran_and_hadith_give(self):
+        nuh, musa = self.data("nuh")["items"], self.data("musa")["items"]
+        self.assertIn("950 years", nuh[0]["body"]["en"])
+        self.assertIn("a pair", nuh[5]["body"]["en"])
+        self.assertIn("settled on al-Judi", nuh[9]["body"]["en"])
+        # page 13: the picture shows four streams, the words say what the verses say
+        self.assertIn("twelve springs", musa[12]["body"]["en"])
+        self.assertNotIn("four", musa[12]["body"]["en"])
+        # page 14: the servant is a servant of Allah and has no name here
+        self.assertIn("a servant of Allah", musa[13]["body"]["en"])
+        # page 5: the light is a shining hand, not fire
+        self.assertNotIn("fire", musa[4]["body"]["en"].lower())
+        self.assertNotIn("flame", musa[4]["body"]["en"].lower())
+        # page 11: the tablets are not described; page 12: only gold
+        self.assertIn("tablets", musa[10]["body"]["en"])
+        self.assertIn("with gold", musa[11]["body"]["en"])
+
+    def test_the_films_are_the_ones_that_were_sent(self):
+        from PIL import Image
+        for name, pages in self.PAGES.items():
+            folder = ASSETS / "content" / "topics" / name / "films"
+            self.assertEqual([f"{i:02d}.gif" for i in range(1, pages + 1)], sorted(p.name for p in folder.iterdir()))
+            for p in sorted(folder.iterdir()):
+                self.assertLessEqual(p.stat().st_size, 2_500_000, f"{name}/{p.name}")
+                with Image.open(p) as film:
+                    self.assertEqual((1280, 580), film.size, p.name)
+                    self.assertEqual(72, film.n_frames, p.name)
+                    self.assertEqual(80, film.info.get("duration"), p.name)
+
+    def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
+        import numpy as np
+        from PIL import Image
+        meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
+        self.assertEqual(["isa", "nuh", "musa", "spare13"], list(meta["tiles"])[10:14])
+        for name in ("nuh", "musa"):
+            with Image.open(ASSETS / "knowledge-menu" / f"{name}.png") as still:
+                self.assertEqual((304, 294), still.size)
+            box = meta["tiles"][name]
+            for film in ("menu.gif", "menu.fr.gif", "menu.ur.gif", "menu-colour.gif"):
+                with Image.open(ASSETS / "knowledge-menu" / film) as f:
+                    shots = []
+                    for k in (0, 6):
+                        f.seek(k)
+                        shots.append(np.array(f.convert("L"), dtype=int)[box[1] + 14:box[1] + 214, box[0] + 12:box[2] - 12])
+                self.assertGreater(int((abs(shots[0] - shots[1]) > 40).sum()), 20, f"{name} {film}")
+
+    def test_the_topics_are_registered(self):
+        from salaah.topics import TOPICS
+        self.assertEqual(("isa", "nuh", "musa"), TOPICS[-3:])

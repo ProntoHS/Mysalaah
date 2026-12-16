@@ -1,0 +1,330 @@
+{
+ "topic": "nuh",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Prophet Nuh (Noah)",
+  "fr": "Le prophète Nouh (Noé)",
+  "es": "El profeta Nuh (Noé)",
+  "pt": "O profeta Nuh (Noé)",
+  "ru": "Пророк Нух (Ной)",
+  "ur": "حضرت نوح علیہ السلام",
+  "hi": "नबी नूह (नोआ)",
+  "bn": "নবী নূহ (নোয়াহ)",
+  "zh": "先知努哈（诺亚）"
+ },
+ "note": {
+  "en": "From the Qur'an and the authentic hadith. For more, ask a scholar.",
+  "fr": "D'après le Coran et les hadiths authentiques. Pour en savoir plus, demandez à un savant.",
+  "es": "Según el Corán y los hadices auténticos. Para saber más, consulte a un erudito.",
+  "pt": "Segundo o Alcorão e os hadiths autênticos. Para saber mais, pergunte a um estudioso.",
+  "ru": "По Корану и достоверным хадисам. Чтобы узнать больше, спросите учёного.",
+  "ur": "قرآن اور صحیح احادیث کے مطابق۔ مزید جاننے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "क़ुरआन और सही हदीसों के मुताबिक़। और जानने के लिए किसी आलिम से पूछें।",
+  "bn": "কুরআন ও সহিহ হাদিস অনুযায়ী। আরও জানতে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据《古兰经》和可靠的圣训。想了解更多，请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Nuh 71:5-9; Al-Ankabut 29:14; Sahih al-Bukhari 3340; Sahih Muslim 194",
+   "head": {
+    "en": "Calling night and day",
+    "fr": "Appeler nuit et jour",
+    "es": "Llamar de noche y de día",
+    "pt": "Chamar de noite e de dia",
+    "ru": "Призыв днём и ночью",
+    "ur": "رات دن پکارنا",
+    "hi": "रात-दिन पुकारना",
+    "bn": "দিনরাত ডাকা",
+    "zh": "日夜呼唤"
+   },
+   "body": {
+    "en": "Nuh (Noah), peace be upon him, was the first messenger sent to the people of the earth. He called his people night and day, in secret and in public, for 950 years.",
+    "fr": "Nouh (Noé), paix sur lui, fut le premier messager envoyé aux habitants de la terre. Il appela son peuple nuit et jour, en secret et en public, pendant 950 ans.",
+    "es": "Nuh (Noé), la paz sea con él, fue el primer mensajero enviado a los habitantes de la tierra. Llamó a su pueblo de noche y de día, en secreto y en público, durante 950 años.",
+    "pt": "Nuh (Noé), que a paz esteja com ele, foi o primeiro mensageiro enviado aos habitantes da terra. Chamou o seu povo de noite e de dia, em segredo e em público, durante 950 anos.",
+    "ru": "Нух (Ной), мир ему, был первым посланником, отправленным к жителям земли. Он призывал свой народ днём и ночью, тайно и открыто, девятьсот пятьдесят лет.",
+    "ur": "نوح (نوآ) علیہ السلام اہلِ زمین کی طرف بھیجے جانے والے پہلے رسول تھے۔ انہوں نے اپنی قوم کو رات دن، چھپ کر اور کھل کر، ساڑھے نو سو سال پکارا۔",
+    "hi": "नूह (नोआ) अलैहिस्सलाम ज़मीन वालों की तरफ़ भेजे गए पहले रसूल थे। उन्होंने अपनी क़ौम को रात-दिन, छुपकर और खुलकर, साढ़े नौ सौ साल पुकारा।",
+    "bn": "নূহ (নোয়াহ) আলাইহিস সালাম ছিলেন পৃথিবীর মানুষের কাছে পাঠানো প্রথম রাসুল। তিনি দিনরাত, গোপনে ও প্রকাশ্যে, সাড়ে নয়শো বছর নিজের জাতিকে ডেকেছেন।",
+    "zh": "努哈（诺亚，愿主赐他平安）是被派往大地上人们的第一位使者。他日夜不停、暗中和公开地呼唤自己的族人，长达九百五十年。"
+   }
+  },
+  {
+   "ref": "Nuh 71:6-7; Hud 11:27; Al-A'raf 7:60",
+   "head": {
+    "en": "The doors stay shut",
+    "fr": "Les portes restent fermées",
+    "es": "Las puertas siguen cerradas",
+    "pt": "As portas ficam fechadas",
+    "ru": "Двери остаются закрытыми",
+    "ur": "دروازے بند رہے",
+    "hi": "दरवाज़े बंद रहे",
+    "bn": "দরজা বন্ধই থাকল",
+    "zh": "大门依然紧闭"
+   },
+   "body": {
+    "en": "They covered their ears and turned away in pride. The chiefs of his people mocked those who followed him.",
+    "fr": "Ils se couvrirent les oreilles et se détournèrent avec orgueil. Les chefs de son peuple se moquaient de ceux qui le suivaient.",
+    "es": "Se taparon los oídos y se apartaron con soberbia. Los jefes de su pueblo se burlaban de quienes lo seguían.",
+    "pt": "Taparam os ouvidos e afastaram-se com orgulho. Os chefes do seu povo zombavam dos que o seguiam.",
+    "ru": "Они закрыли уши и отвернулись в гордыне. Вожди его народа насмехались над теми, кто последовал за ним.",
+    "ur": "انہوں نے اپنے کانوں میں انگلیاں ڈال لیں اور تکبر سے منہ پھیر لیا۔ قوم کے سردار ان لوگوں کا مذاق اڑاتے تھے جو ان کے پیرو بنے۔",
+    "hi": "उन्होंने अपने कानों में उँगलियाँ डाल लीं और घमंड से मुँह फेर लिया। क़ौम के सरदार उनके पैरोकारों का मज़ाक़ उड़ाते थे।",
+    "bn": "তারা কানে আঙুল দিল এবং অহংকারে মুখ ফিরিয়ে নিল। জাতির সর্দাররা তাঁর অনুসারীদের নিয়ে ঠাট্টা করত।",
+    "zh": "他们用手指堵住耳朵，傲慢地转过身去。族中的头面人物嘲笑追随他的人。"
+   }
+  },
+  {
+   "ref": "Hud 11:37-38; Al-Mu'minun 23:27",
+   "head": {
+    "en": "The first planks",
+    "fr": "Les premières planches",
+    "es": "Los primeros tablones",
+    "pt": "As primeiras tábuas",
+    "ru": "Первые доски",
+    "ur": "پہلے تختے",
+    "hi": "पहले तख़्ते",
+    "bn": "প্রথম তক্তা",
+    "zh": "最初的木板"
+   },
+   "body": {
+    "en": "Allah told him to build the ship under His eyes and by His revelation. Whenever his people passed by, they mocked him.",
+    "fr": "Allah lui ordonna de construire le vaisseau sous Ses yeux et selon Sa révélation. Chaque fois que son peuple passait, il se moquait de lui.",
+    "es": "Allah le mandó construir el barco bajo Sus ojos y con Su revelación. Cada vez que su pueblo pasaba, se burlaba de él.",
+    "pt": "Allah mandou-o construir o navio sob os Seus olhos e com a Sua revelação. Sempre que o seu povo passava, zombava dele.",
+    "ru": "Аллах повелел ему построить корабль под Его взором и по Его откровению. Каждый раз, когда его народ проходил мимо, он насмехался над ним.",
+    "ur": "اللہ نے انہیں حکم دیا کہ ہماری نگرانی میں اور ہماری وحی کے مطابق کشتی بناؤ۔ ان کی قوم جب بھی گزرتی تو ان کا مذاق اڑاتی۔",
+    "hi": "अल्लाह ने उन्हें हुक्म दिया कि हमारी निगरानी में और हमारी वह्य के मुताबिक़ कश्ती बनाओ। उनकी क़ौम जब भी गुज़रती तो उनका मज़ाक़ उड़ाती।",
+    "bn": "আল্লাহ তাঁকে আদেশ দিলেন, আমার চোখের সামনে ও আমার ওহী অনুযায়ী নৌকা বানাও। তাঁর জাতি যখনই পাশ দিয়ে যেত, তাঁকে ঠাট্টা করত।",
+    "zh": "真主命他在祂的注视下、依照祂的启示造船。每当族人经过，就嘲笑他。"
+   }
+  },
+  {
+   "ref": "Al-Qamar 54:13; Hud 11:38",
+   "head": {
+    "en": "The ship is finished",
+    "fr": "Le vaisseau est achevé",
+    "es": "El barco está terminado",
+    "pt": "O navio está pronto",
+    "ru": "Корабль готов",
+    "ur": "کشتی تیار ہو گئی",
+    "hi": "कश्ती तैयार हो गई",
+    "bn": "নৌকা তৈরি হলো",
+    "zh": "船造好了"
+   },
+   "body": {
+    "en": "Allah calls it a vessel of planks and nails. He carried Nuh, peace be upon him, and the believers on it.",
+    "fr": "Allah l'appelle un vaisseau de planches et de clous. Il y porta Nouh, paix sur lui, et les croyants.",
+    "es": "Allah lo llama un barco de tablones y clavos. En él llevó a Nuh, la paz sea con él, y a los creyentes.",
+    "pt": "Allah chama-lhe um navio de tábuas e pregos. Nele levou Nuh, que a paz esteja com ele, e os crentes.",
+    "ru": "Аллах называет его судном из досок и гвоздей. На нём Он перенёс Нуха, мир ему, и верующих.",
+    "ur": "اللہ اسے تختوں اور کیلوں والی کشتی فرماتا ہے۔ اسی پر اس نے نوح علیہ السلام اور اہلِ ایمان کو سوار کیا۔",
+    "hi": "अल्लाह इसे तख़्तों और कीलों वाली कश्ती कहता है। उसी पर उसने नूह अलैहिस्सलाम और ईमान वालों को सवार किया।",
+    "bn": "আল্লাহ একে তক্তা ও পেরেকের তৈরি নৌযান বলেছেন। তাতেই তিনি নূহ আলাইহিস সালাম ও মুমিনদের বহন করেছেন।",
+    "zh": "真主称它为用木板和钉子造的船。祂用它载着努哈（愿主赐他平安）和信士们。"
+   }
+  },
+  {
+   "ref": "Hud 11:40; Al-Mu'minun 23:27",
+   "head": {
+    "en": "The oven gushes",
+    "fr": "Le four jaillit",
+    "es": "El horno brota",
+    "pt": "O forno jorra",
+    "ru": "Печь забила водой",
+    "ur": "تنور ابل پڑا",
+    "hi": "तंदूर उबल पड़ा",
+    "bn": "তন্দুর উথলে উঠল",
+    "zh": "炉中涌出水来"
+   },
+   "body": {
+    "en": "Then Allah's command came, and the oven gushed forth with water.",
+    "fr": "Puis l'ordre d'Allah vint, et le four se mit à jaillir d'eau.",
+    "es": "Entonces llegó la orden de Allah, y el horno empezó a brotar agua.",
+    "pt": "Então veio a ordem de Allah, e o forno jorrou água.",
+    "ru": "Тогда пришло повеление Аллаха, и печь забила водой.",
+    "ur": "پھر اللہ کا حکم آ پہنچا اور تنور سے پانی ابل پڑا۔",
+    "hi": "फिर अल्लाह का हुक्म आ पहुँचा और तंदूर से पानी उबल पड़ा।",
+    "bn": "তারপর আল্লাহর আদেশ এলো, আর তন্দুর থেকে পানি উথলে উঠল।",
+    "zh": "于是真主的命令来到，炉中涌出了水。"
+   }
+  },
+  {
+   "ref": "Hud 11:40; Al-Mu'minun 23:27",
+   "head": {
+    "en": "Pairs boarding",
+    "fr": "Les couples embarquent",
+    "es": "Suben las parejas",
+    "pt": "Os casais embarcam",
+    "ru": "Пары поднимаются на борт",
+    "ur": "جوڑے سوار ہوئے",
+    "hi": "जोड़े सवार हुए",
+    "bn": "জোড়ায় জোড়ায় ওঠা",
+    "zh": "成对登船"
+   },
+   "body": {
+    "en": "Allah told Nuh, peace be upon him: load onto it two of every kind, a pair, and your family, except those against whom the word had gone before, and those who believed.",
+    "fr": "Allah dit à Nouh, paix sur lui : embarque de chaque espèce un couple, ainsi que ta famille, sauf ceux contre qui la parole a déjà été prononcée, et les croyants.",
+    "es": "Allah dijo a Nuh, la paz sea con él: embarca de cada especie una pareja, y a tu familia, salvo aquellos contra quienes ya se pronunció la palabra, y a los creyentes.",
+    "pt": "Allah disse a Nuh, que a paz esteja com ele: embarca de cada espécie um casal, e a tua família, exceto aqueles contra quem a palavra já foi pronunciada, e os crentes.",
+    "ru": "Аллах сказал Нуху, мир ему: посади на него из каждого вида по паре и свою семью, кроме тех, против кого уже было вынесено слово, и верующих.",
+    "ur": "اللہ نے نوح علیہ السلام سے فرمایا: ہر قسم میں سے جوڑا اس میں سوار کر لو، اور اپنے گھر والوں کو بھی، سوائے ان کے جن کے خلاف بات پہلے طے ہو چکی، اور ایمان والوں کو۔",
+    "hi": "अल्लाह ने नूह अलैहिस्सलाम से फ़रमाया: हर क़िस्म का जोड़ा इसमें सवार कर लो, और अपने घर वालों को भी, सिवाय उनके जिनके ख़िलाफ़ बात पहले तय हो चुकी, और ईमान वालों को।",
+    "bn": "আল্লাহ নূহ আলাইহিস সালামকে বললেন: প্রত্যেক প্রকার থেকে এক জোড়া এতে তোলো, আর তোমার পরিবারকেও, তাদের ছাড়া যাদের বিরুদ্ধে কথা আগেই স্থির হয়েছে, এবং মুমিনদের।",
+    "zh": "真主对努哈（愿主赐他平安）说：每一种生物你都带上一对，还有你的家人，除了那些先前已有定论的人，以及信士们。"
+   }
+  },
+  {
+   "ref": "Al-Qamar 54:11-12; Hud 11:44",
+   "head": {
+    "en": "The sky opens",
+    "fr": "Le ciel s'ouvre",
+    "es": "El cielo se abre",
+    "pt": "O céu abre-se",
+    "ru": "Небо разверзлось",
+    "ur": "آسمان کے دروازے کھلے",
+    "hi": "आसमान के दरवाज़े खुले",
+    "bn": "আকাশের দরজা খুলল",
+    "zh": "天门敞开"
+   },
+   "body": {
+    "en": "Allah opened the gates of the sky with pouring water and made the earth burst with springs.",
+    "fr": "Allah ouvrit les portes du ciel à une eau torrentielle et fit jaillir des sources de la terre.",
+    "es": "Allah abrió las puertas del cielo con agua torrencial e hizo brotar manantiales de la tierra.",
+    "pt": "Allah abriu as portas do céu com água torrencial e fez a terra jorrar nascentes.",
+    "ru": "Аллах открыл врата неба для низвергающейся воды и заставил землю бить родниками.",
+    "ur": "اللہ نے آسمان کے دروازے موسلا دھار پانی سے کھول دیے اور زمین سے چشمے پھوڑ دیے۔",
+    "hi": "अल्लाह ने आसमान के दरवाज़े मूसलाधार पानी से खोल दिए और ज़मीन से चश्मे फोड़ दिए।",
+    "bn": "আল্লাহ মুষলধারে বৃষ্টিতে আকাশের দরজা খুলে দিলেন এবং মাটি থেকে ঝরনা প্রবাহিত করলেন।",
+    "zh": "真主以倾泻的雨水打开天门，又使大地涌出泉水。"
+   }
+  },
+  {
+   "ref": "Hud 11:42; Al-Qamar 54:14",
+   "head": {
+    "en": "Waves like mountains",
+    "fr": "Des vagues comme des montagnes",
+    "es": "Olas como montañas",
+    "pt": "Ondas como montanhas",
+    "ru": "Волны, как горы",
+    "ur": "پہاڑ جیسی موجیں",
+    "hi": "पहाड़ जैसी लहरें",
+    "bn": "পাহাড়ের মতো ঢেউ",
+    "zh": "如山的巨浪"
+   },
+   "body": {
+    "en": "The ship sailed with them through waves like mountains, under Allah's eyes.",
+    "fr": "Le vaisseau navigua avec eux parmi des vagues comme des montagnes, sous les yeux d'Allah.",
+    "es": "El barco navegó con ellos entre olas como montañas, bajo los ojos de Allah.",
+    "pt": "O navio navegou com eles entre ondas como montanhas, sob os olhos de Allah.",
+    "ru": "Корабль плыл с ними среди волн, как горы, под взором Аллаха.",
+    "ur": "کشتی انہیں لے کر پہاڑ جیسی موجوں میں چلتی رہی، اللہ کی نگرانی میں۔",
+    "hi": "कश्ती उन्हें लेकर पहाड़ जैसी लहरों में चलती रही, अल्लाह की निगरानी में।",
+    "bn": "নৌকা তাঁদের নিয়ে পাহাড়ের মতো ঢেউয়ের মধ্য দিয়ে চলল, আল্লাহর চোখের সামনে।",
+    "zh": "船载着他们在如山的巨浪中航行，处在真主的注视之下。"
+   }
+  },
+  {
+   "ref": "Hud 11:42-43, 45-47",
+   "head": {
+    "en": "The son who refused",
+    "fr": "Le fils qui refusa",
+    "es": "El hijo que se negó",
+    "pt": "O filho que recusou",
+    "ru": "Сын, который отказался",
+    "ur": "انکار کرنے والا بیٹا",
+    "hi": "इनकार करने वाला बेटा",
+    "bn": "যে পুত্র অস্বীকার করল",
+    "zh": "拒绝上船的儿子"
+   },
+   "body": {
+    "en": "His son said he would take refuge on a mountain. Nuh, peace be upon him, said that nothing protects anyone that day from Allah's command. Then a wave came between them.",
+    "fr": "Son fils dit qu'il se réfugierait sur une montagne. Nouh, paix sur lui, dit que rien ne protège ce jour-là de l'ordre d'Allah. Puis une vague les sépara.",
+    "es": "Su hijo dijo que se refugiaría en una montaña. Nuh, la paz sea con él, dijo que nada protege ese día de la orden de Allah. Entonces una ola se interpuso entre ellos.",
+    "pt": "O seu filho disse que se refugiaria num monte. Nuh, que a paz esteja com ele, disse que nada protege nesse dia da ordem de Allah. Então uma onda separou-os.",
+    "ru": "Его сын сказал, что укроется на горе. Нух, мир ему, ответил, что в этот день ничто не защитит от повеления Аллаха. Тогда между ними встала волна.",
+    "ur": "ان کے بیٹے نے کہا کہ میں کسی پہاڑ کی پناہ لے لوں گا۔ نوح علیہ السلام نے فرمایا کہ آج اللہ کے حکم سے کوئی بچانے والا نہیں۔ پھر ان کے درمیان ایک موج حائل ہو گئی۔",
+    "hi": "उनके बेटे ने कहा कि मैं किसी पहाड़ की पनाह ले लूँगा। नूह अलैहिस्सलाम ने फ़रमाया कि आज अल्लाह के हुक्म से कोई बचाने वाला नहीं। फिर उनके बीच एक लहर आ गई।",
+    "bn": "তাঁর পুত্র বলল, আমি কোনো পাহাড়ে আশ্রয় নেব। নূহ আলাইহিস সালাম বললেন, আজ আল্লাহর আদেশ থেকে কেউ রক্ষা করতে পারবে না। তারপর তাদের মাঝে একটি ঢেউ এসে পড়ল।",
+    "zh": "他的儿子说，我要躲到山上去。努哈（愿主赐他平安）说，今天没有谁能使人免于真主的命令。随后一个浪头隔在了他们中间。"
+   }
+  },
+  {
+   "ref": "Hud 11:44",
+   "head": {
+    "en": "Earth, swallow your water",
+    "fr": "Terre, engloutis ton eau",
+    "es": "Tierra, absorbe tu agua",
+    "pt": "Terra, engole a tua água",
+    "ru": "Земля, поглоти свою воду",
+    "ur": "زمین، اپنا پانی نگل لے",
+    "hi": "ज़मीन, अपना पानी निगल ले",
+    "bn": "পৃথিবী, তোমার পানি গিলে ফেলো",
+    "zh": "大地啊，吞下你的水"
+   },
+   "body": {
+    "en": "It was said: O earth, swallow your water, and O sky, withhold. The water subsided, and the ship settled on al-Judi.",
+    "fr": "Il fut dit : Ô terre, engloutis ton eau ! Ô ciel, retiens-toi ! L'eau baissa, et le vaisseau se posa sur al-Joudi.",
+    "es": "Se dijo: ¡Oh tierra, absorbe tu agua! ¡Oh cielo, contente! El agua bajó y el barco se posó sobre al-Yudi.",
+    "pt": "Foi dito: ó terra, engole a tua água, e ó céu, contém-te. A água baixou e o navio assentou sobre o al-Judi.",
+    "ru": "Было сказано: «О земля, поглоти свою воду, и о небо, перестань!» Вода ушла, и корабль остановился на аль-Джуди.",
+    "ur": "کہا گیا: اے زمین! اپنا پانی نگل لے، اور اے آسمان! تھم جا۔ پانی اتر گیا اور کشتی جودی پر ٹھہر گئی۔",
+    "hi": "कहा गया: ऐ ज़मीन! अपना पानी निगल ले, और ऐ आसमान! थम जा। पानी उतर गया और कश्ती जूदी पर ठहर गई।",
+    "bn": "বলা হলো: হে পৃথিবী, তোমার পানি গিলে ফেলো, আর হে আকাশ, থামো। পানি নেমে গেল এবং নৌকা জুদি পাহাড়ে থামল।",
+    "zh": "有话说：大地啊，吞下你的水；天空啊，停止吧。水退下去了，船停在朱迪山上。"
+   }
+  },
+  {
+   "ref": "Hud 11:48",
+   "head": {
+    "en": "Landing in peace",
+    "fr": "Descendre en paix",
+    "es": "Descender en paz",
+    "pt": "Descer em paz",
+    "ru": "Сойти с миром",
+    "ur": "سلامتی کے ساتھ اترنا",
+    "hi": "सलामती के साथ उतरना",
+    "bn": "শান্তির সঙ্গে নামা",
+    "zh": "平安下船"
+   },
+   "body": {
+    "en": "Allah told Nuh, peace be upon him: descend in peace from Us, with blessings upon you and upon nations from those with you.",
+    "fr": "Allah dit à Nouh, paix sur lui : descends avec une paix de Notre part et des bénédictions sur toi et sur des communautés issues de ceux qui sont avec toi.",
+    "es": "Allah dijo a Nuh, la paz sea con él: desciende con paz de Nuestra parte y con bendiciones sobre ti y sobre las naciones de quienes están contigo.",
+    "pt": "Allah disse a Nuh, que a paz esteja com ele: desce em paz da Nossa parte e com bênçãos sobre ti e sobre as nações dos que estão contigo.",
+    "ru": "Аллах сказал Нуху, мир ему: сойди с миром от Нас и с благословениями на тебя и на народы от тех, кто с тобой.",
+    "ur": "اللہ نے نوح علیہ السلام سے فرمایا: ہماری طرف سے سلامتی اور برکتوں کے ساتھ اتر جاؤ، تم پر بھی اور ان قوموں پر بھی جو تمہارے ساتھ والوں سے ہوں گی۔",
+    "hi": "अल्लाह ने नूह अलैहिस्सलाम से फ़रमाया: हमारी तरफ़ से सलामती और बरकतों के साथ उतर जाओ, तुम पर भी और उन क़ौमों पर भी जो तुम्हारे साथ वालों से होंगी।",
+    "bn": "আল্লাহ নূহ আলাইহিস সালামকে বললেন: আমার পক্ষ থেকে শান্তি ও বরকত নিয়ে নেমে এসো, তোমার ওপর এবং তোমার সঙ্গীদের থেকে আসা জাতিগুলোর ওপর।",
+    "zh": "真主对努哈（愿主赐他平安）说：你带着来自我们的平安和福祉下船吧，福祉也降于你和与你同在者的后裔各族。"
+   }
+  },
+  {
+   "ref": "Al-Ankabut 29:15; Al-Qamar 54:15; Al-Isra 17:3",
+   "head": {
+    "en": "A sign for the worlds",
+    "fr": "Un signe pour les mondes",
+    "es": "Una señal para los mundos",
+    "pt": "Um sinal para os mundos",
+    "ru": "Знамение для миров",
+    "ur": "جہانوں کے لیے نشانی",
+    "hi": "जहानों के लिए निशानी",
+    "bn": "জগতের জন্য নিদর্শন",
+    "zh": "给世人的迹象"
+   },
+   "body": {
+    "en": "Allah left the ship as a sign: is there anyone who will remember? Nuh, peace be upon him, was a grateful servant.",
+    "fr": "Allah en fit un signe : y a-t-il quelqu'un pour s'en souvenir ? Nouh, paix sur lui, fut un serviteur reconnaissant.",
+    "es": "Allah lo dejó como señal: ¿hay quien reflexione? Nuh, la paz sea con él, fue un siervo agradecido.",
+    "pt": "Allah deixou-o como sinal: haverá quem se lembre? Nuh, que a paz esteja com ele, foi um servo agradecido.",
+    "ru": "Аллах оставил его как знамение: есть ли кто-нибудь, кто помянет? Нух, мир ему, был благодарным рабом.",
+    "ur": "اللہ نے اسے نشانی بنا کر چھوڑا: تو کیا کوئی نصیحت لینے والا ہے؟ نوح علیہ السلام شکر گزار بندے تھے۔",
+    "hi": "अल्लाह ने उसे निशानी बनाकर छोड़ा: तो क्या कोई नसीहत लेने वाला है? नूह अलैहिस्सलाम शुक्रगुज़ार बंदे थे।",
+    "bn": "আল্লাহ একে নিদর্শন হিসেবে রেখে দিলেন: তাহলে কি কেউ উপদেশ নেবে? নূহ আলাইহিস সালাম ছিলেন কৃতজ্ঞ বান্দা।",
+    "zh": "真主把它留作迹象：有谁肯接受提醒吗？努哈（愿主赐他平安）是一位感恩的仆人。"
+   }
+  }
+ ],
+ "schema": 1
+}

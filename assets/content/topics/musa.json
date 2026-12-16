@@ -1,0 +1,405 @@
+{
+ "topic": "musa",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Prophet Musa (Moses)",
+  "fr": "Le prophète Moussa (Moïse)",
+  "es": "El profeta Musa (Moisés)",
+  "pt": "O profeta Musa (Moisés)",
+  "ru": "Пророк Муса (Моисей)",
+  "ur": "حضرت موسیٰ علیہ السلام",
+  "hi": "नबी मूसा अलैहिस्सलाम",
+  "bn": "নবী মূসা আলাইহিস সালাম",
+  "zh": "先知穆萨（摩西）"
+ },
+ "note": {
+  "en": "From the Qur'an and the authentic hadith. For more, ask a scholar.",
+  "fr": "D'après le Coran et les hadiths authentiques. Pour en savoir plus, demandez à un savant.",
+  "es": "Según el Corán y los hadices auténticos. Para saber más, consulte a un erudito.",
+  "pt": "Segundo o Alcorão e os hadiths autênticos. Para saber mais, pergunte a um estudioso.",
+  "ru": "По Корану и достоверным хадисам. Чтобы узнать больше, спросите учёного.",
+  "ur": "قرآن اور صحیح احادیث کے مطابق۔ مزید جاننے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "क़ुरआन और सही हदीसों के मुताबिक़। और जानने के लिए किसी आलिम से पूछें।",
+  "bn": "কুরআন ও সহিহ হাদিস অনুযায়ী। আরও জানতে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据《古兰经》和可靠的圣训。想了解更多，请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Al-Qasas 28:7; Ta-Ha 20:38-39",
+   "head": {
+    "en": "The basket on the river",
+    "fr": "Le panier sur le fleuve",
+    "es": "La cesta en el río",
+    "pt": "O cesto no rio",
+    "ru": "Корзина на реке",
+    "ur": "دریا میں ٹوکری",
+    "hi": "नदी में टोकरी",
+    "bn": "নদীতে ঝুড়ি",
+    "zh": "河上的篮子"
+   },
+   "body": {
+    "en": "Allah inspired the mother of Musa (Moses), peace be upon him: nurse him, and if you fear for him, cast him into the river. Do not fear or grieve.",
+    "fr": "Allah inspira à la mère de Moussa (Moïse), paix sur lui : allaite-le, et si tu crains pour lui, jette-le dans le fleuve. N'aie pas peur et ne t'attriste pas.",
+    "es": "Allah inspiró a la madre de Musa (Moisés), la paz sea con él: amamántalo y, si temes por él, échalo al río. No temas ni te entristezcas.",
+    "pt": "Allah inspirou a mãe de Musa (Moisés), que a paz esteja com ele: amamenta-o e, se temeres por ele, lança-o ao rio. Não temas nem te entristeças.",
+    "ru": "Аллах внушил матери Мусы (Моисея), мир ему: корми его, а если испугаешься за него, брось его в реку. Не бойся и не печалься.",
+    "ur": "اللہ نے موسیٰ علیہ السلام کی والدہ کو الہام کیا: اسے دودھ پلاؤ، اور جب اس کا ڈر ہو تو اسے دریا میں ڈال دو۔ نہ ڈرو اور نہ غم کرو۔",
+    "hi": "अल्लाह ने मूसा अलैहिस्सलाम की माँ को इल्हाम किया: इसे दूध पिलाओ, और जब इसका डर हो तो इसे दरिया में डाल दो। न डरो और न ग़म करो।",
+    "bn": "আল্লাহ মূসা আলাইহিস সালামের মায়ের কাছে ইলহাম করলেন: তাকে দুধ পান করাও, আর ভয় হলে নদীতে ফেলে দাও। ভয় পেয়ো না, দুঃখও করো না।",
+    "zh": "真主启示穆萨（愿主赐他平安）的母亲：你给他喂奶，若你为他担心，就把他投入河中，不要害怕，也不要忧愁。"
+   }
+  },
+  {
+   "ref": "Al-Qasas 28:8-13; Ta-Ha 20:39-40",
+   "head": {
+    "en": "Raised in Pharaoh's house",
+    "fr": "Élevé chez Pharaon",
+    "es": "Criado en casa del Faraón",
+    "pt": "Criado na casa do Faraó",
+    "ru": "Воспитан в доме Фараона",
+    "ur": "فرعون کے گھر میں پرورش",
+    "hi": "फ़िरऔन के घर में परवरिश",
+    "bn": "ফেরাউনের ঘরে লালিত",
+    "zh": "在法老家中长大"
+   },
+   "body": {
+    "en": "Pharaoh's family picked him up. Allah put love for him in hearts, and returned him to his mother so that her eyes would be cooled.",
+    "fr": "La famille de Pharaon le recueillit. Allah mit l'amour de lui dans les cœurs et le rendit à sa mère pour que son œil se réjouisse.",
+    "es": "La familia del Faraón lo recogió. Allah puso amor hacia él en los corazones y lo devolvió a su madre para que se alegrara.",
+    "pt": "A família do Faraó recolheu-o. Allah pôs amor por ele nos corações e devolveu-o à mãe para que ela se alegrasse.",
+    "ru": "Семья Фараона подобрала его. Аллах вложил в сердца любовь к нему и вернул его матери, чтобы утешились её глаза.",
+    "ur": "فرعون کے گھر والوں نے اسے اٹھا لیا۔ اللہ نے اپنی طرف سے اس کی محبت دلوں میں ڈال دی، اور اسے ماں کے پاس لوٹا دیا تاکہ اس کی آنکھ ٹھنڈی ہو۔",
+    "hi": "फ़िरऔन के घर वालों ने उसे उठा लिया। अल्लाह ने अपनी तरफ़ से उसकी मुहब्बत दिलों में डाल दी, और उसे माँ के पास लौटा दिया ताकि उसकी आँख ठंडी हो।",
+    "bn": "ফেরাউনের পরিবার তাঁকে তুলে নিল। আল্লাহ তাঁর প্রতি মানুষের হৃদয়ে ভালোবাসা দিলেন, আর তাঁকে মায়ের কাছে ফিরিয়ে দিলেন যাতে মায়ের চোখ জুড়ায়।",
+    "zh": "法老的家人把他捡了起来。真主使人心对他生出爱意，并把他送回母亲身边，使她眼睛得到慰藉。"
+   }
+  },
+  {
+   "ref": "Al-Qasas 28:20-28",
+   "head": {
+    "en": "Madyan",
+    "fr": "Madyan",
+    "es": "Madián",
+    "pt": "Madiã",
+    "ru": "Мадьян",
+    "ur": "مدین",
+    "hi": "मदयन",
+    "bn": "মাদইয়ান",
+    "zh": "麦德彦"
+   },
+   "body": {
+    "en": "Musa, peace be upon him, left the city in fear and came to the water of Madyan. He watered the flocks for two women, then prayed: my Lord, I need whatever good You send me.",
+    "fr": "Moussa, paix sur lui, quitta la ville avec crainte et arriva à l'eau de Madyan. Il abreuva le troupeau de deux femmes, puis pria : Seigneur, j'ai besoin du bien que Tu m'enverras.",
+    "es": "Musa, la paz sea con él, salió de la ciudad con temor y llegó al agua de Madián. Dio de beber al rebaño de dos mujeres y rogó: Señor mío, necesito el bien que Tú me envíes.",
+    "pt": "Musa, que a paz esteja com ele, saiu da cidade com medo e chegou à água de Madiã. Deu de beber ao rebanho de duas mulheres e orou: Senhor meu, preciso do bem que me enviares.",
+    "ru": "Муса, мир ему, в страхе покинул город и пришёл к воде Мадьяна. Он напоил скот двух женщин и взмолился: Господи, мне нужно любое благо, что Ты ниспошлёшь.",
+    "ur": "موسیٰ علیہ السلام ڈرتے ہوئے شہر سے نکلے اور مدین کے پانی پر پہنچے۔ دو عورتوں کے جانوروں کو پانی پلایا، پھر دعا کی: اے میرے رب! جو بھلائی تو اتارے میں اس کا محتاج ہوں۔",
+    "hi": "मूसा अलैहिस्सलाम डरते हुए शहर से निकले और मदयन के पानी पर पहुँचे। दो औरतों के जानवरों को पानी पिलाया, फिर दुआ की: ऐ मेरे रब! जो भलाई तू उतारे, मैं उसका मुहताज हूँ।",
+    "bn": "মূসা আলাইহিস সালাম ভীত অবস্থায় শহর ছেড়ে মাদইয়ানের পানির কাছে পৌঁছালেন। দুই নারীর পশুদের পানি পান করালেন, তারপর দোয়া করলেন: হে আমার রব, আপনি যে কল্যাণ নাজিল করেন, আমি তার মুখাপেক্ষী।",
+    "zh": "穆萨（愿主赐他平安）惊惧地离开城市，来到麦德彦的水边。他为两位女子的羊群饮水，然后祈祷：我的主啊，你降给我的任何福利，我都需要。"
+   }
+  },
+  {
+   "ref": "Ta-Ha 20:9-16; An-Naml 27:7-8; Al-Qasas 28:29-30",
+   "head": {
+    "en": "The call at the Valley of Tuwa",
+    "fr": "L'appel dans la vallée de Touwa",
+    "es": "La llamada en el valle de Tuwa",
+    "pt": "O chamado no vale de Tuwa",
+    "ru": "Зов в долине Тува",
+    "ur": "وادیٔ طویٰ میں پکار",
+    "hi": "वादी-ए-तुवा में पुकार",
+    "bn": "তুয়া উপত্যকায় আহ্বান",
+    "zh": "图瓦山谷中的呼唤"
+   },
+   "body": {
+    "en": "Allah called out to Musa, peace be upon him: I am your Lord, so take off your sandals, for you are in the sacred valley of Tuwa. I am Allah. Worship Me.",
+    "fr": "Allah appela Moussa, paix sur lui : Je suis ton Seigneur, ôte tes sandales, car tu es dans la vallée sacrée de Touwa. Je suis Allah. Adore-Moi.",
+    "es": "Allah llamó a Musa, la paz sea con él: Yo soy tu Señor, quítate las sandalias, pues estás en el valle sagrado de Tuwa. Yo soy Allah. Adórame.",
+    "pt": "Allah chamou Musa, que a paz esteja com ele: Eu sou o teu Senhor, tira as sandálias, pois estás no vale sagrado de Tuwa. Eu sou Allah. Adora-Me.",
+    "ru": "Аллах воззвал к Мусе, мир ему: Я твой Господь, сними сандалии, ведь ты в священной долине Тува. Я Аллах. Поклоняйся Мне.",
+    "ur": "اللہ نے موسیٰ علیہ السلام کو پکارا: میں ہی تمہارا رب ہوں، اپنے جوتے اتار دو، تم مقدس وادیٔ طویٰ میں ہو۔ میں اللہ ہوں، میری عبادت کرو۔",
+    "hi": "अल्लाह ने मूसा अलैहिस्सलाम को पुकारा: मैं ही तुम्हारा रब हूँ, अपने जूते उतार दो, तुम मुक़द्दस वादी-ए-तुवा में हो। मैं अल्लाह हूँ, मेरी इबादत करो।",
+    "bn": "আল্লাহ মূসা আলাইহিস সালামকে ডাকলেন: আমি তোমার রব, তোমার জুতা খুলে ফেলো, তুমি পবিত্র তুয়া উপত্যকায় আছ। আমিই আল্লাহ, আমার ইবাদত করো।",
+    "zh": "真主呼唤穆萨（愿主赐他平安）：我是你的主，脱下你的鞋，你正在神圣的图瓦山谷。我是真主，你要崇拜我。"
+   }
+  },
+  {
+   "ref": "Ta-Ha 20:17-23; An-Naml 27:10-12; Al-Qasas 28:31-32",
+   "head": {
+    "en": "The staff and the shining hand",
+    "fr": "Le bâton et la main éclatante",
+    "es": "El bastón y la mano luminosa",
+    "pt": "O cajado e a mão luminosa",
+    "ru": "Посох и сияющая рука",
+    "ur": "عصا اور روشن ہاتھ",
+    "hi": "लाठी और रौशन हाथ",
+    "bn": "লাঠি ও উজ্জ্বল হাত",
+    "zh": "手杖与发光的手"
+   },
+   "body": {
+    "en": "Allah gave Musa, peace be upon him, two signs: his staff, and his hand drawn close to his side, coming out white and shining without harm.",
+    "fr": "Allah donna à Moussa, paix sur lui, deux signes : son bâton, et sa main, serrée contre son flanc, ressortant blanche et éclatante sans mal.",
+    "es": "Allah dio a Musa, la paz sea con él, dos señales: su bastón, y su mano pegada al costado, que salía blanca y resplandeciente, sin daño.",
+    "pt": "Allah deu a Musa, que a paz esteja com ele, dois sinais: o seu cajado, e a mão junto ao flanco, que saía branca e luminosa, sem mal.",
+    "ru": "Аллах дал Мусе, мир ему, два знамения: его посох и руку, прижатую к боку, которая выходила белой и сияющей, без вреда.",
+    "ur": "اللہ نے موسیٰ علیہ السلام کو دو نشانیاں دیں: ان کی لاٹھی، اور ان کا ہاتھ جو بغل سے لگا کر نکالتے تو بغیر کسی عیب کے سفید چمکتا ہوا نکلتا۔",
+    "hi": "अल्लाह ने मूसा अलैहिस्सलाम को दो निशानियाँ दीं: उनकी लाठी, और उनका हाथ जो बग़ल से लगाकर निकालते तो बिना किसी ऐब के सफ़ेद चमकता हुआ निकलता।",
+    "bn": "আল্লাহ মূসা আলাইহিস সালামকে দুটি নিদর্শন দিলেন: তাঁর লাঠি, আর তাঁর হাত যা বগলে চেপে বের করলে কোনো ক্ষতি ছাড়াই সাদা উজ্জ্বল হয়ে বের হতো।",
+    "zh": "真主赐予穆萨（愿主赐他平安）两个迹象：他的手杖，以及他夹在腋下再取出的手，它洁白发光，毫无损伤。"
+   }
+  },
+  {
+   "ref": "Ta-Ha 20:42-48; An-Nazi'at 79:15-19",
+   "head": {
+    "en": "Going to Pharaoh",
+    "fr": "Aller chez Pharaon",
+    "es": "Ir ante el Faraón",
+    "pt": "Ir ao Faraó",
+    "ru": "Идти к Фараону",
+    "ur": "فرعون کے پاس جانا",
+    "hi": "फ़िरऔन के पास जाना",
+    "bn": "ফেরাউনের কাছে যাওয়া",
+    "zh": "前往法老处"
+   },
+   "body": {
+    "en": "Allah sent Musa and Harun, peace be upon them, to Pharaoh, who had transgressed: speak to him gently, so that he may remember or fear.",
+    "fr": "Allah envoya Moussa et Haroun, paix sur eux, auprès de Pharaon, qui avait dépassé les limites : parlez-lui avec douceur, peut-être se rappellera-t-il ou craindra-t-il.",
+    "es": "Allah envió a Musa y Harún, la paz sea con ellos, ante el Faraón, que se había excedido: hablen con él con suavidad, quizá recuerde o tema.",
+    "pt": "Allah enviou Musa e Harun, que a paz esteja com eles, ao Faraó, que se tinha excedido: falai-lhe com suavidade, talvez se lembre ou tema.",
+    "ru": "Аллах послал Мусу и Харуна, мир им, к Фараону, преступившему границы: говорите с ним мягко, быть может, он вспомнит или убоится.",
+    "ur": "اللہ نے موسیٰ اور ہارون علیہما السلام کو فرعون کے پاس بھیجا جو سرکش ہو گیا تھا: اس سے نرمی سے بات کرنا، شاید وہ نصیحت مانے یا ڈر جائے۔",
+    "hi": "अल्लाह ने मूसा और हारून अलैहिमस्सलाम को फ़िरऔन के पास भेजा जो सरकश हो गया था: उससे नर्मी से बात करना, शायद वह नसीहत माने या डर जाए।",
+    "bn": "আল্লাহ মূসা ও হারুন আলাইহিমুস সালামকে ফেরাউনের কাছে পাঠালেন, যে সীমালঙ্ঘন করেছিল: তার সঙ্গে নম্রভাবে কথা বলো, হয়তো সে উপদেশ নেবে বা ভয় করবে।",
+    "zh": "真主派穆萨和哈伦（愿主赐他们平安）去见越轨的法老：你们要对他温和地说话，或许他会醒悟或敬畏。"
+   }
+  },
+  {
+   "ref": "Al-A'raf 7:112-126; Ta-Ha 20:57-73; Ash-Shu'ara 26:34-51",
+   "head": {
+    "en": "The sorcerers' contest",
+    "fr": "Le défi des magiciens",
+    "es": "El desafío de los magos",
+    "pt": "O desafio dos magos",
+    "ru": "Состязание магов",
+    "ur": "جادوگروں کا مقابلہ",
+    "hi": "जादूगरों का मुक़ाबला",
+    "bn": "যাদুকরদের প্রতিযোগিতা",
+    "zh": "魔术师的较量"
+   },
+   "body": {
+    "en": "The sorcerers threw down their ropes. The staff of Musa, peace be upon him, swallowed their trickery, and they fell prostrate: we believe in the Lord of Musa and Harun.",
+    "fr": "Les magiciens jetèrent leurs cordes. Le bâton de Moussa, paix sur lui, engloutit leurs impostures, et les magiciens tombèrent prosternés : nous croyons au Seigneur de Moussa et Haroun.",
+    "es": "Los magos arrojaron sus cuerdas. El bastón de Musa, la paz sea con él, devoró su farsa, y los magos cayeron en prosternación: creemos en el Señor de Musa y Harún.",
+    "pt": "Os magos lançaram as suas cordas. O cajado de Musa, que a paz esteja com ele, devorou o seu embuste, e os magos caíram prostrados: cremos no Senhor de Musa e Harun.",
+    "ru": "Маги бросили свои верёвки. Посох Мусы, мир ему, поглотил их обман, и маги пали ниц: мы уверовали в Господа Мусы и Харуна.",
+    "ur": "مقررہ دن جادوگروں نے اپنی رسیاں ڈالیں۔ پھر موسیٰ علیہ السلام کی لاٹھی ان کے جھوٹے کرتب کو نگل گئی، اور جادوگر سجدے میں گر پڑے: ہم موسیٰ اور ہارون کے رب پر ایمان لائے۔",
+    "hi": "तयशुदा दिन जादूगरों ने अपनी रस्सियाँ डालीं। फिर मूसा अलैहिस्सलाम की लाठी उनके झूठे करतब को निगल गई, और जादूगर सजदे में गिर पड़े: हम मूसा और हारून के रब पर ईमान लाए।",
+    "bn": "নির্ধারিত দিনে যাদুকররা তাদের দড়ি ফেলল। তখন মূসা আলাইহিস সালামের লাঠি তাদের মিথ্যা কৌশল গিলে ফেলল, আর যাদুকররা সিজদায় লুটিয়ে পড়ল: আমরা মূসা ও হারুনের রবের প্রতি ঈমান আনলাম।",
+    "zh": "约定之日，魔术师们抛下他们的绳子。穆萨（愿主赐他平安）的手杖吞没了他们的骗术，魔术师们随即叩首：我们信仰穆萨和哈伦的主。"
+   }
+  },
+  {
+   "ref": "Ta-Ha 20:77; Ash-Shu'ara 26:52; Ad-Dukhan 44:23-24",
+   "head": {
+    "en": "Leaving Egypt by night",
+    "fr": "Quitter l'Égypte de nuit",
+    "es": "Salir de Egipto de noche",
+    "pt": "Sair do Egito de noite",
+    "ru": "Уход из Египта ночью",
+    "ur": "رات کو مصر سے روانگی",
+    "hi": "रात को मिस्र से रवानगी",
+    "bn": "রাতে মিসর ত্যাগ",
+    "zh": "夜里离开埃及"
+   },
+   "body": {
+    "en": "Allah told Musa, peace be upon him: travel by night with My servants; you will be pursued. And leave the sea calm behind you.",
+    "fr": "Allah dit à Moussa, paix sur lui : pars de nuit avec Mes serviteurs ; vous serez poursuivis. Et laisse la mer calme derrière toi.",
+    "es": "Allah dijo a Musa, la paz sea con él: viaja de noche con Mis siervos; serán perseguidos. Y deja el mar en calma tras de ti.",
+    "pt": "Allah disse a Musa, que a paz esteja com ele: viaja de noite com os Meus servos; sereis perseguidos. E deixa o mar calmo atrás de ti.",
+    "ru": "Аллах сказал Мусе, мир ему: отправляйся ночью с Моими рабами; за вами будет погоня. И оставь море спокойным позади себя.",
+    "ur": "اللہ نے موسیٰ علیہ السلام سے فرمایا: میرے بندوں کو لے کر رات کو نکل پڑو، تمہارا پیچھا کیا جائے گا۔ اور سمندر کو ٹھہرا ہوا چھوڑ دینا۔",
+    "hi": "अल्लाह ने मूसा अलैहिस्सलाम से फ़रमाया: मेरे बंदों को लेकर रात को निकल पड़ो, तुम्हारा पीछा किया जाएगा। और समुद्र को ठहरा हुआ छोड़ देना।",
+    "bn": "আল্লাহ মূসা আলাইহিস সালামকে বললেন: আমার বান্দাদের নিয়ে রাতে বেরিয়ে পড়ো, তোমাদের পিছু নেওয়া হবে। আর সাগরকে স্থির অবস্থায় রেখে যাও।",
+    "zh": "真主对穆萨（愿主赐他平安）说：你带着我的仆人们夜里出走，你们会被追赶。你要让大海保持平静地留在身后。"
+   }
+  },
+  {
+   "ref": "Ash-Shu'ara 26:60-67; Ta-Ha 20:77-78",
+   "head": {
+    "en": "The sea parts",
+    "fr": "La mer s'ouvre",
+    "es": "El mar se abre",
+    "pt": "O mar abre-se",
+    "ru": "Море расступается",
+    "ur": "سمندر پھٹ گیا",
+    "hi": "समुद्र फट गया",
+    "bn": "সাগর দুভাগ হলো",
+    "zh": "大海分开"
+   },
+   "body": {
+    "en": "Pharaoh's army caught up. Allah told Musa, peace be upon him: strike the sea with your staff. It split, and each part was like a great mountain.",
+    "fr": "L'armée de Pharaon les rattrapa. Allah dit à Moussa, paix sur lui : frappe la mer de ton bâton. Elle se fendit, et chaque part fut comme une grande montagne.",
+    "es": "El ejército del Faraón les dio alcance. Allah dijo a Musa, la paz sea con él: golpea el mar con tu bastón. Se dividió, y cada parte fue como una gran montaña.",
+    "pt": "O exército do Faraó alcançou-os. Allah disse a Musa, que a paz esteja com ele: golpeia o mar com o teu cajado. Ele dividiu-se, e cada parte era como uma grande montanha.",
+    "ru": "Войско Фараона настигло их. Аллах сказал Мусе, мир ему: ударь посохом по морю. Оно раскололось, и каждая часть стала как огромная гора.",
+    "ur": "فرعون کا لشکر ان تک آ پہنچا۔ اللہ نے موسیٰ علیہ السلام سے فرمایا: اپنی لاٹھی سمندر پر مارو۔ وہ پھٹ گیا اور ہر حصہ بڑے پہاڑ جیسا ہو گیا۔",
+    "hi": "फ़िरऔन का लश्कर उन तक आ पहुँचा। अल्लाह ने मूसा अलैहिस्सलाम से फ़रमाया: अपनी लाठी समुद्र पर मारो। वह फट गया और हर हिस्सा बड़े पहाड़ जैसा हो गया।",
+    "bn": "ফেরাউনের বাহিনী তাঁদের কাছে পৌঁছে গেল। আল্লাহ মূসা আলাইহিস সালামকে বললেন: তোমার লাঠি দিয়ে সাগরে আঘাত করো। সাগর দুভাগ হলো, প্রতিটি ভাগ বিশাল পাহাড়ের মতো হলো।",
+    "zh": "法老的军队追了上来。真主对穆萨（愿主赐他平安）说：你用手杖击打大海。海被分开，每一部分都像一座大山。"
+   }
+  },
+  {
+   "ref": "Yunus 10:90-92; Al-Baqarah 2:50; Sahih al-Bukhari 2004; Sahih Muslim 1130",
+   "head": {
+    "en": "The sea closes",
+    "fr": "La mer se referme",
+    "es": "El mar se cierra",
+    "pt": "O mar fecha-se",
+    "ru": "Море смыкается",
+    "ur": "سمندر بند ہو گیا",
+    "hi": "समुद्र बंद हो गया",
+    "bn": "সাগর আবার মিলে গেল",
+    "zh": "大海合拢"
+   },
+   "body": {
+    "en": "Musa, peace be upon him, and his people were saved, and Pharaoh's army was drowned. The Prophet, peace be upon him, fasted Ashura, the day Allah saved Musa, peace be upon him.",
+    "fr": "Moussa, paix sur lui, et son peuple furent sauvés, et l'armée de Pharaon fut noyée. Le Prophète, paix sur lui, jeûna Achoura, le jour où Allah sauva Moussa, paix sur lui.",
+    "es": "Musa, la paz sea con él, y su pueblo se salvaron, y el ejército del Faraón se ahogó. El Profeta, la paz sea con él, ayunó Ashura, el día en que Allah salvó a Musa, la paz sea con él.",
+    "pt": "Musa, que a paz esteja com ele, e o seu povo foram salvos, e o exército do Faraó afogou-se. O Profeta, que a paz esteja com ele, jejuou em Ashura, o dia em que Allah salvou Musa, que a paz esteja com ele.",
+    "ru": "Муса, мир ему, и его народ были спасены, а войско Фараона утонуло. Пророк, мир ему, постился в Ашуру, день, когда Аллах спас Мусу, мир ему.",
+    "ur": "موسیٰ علیہ السلام اور ان کی قوم بچ گئے اور فرعون کا لشکر غرق ہو گیا۔ نبی صلی اللہ علیہ وسلم نے عاشورا کا روزہ رکھا، اس دن اللہ نے موسیٰ علیہ السلام کو نجات دی۔",
+    "hi": "मूसा अलैहिस्सलाम और उनकी क़ौम बच गए और फ़िरऔन का लश्कर डूब गया। नबी सल्लल्लाहु अलैहि व सल्लम ने आशूरा का रोज़ा रखा, उस दिन अल्लाह ने मूसा अलैहिस्सलाम को नजात दी।",
+    "bn": "মূসা আলাইহিস সালাম ও তাঁর জাতি রক্ষা পেলেন, আর ফেরাউনের বাহিনী ডুবে গেল। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম আশুরার রোজা রাখলেন, যেদিন আল্লাহ মূসা আলাইহিস সালামকে নাজাত দিয়েছিলেন।",
+    "zh": "穆萨（愿主赐他平安）和他的族人得救，法老的军队被淹没。先知（愿主赐他平安）在阿舒拉日封斋，那是真主拯救穆萨（愿主赐他平安）的日子。"
+   }
+  },
+  {
+   "ref": "Al-A'raf 7:142-145; Al-Baqarah 2:51",
+   "head": {
+    "en": "Mount Tur and the tablets",
+    "fr": "Le mont Tour et les tablettes",
+    "es": "El monte Tur y las tablas",
+    "pt": "O monte Tur e as tábuas",
+    "ru": "Гора Тур и скрижали",
+    "ur": "کوہِ طور اور تختیاں",
+    "hi": "कोह-ए-तूर और तख़्तियाँ",
+    "bn": "তুর পাহাড় ও ফলক",
+    "zh": "图尔山与石板"
+   },
+   "body": {
+    "en": "Musa, peace be upon him, was given a set time with his Lord. Allah spoke to him and wrote for him tablets, with guidance and detail for everything.",
+    "fr": "Moussa, paix sur lui, reçut un rendez-vous avec son Seigneur. Allah lui parla et écrivit pour lui des tablettes, avec guidance et détail pour toute chose.",
+    "es": "Musa, la paz sea con él, recibió una cita con su Señor. Allah le habló y escribió para él unas tablas, con guía y detalle de todo.",
+    "pt": "Musa, que a paz esteja com ele, recebeu um encontro marcado com o seu Senhor. Allah falou-lhe e escreveu para ele tábuas, com orientação e detalhe de tudo.",
+    "ru": "Мусе, мир ему, был назначен срок встречи с его Господом. Аллах говорил с ним и начертал для него скрижали с наставлением и разъяснением всего.",
+    "ur": "موسیٰ علیہ السلام کے لیے اپنے رب سے ملاقات کا وقت مقرر ہوا۔ اللہ نے ان سے کلام کیا اور ان کے لیے تختیاں لکھ دیں، جن میں ہر چیز کی ہدایت اور تفصیل تھی۔",
+    "hi": "मूसा अलैहिस्सलाम के लिए अपने रब से मुलाक़ात का वक़्त तय हुआ। अल्लाह ने उनसे कलाम किया और उनके लिए तख़्तियाँ लिख दीं, जिनमें हर चीज़ की हिदायत और तफ़सील थी।",
+    "bn": "মূসা আলাইহিস সালামের জন্য তাঁর রবের সঙ্গে সাক্ষাতের সময় নির্ধারিত হলো। আল্লাহ তাঁর সঙ্গে কথা বললেন এবং তাঁর জন্য ফলকে সব কিছুর হেদায়েত ও বিবরণ লিখে দিলেন।",
+    "zh": "穆萨（愿主赐他平安）与他的主有约定的时间。真主与他交谈，并为他写下石板，其中有对万事的引导和详解。"
+   }
+  },
+  {
+   "ref": "Ta-Ha 20:85-98; Al-A'raf 7:148-153",
+   "head": {
+    "en": "The golden ornaments",
+    "fr": "Les ornements d'or",
+    "es": "Los adornos de oro",
+    "pt": "Os adornos de ouro",
+    "ru": "Золотые украшения",
+    "ur": "سونے کے زیور",
+    "hi": "सोने के ज़ेवर",
+    "bn": "সোনার অলংকার",
+    "zh": "黄金饰品"
+   },
+   "body": {
+    "en": "While Musa, peace be upon him, was away, the Samiri led his people astray with gold. Harun, peace be upon him, warned them. Musa returned and called them back: your god is only Allah.",
+    "fr": "Pendant l'absence de Moussa, paix sur lui, le Samiri égara son peuple avec de l'or. Haroun, paix sur lui, les avertit. Moussa revint et les rappela : votre dieu n'est qu'Allah.",
+    "es": "Mientras Musa, la paz sea con él, estaba ausente, el Samirí extravió a su pueblo con oro. Harún, la paz sea con él, les advirtió. Musa volvió y los llamó: vuestro dios es solo Allah.",
+    "pt": "Enquanto Musa, que a paz esteja com ele, esteve ausente, o Samiri desviou o seu povo com ouro. Harun, que a paz esteja com ele, avisou-os. Musa voltou e chamou-os: o vosso deus é só Allah.",
+    "ru": "Пока Муса, мир ему, отсутствовал, Самири сбил его народ с пути золотом. Харун, мир ему, предостерегал их. Муса вернулся и призвал их: ваш бог лишь Аллах.",
+    "ur": "جب موسیٰ علیہ السلام وہاں نہ تھے تو سامری نے سونے کے ذریعے ان کی قوم کو بہکا دیا۔ ہارون علیہ السلام نے انہیں خبردار کیا۔ موسیٰ علیہ السلام لوٹے اور انہیں بلایا: تمہارا معبود صرف اللہ ہے۔",
+    "hi": "जब मूसा अलैहिस्सलाम वहाँ न थे तो सामरी ने सोने के ज़रिये उनकी क़ौम को बहका दिया। हारून अलैहिस्सलाम ने उन्हें ख़बरदार किया। मूसा अलैहिस्सलाम लौटे और उन्हें बुलाया: तुम्हारा माबूद सिर्फ़ अल्लाह है।",
+    "bn": "মূসা আলাইহিস সালাম যখন অনুপস্থিত, সামিরি সোনা দিয়ে তাঁর জাতিকে পথভ্রষ্ট করল। হারুন আলাইহিস সালাম তাদের সতর্ক করলেন। মূসা আলাইহিস সালাম ফিরে এসে ডাকলেন: তোমাদের ইলাহ কেবল আল্লাহ।",
+    "zh": "穆萨（愿主赐他平安）不在时，萨米里用黄金使他的族人迷失。哈伦（愿主赐他平安）警告过他们。穆萨回来后召唤他们：你们的神只是真主。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:57, 2:60; Al-A'raf 7:160",
+   "head": {
+    "en": "Water from the rock, manna and quails",
+    "fr": "L'eau du rocher, la manne et les cailles",
+    "es": "Agua de la roca, maná y codornices",
+    "pt": "Água da rocha, maná e codornizes",
+    "ru": "Вода из скалы, манна и перепела",
+    "ur": "پتھر سے پانی، من اور سلویٰ",
+    "hi": "पत्थर से पानी, मन्न और सलवा",
+    "bn": "পাথর থেকে পানি, মান্না ও সালওয়া",
+    "zh": "岩石出水、吗哪与鹌鹑"
+   },
+   "body": {
+    "en": "Musa's people were thirsty, so Allah told him to strike the rock with his staff, and twelve springs gushed out. They were also given manna and quails.",
+    "fr": "Le peuple de Moussa eut soif ; Allah lui dit de frapper le rocher de son bâton, et douze sources jaillirent. Ils reçurent aussi la manne et les cailles.",
+    "es": "El pueblo de Musa tuvo sed; Allah le dijo que golpeara la roca con su bastón, y brotaron doce manantiales. También recibieron maná y codornices.",
+    "pt": "O povo de Musa teve sede; Allah disse-lhe que golpeasse a rocha com o cajado, e jorraram doze nascentes. Receberam também maná e codornizes.",
+    "ru": "Народ Мусы изнывал от жажды; Аллах велел ему ударить посохом по скале, и забило двенадцать источников. Им также были даны манна и перепела.",
+    "ur": "موسیٰ علیہ السلام کی قوم نے پانی مانگا تو اللہ نے حکم دیا کہ اپنی لاٹھی پتھر پر مارو، تو بارہ چشمے پھوٹ نکلے۔ انہیں من اور سلویٰ بھی دیا گیا۔",
+    "hi": "मूसा अलैहिस्सलाम की क़ौम ने पानी माँगा तो अल्लाह ने हुक्म दिया कि अपनी लाठी पत्थर पर मारो, तो बारह चश्मे फूट पड़े। उन्हें मन्न और सलवा भी दिया गया।",
+    "bn": "মূসা আলাইহিস সালামের জাতি পানি চাইলে আল্লাহ আদেশ দিলেন, তোমার লাঠি দিয়ে পাথরে আঘাত করো, তখন বারোটি ঝরনা বেরিয়ে এলো। তাদের মান্না ও সালওয়াও দেওয়া হয়েছিল।",
+    "zh": "穆萨的族人口渴，真主命他用手杖击打岩石，十二股泉水便涌了出来。他们还得到了吗哪和鹌鹑。"
+   }
+  },
+  {
+   "ref": "Al-Kahf 18:60-82; Sahih al-Bukhari 3401; Sahih Muslim 2380",
+   "head": {
+    "en": "Musa and the servant of Allah",
+    "fr": "Moussa et le serviteur d'Allah",
+    "es": "Musa y el siervo de Allah",
+    "pt": "Musa e o servo de Allah",
+    "ru": "Муса и раб Аллаха",
+    "ur": "موسیٰ اور اللہ کا بندہ",
+    "hi": "मूसा और अल्लाह का बंदा",
+    "bn": "মূসা ও আল্লাহর এক বান্দা",
+    "zh": "穆萨与真主的仆人"
+   },
+   "body": {
+    "en": "Musa, peace be upon him, set out to find a servant of Allah who had knowledge from Him. He asked to follow him and learn, and was told he would not have patience.",
+    "fr": "Moussa, paix sur lui, partit chercher un serviteur d'Allah qui tenait de Lui une science. Il demanda à le suivre pour apprendre, et on lui dit qu'il n'aurait pas la patience.",
+    "es": "Musa, la paz sea con él, salió a buscar a un siervo de Allah que tenía conocimiento de Él. Pidió seguirlo para aprender, y se le dijo que no tendría paciencia.",
+    "pt": "Musa, que a paz esteja com ele, partiu em busca de um servo de Allah que tinha dEle um conhecimento. Pediu para o seguir e aprender, e disseram-lhe que não teria paciência.",
+    "ru": "Муса, мир ему, отправился искать раба Аллаха, которому было даровано знание от Него. Он попросил позволить следовать за ним и учиться, и ему сказали, что у него не хватит терпения.",
+    "ur": "موسیٰ علیہ السلام اللہ کے ایک بندے کی تلاش میں نکلے جنہیں اس کی طرف سے علم ملا تھا۔ انہوں نے سیکھنے کے لیے ساتھ چلنے کی درخواست کی، تو کہا گیا کہ آپ صبر نہ کر سکیں گے۔",
+    "hi": "मूसा अलैहिस्सलाम अल्लाह के एक बंदे की तलाश में निकले जिन्हें उसकी तरफ़ से इल्म मिला था। उन्होंने सीखने के लिए साथ चलने की दरख़्वास्त की, तो कहा गया कि आप सब्र न कर सकेंगे।",
+    "bn": "মূসা আলাইহিস সালাম আল্লাহর এমন এক বান্দাকে খুঁজতে বের হলেন যাঁকে তাঁর পক্ষ থেকে জ্ঞান দেওয়া হয়েছিল। তিনি শেখার জন্য সঙ্গে থাকতে চাইলে বলা হলো, আপনি ধৈর্য ধরতে পারবেন না।",
+    "zh": "穆萨（愿主赐他平安）出发去寻找一位得到真主所授知识的仆人。他请求跟随并学习，却被告知他无法忍耐。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 349; Sahih Muslim 162",
+   "head": {
+    "en": "Musa and the five daily prayers",
+    "fr": "Moussa et les cinq prières quotidiennes",
+    "es": "Musa y las cinco oraciones diarias",
+    "pt": "Musa e as cinco orações diárias",
+    "ru": "Муса и пять ежедневных молитв",
+    "ur": "موسیٰ اور پانچ نمازیں",
+    "hi": "मूसा और पाँच वक़्त की नमाज़",
+    "bn": "মূসা ও পাঁচ ওয়াক্ত নামাজ",
+    "zh": "穆萨与每日五次礼拜"
+   },
+   "body": {
+    "en": "On the night of the Night Journey, the Prophet, peace be upon him, met Musa, peace be upon him, who advised him to ask Allah to lighten the prayers for his people. They became five.",
+    "fr": "La nuit du voyage nocturne, le Prophète, paix sur lui, rencontra Moussa, paix sur lui, qui lui conseilla de demander à Allah d'alléger les prières pour sa communauté. Elles devinrent cinq.",
+    "es": "La noche del Viaje Nocturno, el Profeta, la paz sea con él, se encontró con Musa, la paz sea con él, quien le aconsejó pedir a Allah que aliviara las oraciones para su comunidad. Quedaron en cinco.",
+    "pt": "Na noite da Viagem Noturna, o Profeta, que a paz esteja com ele, encontrou Musa, que a paz esteja com ele, que o aconselhou a pedir a Allah que aliviasse as orações para a sua comunidade. Ficaram cinco.",
+    "ru": "В ночь Вознесения Пророк, мир ему, встретил Мусу, мир ему, который посоветовал попросить Аллаха облегчить молитвы для его общины. Их стало пять.",
+    "ur": "معراج کی رات نبی صلی اللہ علیہ وسلم کی ملاقات موسیٰ علیہ السلام سے ہوئی، جنہوں نے مشورہ دیا کہ اپنی امت کے لیے نمازوں میں کمی کی درخواست کریں۔ وہ پانچ رہ گئیں۔",
+    "hi": "मेराज की रात नबी सल्लल्लाहु अलैहि व सल्लम की मुलाक़ात मूसा अलैहिस्सलाम से हुई, जिन्होंने मशविरा दिया कि अपनी उम्मत के लिए नमाज़ों में कमी की दरख़्वास्त करें। वे पाँच रह गईं।",
+    "bn": "মিরাজের রাতে নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম মূসা আলাইহিস সালামের সঙ্গে সাক্ষাৎ করলেন, যিনি পরামর্শ দিলেন উম্মতের জন্য নামাজ কমানোর আবেদন করতে। তা পাঁচ ওয়াক্ত হলো।",
+    "zh": "在登霄之夜，先知（愿主赐他平安）遇见穆萨（愿主赐他平安），穆萨建议他为自己的乌玛向真主请求减轻礼拜。最终定为五次。"
+   }
+  }
+ ],
+ "schema": 1
+}
