@@ -19,6 +19,7 @@ and notes live in the files for the same reason: nothing here touches pack.json.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
@@ -28,7 +29,7 @@ from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
 #: How long each of the 99 names stays on the small screen on its own (3.00): "2 secs apart", then "from 2 to 5 seconds" (3.01).
 TOUR_MS = 5000
 
-TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa")
+TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf")
 #: The Knowledge menu's order, which is the order < and > walk (2.87). Wu'du and the six kalima
 #: are not topic screens but they are in the menu, and a < that stops at the pillars when the
 #: menu has two tiles before them is a < that skips them.
@@ -482,14 +483,36 @@ def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
     return path if path.is_file() else None
 
 
+_WEBP: bool | None = None
+
+
+def can_play_webp() -> bool:
+    """Whether this Qt has the WebP image plugin (qt5-image-formats-plugins on a Pi that uses the
+    system PyQt5). Looked up once; said once on stderr when it is missing, since the pages whose
+    films are WebP would otherwise just lose their pictures without a word."""
+    global _WEBP
+    if _WEBP is None:
+        _WEBP = b"webp" in [bytes(f).lower() for f in QtGui.QMovie.supportedFormats()]
+        if not _WEBP:
+            print("WebP films cannot play here: install the Qt WebP plugin "
+                  "(sudo apt install qt5-image-formats-plugins) and restart", file=sys.stderr)
+    return _WEBP
+
+
 def story_film(assets: Path, topic: str, index: int) -> Path | None:
     """The little film for page [index] (from 0) of a topic, or None.
 
-    assets/content/topics/<topic>/films/NN.gif, numbered from 01, one set for every theme and
-    every language since there is no writing in them (2.88). A page without one keeps its
-    words across the whole screen, so a topic can be given its films a few at a time.
+    assets/content/topics/<topic>/films/NN.webp or NN.gif, numbered from 01, one set for every
+    theme and every language since there is no writing in them (2.88). Full-colour WebP is
+    preferred (3.03: Adam and Yusuf came as WebP) and a GIF is the fallback, also when this Qt
+    cannot read WebP. A page without one keeps its words across the whole screen, so a topic can
+    be given its films a few at a time.
     """
-    path = assets / "content" / "topics" / topic / "films" / f"{index + 1:02d}.gif"
+    folder = assets / "content" / "topics" / topic / "films"
+    webp = folder / f"{index + 1:02d}.webp"
+    if webp.is_file() and can_play_webp():
+        return webp
+    path = folder / f"{index + 1:02d}.gif"
     return path if path.is_file() else None
 
 

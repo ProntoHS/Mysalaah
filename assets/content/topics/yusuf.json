@@ -1,0 +1,480 @@
+{
+ "topic": "yusuf",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Prophet Yusuf (Joseph)",
+  "fr": "Le prophète Youssouf (Joseph)",
+  "es": "El profeta Yusuf (José)",
+  "pt": "O profeta Yusuf (José)",
+  "ru": "Пророк Юсуф (Иосиф)",
+  "ur": "حضرت یوسف علیہ السلام",
+  "hi": "नबी यूसुफ़ अलैहिस्सलाम",
+  "bn": "নবী ইউসুফ আলাইহিস সালাম",
+  "zh": "先知优素福（约瑟）"
+ },
+ "note": {
+  "en": "From the Qur'an and the authentic hadith. For more, ask a scholar.",
+  "fr": "D'après le Coran et les hadiths authentiques. Pour en savoir plus, demandez à un savant.",
+  "es": "Según el Corán y los hadices auténticos. Para saber más, consulte a un erudito.",
+  "pt": "Segundo o Alcorão e os hadiths autênticos. Para saber mais, pergunte a um estudioso.",
+  "ru": "По Корану и достоверным хадисам. Чтобы узнать больше, спросите учёного.",
+  "ur": "قرآن اور صحیح احادیث کے مطابق۔ مزید جاننے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "क़ुरआन और सही हदीसों के मुताबिक़। और जानने के लिए किसी आलिम से पूछें।",
+  "bn": "কুরআন ও সহিহ হাদিস অনুযায়ী। আরও জানতে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据《古兰经》和可靠的圣训。想了解更多，请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Yusuf 12:4-6; Sahih al-Bukhari 3374",
+   "head": {
+    "en": "The dream",
+    "fr": "Le rêve",
+    "es": "El sueño",
+    "pt": "O sonho",
+    "ru": "Сон",
+    "ur": "خواب",
+    "hi": "ख़्वाब",
+    "bn": "স্বপ্ন",
+    "zh": "梦"
+   },
+   "body": {
+    "en": "Yusuf (Joseph), peace be upon him, told his father: I saw eleven stars, and the sun and the moon, all prostrating to me. His father told him to keep it to himself.",
+    "fr": "Youssouf (Joseph), paix sur lui, dit à son père : J'ai vu onze étoiles, le soleil et la lune, tous se prosternant devant moi. Son père lui dit de le garder pour lui.",
+    "es": "Yusuf (José), la paz sea con él, dijo a su padre: Vi once estrellas, el sol y la luna, todos postrándose ante mí. Su padre le dijo que lo guardara para sí.",
+    "pt": "Yusuf (José), que a paz esteja com ele, disse ao pai: Vi onze estrelas, o sol e a lua, todos prostrando-se diante de mim. O pai disse-lhe que guardasse isso para si.",
+    "ru": "Юсуф (Иосиф), мир ему, сказал отцу: Я видел одиннадцать звёзд, солнце и луну; все они склонялись передо мной ниц. Отец велел ему оставить это при себе.",
+    "ur": "یوسف علیہ السلام نے اپنے والد سے کہا: میں نے گیارہ ستارے اور سورج اور چاند دیکھے، سب مجھے سجدہ کر رہے ہیں۔ والد نے کہا کہ اسے اپنے تک رکھو۔",
+    "hi": "यूसुफ़ अलैहिस्सलाम ने अपने वालिद से कहा: मैंने ग्यारह सितारे और सूरज और चाँद देखे, सब मुझे सजदा कर रहे हैं। वालिद ने कहा कि इसे अपने तक रखो।",
+    "bn": "ইউসুফ আলাইহিস সালাম তাঁর পিতাকে বললেন: আমি এগারোটি তারা এবং সূর্য ও চাঁদকে দেখেছি, সবাই আমাকে সিজদা করছে। পিতা বললেন, এটা নিজের কাছেই রাখো।",
+    "zh": "优素福（约瑟，愿主赐他平安）对父亲说：我梦见十一颗星、太阳和月亮，它们都向我叩首。他的父亲让他把这件事藏在心里。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:8-14",
+   "head": {
+    "en": "Envy and a plan",
+    "fr": "L'envie et un plan",
+    "es": "Envidia y un plan",
+    "pt": "Inveja e um plano",
+    "ru": "Зависть и замысел",
+    "ur": "حسد اور منصوبہ",
+    "hi": "हसद और साज़िश",
+    "bn": "হিংসা ও পরিকল্পনা",
+    "zh": "嫉妒与计谋"
+   },
+   "body": {
+    "en": "His brothers said: Yusuf and his brother are dearer to our father than we are. Then they asked their father to send him with them to play, and said they would guard him.",
+    "fr": "Ses frères dirent : Youssouf et son frère sont plus chers à notre père que nous. Puis ils demandèrent à leur père de le laisser aller avec eux jouer, et promirent de le garder.",
+    "es": "Sus hermanos dijeron: Yusuf y su hermano son más queridos para nuestro padre que nosotros. Luego pidieron a su padre que lo enviara con ellos a jugar, y dijeron que lo cuidarían.",
+    "pt": "Os irmãos disseram: Yusuf e o seu irmão são mais queridos ao nosso pai do que nós. Depois pediram ao pai que o enviasse com eles para brincar, e disseram que o guardariam.",
+    "ru": "Его братья сказали: Юсуф и его брат дороже нашему отцу, чем мы. Потом они попросили отца отпустить его с ними поиграть и сказали, что будут его оберегать.",
+    "ur": "اس کے بھائیوں نے کہا: یوسف اور اس کا بھائی ہمارے باپ کو ہم سے زیادہ پیارے ہیں۔ پھر انہوں نے باپ سے کہا کہ اسے ہمارے ساتھ کھیلنے بھیج دیں، ہم اس کی حفاظت کریں گے۔",
+    "hi": "उसके भाइयों ने कहा: यूसुफ़ और उसका भाई हमारे वालिद को हमसे ज़्यादा प्यारे हैं। फिर उन्होंने वालिद से कहा कि उसे हमारे साथ खेलने भेज दें, हम उसकी हिफ़ाज़त करेंगे।",
+    "bn": "তাঁর ভাইয়েরা বলল: ইউসুফ ও তার ভাই আমাদের পিতার কাছে আমাদের চেয়ে বেশি প্রিয়। তারপর তারা পিতাকে বলল, তাকে আমাদের সঙ্গে খেলতে পাঠান, আমরা তার হেফাজত করব।",
+    "zh": "他的兄弟们说：优素福和他的弟弟比我们更受父亲疼爱。后来他们请求父亲让他同去玩耍，并说他们会保护他。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:15",
+   "head": {
+    "en": "The well",
+    "fr": "Le puits",
+    "es": "El pozo",
+    "pt": "O poço",
+    "ru": "Колодец",
+    "ur": "کنواں",
+    "hi": "कुआँ",
+    "bn": "কূপ",
+    "zh": "水井"
+   },
+   "body": {
+    "en": "When they took him away and agreed to put him at the bottom of the well, Allah inspired him: you will tell them of this deed of theirs, while they do not realise.",
+    "fr": "Quand ils l'emmenèrent et décidèrent de le jeter au fond du puits, Allah lui inspira : Tu leur rappelleras cet acte, alors qu'ils ne s'en rendront pas compte.",
+    "es": "Cuando se lo llevaron y acordaron echarlo al fondo del pozo, Allah le inspiró: Les recordarás este acto suyo sin que ellos se den cuenta.",
+    "pt": "Quando o levaram e decidiram lançá-lo ao fundo do poço, Allah inspirou-o: Hás de lembrar-lhes este ato, sem que eles se apercebam.",
+    "ru": "Когда они увели его и решили бросить на дно колодца, Аллах внушил ему: Ты напомнишь им об этом поступке, а они и не заметят.",
+    "ur": "جب وہ اسے لے گئے اور کنویں کی تہہ میں ڈالنے پر متفق ہو گئے تو ہم نے اسے وحی کی: تم انہیں ان کا یہ کام جتاؤ گے اور وہ سمجھ نہ رہے ہوں گے۔",
+    "hi": "जब वे उसे ले गए और कुएँ की तह में डालने पर मुत्तफ़िक़ हो गए तो हमने उसे वह्य की: तुम उन्हें उनका यह काम जताओगे और वे समझ न रहे होंगे।",
+    "bn": "যখন তারা তাঁকে নিয়ে গেল এবং কূপের তলদেশে ফেলতে একমত হলো, তখন আমি তাঁকে ওহী করলাম: তুমি তাদের এই কাজের কথা তাদের জানাবে, অথচ তারা বুঝতে পারবে না।",
+    "zh": "当他们把他带走，并商定把他丢进井底时，我启示他：你必定要把他们的这件事告诉他们，而他们却没有察觉。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:16-18",
+   "head": {
+    "en": "The shirt",
+    "fr": "La chemise",
+    "es": "La camisa",
+    "pt": "A camisa",
+    "ru": "Рубаха",
+    "ur": "قمیص",
+    "hi": "कमीज़",
+    "bn": "জামা",
+    "zh": "衣衫"
+   },
+   "body": {
+    "en": "They came to their father at night, crying, with Yusuf's shirt stained with false blood. He said: your souls tempted you. Beautiful patience, and Allah is the One whose help is sought.",
+    "fr": "Ils vinrent le soir auprès de leur père en pleurant, avec la chemise de Youssouf tachée d'un faux sang. Il dit : Vos âmes vous ont poussés. Patience belle, et c'est auprès d'Allah qu'on cherche secours.",
+    "es": "Llegaron de noche ante su padre, llorando, con la camisa de Yusuf manchada de sangre falsa. Dijo: Vuestras almas os lo han sugerido. Paciencia hermosa, y a Allah se le pide auxilio.",
+    "pt": "Chegaram de noite ao pai, a chorar, com a camisa de Yusuf manchada de falso sangue. Disse: As vossas almas induziram-vos. Paciência bela, e é de Allah que se pede auxílio.",
+    "ru": "Они пришли к отцу ночью, плача, с рубахой Юсуфа, запятнанной ложной кровью. Он сказал: Ваши души прельстили вас. Терпение прекрасно, и лишь у Аллаха просят помощи.",
+    "ur": "وہ رات کو روتے ہوئے اپنے باپ کے پاس آئے، یوسف کی قمیص جھوٹے خون سے لتھڑی ہوئی تھی۔ انہوں نے کہا: تمہارے نفسوں نے ایک بات گھڑ دی ہے۔ صبرِ جمیل ہے، اور اللہ ہی سے مدد مانگی جاتی ہے۔",
+    "hi": "वे रात को रोते हुए अपने वालिद के पास आए, यूसुफ़ की कमीज़ झूठे ख़ून से लिथड़ी हुई थी। उन्होंने कहा: तुम्हारे नफ़्सों ने एक बात गढ़ ली है। सब्र-ए-जमील है, और अल्लाह ही से मदद माँगी जाती है।",
+    "bn": "তারা রাতে কাঁদতে কাঁদতে পিতার কাছে এলো, ইউসুফের জামায় মিথ্যা রক্ত লাগানো। তিনি বললেন: তোমাদের মন তোমাদের জন্য একটা কথা সাজিয়েছে। সুন্দর ধৈর্যই শ্রেয়, আর আল্লাহর কাছেই সাহায্য চাওয়া হয়।",
+    "zh": "他们入夜哭着来到父亲面前，带着沾了假血的优素福的衣衫。他说：是你们的私欲怂恿了你们。我唯有顺从地忍耐，并求真主的援助。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:19-20",
+   "head": {
+    "en": "The caravan",
+    "fr": "La caravane",
+    "es": "La caravana",
+    "pt": "A caravana",
+    "ru": "Караван",
+    "ur": "قافلہ",
+    "hi": "क़ाफ़िला",
+    "bn": "কাফেলা",
+    "zh": "商队"
+   },
+   "body": {
+    "en": "A caravan came and sent someone to draw water. He lowered his bucket and cried: good news, a boy! They hid him as merchandise, and sold him for a small price.",
+    "fr": "Une caravane arriva et envoya un homme puiser de l'eau. Il descendit son seau et s'écria : Bonne nouvelle, un garçon ! Ils le cachèrent comme marchandise et le vendirent à bas prix.",
+    "es": "Llegó una caravana y envió a uno a sacar agua. Echó su cubo y exclamó: ¡Buena noticia, un muchacho! Lo ocultaron como mercancía y lo vendieron por poco precio.",
+    "pt": "Chegou uma caravana e enviou alguém a tirar água. Lançou o balde e exclamou: Boa notícia, um rapaz! Esconderam-no como mercadoria e venderam-no por pouco preço.",
+    "ru": "Пришёл караван и послал водоноса. Тот опустил ведро и воскликнул: Радость, мальчик! Они скрыли его как товар и продали за ничтожную цену.",
+    "ur": "ایک قافلہ آیا، انہوں نے پانی لانے والے کو بھیجا۔ اس نے ڈول ڈالا تو پکار اٹھا: کیا خوشخبری ہے، یہ تو لڑکا ہے! انہوں نے اسے مالِ تجارت سمجھ کر چھپا لیا اور معمولی قیمت پر بیچ دیا۔",
+    "hi": "एक क़ाफ़िला आया, उन्होंने पानी लाने वाले को भेजा। उसने डोल डाला तो पुकार उठा: क्या ख़ुशख़बरी है, यह तो लड़का है! उन्होंने उसे माल-ए-तिजारत समझकर छुपा लिया और मामूली क़ीमत पर बेच दिया।",
+    "bn": "একটি কাফেলা এলো, তারা পানি আনতে একজনকে পাঠাল। সে বালতি নামাতেই বলে উঠল: কী সুখবর, এ তো এক বালক! তারা তাঁকে পণ্য হিসেবে লুকিয়ে রাখল এবং অল্প দামে বিক্রি করে দিল।",
+    "zh": "一支商队来了，派人去汲水。他放下水桶，便喊道：好消息，这里有个男孩！他们把他当作货物藏起来，并以低价卖掉了他。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:21-22",
+   "head": {
+    "en": "In the governor's house",
+    "fr": "Dans la maison du gouverneur",
+    "es": "En la casa del gobernador",
+    "pt": "Na casa do governador",
+    "ru": "В доме правителя",
+    "ur": "عزیزِ مصر کے گھر میں",
+    "hi": "अज़ीज़ के घर में",
+    "bn": "আজিজের ঘরে",
+    "zh": "在总管的家中"
+   },
+   "body": {
+    "en": "The man in Egypt who bought him told his wife: make his stay generous. Allah established Yusuf, peace be upon him, there and gave him judgement and knowledge.",
+    "fr": "L'homme d'Égypte qui l'acheta dit à sa femme : Réserve-lui bon accueil. Allah établit Youssouf, paix sur lui, en ce lieu et lui donna jugement et science.",
+    "es": "El hombre de Egipto que lo compró dijo a su esposa: Dale buena estancia. Allah estableció allí a Yusuf, la paz sea con él, y le dio juicio y conocimiento.",
+    "pt": "O homem do Egito que o comprou disse à esposa: Dá-lhe boa estadia. Allah estabeleceu ali Yusuf, que a paz esteja com ele, e deu-lhe discernimento e conhecimento.",
+    "ru": "Египтянин, купивший его, сказал жене: Окажи ему достойный приём. Аллах утвердил там Юсуфа, мир ему, и даровал ему рассудительность и знание.",
+    "ur": "مصر میں جس نے اسے خریدا اس نے بیوی سے کہا: اسے عزت سے رکھو۔ اللہ نے وہاں یوسف علیہ السلام کو جما دیا اور انہیں حکمت اور علم عطا کیا۔",
+    "hi": "मिस्र में जिसने उसे ख़रीदा उसने बीवी से कहा: इसे इज़्ज़त से रखो। अल्लाह ने वहाँ यूसुफ़ अलैहिस्सलाम को जमा दिया और उन्हें हिकमत और इल्म अता किया।",
+    "bn": "মিসরে যে তাঁকে কিনেছিল সে স্ত্রীকে বলল: তাঁকে সম্মানের সঙ্গে রাখো। আল্লাহ সেখানে ইউসুফ আলাইহিস সালামকে প্রতিষ্ঠিত করলেন এবং জ্ঞান ও প্রজ্ঞা দিলেন।",
+    "zh": "在埃及买下他的人对妻子说：你要好好款待他。真主使优素福（愿主赐他平安）在那里安身，并赐予他智慧和知识。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:23-29",
+   "head": {
+    "en": "The locked doors",
+    "fr": "Les portes verrouillées",
+    "es": "Las puertas cerradas",
+    "pt": "As portas trancadas",
+    "ru": "Запертые двери",
+    "ur": "بند دروازے",
+    "hi": "बंद दरवाज़े",
+    "bn": "তালাবদ্ধ দরজা",
+    "zh": "紧闭的门"
+   },
+   "body": {
+    "en": "The woman of the house shut the doors and called him to herself. Yusuf, peace be upon him, said: I seek refuge in Allah. He ran for the door, and his innocence was shown.",
+    "fr": "La femme de la maison ferma les portes et l'appela à elle. Youssouf, paix sur lui, dit : Que Allah me protège. Il courut vers la porte, et son innocence fut établie.",
+    "es": "La mujer de la casa cerró las puertas y lo llamó hacia sí. Yusuf, la paz sea con él, dijo: Me refugio en Allah. Corrió hacia la puerta, y su inocencia quedó clara.",
+    "pt": "A mulher da casa trancou as portas e chamou-o a si. Yusuf, que a paz esteja com ele, disse: Refugio-me em Allah. Correu para a porta, e a sua inocência ficou provada.",
+    "ru": "Хозяйка дома заперла двери и позвала его к себе. Юсуф, мир ему, сказал: Прибегаю к защите Аллаха. Он бросился к двери, и его невиновность была доказана.",
+    "ur": "گھر کی عورت نے دروازے بند کر دیے اور اسے اپنی طرف بلایا۔ یوسف علیہ السلام نے کہا: اللہ کی پناہ۔ وہ دروازے کی طرف دوڑے اور ان کی بے گناہی ظاہر ہو گئی۔",
+    "hi": "घर की औरत ने दरवाज़े बंद कर दिए और उसे अपनी तरफ़ बुलाया। यूसुफ़ अलैहिस्सलाम ने कहा: अल्लाह की पनाह। वे दरवाज़े की तरफ़ दौड़े और उनकी बेगुनाही ज़ाहिर हो गई।",
+    "bn": "ঘরের নারী দরজা বন্ধ করে তাঁকে নিজের দিকে ডাকল। ইউসুফ আলাইহিস সালাম বললেন: আল্লাহর আশ্রয় চাই। তিনি দরজার দিকে ছুটলেন, আর তাঁর নির্দোষিতা প্রকাশ পেল।",
+    "zh": "那家的女主人关上门，叫他到她那里去。优素福（愿主赐他平安）说：求真主保护。他奔向门口，他的清白得到了证明。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:33-35; Sahih al-Bukhari 3372; Sahih Muslim 151",
+   "head": {
+    "en": "The prison",
+    "fr": "La prison",
+    "es": "La cárcel",
+    "pt": "A prisão",
+    "ru": "Тюрьма",
+    "ur": "قید خانہ",
+    "hi": "क़ैदख़ाना",
+    "bn": "কারাগার",
+    "zh": "监狱"
+   },
+   "body": {
+    "en": "Yusuf, peace be upon him, said: my Lord, prison is dearer to me than what they call me to. They put him in prison for a time. The Prophet, peace be upon him, praised his patience there.",
+    "fr": "Youssouf, paix sur lui, dit : Mon Seigneur, la prison m'est plus chère que ce à quoi elles m'appellent. Ils le mirent en prison pour un temps. Le Prophète, paix sur lui, loua sa patience en ce lieu.",
+    "es": "Yusuf, la paz sea con él, dijo: Señor mío, la cárcel me es más querida que aquello a lo que me invitan. Lo metieron en la cárcel por un tiempo. El Profeta, la paz sea con él, elogió su paciencia allí.",
+    "pt": "Yusuf, que a paz esteja com ele, disse: Senhor meu, a prisão é-me mais querida do que aquilo a que me chamam. Meteram-no na prisão por um tempo. O Profeta, que a paz esteja com ele, elogiou a sua paciência ali.",
+    "ru": "Юсуф, мир ему, сказал: Господи, тюрьма мне милее того, к чему меня зовут. Его заключили в тюрьму на время. Пророк, мир ему, хвалил его терпение там.",
+    "ur": "یوسف علیہ السلام نے کہا: اے میرے رب! قید خانہ مجھے اس سے زیادہ پسند ہے جس کی طرف یہ مجھے بلاتی ہیں۔ پھر انہیں ایک مدت کے لیے قید کر دیا گیا۔ نبی صلی اللہ علیہ وسلم نے وہاں ان کے صبر کی تعریف فرمائی۔",
+    "hi": "यूसुफ़ अलैहिस्सलाम ने कहा: ऐ मेरे रब! क़ैदख़ाना मुझे उससे ज़्यादा पसंद है जिसकी तरफ़ ये मुझे बुलाती हैं। फिर उन्हें एक मुद्दत के लिए क़ैद कर दिया गया। नबी सल्लल्लाहु अलैहि व सल्लम ने वहाँ उनके सब्र की तारीफ़ फ़रमाई।",
+    "bn": "ইউসুফ আলাইহিস সালাম বললেন: হে আমার রব, এরা আমাকে যেদিকে ডাকছে তার চেয়ে কারাগারই আমার কাছে প্রিয়। তারপর তাঁকে কিছুকালের জন্য কারাগারে রাখা হলো। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম সেখানে তাঁর ধৈর্যের প্রশংসা করেছেন।",
+    "zh": "优素福（愿主赐他平安）说：我的主啊，监狱比她们邀请我去做的事更使我喜爱。于是他们将他囚禁了一段时间。先知（愿主赐他平安）称赞了他在那里的耐心。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:36-42",
+   "head": {
+    "en": "Two in the prison",
+    "fr": "Deux dans la prison",
+    "es": "Dos en la cárcel",
+    "pt": "Dois na prisão",
+    "ru": "Двое в тюрьме",
+    "ur": "قید میں دو ساتھی",
+    "hi": "क़ैद में दो साथी",
+    "bn": "কারাগারে দুজন",
+    "zh": "狱中二人"
+   },
+   "body": {
+    "en": "Two young men entered the prison with him and told him their dreams. He first called them to worship Allah alone, then told them what their dreams meant.",
+    "fr": "Deux jeunes hommes entrèrent en prison avec lui et lui racontèrent leurs rêves. Il les appela d'abord à adorer Allah seul, puis leur dit ce que signifiaient leurs rêves.",
+    "es": "Dos jóvenes entraron con él en la cárcel y le contaron sus sueños. Primero los llamó a adorar solo a Allah, luego les dijo lo que significaban.",
+    "pt": "Dois jovens entraram com ele na prisão e contaram-lhe os seus sonhos. Primeiro chamou-os a adorar só Allah, depois disse-lhes o que significavam.",
+    "ru": "Двое юношей вошли с ним в тюрьму и рассказали ему свои сны. Сначала он призвал их поклоняться одному Аллаху, а затем истолковал им сны.",
+    "ur": "دو نوجوان اس کے ساتھ قید خانے میں داخل ہوئے اور اپنے خواب بتائے۔ انہوں نے پہلے انہیں صرف اللہ کی عبادت کی دعوت دی، پھر ان کے خوابوں کی تعبیر بتائی۔",
+    "hi": "दो नौजवान उसके साथ क़ैदख़ाने में दाख़िल हुए और अपने ख़्वाब बताए। उन्होंने पहले उन्हें सिर्फ़ अल्लाह की इबादत की दावत दी, फिर उनके ख़्वाबों की ताबीर बताई।",
+    "bn": "দুজন যুবক তাঁর সঙ্গে কারাগারে ঢুকল এবং নিজেদের স্বপ্ন বলল। তিনি প্রথমে তাদের এক আল্লাহর ইবাদতের দিকে ডাকলেন, তারপর স্বপ্নের ব্যাখ্যা জানালেন।",
+    "zh": "两个青年同他一起入狱，向他讲述自己的梦。他先呼吁他们只崇拜真主，然后才为他们解梦。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:43-44",
+   "head": {
+    "en": "The king's dream",
+    "fr": "Le rêve du roi",
+    "es": "El sueño del rey",
+    "pt": "O sonho do rei",
+    "ru": "Сон царя",
+    "ur": "بادشاہ کا خواب",
+    "hi": "बादशाह का ख़्वाब",
+    "bn": "রাজার স্বপ্ন",
+    "zh": "国王的梦"
+   },
+   "body": {
+    "en": "The king said: I saw fat cows eaten by lean ones, and green ears of grain and others dry. Tell me what this means. His court said: a jumble of dreams.",
+    "fr": "Le roi dit : J'ai vu des vaches grasses mangées par des maigres, des épis verts et d'autres secs. Expliquez-moi cela. Les notables dirent : Un fouillis de rêves.",
+    "es": "El rey dijo: Vi vacas gordas devoradas por flacas, y espigas verdes y otras secas. Explicadme esto. Los nobles dijeron: Un revoltijo de sueños.",
+    "pt": "O rei disse: Vi vacas gordas devoradas por magras, e espigas verdes e outras secas. Explicai-me isto. Os nobres disseram: Um emaranhado de sonhos.",
+    "ru": "Царь сказал: Я видел тучных коров, которых пожирают тощие, и зелёные колосья, и другие, сухие. Растолкуйте мне это. Приближённые сказали: Смутные сновидения.",
+    "ur": "بادشاہ نے کہا: میں نے دیکھا کہ موٹی گائیں ہیں جنہیں دبلی گائیں کھا رہی ہیں، اور سبز بالیاں ہیں اور دوسری سوکھی۔ مجھے اس کی تعبیر بتاؤ۔ انہوں نے کہا: یہ پریشان خواب ہیں۔",
+    "hi": "बादशाह ने कहा: मैंने देखा कि मोटी गायें हैं जिन्हें दुबली गायें खा रही हैं, और हरी बालियाँ हैं और दूसरी सूखी। मुझे इसकी ताबीर बताओ। उन्होंने कहा: ये परेशान ख़्वाब हैं।",
+    "bn": "রাজা বললেন: আমি দেখলাম মোটা গরুকে চিকন গরু খাচ্ছে, আর সবুজ শীষ ও অন্যগুলো শুকনো। আমাকে এর ব্যাখ্যা বলো। তারা বলল: এ তো এলোমেলো স্বপ্ন।",
+    "zh": "国王说：我梦见肥壮的母牛被瘦弱的母牛吞食，还有绿色的麦穗和另一些干枯的。请你们为我解梦。群臣说：这是些杂乱的梦。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:46-49, 55",
+   "head": {
+    "en": "The storehouses",
+    "fr": "Les greniers",
+    "es": "Los graneros",
+    "pt": "Os celeiros",
+    "ru": "Хранилища",
+    "ur": "گودام",
+    "hi": "गोदाम",
+    "bn": "শস্যাগার",
+    "zh": "仓库"
+   },
+   "body": {
+    "en": "Yusuf, peace be upon him, said: plant for years as usual, and leave the grain you reap in its ear, except a little to eat. He asked: put me over the storehouses of the land, I am a knowing guardian.",
+    "fr": "Youssouf, paix sur lui, dit : Semez des années durant comme d'habitude, et laissez dans l'épi ce que vous récoltez, sauf un peu pour manger. Il demanda : Mets-moi sur les greniers du pays, je suis un gardien savant.",
+    "es": "Yusuf, la paz sea con él, dijo: Sembrad años seguidos como de costumbre y dejad en su espiga lo que cosechéis, salvo un poco para comer. Pidió: Ponme al frente de los graneros del país, soy un guardián que sabe.",
+    "pt": "Yusuf, que a paz esteja com ele, disse: Semeai por anos seguidos como de costume e deixai na espiga o que colherdes, exceto um pouco para comer. Pediu: Põe-me à frente dos celeiros do país, sou um guardião que sabe.",
+    "ru": "Юсуф, мир ему, сказал: Сейте годами, как обычно, а то, что соберёте, оставляйте в колосьях, кроме малой части для пропитания. Он попросил: Поставь меня над хранилищами страны, я знающий хранитель.",
+    "ur": "یوسف علیہ السلام نے کہا: تم برسوں معمول کے مطابق کھیتی کرو، اور جو کاٹو اسے بالیوں میں رہنے دو، سوائے تھوڑے کے جو تم کھاؤ۔ پھر کہا: مجھے ملک کے خزانوں پر مقرر کر دو، میں حفاظت کرنے والا اور جاننے والا ہوں۔",
+    "hi": "यूसुफ़ अलैहिस्सलाम ने कहा: तुम बरसों मामूल के मुताबिक़ खेती करो, और जो काटो उसे बालियों में रहने दो, सिवाय थोड़े के जो तुम खाओ। फिर कहा: मुझे मुल्क के ख़ज़ानों पर मुक़र्रर कर दो, मैं हिफ़ाज़त करने वाला और जानने वाला हूँ।",
+    "bn": "ইউসুফ আলাইহিস সালাম বললেন: তোমরা বছরের পর বছর যথারীতি চাষ করবে, আর যা কাটবে তা শীষেই রেখে দেবে, শুধু সামান্য খাওয়ার জন্য ছাড়া। তিনি বললেন: আমাকে দেশের ভান্ডারের দায়িত্ব দিন, আমি রক্ষণাবেক্ষণকারী ও জ্ঞানী।",
+    "zh": "优素福（愿主赐他平安）说：你们要照常连年耕种，收获后留在穗中，只取少许来吃。他又说：请任命我掌管这片土地的仓库，我是善于保管且有知识的。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:47-49",
+   "head": {
+    "en": "The years of hardship",
+    "fr": "Les années de disette",
+    "es": "Los años de escasez",
+    "pt": "Os anos de escassez",
+    "ru": "Годы нужды",
+    "ur": "قحط کے سال",
+    "hi": "क़हत के साल",
+    "bn": "দুর্ভিক্ষের বছর",
+    "zh": "饥荒之年"
+   },
+   "body": {
+    "en": "After them would come hard years that eat what was stored, except a little saved. Then would come a year when people have rain and press their fruit.",
+    "fr": "Après viendraient des années dures qui dévorent ce qui a été stocké, sauf un peu de réserve. Puis viendrait une année où les gens auraient de la pluie et presseraient leurs fruits.",
+    "es": "Después vendrían años duros que consumirían lo almacenado, salvo un poco guardado. Luego vendría un año en que la gente tendría lluvia y exprimiría sus frutos.",
+    "pt": "Depois viriam anos duros que consumiriam o armazenado, exceto um pouco guardado. Depois viria um ano em que as pessoas teriam chuva e espremeriam os seus frutos.",
+    "ru": "После них придут трудные годы, которые поглотят накопленное, кроме малой части. Потом придёт год, когда у людей будет дождь и они будут выжимать плоды.",
+    "ur": "پھر اس کے بعد سخت سال آئیں گے جو جمع کیا ہوا سب کھا جائیں گے، سوائے تھوڑے کے جو تم بچا رکھو۔ پھر ایک سال آئے گا جس میں لوگوں پر بارش ہو گی اور وہ رس نچوڑیں گے۔",
+    "hi": "फिर इसके बाद सख़्त साल आएँगे जो जमा किया हुआ सब खा जाएँगे, सिवाय थोड़े के जो तुम बचा रखो। फिर एक साल आएगा जिसमें लोगों पर बारिश होगी और वे रस निचोड़ेंगे।",
+    "bn": "তারপর আসবে কঠিন বছর, যা জমা করা সবকিছু খেয়ে ফেলবে, শুধু যা তোমরা রেখে দেবে তা ছাড়া। তারপর আসবে এমন এক বছর যখন মানুষের ওপর বৃষ্টি হবে এবং তারা রস নিংড়াবে।",
+    "zh": "此后将来临艰难的年岁，会吃尽先前所储存的，只留下你们保存的一点。再以后将来一年，人们有雨水，并榨取果汁。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:58-62",
+   "head": {
+    "en": "The brothers at the gate",
+    "fr": "Les frères à la porte",
+    "es": "Los hermanos en la puerta",
+    "pt": "Os irmãos à porta",
+    "ru": "Братья у ворот",
+    "ur": "دروازے پر بھائی",
+    "hi": "दरवाज़े पर भाई",
+    "bn": "ফটকে ভাইয়েরা",
+    "zh": "城门前的兄弟们"
+   },
+   "body": {
+    "en": "His brothers came and entered upon him. He knew them, but they did not know him. He gave them their supplies and asked them to bring their brother, and returned their goods to them.",
+    "fr": "Ses frères vinrent et entrèrent chez lui. Il les reconnut, mais eux ne le reconnurent pas. Il leur donna leurs vivres, leur demanda d'amener leur frère, et remit leurs biens dans leurs bagages.",
+    "es": "Sus hermanos llegaron y entraron ante él. Él los reconoció, pero ellos no lo reconocieron. Les dio sus provisiones, les pidió que trajeran a su hermano y devolvió sus bienes a sus alforjas.",
+    "pt": "Os irmãos chegaram e entraram diante dele. Ele reconheceu-os, mas eles não o reconheceram. Deu-lhes as provisões, pediu-lhes que trouxessem o irmão e devolveu os bens às suas bagagens.",
+    "ru": "Его братья пришли и вошли к нему. Он узнал их, а они его не узнали. Он дал им припасы, попросил привести брата и вернул их товар в их поклажу.",
+    "ur": "اس کے بھائی آئے اور اس کے پاس داخل ہوئے۔ اس نے انہیں پہچان لیا اور وہ اسے نہ پہچان سکے۔ اس نے انہیں ان کا سامان دیا، بھائی کو لانے کو کہا اور ان کی پونجی ان کے سامان میں رکھوا دی۔",
+    "hi": "उसके भाई आए और उसके पास दाख़िल हुए। उसने उन्हें पहचान लिया और वे उसे न पहचान सके। उसने उन्हें उनका सामान दिया, भाई को लाने को कहा और उनकी पूँजी उनके सामान में रखवा दी।",
+    "bn": "তাঁর ভাইয়েরা এসে তাঁর কাছে প্রবেশ করল। তিনি তাদের চিনলেন, কিন্তু তারা তাঁকে চিনল না। তিনি তাদের রসদ দিলেন, ভাইকে নিয়ে আসতে বললেন এবং তাদের পণ্য তাদের মালপত্রে ফিরিয়ে রাখলেন।",
+    "zh": "他的兄弟们来了，进到他面前。他认出了他们，他们却没有认出他。他给了他们粮食，要他们带来自己的弟弟，并把他们的货款放回他们的行囊中。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:70-76",
+   "head": {
+    "en": "The king's cup",
+    "fr": "La coupe du roi",
+    "es": "La copa del rey",
+    "pt": "A taça do rei",
+    "ru": "Чаша царя",
+    "ur": "بادشاہ کا پیالہ",
+    "hi": "बादशाह का पैमाना",
+    "bn": "রাজার পেয়ালা",
+    "zh": "国王的量杯"
+   },
+   "body": {
+    "en": "A call came: the king's measuring cup is missing. Yusuf, peace be upon him, kept his brother, and Allah had arranged it so for him.",
+    "fr": "Un appel retentit : la coupe de mesure du roi a disparu. Youssouf, paix sur lui, garda son frère, et Allah l'avait ainsi arrangé pour lui.",
+    "es": "Se oyó un llamado: falta la copa de medir del rey. Yusuf, la paz sea con él, retuvo a su hermano, y Allah lo había dispuesto así para él.",
+    "pt": "Ouviu-se um chamado: falta a taça de medir do rei. Yusuf, que a paz esteja com ele, reteve o irmão, e Allah tinha-o disposto assim para ele.",
+    "ru": "Раздался возглас: пропала мерная чаша царя. Юсуф, мир ему, оставил у себя своего брата, и Аллах устроил это для него.",
+    "ur": "اعلان ہوا: بادشاہ کا پیمانہ گم ہو گیا ہے۔ یوسف علیہ السلام نے اپنے بھائی کو اپنے پاس رکھ لیا، اور اللہ نے یوسف کے لیے یہی تدبیر کی تھی۔",
+    "hi": "ऐलान हुआ: बादशाह का पैमाना गुम हो गया है। यूसुफ़ अलैहिस्सलाम ने अपने भाई को अपने पास रख लिया, और अल्लाह ने यूसुफ़ के लिए यही तदबीर की थी।",
+    "bn": "ঘোষণা হলো: রাজার মাপার পেয়ালা হারিয়ে গেছে। ইউসুফ আলাইহিস সালাম তাঁর ভাইকে নিজের কাছে রাখলেন, আর আল্লাহ ইউসুফের জন্য এভাবেই কৌশল করেছিলেন।",
+    "zh": "有人喊道：国王的量杯丢失了。优素福（愿主赐他平安）把自己的弟弟留在身边，真主就是这样为优素福安排的。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:84-87",
+   "head": {
+    "en": "A father's sorrow",
+    "fr": "Le chagrin d'un père",
+    "es": "La pena de un padre",
+    "pt": "A tristeza de um pai",
+    "ru": "Скорбь отца",
+    "ur": "باپ کا غم",
+    "hi": "बाप का ग़म",
+    "bn": "পিতার দুঃখ",
+    "zh": "父亲的悲伤"
+   },
+   "body": {
+    "en": "Yaqub, peace be upon him, turned away from them and said: how great is my sorrow for Yusuf. I complain of my grief and sorrow only to Allah. Go and seek Yusuf and his brother, and do not despair of Allah's mercy.",
+    "fr": "Yaqoub, paix sur lui, se détourna d'eux et dit : Que ma peine pour Youssouf est grande. Je ne me plains de mon chagrin qu'à Allah. Allez chercher Youssouf et son frère, et ne désespérez pas de la miséricorde d'Allah.",
+    "es": "Yaqub, la paz sea con él, se apartó de ellos y dijo: Cuán grande es mi pena por Yusuf. Solo a Allah me quejo de mi dolor. Id y buscad a Yusuf y a su hermano, y no desesperéis de la misericordia de Allah.",
+    "pt": "Yaqub, que a paz esteja com ele, afastou-se deles e disse: Quão grande é a minha dor por Yusuf. Só a Allah me queixo da minha aflição. Ide e procurai Yusuf e o irmão, e não desespereis da misericórdia de Allah.",
+    "ru": "Якуб, мир ему, отвернулся от них и сказал: Как велика моя скорбь о Юсуфе. Я жалуюсь на свою печаль лишь Аллаху. Идите и разыщите Юсуфа и его брата и не отчаивайтесь в милости Аллаха.",
+    "ur": "یعقوب علیہ السلام نے ان سے منہ پھیر لیا اور کہا: ہائے یوسف کا غم! میں اپنے رنج و غم کی شکایت صرف اللہ سے کرتا ہوں۔ جاؤ، یوسف اور اس کے بھائی کو ڈھونڈو، اور اللہ کی رحمت سے مایوس نہ ہو۔",
+    "hi": "याक़ूब अलैहिस्सलाम ने उनसे मुँह फेर लिया और कहा: हाय यूसुफ़ का ग़म! मैं अपने रंज-ओ-ग़म की शिकायत सिर्फ़ अल्लाह से करता हूँ। जाओ, यूसुफ़ और उसके भाई को ढूँढो, और अल्लाह की रहमत से मायूस न हो।",
+    "bn": "ইয়াকুব আলাইহিস সালাম তাদের থেকে মুখ ফিরিয়ে বললেন: হায়, ইউসুফের জন্য কী দুঃখ! আমি আমার বেদনা ও দুঃখের অভিযোগ কেবল আল্লাহর কাছেই করি। যাও, ইউসুফ ও তার ভাইকে খুঁজে দেখো, আর আল্লাহর রহমত থেকে নিরাশ হয়ো না।",
+    "zh": "叶尔孤白（愿主赐他平安）转身离开他们，说：为优素福，我多么悲伤！我向真主申诉我的忧愁和悲痛。你们去打听优素福和他弟弟的消息吧，不要对真主的慈恩绝望。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:93-96",
+   "head": {
+    "en": "The shirt returns",
+    "fr": "La chemise revient",
+    "es": "Vuelve la camisa",
+    "pt": "A camisa regressa",
+    "ru": "Рубаха возвращается",
+    "ur": "قمیص لوٹ آئی",
+    "hi": "कमीज़ लौट आई",
+    "bn": "জামা ফিরে এলো",
+    "zh": "衣衫回来了"
+   },
+   "body": {
+    "en": "Yusuf, peace be upon him, said: take this shirt of mine and cast it over my father's face, and he will see again. When the bearer of good news came, he cast it, and his father regained his sight.",
+    "fr": "Youssouf, paix sur lui, dit : Emportez cette chemise et jetez-la sur le visage de mon père, il recouvrera la vue. Quand le porteur de bonne nouvelle vint, il la jeta, et son père recouvra la vue.",
+    "es": "Yusuf, la paz sea con él, dijo: Llevad esta camisa mía y echadla sobre el rostro de mi padre, y volverá a ver. Cuando llegó el portador de la buena noticia, la echó, y su padre recobró la vista.",
+    "pt": "Yusuf, que a paz esteja com ele, disse: Levai esta minha camisa e lançai-a sobre o rosto do meu pai, e voltará a ver. Quando chegou o portador da boa nova, lançou-a, e o pai recuperou a vista.",
+    "ru": "Юсуф, мир ему, сказал: Возьмите эту мою рубаху и накиньте на лицо моего отца, и он прозреет. Когда пришёл вестник радости, он накинул её, и отец прозрел.",
+    "ur": "یوسف علیہ السلام نے کہا: میری یہ قمیص لے جاؤ اور میرے والد کے چہرے پر ڈال دو، وہ دیکھنے لگیں گے۔ جب خوشخبری دینے والا آیا اس نے وہ ان کے چہرے پر ڈالی تو ان کی بینائی لوٹ آئی۔",
+    "hi": "यूसुफ़ अलैहिस्सलाम ने कहा: मेरी यह कमीज़ ले जाओ और मेरे वालिद के चेहरे पर डाल दो, वे देखने लगेंगे। जब ख़ुशख़बरी देने वाला आया तो उसने वह उनके चेहरे पर डाली और उनकी बीनाई लौट आई।",
+    "bn": "ইউসুফ আলাইহিস সালাম বললেন: আমার এই জামাটি নিয়ে যাও এবং আমার পিতার মুখমণ্ডলে রাখো, তিনি দৃষ্টি ফিরে পাবেন। সুসংবাদদাতা এসে তা তাঁর মুখে রাখলে তিনি দৃষ্টিশক্তি ফিরে পেলেন।",
+    "zh": "优素福（愿主赐他平安）说：你们带着我这件衣衫，把它盖在我父亲的脸上，他就能恢复视力。报喜的人来到，把它盖在他脸上，他便恢复了视力。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:100",
+   "head": {
+    "en": "The dream comes true",
+    "fr": "Le rêve se réalise",
+    "es": "El sueño se cumple",
+    "pt": "O sonho cumpre-se",
+    "ru": "Сон сбывается",
+    "ur": "خواب پورا ہوا",
+    "hi": "ख़्वाब पूरा हुआ",
+    "bn": "স্বপ্ন সত্য হলো",
+    "zh": "梦应验了"
+   },
+   "body": {
+    "en": "Yusuf, peace be upon him, raised his parents upon the throne, and they fell down before him. He said: father, this is the meaning of my dream of long ago. My Lord has made it true.",
+    "fr": "Youssouf, paix sur lui, éleva ses parents sur le trône, et ils tombèrent prosternés devant lui. Il dit : Père, voici l'interprétation de mon rêve d'autrefois. Mon Seigneur l'a rendu réel.",
+    "es": "Yusuf, la paz sea con él, elevó a sus padres sobre el trono, y cayeron postrados ante él. Dijo: Padre, esta es la interpretación de mi sueño de antes. Mi Señor lo ha hecho realidad.",
+    "pt": "Yusuf, que a paz esteja com ele, elevou os pais sobre o trono, e eles caíram prostrados diante dele. Disse: Pai, esta é a interpretação do meu sonho de antes. O meu Senhor tornou-o realidade.",
+    "ru": "Юсуф, мир ему, возвысил своих родителей на трон, и они пали пред ним ниц. Он сказал: Отец, вот толкование моего прежнего сна. Мой Господь сделал его явью.",
+    "ur": "یوسف علیہ السلام نے اپنے والدین کو تخت پر بٹھایا اور وہ سب ان کے سامنے سجدے میں گر پڑے۔ انہوں نے کہا: ابا جان! یہ میرے پہلے خواب کی تعبیر ہے، میرے رب نے اسے سچ کر دکھایا۔",
+    "hi": "यूसुफ़ अलैहिस्सलाम ने अपने वालिदैन को तख़्त पर बिठाया और वे सब उनके सामने सजदे में गिर पड़े। उन्होंने कहा: अब्बा जान! यह मेरे पहले ख़्वाब की ताबीर है, मेरे रब ने उसे सच कर दिखाया।",
+    "bn": "ইউসুফ আলাইহিস সালাম তাঁর পিতামাতাকে সিংহাসনে বসালেন এবং সবাই তাঁর সামনে সিজদায় লুটিয়ে পড়ল। তিনি বললেন: আব্বা, এ আমার আগের স্বপ্নের ব্যাখ্যা, আমার রব তা সত্য করেছেন।",
+    "zh": "优素福（愿主赐他平安）扶他的父母坐到宝座上，他们都向他叩首。他说：父亲啊，这就是我以前那个梦的解释，我的主已使它成为现实。"
+   }
+  },
+  {
+   "ref": "Yusuf 12:101",
+   "head": {
+    "en": "The last prayer",
+    "fr": "La dernière prière",
+    "es": "La última súplica",
+    "pt": "A última súplica",
+    "ru": "Последняя мольба",
+    "ur": "آخری دعا",
+    "hi": "आख़िरी दुआ",
+    "bn": "শেষ দোয়া",
+    "zh": "最后的祈祷"
+   },
+   "body": {
+    "en": "My Lord, You have given me power and taught me the meaning of dreams. Protector in this world and the next, take me as a Muslim and join me with the righteous.",
+    "fr": "Mon Seigneur, Tu m'as donné le pouvoir et appris l'interprétation des rêves. Protecteur en ce monde et dans l'autre, fais-moi mourir soumis et rejoindre les justes.",
+    "es": "Señor mío, me diste poder y me enseñaste la interpretación de los sueños. Protector en esta vida y en la otra, hazme morir musulmán y úneme a los justos.",
+    "pt": "Senhor meu, deste-me poder e ensinaste-me a interpretação dos sonhos. Protetor neste mundo e no outro, faz-me morrer muçulmano e junta-me aos justos.",
+    "ru": "Господи, Ты даровал мне власть и научил толкованию снов. Покровитель в этом мире и в последнем, упокой меня мусульманином и соедини с праведными.",
+    "ur": "اے میرے رب! تو نے مجھے حکومت دی اور خوابوں کی تعبیر سکھائی۔ تو دنیا و آخرت میں میرا کارساز ہے، مجھے مسلمان اٹھا اور نیکوکاروں کے ساتھ ملا دے۔",
+    "hi": "ऐ मेरे रब! तूने मुझे हुकूमत दी और ख़्वाबों की ताबीर सिखाई। तू दुनिया और आख़िरत में मेरा कारसाज़ है, मुझे मुसलमान उठा और नेकोकारों के साथ मिला दे।",
+    "bn": "হে আমার রব, আপনি আমাকে রাজত্ব দিয়েছেন এবং স্বপ্নের ব্যাখ্যা শিখিয়েছেন। দুনিয়া ও আখিরাতে আপনি আমার অভিভাবক, আমাকে মুসলিম অবস্থায় মৃত্যু দিন এবং সৎকর্মশীলদের সঙ্গে যুক্ত করুন।",
+    "zh": "我的主啊，你曾赐我权力，并教我解梦。你在今世和后世都是我的保护者，求你使我作为穆斯林而死，并使我与善人同列。"
+   }
+  }
+ ],
+ "schema": 1
+}

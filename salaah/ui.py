@@ -731,7 +731,7 @@ ARABIC_ONLY = "ar"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                   "hajj", "friday", "isa", "nuh", "musa")
+                   "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,

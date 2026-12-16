@@ -1,0 +1,380 @@
+{
+ "topic": "adam",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Prophet Adam",
+  "fr": "Le prophète Adam",
+  "es": "El profeta Adán",
+  "pt": "O profeta Adão",
+  "ru": "Пророк Адам",
+  "ur": "حضرت آدم علیہ السلام",
+  "hi": "नबी आदम अलैहिस्सलाम",
+  "bn": "নবী আদম আলাইহিস সালাম",
+  "zh": "先知阿丹（亚当）"
+ },
+ "note": {
+  "en": "From the Qur'an and the authentic hadith. For more, ask a scholar.",
+  "fr": "D'après le Coran et les hadiths authentiques. Pour en savoir plus, demandez à un savant.",
+  "es": "Según el Corán y los hadices auténticos. Para saber más, consulte a un erudito.",
+  "pt": "Segundo o Alcorão e os hadiths autênticos. Para saber mais, pergunte a um estudioso.",
+  "ru": "По Корану и достоверным хадисам. Чтобы узнать больше, спросите учёного.",
+  "ur": "قرآن اور صحیح احادیث کے مطابق۔ مزید جاننے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "क़ुरआन और सही हदीसों के मुताबिक़। और जानने के लिए किसी आलिम से पूछें।",
+  "bn": "কুরআন ও সহিহ হাদিস অনুযায়ী। আরও জানতে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据《古兰经》和可靠的圣训。想了解更多，请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Al-Baqarah 2:30",
+   "head": {
+    "en": "A successor on the earth",
+    "fr": "Un successeur sur terre",
+    "es": "Un sucesor en la tierra",
+    "pt": "Um sucessor na terra",
+    "ru": "Преемник на земле",
+    "ur": "زمین میں خلیفہ",
+    "hi": "ज़मीन में ख़लीफ़ा",
+    "bn": "পৃথিবীতে প্রতিনিধি",
+    "zh": "大地上的继承者"
+   },
+   "body": {
+    "en": "Your Lord told the angels: I am placing a successor on the earth. They asked about it, and He said: I know what you do not know.",
+    "fr": "Ton Seigneur dit aux anges : Je vais établir un successeur sur terre. Ils s'interrogèrent, et Il dit : Je sais ce que vous ne savez pas.",
+    "es": "Tu Señor dijo a los ángeles: Voy a poner un sucesor en la tierra. Ellos preguntaron, y Él dijo: Yo sé lo que vosotros no sabéis.",
+    "pt": "O teu Senhor disse aos anjos: Vou pôr um sucessor na terra. Eles perguntaram, e Ele disse: Eu sei o que vós não sabeis.",
+    "ru": "Господь твой сказал ангелам: Я помещу на земле преемника. Они спросили об этом, и Он сказал: Я знаю то, чего не знаете вы.",
+    "ur": "تمہارے رب نے فرشتوں سے فرمایا: میں زمین میں ایک خلیفہ بنانے والا ہوں۔ انہوں نے سوال کیا تو فرمایا: میں وہ جانتا ہوں جو تم نہیں جانتے۔",
+    "hi": "तुम्हारे रब ने फ़रिश्तों से फ़रमाया: मैं ज़मीन में एक ख़लीफ़ा बनाने वाला हूँ। उन्होंने सवाल किया तो फ़रमाया: मैं वह जानता हूँ जो तुम नहीं जानते।",
+    "bn": "তোমার রব ফেরেশতাদের বললেন: আমি পৃথিবীতে একজন প্রতিনিধি বানাতে যাচ্ছি। তারা প্রশ্ন করলে তিনি বললেন: আমি যা জানি, তোমরা তা জানো না।",
+    "zh": "你的主对天使们说：我要在大地上设立一位代治者。他们询问此事，祂说：我知道你们所不知道的。"
+   }
+  },
+  {
+   "ref": "Al-Hijr 15:26; As-Sajdah 32:7; Sad 38:71; Abu Dawud 4693; Tirmidhi 2955",
+   "head": {
+    "en": "Made from clay",
+    "fr": "Façonné d'argile",
+    "es": "Hecho de barro",
+    "pt": "Feito de barro",
+    "ru": "Создан из глины",
+    "ur": "مٹی سے بنایا",
+    "hi": "मिट्टी से बनाया",
+    "bn": "মাটি থেকে সৃষ্টি",
+    "zh": "由泥土造成"
+   },
+   "body": {
+    "en": "Allah began the creation of the human being from clay. The Prophet, peace be upon him, said it was from a handful taken from all the earth, so people come in many kinds.",
+    "fr": "Allah commença la création de l'être humain à partir d'argile. Le Prophète, paix sur lui, dit que c'était une poignée prise de toute la terre, d'où la diversité des gens.",
+    "es": "Allah comenzó la creación del ser humano a partir de barro. El Profeta, la paz sea con él, dijo que fue de un puñado tomado de toda la tierra, por eso las personas son de muchas clases.",
+    "pt": "Allah iniciou a criação do ser humano a partir do barro. O Profeta, que a paz esteja com ele, disse que foi de um punhado tirado de toda a terra, por isso as pessoas são de muitos tipos.",
+    "ru": "Аллах начал создание человека из глины. Пророк, мир ему, сказал, что это была горсть, взятая со всей земли, поэтому люди бывают разными.",
+    "ur": "اللہ نے انسان کی تخلیق مٹی سے شروع کی۔ نبی صلی اللہ علیہ وسلم نے فرمایا کہ وہ پوری زمین سے لی گئی ایک مٹھی تھی، اسی لیے لوگ طرح طرح کے ہیں۔",
+    "hi": "अल्लाह ने इंसान की तख़लीक़ मिट्टी से शुरू की। नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि वह पूरी ज़मीन से ली गई एक मुट्ठी थी, इसीलिए लोग तरह-तरह के हैं।",
+    "bn": "আল্লাহ মানুষের সৃষ্টি শুরু করলেন মাটি থেকে। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বললেন, তা ছিল সারা পৃথিবী থেকে নেওয়া এক মুঠো, তাই মানুষ নানা রকমের।",
+    "zh": "真主用泥土开始造人。先知（愿主赐他平安）说，那是取自整个大地的一把土，所以人们各不相同。"
+   }
+  },
+  {
+   "ref": "Al-Hijr 15:29; Sad 38:72; Sahih Muslim 854",
+   "head": {
+    "en": "The breath of the spirit",
+    "fr": "Le souffle de l'esprit",
+    "es": "El soplo del espíritu",
+    "pt": "O sopro do espírito",
+    "ru": "Дуновение духа",
+    "ur": "روح پھونکی گئی",
+    "hi": "रूह फूँकी गई",
+    "bn": "রুহ ফুঁকে দেওয়া",
+    "zh": "吹入灵魂"
+   },
+   "body": {
+    "en": "When Allah had shaped Adam, peace be upon him, He breathed into him of His spirit. Friday, the Prophet, peace be upon him, said, is the day he was created.",
+    "fr": "Quand Allah eut façonné Adam, paix sur lui, Il insuffla en lui de Son esprit. Le vendredi, dit le Prophète, paix sur lui, est le jour où il fut créé.",
+    "es": "Cuando Allah hubo formado a Adán, la paz sea con él, sopló en él de Su espíritu. El viernes, dijo el Profeta, la paz sea con él, es el día en que fue creado.",
+    "pt": "Quando Allah formou Adão, que a paz esteja com ele, soprou nele do Seu espírito. A sexta-feira, disse o Profeta, que a paz esteja com ele, é o dia em que foi criado.",
+    "ru": "Когда Аллах сотворил Адама, мир ему, Он вдунул в него от Своего духа. Пятница, сказал Пророк, мир ему, день, когда он был сотворён.",
+    "ur": "جب اللہ نے آدم علیہ السلام کو درست کر دیا تو ان میں اپنی روح پھونکی۔ نبی صلی اللہ علیہ وسلم نے فرمایا کہ جمعہ وہ دن ہے جس میں وہ پیدا ہوئے۔",
+    "hi": "जब अल्लाह ने आदम अलैहिस्सलाम को दुरुस्त कर दिया तो उनमें अपनी रूह फूँकी। नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि जुमा वह दिन है जिसमें वे पैदा हुए।",
+    "bn": "আল্লাহ আদম আলাইহিস সালামকে গড়ে তাঁর মধ্যে নিজের রুহ ফুঁকে দিলেন। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বললেন, জুমার দিনেই তিনি সৃষ্টি হয়েছিলেন।",
+    "zh": "真主塑成阿丹（愿主赐他平安）后，将自己的灵魂吹入他体内。先知（愿主赐他平安）说，星期五就是他被造的日子。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:31-33",
+   "head": {
+    "en": "Taught the names",
+    "fr": "Il apprend les noms",
+    "es": "Enseñado los nombres",
+    "pt": "Ensinado os nomes",
+    "ru": "Научен именам",
+    "ur": "نام سکھائے گئے",
+    "hi": "नाम सिखाए गए",
+    "bn": "নামগুলো শেখানো",
+    "zh": "被教会万物之名"
+   },
+   "body": {
+    "en": "Allah taught Adam, peace be upon him, the names of all things. Then He asked the angels about them, and they said: glory to You, we know only what You taught us.",
+    "fr": "Allah enseigna à Adam, paix sur lui, les noms de toutes choses. Puis Il interrogea les anges, qui dirent : Gloire à Toi, nous ne savons que ce que Tu nous as appris.",
+    "es": "Allah enseñó a Adán, la paz sea con él, los nombres de todas las cosas. Luego preguntó a los ángeles, y dijeron: Gloria a Ti, solo sabemos lo que Tú nos enseñaste.",
+    "pt": "Allah ensinou a Adão, que a paz esteja com ele, os nomes de todas as coisas. Depois perguntou aos anjos, e disseram: Glória a Ti, só sabemos o que nos ensinaste.",
+    "ru": "Аллах научил Адама, мир ему, именам всех вещей. Затем Он спросил ангелов, и они сказали: Хвала Тебе, мы знаем лишь то, чему Ты нас научил.",
+    "ur": "اللہ نے آدم علیہ السلام کو تمام چیزوں کے نام سکھا دیے۔ پھر فرشتوں سے پوچھا تو انہوں نے کہا: تو پاک ہے، ہم وہی جانتے ہیں جو تو نے ہمیں سکھایا۔",
+    "hi": "अल्लाह ने आदम अलैहिस्सलाम को तमाम चीज़ों के नाम सिखा दिए। फिर फ़रिश्तों से पूछा तो उन्होंने कहा: तू पाक है, हम वही जानते हैं जो तूने हमें सिखाया।",
+    "bn": "আল্লাহ আদম আলাইহিস সালামকে সব কিছুর নাম শিখিয়ে দিলেন। তারপর ফেরেশতাদের জিজ্ঞেস করলে তারা বলল: আপনি পবিত্র, আপনি যা শিখিয়েছেন আমরা তা-ই জানি।",
+    "zh": "真主教给阿丹（愿主赐他平安）万物的名称。然后询问天使们，他们说：赞颂你超绝，我们只知道你所教给我们的。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:34; Al-A'raf 7:11-12",
+   "head": {
+    "en": "Prostrate to Adam",
+    "fr": "Prosternez-vous devant Adam",
+    "es": "Postraos ante Adán",
+    "pt": "Prostrai-vos diante de Adão",
+    "ru": "Поклонитесь Адаму",
+    "ur": "آدم کو سجدہ کرو",
+    "hi": "आदम को सजदा करो",
+    "bn": "আদমকে সিজদা করো",
+    "zh": "向阿丹叩首"
+   },
+   "body": {
+    "en": "Allah told the angels to prostrate to Adam, peace be upon him, and they did, except Iblis. He refused and was proud.",
+    "fr": "Allah ordonna aux anges de se prosterner devant Adam, paix sur lui, et ils le firent, sauf Iblis. Il refusa et s'enorgueillit.",
+    "es": "Allah ordenó a los ángeles postrarse ante Adán, la paz sea con él, y lo hicieron, salvo Iblís. Se negó y fue soberbio.",
+    "pt": "Allah ordenou aos anjos que se prostrassem diante de Adão, que a paz esteja com ele, e fizeram-no, exceto Iblis. Recusou e foi orgulhoso.",
+    "ru": "Аллах повелел ангелам пасть ниц перед Адамом, мир ему, и они сделали это, кроме Иблиса. Он отказался и возгордился.",
+    "ur": "اللہ نے فرشتوں کو حکم دیا کہ آدم علیہ السلام کو سجدہ کرو، تو سب نے کیا سوائے ابلیس کے۔ اس نے انکار کیا اور تکبر کیا۔",
+    "hi": "अल्लाह ने फ़रिश्तों को हुक्म दिया कि आदम अलैहिस्सलाम को सजदा करो, तो सबने किया सिवाय इबलीस के। उसने इनकार किया और घमंड किया।",
+    "bn": "আল্লাহ ফেরেশতাদের আদেশ দিলেন আদম আলাইহিস সালামকে সিজদা করতে, সবাই করল, শুধু ইবলিস ছাড়া। সে অস্বীকার করল এবং অহংকার করল।",
+    "zh": "真主命天使们向阿丹（愿主赐他平安）叩首，他们都叩首了，唯独易卜劣斯不肯，他拒绝并傲慢自大。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:35",
+   "head": {
+    "en": "The Garden",
+    "fr": "Le Jardin",
+    "es": "El Jardín",
+    "pt": "O Jardim",
+    "ru": "Райский сад",
+    "ur": "جنت",
+    "hi": "जन्नत",
+    "bn": "জান্নাত",
+    "zh": "乐园"
+   },
+   "body": {
+    "en": "Allah said: O Adam, peace be upon him, live in the Garden, you and your wife, and eat freely from it wherever you wish.",
+    "fr": "Allah dit : Ô Adam, paix sur lui, habite le Jardin, toi et ton épouse, et mangez-y à satiété où vous voudrez.",
+    "es": "Allah dijo: Oh Adán, la paz sea con él, habita el Jardín, tú y tu esposa, y comed de él con holgura donde queráis.",
+    "pt": "Allah disse: Ó Adão, que a paz esteja com ele, habita o Jardim, tu e a tua esposa, e comei dele à vontade, onde quiserdes.",
+    "ru": "Аллах сказал: О Адам, мир ему, обитай в Саду, ты и твоя жена, и ешьте оттуда вволю, где пожелаете.",
+    "ur": "اللہ نے فرمایا: اے آدم علیہ السلام! تم اور تمہاری بیوی جنت میں رہو اور اس میں جہاں سے چاہو فراغت سے کھاؤ۔",
+    "hi": "अल्लाह ने फ़रमाया: ऐ आदम अलैहिस्सलाम! तुम और तुम्हारी बीवी जन्नत में रहो और उसमें जहाँ से चाहो फ़राग़त से खाओ।",
+    "bn": "আল্লাহ বললেন: হে আদম আলাইহিস সালাম, তুমি ও তোমার স্ত্রী জান্নাতে বাস করো এবং যেখান থেকে ইচ্ছা স্বচ্ছন্দে খাও।",
+    "zh": "真主说：阿丹（愿主赐他平安）啊，你和你的妻子住在乐园里，你们可以随意地在那里任何地方食用。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:35; Al-A'raf 7:19-22",
+   "head": {
+    "en": "The one tree",
+    "fr": "Un seul arbre",
+    "es": "Un solo árbol",
+    "pt": "Uma só árvore",
+    "ru": "Одно дерево",
+    "ur": "ایک درخت",
+    "hi": "एक दरख़्त",
+    "bn": "একটি গাছ",
+    "zh": "唯一的一棵树"
+   },
+   "body": {
+    "en": "There was one thing they were told: do not go near this tree, or you will be among the wrongdoers.",
+    "fr": "Une seule chose leur fut dite : n'approchez pas de cet arbre, sinon vous serez parmi les injustes.",
+    "es": "Se les dijo una sola cosa: no os acerquéis a este árbol, o seréis de los injustos.",
+    "pt": "Foi-lhes dito uma só coisa: não vos aproximeis desta árvore, ou sereis dos injustos.",
+    "ru": "Им было сказано лишь одно: не приближайтесь к этому дереву, иначе окажетесь среди несправедливых.",
+    "ur": "انہیں ایک ہی بات کہی گئی: اس درخت کے قریب نہ جانا، ورنہ ظالموں میں سے ہو جاؤ گے۔",
+    "hi": "उन्हें एक ही बात कही गई: इस दरख़्त के क़रीब न जाना, वरना ज़ालिमों में से हो जाओगे।",
+    "bn": "তাঁদের একটি কথাই বলা হয়েছিল: এই গাছের কাছে যেয়ো না, গেলে যালিমদের অন্তর্ভুক্ত হবে।",
+    "zh": "他们只被告知一件事：不要靠近这棵树，否则你们将成为不义者。"
+   }
+  },
+  {
+   "ref": "Al-A'raf 7:20-22; Ta-Ha 20:120-121",
+   "head": {
+    "en": "The whisper",
+    "fr": "Le murmure",
+    "es": "El susurro",
+    "pt": "O sussurro",
+    "ru": "Шёпот",
+    "ur": "وسوسہ",
+    "hi": "वसवसा",
+    "bn": "কুমন্ত্রণা",
+    "zh": "耳语"
+   },
+   "body": {
+    "en": "Shaytan whispered to them, and they ate. Then they began to cover themselves with leaves of the Garden. Adam, peace be upon him, disobeyed his Lord.",
+    "fr": "Le Diable leur murmura, et ils mangèrent. Alors ils se mirent à se couvrir de feuilles du Jardin. Adam, paix sur lui, désobéit à son Seigneur.",
+    "es": "El Demonio les susurró y comieron. Entonces empezaron a cubrirse con hojas del Jardín. Adán, la paz sea con él, desobedeció a su Señor.",
+    "pt": "O Demónio sussurrou-lhes e eles comeram. Então começaram a cobrir-se com folhas do Jardim. Adão, que a paz esteja com ele, desobedeceu ao seu Senhor.",
+    "ru": "Шайтан нашёптывал им, и они вкусили. Тогда они стали прикрываться листьями Сада. Адам, мир ему, ослушался своего Господа.",
+    "ur": "شیطان نے انہیں وسوسہ ڈالا اور انہوں نے کھا لیا۔ پھر وہ جنت کے پتوں سے اپنے آپ کو ڈھانپنے لگے۔ آدم علیہ السلام نے اپنے رب کی نافرمانی کی۔",
+    "hi": "शैतान ने उन्हें वसवसा डाला और उन्होंने खा लिया। फिर वे जन्नत के पत्तों से अपने आपको ढाँकने लगे। आदम अलैहिस्सलाम ने अपने रब की नाफ़रमानी की।",
+    "bn": "শয়তান তাঁদের কুমন্ত্রণা দিল এবং তাঁরা খেলেন। তখন তাঁরা জান্নাতের পাতা দিয়ে নিজেদের ঢাকতে লাগলেন। আদম আলাইহিস সালাম তাঁর রবের অবাধ্য হলেন।",
+    "zh": "撒旦向他们耳语，他们便吃了。于是他们开始用乐园的树叶遮盖自己。阿丹（愿主赐他平安）违背了他的主。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:36; Al-A'raf 7:24",
+   "head": {
+    "en": "Go down",
+    "fr": "Descendez",
+    "es": "Descended",
+    "pt": "Descei",
+    "ru": "Спуститесь",
+    "ur": "اترو",
+    "hi": "उतरो",
+    "bn": "নেমে যাও",
+    "zh": "下去吧"
+   },
+   "body": {
+    "en": "Allah said: go down, some of you enemies to others. On the earth you will have a place to stay and provision for a time.",
+    "fr": "Allah dit : Descendez, ennemis les uns des autres. Sur terre vous aurez une demeure et de quoi jouir pour un temps.",
+    "es": "Allah dijo: Descended, enemigos unos de otros. En la tierra tendréis morada y sustento por un tiempo.",
+    "pt": "Allah disse: Descei, inimigos uns dos outros. Na terra tereis morada e sustento por um tempo.",
+    "ru": "Аллах сказал: Спуститесь, враги друг другу. На земле у вас будет жилище и удел на время.",
+    "ur": "اللہ نے فرمایا: اتر جاؤ، تم ایک دوسرے کے دشمن ہو گے۔ زمین میں تمہارے لیے ایک وقت تک ٹھکانا اور سامانِ زندگی ہے۔",
+    "hi": "अल्लाह ने फ़रमाया: उतर जाओ, तुम एक-दूसरे के दुश्मन होगे। ज़मीन में तुम्हारे लिए एक वक़्त तक ठिकाना और सामान-ए-ज़िंदगी है।",
+    "bn": "আল্লাহ বললেন: নেমে যাও, তোমরা একে অপরের শত্রু হবে। পৃথিবীতে তোমাদের জন্য কিছু কালের বাসস্থান ও জীবনের উপকরণ রয়েছে।",
+    "zh": "真主说：你们下去吧，你们将互相为敌。在大地上，你们有居所，并享用供给直到一个时期。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:37; Al-A'raf 7:23",
+   "head": {
+    "en": "Words of repentance",
+    "fr": "Des paroles de repentir",
+    "es": "Palabras de arrepentimiento",
+    "pt": "Palavras de arrependimento",
+    "ru": "Слова покаяния",
+    "ur": "توبہ کے کلمات",
+    "hi": "तौबा के कलिमात",
+    "bn": "তওবার বাণী",
+    "zh": "悔罪之言"
+   },
+   "body": {
+    "en": "Adam, peace be upon him, received words from his Lord: we have wronged ourselves, and without Your forgiveness we are lost. Allah accepted his repentance.",
+    "fr": "Adam, paix sur lui, reçut de son Seigneur des paroles : Nous nous sommes lésés ; sans Ton pardon, nous sommes perdus. Allah accepta son repentir.",
+    "es": "Adán, la paz sea con él, recibió palabras de su Señor: nos hemos perjudicado, y sin Tu perdón estamos perdidos. Allah aceptó su arrepentimiento.",
+    "pt": "Adão, que a paz esteja com ele, recebeu palavras do seu Senhor: prejudicámo-nos, e sem o Teu perdão estamos perdidos. Allah aceitou o seu arrependimento.",
+    "ru": "Адам, мир ему, получил от Господа слова: мы поступили несправедливо к себе, и без Твоего прощения мы погибли. Аллах принял его покаяние.",
+    "ur": "آدم علیہ السلام نے اپنے رب سے کلمات سیکھے: ہم نے اپنی جانوں پر ظلم کیا، تیری مغفرت کے بغیر ہم تباہ ہیں۔ اللہ نے ان کی توبہ قبول کی۔",
+    "hi": "आदम अलैहिस्सलाम ने अपने रब से कलिमात सीखे: हमने अपनी जानों पर ज़ुल्म किया, तेरी मग़फ़िरत के बिना हम तबाह हैं। अल्लाह ने उनकी तौबा क़बूल की।",
+    "bn": "আদম আলাইহিস সালাম তাঁর রবের কাছ থেকে বাণী পেলেন: আমরা নিজেদের ওপর জুলুম করেছি, আপনার ক্ষমা ছাড়া আমরা ধ্বংস। আল্লাহ তাঁর তওবা কবুল করলেন।",
+    "zh": "阿丹（愿主赐他平安）从他的主那里领受了言词：我们亏负了自己，若无你的饶恕，我们必定亏折。真主接受了他的悔罪。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:38; Ta-Ha 20:123",
+   "head": {
+    "en": "Guidance will come",
+    "fr": "La guidée viendra",
+    "es": "Vendrá la guía",
+    "pt": "Virá a orientação",
+    "ru": "Придёт наставление",
+    "ur": "ہدایت آئے گی",
+    "hi": "हिदायत आएगी",
+    "bn": "হেদায়েত আসবে",
+    "zh": "引导必将到来"
+   },
+   "body": {
+    "en": "Allah said: guidance will come to you from Me. Whoever follows it will have no fear, and will not grieve.",
+    "fr": "Allah dit : Une guidée vous viendra de Moi. Ceux qui la suivront n'auront pas de crainte et ne seront pas affligés.",
+    "es": "Allah dijo: Os llegará una guía de Mi parte. Quien la siga no tendrá temor ni se afligirá.",
+    "pt": "Allah disse: Chegar-vos-á uma orientação da Minha parte. Quem a seguir não terá medo nem se entristecerá.",
+    "ru": "Аллах сказал: К вам придёт от Меня наставление. Тех, кто последует ему, не постигнет страх, и они не будут печалиться.",
+    "ur": "اللہ نے فرمایا: میری طرف سے تمہارے پاس ہدایت آئے گی۔ جو اس کی پیروی کرے گا نہ اسے خوف ہو گا اور نہ وہ غمگین ہو گا۔",
+    "hi": "अल्लाह ने फ़रमाया: मेरी तरफ़ से तुम्हारे पास हिदायत आएगी। जो उसकी पैरवी करेगा, न उसे ख़ौफ़ होगा और न वह ग़मगीन होगा।",
+    "bn": "আল্লাহ বললেন: আমার পক্ষ থেকে তোমাদের কাছে হেদায়েত আসবে। যে তা অনুসরণ করবে, তার কোনো ভয় থাকবে না, সে দুঃখিতও হবে না।",
+    "zh": "真主说：我的引导必将降临你们。凡遵循我的引导者，既无所恐惧，也不忧愁。"
+   }
+  },
+  {
+   "ref": "Al-A'raf 7:24-25",
+   "head": {
+    "en": "A home on the earth",
+    "fr": "Une demeure sur terre",
+    "es": "Un hogar en la tierra",
+    "pt": "Um lar na terra",
+    "ru": "Дом на земле",
+    "ur": "زمین پر ٹھکانا",
+    "hi": "ज़मीन पर ठिकाना",
+    "bn": "পৃথিবীতে আবাস",
+    "zh": "大地上的居所"
+   },
+   "body": {
+    "en": "Allah said: on the earth you will live, and on it you will die, and from it you will be brought out.",
+    "fr": "Allah dit : Sur elle vous vivrez, sur elle vous mourrez, et d'elle vous serez sortis.",
+    "es": "Allah dijo: En ella viviréis, en ella moriréis y de ella seréis sacados.",
+    "pt": "Allah disse: Nela vivereis, nela morrereis e dela sereis tirados.",
+    "ru": "Аллах сказал: На ней вы будете жить, на ней умрёте, и из неё будете выведены.",
+    "ur": "اللہ نے فرمایا: تم اسی میں جیو گے، اسی میں مرو گے، اور اسی سے نکالے جاؤ گے۔",
+    "hi": "अल्लाह ने फ़रमाया: तुम उसी में जियोगे, उसी में मरोगे, और उसी से निकाले जाओगे।",
+    "bn": "আল্লাহ বললেন: তোমরা সেখানেই জীবনযাপন করবে, সেখানেই মরবে এবং সেখান থেকেই তোমাদের বের করা হবে।",
+    "zh": "真主说：你们将在大地上生活，在大地上死亡，也将从大地中被取出。"
+   }
+  },
+  {
+   "ref": "Al-Ma'idah 5:27",
+   "head": {
+    "en": "Two offerings",
+    "fr": "Deux offrandes",
+    "es": "Dos ofrendas",
+    "pt": "Duas oferendas",
+    "ru": "Два приношения",
+    "ur": "دو قربانیاں",
+    "hi": "दो क़ुर्बानियाँ",
+    "bn": "দুটি কুরবানি",
+    "zh": "两份供奉"
+   },
+   "body": {
+    "en": "The two sons of Adam, peace be upon him, each offered something. It was accepted from one and not from the other. Allah accepts only from those who are mindful of Him.",
+    "fr": "Les deux fils d'Adam, paix sur lui, firent chacun une offrande. Elle fut acceptée de l'un et non de l'autre. Allah n'accepte que de ceux qui Le craignent.",
+    "es": "Los dos hijos de Adán, la paz sea con él, ofrecieron cada uno algo. Fue aceptado de uno y no del otro. Allah solo acepta de quienes Le temen.",
+    "pt": "Os dois filhos de Adão, que a paz esteja com ele, ofereceram cada um algo. Foi aceite de um e não do outro. Allah só aceita dos que O temem.",
+    "ru": "Два сына Адама, мир ему, принесли каждый своё приношение. От одного оно было принято, а от другого нет. Аллах принимает лишь от богобоязненных.",
+    "ur": "آدم علیہ السلام کے دو بیٹوں نے ایک ایک نذر پیش کی۔ ایک کی قبول ہوئی اور دوسرے کی نہیں۔ اللہ تو صرف متقیوں سے قبول کرتا ہے۔",
+    "hi": "आदम अलैहिस्सलाम के दो बेटों ने एक-एक नज़्र पेश की। एक की क़बूल हुई और दूसरे की नहीं। अल्लाह तो सिर्फ़ मुत्तक़ियों से क़बूल करता है।",
+    "bn": "আদম আলাইহিস সালামের দুই ছেলে প্রত্যেকে কিছু নিবেদন করল। একজনেরটা কবুল হলো, অন্যজনেরটা হলো না। আল্লাহ কেবল মুত্তাকিদের কাছ থেকেই কবুল করেন।",
+    "zh": "阿丹（愿主赐他平安）的两个儿子各献上一份供奉。一人的被接受，另一人的未被接受。真主只接受敬畏者的。"
+   }
+  },
+  {
+   "ref": "Al-Ma'idah 5:30-31",
+   "head": {
+    "en": "The raven",
+    "fr": "Le corbeau",
+    "es": "El cuervo",
+    "pt": "O corvo",
+    "ru": "Ворон",
+    "ur": "کوّا",
+    "hi": "कौआ",
+    "bn": "কাক",
+    "zh": "乌鸦"
+   },
+   "body": {
+    "en": "Then Allah sent a raven scratching the earth, to show him how to cover his brother. He said: woe to me, was I unable to be like this raven? And he became one of the regretful.",
+    "fr": "Puis Allah envoya un corbeau qui grattait la terre, pour lui montrer comment couvrir son frère. Il dit : Malheur à moi ! Ai-je été incapable d'être comme ce corbeau ? Et il devint de ceux qui regrettent.",
+    "es": "Entonces Allah envió un cuervo que escarbaba la tierra, para mostrarle cómo cubrir a su hermano. Dijo: ¡Ay de mí! ¿No fui capaz de ser como este cuervo? Y fue de los arrepentidos.",
+    "pt": "Então Allah enviou um corvo que escavava a terra, para lhe mostrar como cobrir o irmão. Disse: Ai de mim! Não fui capaz de ser como este corvo? E tornou-se dos arrependidos.",
+    "ru": "Тогда Аллах послал ворона, который рылся в земле, чтобы показать ему, как прикрыть брата. Он сказал: Горе мне! Неужели я не смог стать таким, как этот ворон? И он стал одним из сожалеющих.",
+    "ur": "پھر اللہ نے ایک کوّا بھیجا جو زمین کریدتا تھا تاکہ اسے دکھائے کہ اپنے بھائی کو کیسے چھپائے۔ اس نے کہا: ہائے افسوس! کیا میں اس کوّے جیسا بھی نہ ہو سکا؟ اور وہ پچھتانے والوں میں ہو گیا۔",
+    "hi": "फिर अल्लाह ने एक कौआ भेजा जो ज़मीन कुरेदता था ताकि उसे दिखाए कि अपने भाई को कैसे छुपाए। उसने कहा: हाय अफ़सोस! क्या मैं इस कौए जैसा भी न हो सका? और वह पछताने वालों में हो गया।",
+    "bn": "তারপর আল্লাহ একটি কাক পাঠালেন, যা মাটি খুঁড়ছিল, যাতে তাকে দেখায় কীভাবে ভাইকে ঢাকতে হয়। সে বলল: হায় আফসোস! আমি কি এই কাকের মতোও হতে পারলাম না? আর সে অনুতপ্তদের একজন হয়ে গেল।",
+    "zh": "于是真主派来一只乌鸦刨土，为了教他怎样掩盖自己兄弟的遗体。他说：我真惭愧！我竟不能像这只乌鸦吗？他于是成为悔恨者。"
+   }
+  }
+ ],
+ "schema": 1
+}

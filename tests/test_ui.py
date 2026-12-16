@@ -26872,7 +26872,7 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                          "hajj", "friday", "isa", "nuh", "musa"], named)
+                          "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -32314,7 +32314,7 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                          "hajj", "friday", "isa", "nuh", "musa"],
+                          "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -32982,7 +32982,7 @@ class TheEditsOf285Test(unittest.TestCase):
 
     def test_there_is_no_page_counter_on_any_topic(self):
         w = self.window()
-        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa"):
+        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"):
             screen = self.open(w, name)
             self.assertTrue(screen.where.isHidden(), name)
             self.assertFalse(screen.title.isHidden(), name)
@@ -33111,7 +33111,7 @@ class TheEditsOf286Test(unittest.TestCase):
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf")
 
     def window(self, **settings):
         # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
@@ -33125,11 +33125,11 @@ class TheEditsOf283Test(unittest.TestCase):
         settle(15)
         return w.topic_screen
 
-    def test_the_knowledge_menu_has_thirteen_tiles_and_each_topic_opens_its_screen(self):
+    def test_the_knowledge_menu_has_fifteen_tiles_and_each_topic_opens_its_screen(self):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(13, len(w.knowledge_menu.tiles))   # ten until Isa (3.01), eleven until Nuh and Musa (3.02)
+                self.assertEqual(15, len(w.knowledge_menu.tiles))   # ten until Isa (3.01), thirteen until Adam and Yusuf (3.03)
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -34270,7 +34270,7 @@ class TheEditsOf289Test(unittest.TestCase):
                 w.chose_from_the_knowledge_menu("wudu")
                 settle(15)
                 wudu = self.open(w, "wudu").back_button.size()
-                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa"):
+                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"):
                     screen = self.open(w, name)
                     self.assertEqual(wudu, screen.back_button.size(), f"{name} in {lang}")
                 self.open(w, "pillars")
@@ -35389,7 +35389,7 @@ class TheEditsOf300Test(unittest.TestCase):
 
     def test_the_arrows_stay_inside_the_topic_they_are_in(self):
         w = self.window()
-        for name in ("pillars", "wudu", "iman", "fasting", "seerah", "umrah", "hajj", "friday", "isa", "nuh", "musa"):
+        for name in ("pillars", "wudu", "iman", "fasting", "seerah", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"):
             with self.subTest(name):
                 s = self.topic(w, name)
                 self.assertEqual(name, s.topic)
@@ -35785,6 +35785,81 @@ class TheEditsOf302Test(unittest.TestCase):
                         settle(3)
                         self.assertTrue(s.film_panel.isVisible(), f"page {n + 1} has no picture")
                         self.assertTrue(s.words.text().strip() or s.how.text().strip(), f"page {n + 1} has no words")
+
+    def test_the_arabic_mat_opens_them_too_in_english_words(self):
+        w = self.window(lang="ar")
+        for name, pages, _ in self.TOPICS:
+            w.open_topic(name)
+            settle(15)
+            self.assertEqual(name, w.topic_screen.topic)
+            self.assertEqual(pages, len(w.topic_screen.pages))
+
+
+class TheEditsOf303Test(unittest.TestCase):
+    """3.03. Harry, 16 December 2026: Prophet Adam (fourteen pages) and Prophet Yusuf (eighteen) join the
+    Knowledge menu, their pictures WebP films this time, found as NN.webp before NN.gif."""
+
+    TOPICS = (("adam", 14, "Prophet Adam"), ("yusuf", 18, "Prophet Yusuf (Joseph)"))
+
+    def window(self, lang="en", **kw):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=True, place="Bury", lang=lang, volume=60, **kw),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1080)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_each_tile_opens_its_topic_and_the_arrows_stop_at_the_last_page(self):
+        for name, pages, title in self.TOPICS:
+            with self.subTest(name):
+                w = self.window()
+                w.open_corner("knowledge")
+                settle()
+                tile = next(t for t in w.knowledge_menu.tiles if t.name == name)
+                self.assertTrue(tile.isEnabled())
+                tile.click()
+                settle(15)
+                s = w.topic_screen
+                self.assertEqual(name, s.topic)
+                self.assertEqual(pages, len(s.pages))
+                self.assertEqual(title, s.title.text())
+                for n in range(1, pages):
+                    s.turn(True)
+                    self.assertEqual(n, s.at)
+                self.assertFalse(s.later.isEnabled())
+                s.turn(True)
+                self.assertEqual((name, pages - 1), (s.topic, s.at))
+
+    def test_every_page_plays_its_webp_film_beside_its_words_in_every_language(self):
+        for name, pages, _ in self.TOPICS:
+            for lang in ("en", "ur", "zh", "hi", "bn", "ru", "fr"):
+                with self.subTest(f"{name}/{lang}"):
+                    w = self.window(lang=lang)
+                    w.open_topic(name)
+                    settle(15)
+                    s = w.topic_screen
+                    for n in range(pages):
+                        s.at = n
+                        s.show_page()
+                        settle(3)
+                        self.assertTrue(s.film_panel.isVisible(), f"page {n + 1} has no picture")
+                        self.assertEqual(f"{n + 1:02d}.webp", s.film_panel.path.name)
+                        self.assertTrue(s.film_panel.running(), f"page {n + 1} is not playing")
+                        self.assertTrue(s.words.text().strip() or s.how.text().strip(), f"page {n + 1} has no words")
+
+    def test_without_the_webp_plugin_the_words_keep_the_whole_width(self):
+        from unittest import mock
+        from salaah import topics
+        w = self.window()
+        with mock.patch.object(topics, "can_play_webp", return_value=False):
+            w.open_topic("adam")
+            settle(15)
+            s = w.topic_screen
+            self.assertFalse(s.film_panel.isVisible())
+            self.assertTrue(s.words.text().strip())
 
     def test_the_arabic_mat_opens_them_too_in_english_words(self):
         w = self.window(lang="ar")
