@@ -23,7 +23,10 @@ from pathlib import Path
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
-                     back_to_the_edge, both_edges, lay_out_words)
+                     back_to_the_edge, balance, both_edges, lay_out_words, pads)
+
+#: How long each of the 99 names stays on the small screen on its own (3.00): "2 secs apart".
+TOUR_MS = 2000
 
 TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday")
 #: The Knowledge menu's order, which is the order < and > walk (2.87). Wu'du and the six kalima
@@ -178,11 +181,11 @@ class ScrollingPicture(QtWidgets.QScrollArea):
     scrollbar style (see QScrollArea#listScroll in ui.py), so it is the one scrollbar used
     everywhere. Nothing else on the page: the text is in the picture.
 
-    2.87: IT TAKES ITSELF DOWN THE PAGE, as "where the words come from" does -- Harry, 12
-    December 2026: "I want to implement an auto scroll like the one we have for where the words
-    come from section in settings" -- with the same crawl (TakesItselfToTheBottom), started afresh
-    each time the picture is shown, and the same rule: the first touch ends it for good. And each
-    tile is a button: `tapped` carries the number of the name that was touched.
+    2.87 made it take itself down the page; 3.00 TOOK THAT AWAY -- Harry, 15 December 2026: "in 99
+    names, take auto scroll down but instead have an auto button presser that shows the first name
+    on small screen, then second, and so on, 2 secs apart" -- which is TopicScreen's tour of the
+    names, below. The picture only moves when a finger moves it, or to bring the marked name into
+    view. Each tile is a button: `tapped` carries the number of the name that was touched.
     """
 
     tapped = Signal(int)
@@ -202,10 +205,9 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.source = QtGui.QPixmap()
         self.path = ""
         self.grid: dict | None = None
-        self.crawl = None
         self.lit = 0            # the name whose card is up on the small screen (2.97), or 0
 
-    def show_picture(self, path: Path, grid: dict | None = None, crawl: bool = True) -> bool:
+    def show_picture(self, path: Path, grid: dict | None = None) -> bool:
         pixmap = QtGui.QPixmap(str(path))
         self.path = str(path)
         self.source = pixmap
@@ -213,17 +215,7 @@ class ScrollingPicture(QtWidgets.QScrollArea):
         self.grid = grid
         self.verticalScrollBar().setValue(0)
         self.rescale()
-        if crawl:
-            self.start_the_crawl()
         return not pixmap.isNull()
-
-    def start_the_crawl(self) -> None:
-        """A new crawl from the top, in place of whatever the last one was doing."""
-        from .ui import TakesItselfToTheBottom      # ui imports this module, so not at the top
-        if self.crawl is not None:
-            self.crawl.stop()
-            self.crawl.deleteLater()
-        self.crawl = TakesItselfToTheBottom(self)
 
     def touched(self, where) -> None:
         """A tap on the picture, in the label's pixels: turn it into the picture's and ask which
@@ -434,7 +426,6 @@ class KalimaPicture(QtWidgets.QWidget):
 
     chose = Signal(int)
     back = Signal()
-    step = Signal(bool)
 
     def __init__(self, window):
         super().__init__()
@@ -445,7 +436,8 @@ class KalimaPicture(QtWidgets.QWidget):
         lay.setSpacing(0)
         self.banner = Banner(window, window.t("corner.kalima"))
         self.banner.back.connect(self.back.emit)
-        self.banner.step.connect(self.step.emit)
+        # A picture of six things to touch has no slides of its own: no < and > (3.00).
+        self.banner.without_arrows()
         lay.addWidget(self.banner)
         self.film = TapFilm()
         self.film.tapped.connect(self.chose.emit)
@@ -905,15 +897,14 @@ class TopicScreen(QtWidgets.QWidget):
     """One topic, a page at a time."""
 
     back = Signal()
-    #: Off the end of a topic into a neighbour that is not a topic screen: Wu'du or the six
-    #: kalima, which the window opens. Carries the name the Knowledge menu knows it by.
-    elsewhere = Signal(str)
 
     def __init__(self, window):
         super().__init__()
         self.win = window
         self.topic = ""
         self.viewing = 0            # which of the 99 names is up full size, or 0
+        self.titled = False         # whether the 99 names' title card is on the small screen (3.00)
+        self.tour_next = 0          # the name the tour shows next, from 1; 0 when it is not running
         self.scroll_at = 0          # where the long picture was when a name was opened
         self.covered = False        # whether that name's card is over the picture, not beside it
         self.data: dict | None = None
@@ -938,8 +929,14 @@ class TopicScreen(QtWidgets.QWidget):
         bar.addWidget(self.back_button)
         self.title = QtWidgets.QLabel()
         self.title.setObjectName("readerTitle")
-        bar.addWidget(self.title)
+        # THE TITLE IN THE MIDDLE OF THE BAR (3.00)
+        self.left_pad, self.right_pad = pads(bar)
+        bar.addSpacerItem(self.left_pad)
         bar.addStretch(1)
+        bar.addWidget(self.title, 0, Qt.AlignmentFlag.AlignVCenter)
+        bar.addStretch(1)
+        bar.addSpacerItem(self.right_pad)
+        self.bar = bar
         self.earlier = ArrowButton(False, window.pack.rtl)
         self.later = ArrowButton(True, window.pack.rtl)
         for b, forward in ((self.earlier, False), (self.later, True)):
@@ -1012,7 +1009,11 @@ class TopicScreen(QtWidgets.QWidget):
         self.scroller = ScrollingPicture(window)
         self.scroller.hide()
         outer.addWidget(self.scroller, 1)
-        self.scroller.tapped.connect(self.show_a_tile)
+        self.scroller.tapped.connect(self.chose_a_name)
+        self.scroller.viewport().installEventFilter(self)
+        self.tour = QtCore.QTimer(self)
+        self.tour.setInterval(TOUR_MS)
+        self.tour.timeout.connect(self.tour_tick)
         # One name at full size, opened from the long picture (2.87)
         self.tile_view = NameCard(window, self)  # a name's card, here when there is no small screen
         self.tile_view.hide()
@@ -1049,18 +1050,14 @@ class TopicScreen(QtWidgets.QWidget):
         self.show_page()
         return True
 
-    def neighbour(self, forward: bool) -> str | None:
-        """The topic before or after this one in the Knowledge menu's order, or None."""
-        if self.topic not in ORDER:
-            return None
-        i = ORDER.index(self.topic) + (1 if forward else -1)
-        return ORDER[i] if 0 <= i < len(ORDER) else None
-
     def pressed_back(self) -> None:
         """Back, one step up: out of a name to the long picture, out of a pillar's or an article's
         page to the picture of them, and from there out of the topic."""
+        self.stop_the_tour()
         if self.viewing:
             self.leave_the_tile()
+        elif self.titled:
+            self.leave_the_title()
         elif self.data and self.data.get("menu") and self.at > 0:
             # (2.97) out of a pillar's or an article's page to the picture it was chosen on
             self.at = 0
@@ -1069,43 +1066,114 @@ class TopicScreen(QtWidgets.QWidget):
             self.back.emit()
 
     def turn(self, forward: bool) -> None:
+        """< and > walk THIS topic's own slides and no further (3.00). Harry, 15 December 2026:
+        "the <> buttons during the knowledge options go straight one topic after another, I don't
+        want that, I want the <> during that topic to only cycle through its own slides, the back
+        button will take them back." They go grey at the first and the last, like the six
+        kalima's; Back is the way out."""
         if not self.pages:
             return
-        if self.viewing:
-            # < and > walk the names while one is open full size
-            n = self.viewing + (1 if forward else -1)
+        self.stop_the_tour()
+        if self.data.get("layout") == "scroll":
+            # The 99 names: the title (if the mat has a small screen to put it on), then 1 to 99
+            here = self.viewing if self.viewing else 0
+            n = here + (1 if forward else -1)
             if 1 <= n <= NAMES:
                 self.show_a_tile(n)
+            elif n == 0 and self.viewing:
+                if not self.show_the_title():
+                    self.leave_the_tile()
             return
         step = 1 if forward else -1
         if 0 <= self.at + step < len(self.pages):
             self.at += step
             self.show_page()
+
+    # The tour of the 99 names, on the small screen (3.00)
+
+    def stop_the_tour(self) -> None:
+        """Whoever touches the page ends the tour for good, as they ended the crawl."""
+        self.tour.stop()
+        self.tour_next = 0
+
+    def begin_the_tour(self) -> None:
+        """The title card, then name 1, 2, 3 ... on the small screen, two seconds apart, as if a
+        finger were pressing each tile in turn. Only on a mat with a small screen to show them
+        on: without one a name covers the whole picture, which would be no way to look at it."""
+        self.stop_the_tour()
+        if getattr(self.win, "side", None) is None or not self.show_the_title():
             return
-        # off the end of this topic: the next topic from its first page, the one before it from
-        # its last, and the menu when there is none before the first
-        other = self.neighbour(forward)
-        if other in TOPICS:
-            self.open(other, 0 if forward else 10 ** 6)
-        elif other is not None:
-            self.elsewhere.emit(other)
-        elif not forward:
-            self.back.emit()
+        self.tour_next = 1
+        self.tour.start()
+
+    def tour_tick(self) -> None:
+        """Press the next tile. If something other than the tour has changed what is showing, a
+        finger has been at it, and the tour is over."""
+        if not self.tour_next or not self.isVisible():
+            self.stop_the_tour()
+            return
+        shown = self.tour_next - 1
+        if (shown == 0 and not self.titled) or (shown and self.viewing != shown):
+            self.stop_the_tour()
+            return
+        self.show_a_tile(self.tour_next)
+        self.tour_next += 1
+        if self.tour_next > NAMES:
+            self.stop_the_tour()
+
+    def chose_a_name(self, n: int) -> None:
+        """A tap on a tile of the long picture."""
+        self.stop_the_tour()
+        self.show_a_tile(n)
+
+    def eventFilter(self, who, ev):
+        if self.tour.isActive() and who is self.scroller.viewport() and ev.type() in (
+                QtCore.QEvent.Type.MouseButtonPress, QtCore.QEvent.Type.TouchBegin,
+                QtCore.QEvent.Type.Wheel):
+            self.stop_the_tour()
+        return False
+
+    def title_card(self) -> Path | None:
+        path = self.win.assets / "content" / "topics" / "names" / "title.png"
+        return path if path.is_file() else None
+
+    def show_the_title(self) -> bool:
+        """The 99 Names of Allah title card on the small screen, as the beginning (3.00)."""
+        path, side = self.title_card(), getattr(self.win, "side", None)
+        if path is None or side is None:
+            return False
+        self.viewing = 0
+        self.titled = True
+        self.card_side.show_card(path, "", self.rtl_text())
+        side.show_topic(self.card_side)
+        self.aside = True
+        self.tile_view.hide()
+        self.scroller.show()
+        self.scroller.light(0)
+        self.earlier.setEnabled(False)
+        self.later.setEnabled(True)
+        return True
+
+    def leave_the_title(self) -> None:
+        self.titled = False
+        self.give_back_the_side()
 
     def show_page(self) -> None:
         if not self.data or not self.pages:
             return
         lang = self.lang()
         self.viewing = 0
+        self.titled = False
+        self.stop_the_tour()
         self.scroller.light(0)
         self.tile_view.hide()
         self.film_panel.hide()
-        self.earlier.setEnabled(True)
-        # THE ARROWS GO FROM TOPIC TO TOPIC at the ends of a topic's pages, since 2.85, and the
-        # "3 / 7" between them is gone: Harry, 12 December 2026, "we dont need the text in between
-        # < and > ... the < & > button will now act moving forward & backwards in knowledge
-        # section."
-        self.later.setEnabled(self.at < len(self.pages) - 1 or self.neighbour(True) is not None)
+        # THE ARROWS WALK THIS TOPIC'S OWN PAGES (3.00; from 2.85 to 2.99 they went on from one
+        # topic to the next), and are grey at the first and the last. The "3 / 7" between them
+        # has been gone since 2.85.
+        scrolling = self.data.get("layout") == "scroll"
+        self.earlier.setEnabled(self.at > 0)
+        self.later.setEnabled(scrolling or self.at < len(self.pages) - 1)
         self.where.hide()
         self.title.setText(said(self.data.get("title", {}), lang))
         self.title.show()
@@ -1198,8 +1266,8 @@ class TopicScreen(QtWidgets.QWidget):
         path = picture_for(self.win.assets, self.data, theme, lang)
         self.scroller.show()
         if path is not None:
-            self.scroller.show_picture(path, tiles_index(self.win.assets, theme, lang),
-)
+            self.scroller.show_picture(path, tiles_index(self.win.assets, theme, lang))
+        self.begin_the_tour()
 
     # One name at full size (2.87)
 
@@ -1229,7 +1297,8 @@ class TopicScreen(QtWidgets.QWidget):
         side = getattr(self.win, "side", None)
         was = self.viewing
         self.viewing = n
-        self.earlier.setEnabled(n > 1)
+        self.titled = False
+        self.earlier.setEnabled(True)           # the title, or the long picture, from the first
         self.later.setEnabled(n < NAMES)
         if side is not None:
             self.card_side.show_card(path, meaning, self.rtl_text())
@@ -1259,8 +1328,8 @@ class TopicScreen(QtWidgets.QWidget):
         if self.covered:
             self.scroller.verticalScrollBar().setValue(self.scroll_at)
         self.covered = False
-        self.earlier.setEnabled(True)
-        self.later.setEnabled(self.neighbour(True) is not None)
+        self.earlier.setEnabled(False)
+        self.later.setEnabled(True)
 
     def single(self, item: dict, lang: str) -> None:
         self.grid_holder.hide()
@@ -1378,6 +1447,7 @@ class TopicScreen(QtWidgets.QWidget):
             size = QtCore.QSize(self.win.px(190), self.win.px(64))
             if self.back_button.size() != size:
                 self.back_button.setFixedSize(size)
+            balance(self.bar, self.left_pad, self.right_pad, [self.back_button], [], self.back_button)
             return
         arrow = self.earlier.size()
         if arrow.width() <= 0 or arrow.height() <= 0:
@@ -1385,6 +1455,8 @@ class TopicScreen(QtWidgets.QWidget):
         wide = max(arrow.width(), self.back_button.sizeHint().width())
         if self.back_button.size() != QtCore.QSize(wide, arrow.height()):
             self.back_button.setFixedSize(wide, arrow.height())
+        balance(self.bar, self.left_pad, self.right_pad, [self.back_button],
+                [self.earlier, self.later], self.back_button)
 
     def showEvent(self, ev):
         super().showEvent(ev)
@@ -1397,7 +1469,9 @@ class TopicScreen(QtWidgets.QWidget):
             self.place_the_words(self.lang())
 
     def hideEvent(self, ev):
-        # Leaving the topic by any way out gives the small screen back.
+        # Leaving the topic by any way out gives the small screen back, and ends the tour.
+        self.stop_the_tour()
+        self.titled = False
         self.give_back_the_side()
         super().hideEvent(ev)
 

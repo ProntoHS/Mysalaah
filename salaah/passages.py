@@ -26,7 +26,7 @@ from .audio import WHOLE, Span
 from .mosque import MosqueScreen
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .reading import RECITE_SHARE
-from .render import ArrowButton, Fonts, TextBox, arrows_to_the_edge, edge_px
+from .render import ArrowButton, Fonts, TextBox, arrows_to_the_edge, balance, edge_px, pads
 
 # The Arabic is never drawn smaller than this (at 1080p), nor larger.
 ARABIC_FLOOR = 34
@@ -499,11 +499,12 @@ class PassageReader(QtWidgets.QWidget):
         self.back_button.setObjectName("readerBack" if self.large else "backButton")
         self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.back_button.clicked.connect(self.back.emit)
-        # TOP-ALIGNED ON THE KALIMA (2.99): the play button is the Qur'an's size now, 1.8 times the
-        # arrows, so a centred bar would drop Back and the arrows below where the six kalima's own
-        # banner has them. At the top they stay put and the play button hangs below them.
-        top = Qt.AlignmentFlag.AlignTop if self.large else Qt.AlignmentFlag(0)
-        bar.addWidget(self.back_button, 0, top)
+        # CENTRED IN THE BAR AGAIN (3.00), like the Qur'an reader's. 2.99 top-aligned Back and the
+        # arrows so that the bigger play button hung below them -- and Harry saw the play button
+        # "sat further down compared to rest of banner": the Knowledge banners stood higher than
+        # the Qur'an's. They are all lowered to the Qur'an's line now (render.balance), and
+        # everything in this bar is centred on the play button as it is there.
+        bar.addWidget(self.back_button)
 
         self.say_button = QtWidgets.QPushButton("" if self.large else PLAY)
         self.say_button.setObjectName("reciteButton")
@@ -514,8 +515,18 @@ class PassageReader(QtWidgets.QWidget):
 
         self.title = QtWidgets.QLabel()
         self.title.setObjectName("readerTitle")
-        bar.addWidget(self.title, 0, top)
-        bar.addStretch(1)
+        self.bar = bar
+        if self.large:
+            # THE TITLE IN THE MIDDLE OF THE BAR (3.00), with Back and play balanced by the arrows
+            self.left_pad, self.right_pad = pads(bar)
+            bar.addSpacerItem(self.left_pad)
+            bar.addStretch(1)
+            bar.addWidget(self.title, 0, Qt.AlignmentFlag.AlignVCenter)
+            bar.addStretch(1)
+            bar.addSpacerItem(self.right_pad)
+        else:
+            bar.addWidget(self.title)
+            bar.addStretch(1)
 
         # The language buttons that sat here have gone, with the matching row on the Qur'an
         # screen. See the note on ReadingScreen: the mat asks for a language once, in Settings,
@@ -532,9 +543,9 @@ class PassageReader(QtWidgets.QWidget):
             b.clicked.connect(lambda _=False, f=forward: self.turn(f))
         self.where = QtWidgets.QLabel()
         self.where.setObjectName("readerWhere")
-        bar.addWidget(self.earlier, 0, top)
+        bar.addWidget(self.earlier)
         bar.addWidget(self.where)
-        bar.addWidget(self.later, 0, top)
+        bar.addWidget(self.later)
         # "1 of 6" has gone from the kalima: the arrows grey at either end and say the same.
         self.where.setVisible(not self.large)
         outer.addLayout(bar)
@@ -601,6 +612,8 @@ class PassageReader(QtWidgets.QWidget):
         if self.say_button.size() != QtCore.QSize(side, side):
             self.say_button.setFixedSize(side, side)
             self.draw_say_mark()
+        balance(self.bar, self.left_pad, self.right_pad, [self.back_button, self.say_button],
+                [self.earlier, self.later], self.back_button)
 
     def draw_say_mark(self) -> None:
         """The drawn play mark, or the stop square in the same ring, as on the Qur'an pages."""

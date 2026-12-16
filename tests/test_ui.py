@@ -15080,6 +15080,80 @@ class CalledWordsTest(unittest.TestCase):
                          "a small screen does not get the same treatment as the mat's own")
 
 
+class TheGlobeOf300Test(unittest.TestCase):
+    """3.00: the spinning globe is Harry's `earth turn kaaba.mp4`, and the way to the Kaaba is red.
+
+    Harry, 15 December 2026: "I want to replace the spinning globe in world page with this one
+    instead. the placement on screen will stay the same, you will have to add the origin line to
+    the Kaaba like before. also change colour of origin point and line to the same red like the
+    others on the mat."
+    """
+
+    def screen(self, theme="light"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, place="Bury", latitude=53.593, longitude=-2.298),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1024, 600)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        w.tick()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        w.open_world()
+        settle(4)
+        globe = w.world_screen.world
+        globe.film.stop()
+        return w, globe
+
+    @staticmethod
+    def pixels_like(image, colour, within=34):
+        want = QtGui.QColor(colour)
+        n = 0
+        for y in range(0, image.height(), 2):
+            for x in range(0, image.width(), 2):
+                c = QtGui.QColor(image.pixel(x, y))
+                if (abs(c.red() - want.red()) < within and abs(c.green() - want.green()) < within
+                        and abs(c.blue() - want.blue()) < within):
+                    n += 1
+        return n
+
+    def drawn(self, globe, frame):
+        globe.film.jumpToFrame(frame)
+        shot = QtGui.QImage(globe.size(), QtGui.QImage.Format.Format_ARGB32)
+        shot.fill(0)
+        globe.render(shot)
+        return shot
+
+    def test_the_globe_is_the_one_hundred_and_twenty_frame_earth(self):
+        w, globe = self.screen()
+        self.assertEqual(120, globe.film.frameCount())
+        self.assertEqual(120, globe.globe.frames)
+        self.assertEqual("keep", globe.turns, "a coloured earth must not be turned over")
+
+    def test_the_line_and_the_mats_ring_are_the_mats_red(self):
+        from salaah.ui import BRICK
+        for theme in ("light", "colour"):
+            with self.subTest(theme):
+                w, globe = self.screen(theme)
+                shot = self.drawn(globe, 100)       # Makkah nearly dead centre: the whole line shows
+                self.assertGreater(self.pixels_like(shot, BRICK, 9), 60,
+                                   "the way to the Kaaba is not the mat's red")
+                self.assertLess(self.pixels_like(shot, w.colours().lapis, 14), 20,
+                                "there is still blue drawn on the globe")
+
+    def test_the_dark_screen_does_not_turn_the_earth_into_a_negative(self):
+        w, globe = self.screen("dark")
+        shot = self.drawn(globe, 100)
+        frame = globe.film.currentPixmap().scaled(*(globe.circle()[2],) * 2).toImage()
+        left = globe.circle()[0]
+        at = (shot.width() // 2 - 60, shot.height() // 2 + 90)      # a patch of Africa
+        a = QtGui.QColor(shot.pixel(*at))
+        b = QtGui.QColor(frame.pixel(at[0] - left, at[1] - globe.circle()[1]))
+        self.assertLess(abs(a.red() - b.red()) + abs(a.green() - b.green()) + abs(a.blue() - b.blue()), 90,
+                        "the earth was drawn inside out on the dark theme")
+
+
 class WorldScreenTest(unittest.TestCase):
     """The world tile: the earth turning, with the mat's own place on it and a line to the
     Kaaba. The maths is tested in test_core; this is about what actually gets drawn."""
@@ -15272,15 +15346,19 @@ class WorldScreenTest(unittest.TestCase):
         self.assertEqual(1, len(mats), "a mat that opted out is still drawing other mats")
         self.assertTrue(mats[0].mine)
 
-    def blue(self, widget):
-        """Where the line and the marker are: the globe is black and white, so anything blue
-        was drawn by us."""
+    def drawn_red(self, widget):
+        """Where the line and the marker are: the mat's red, exactly (3.00 -- it was blue on a
+        black and white earth; the earth is coloured now and has reddish mountains of its own,
+        so this asks for BRICK to within a few steps rather than for "reddish")."""
+        from salaah.ui import BRICK
+        want = QtGui.QColor(BRICK)
         shot = widget.grab().toImage()
         found = []
         for y in range(0, shot.height(), 2):
             for x in range(0, shot.width(), 2):
                 c = shot.pixelColor(x, y)
-                if c.blue() > c.red() + 40 and c.blue() > 80:
+                if (abs(c.red() - want.red()) < 9 and abs(c.green() - want.green()) < 9
+                        and abs(c.blue() - want.blue()) < 9):
                     found.append((x, y))
         return found
 
@@ -15325,7 +15403,7 @@ class WorldScreenTest(unittest.TestCase):
         left, top, side = world.circle()
         drawn = world.film.currentPixmap().scaled(side, side, Qt.AspectRatioMode.KeepAspectRatio)
         at = world.film.currentFrameNumber()
-        spots = self.blue(world)
+        spots = self.drawn_red(world)
         self.assertGreater(len(spots), 40, "nothing blue was drawn on the globe")
         mecca = w.world_screen.globe.at(at, *KAABA)
         target = (left + mecca.x * drawn.width(), top + mecca.y * drawn.width())
@@ -15337,11 +15415,11 @@ class WorldScreenTest(unittest.TestCase):
         here = self.window(place="Bury", where=(53.593, -2.298))
         here.open_corner("world")
         settle()
-        one = self.blue(here.world_screen.world)
+        one = self.drawn_red(here.world_screen.world)
         there = self.window(place="Cairo", where=(30.0444, 31.2357))
         there.open_corner("world")
         settle()
-        two = self.blue(there.world_screen.world)
+        two = self.drawn_red(there.world_screen.world)
         self.assertTrue(one and two)
         # The topmost blue is the home end of the line in both cases, and Bury is a long way
         # north of Cairo.
@@ -15408,35 +15486,31 @@ class WorldScreenTest(unittest.TestCase):
             floating.append(f"the screen itself ({type(w.world_screen).__name__})")
         self.assertEqual([], floating, f"not part of the window: {floating}")
 
-    def test_it_is_drawn_the_right_way_round_for_the_screen_it_is_on(self):
-        """The globe is drawn black on white like every other picture here, and turned inside
-        out for the dark screen. A white disc on a black screen at Fajr would be no good."""
-        inside = {}
+    def test_it_is_the_same_earth_on_every_screen(self):
+        """3.00: the globe is drawn in colour, so the dark screen no longer turns it inside out
+        (the black and white one was inverted there). Light and dark show the same picture,
+        and it is a picture of the world on both, not a grey wash."""
+        seen = {}
         for theme in ("dark", "light"):
             w = self.window(theme=theme)
             w.open_corner("world")
             settle()
             world = w.world_screen.world
+            world.film.stop()
+            world.film.jumpToFrame(100)
             shot = world.grab().toImage()
             left, top, side = world.circle()
             middle, spread = side / 2, side * 0.32
-            inside[theme] = [shot.pixelColor(int(left + middle + dx),
-                                             int(top + middle + dy)).red()
-                             for dx in range(-int(spread), int(spread), 7)
-                             for dy in range(-int(spread), int(spread), 7)]
-        dark, light = inside["dark"], inside["light"]
-        self.assertEqual(len(dark), len(light))
-        # Point for point, one is the other turned inside out. Allowing a few to disagree: the
-        # line drawn over the top is a different blue on the two screens.
-        odd = sum(1 for a, b in zip(dark, light) if abs(a + b - 255) > 30)
-        self.assertLess(odd, len(dark) * 0.08,
-                        f"{odd} of {len(dark)} points are not inverses of each other")
-        # And it is a picture of the world on both, not a grey wash on either.
-        for theme, seen in inside.items():
-            black = sum(1 for v in seen if v < 60) / len(seen)
-            white = sum(1 for v in seen if v > 195) / len(seen)
-            self.assertGreater(black, 0.2, f"{theme}: hardly anything is dark")
-            self.assertGreater(white, 0.2, f"{theme}: hardly anything is light")
+            seen[theme] = [shot.pixelColor(int(left + middle + dx), int(top + middle + dy))
+                           for dx in range(-int(spread), int(spread), 7)
+                           for dy in range(-int(spread), int(spread), 7)]
+        dark, light = seen["dark"], seen["light"]
+        odd = sum(1 for a, b in zip(dark, light)
+                  if abs(a.red() - b.red()) + abs(a.green() - b.green()) + abs(a.blue() - b.blue()) > 60)
+        self.assertLess(odd, len(dark) * 0.05, f"{odd} of {len(dark)} points differ between the themes")
+        for theme, colours in seen.items():
+            green = sum(1 for c in colours if c.green() > c.red() + 5 and c.green() > 60) / len(colours)
+            self.assertGreater(green, 0.3, f"{theme}: this is not a coloured earth")
 
 
 class CommunityColumnTest(unittest.TestCase):
@@ -15485,20 +15559,23 @@ class CommunityColumnTest(unittest.TestCase):
     def wind_to(self, screen, frame):
         """QMovie will only seek forward a frame at a time, so the film is walked there."""
         screen.world.film.stop()
-        while screen.world.film.currentFrameNumber() % 72 != frame:
+        while screen.world.film.currentFrameNumber() % 120 != frame:
             screen.world.film.jumpToNextFrame()
         settle()
         screen.relight()
         screen.world.repaint()
         settle()
 
-    def blue(self, widget):
+    def drawn_red(self, widget):
+        from salaah.ui import BRICK
+        want = QtGui.QColor(BRICK)
         shot = widget.grab().toImage()
         found = []
         for y in range(0, shot.height(), 2):
             for x in range(0, shot.width(), 2):
                 c = shot.pixelColor(x, y)
-                if c.blue() > c.red() + 40 and c.blue() > 80:
+                if (abs(c.red() - want.red()) < 9 and abs(c.green() - want.green()) < 9
+                        and abs(c.blue() - want.blue()) < 9):
                     found.append((x, y))
         return found
 
@@ -15569,21 +15646,21 @@ class CommunityColumnTest(unittest.TestCase):
         w = self.window()
         mats = self.pretend(w)
         screen = self.opened(w)
-        self.wind_to(screen, 19)
-        seen = [m for m in mats if screen.globe.at(19, m.latitude, m.longitude).seen]
+        self.wind_to(screen, 78)
+        seen = [m for m in mats if screen.globe.at(78, m.latitude, m.longitude).seen]
         self.assertEqual(4, len(seen), "the frame chosen does not show all four")
-        spots = self.blue(screen.world)
+        spots = self.drawn_red(screen.world)
         left, top, side = screen.world.circle()
         # Each mat's marker is its own island of blue. Finding blue within a marker's width of
         # every one of the four is the claim that all four were drawn.
         for mat in seen:
-            here = screen.globe.at(19, mat.latitude, mat.longitude)
+            here = screen.globe.at(78, mat.latitude, mat.longitude)
             target = (left + here.x * side, top + here.y * side)
             near = min(abs(x - target[0]) + abs(y - target[1]) for x, y in spots)
             self.assertLess(near, side * 0.05,
                             f"nothing drawn at {mat.name or 'a remote mat'}")
         # And the Kaaba end, which every line has to reach.
-        mecca = screen.globe.at(19, *KAABA)
+        mecca = screen.globe.at(78, *KAABA)
         target = (left + mecca.x * side, top + mecca.y * side)
         near = min(abs(x - target[0]) + abs(y - target[1]) for x, y in spots)
         self.assertLess(near, side * 0.06, "no line reaches the Kaaba")
@@ -15593,25 +15670,25 @@ class CommunityColumnTest(unittest.TestCase):
         blue on the picture than one does."""
         one = self.window()
         alone = self.opened(one)
-        self.wind_to(alone, 19)
-        few = len(self.blue(alone.world))
+        self.wind_to(alone, 78)
+        few = len(self.drawn_red(alone.world))
         many_window = self.window()
         self.pretend(many_window)
         crowd = self.opened(many_window)
-        self.wind_to(crowd, 19)
-        lots = len(self.blue(crowd.world))
+        self.wind_to(crowd, 78)
+        lots = len(self.drawn_red(crowd.world))
         self.assertGreater(lots, few * 1.8, f"one mat drew {few}, four drew {lots}")
 
     # -- the dots ----------------------------------------------------------------------------
 
     def test_a_mat_round_the_back_has_its_dot_dimmed(self):
-        """Bury and Sydney are 153 degrees apart, so they share the visible face for six frames
-        in seventy-two. A count of four beside one line would read as a fault; the dots are what
+        """Bury and Sydney are 153 degrees apart, so they share the visible face for fifteen frames
+        in a hundred and twenty. A count of four beside one line would read as a fault; the dots are what
         makes the number and the picture agree."""
         w = self.window()
         self.pretend(w)
         screen = self.opened(w)
-        self.wind_to(screen, 39)      # the Pacific facing us: Sydney only
+        self.wind_to(screen, 43)      # the Pacific facing us: Sydney only
         lit = {mat.name or "remote": pip.lit for pip, mat in screen.pips}
         self.assertEqual({"Bury": False, "Sydney": True, "Cairo": False, "Lahore": False}, lit)
 
@@ -15619,9 +15696,9 @@ class CommunityColumnTest(unittest.TestCase):
         w = self.window()
         self.pretend(w)
         screen = self.opened(w)
-        self.wind_to(screen, 39)
+        self.wind_to(screen, 43)
         self.assertFalse(dict((m.name, p) for p, m in screen.pips)["Bury"].lit)
-        self.wind_to(screen, 66)
+        self.wind_to(screen, 78)
         self.assertTrue(dict((m.name, p) for p, m in screen.pips)["Bury"].lit,
                         "Bury never came back round")
 
@@ -28572,7 +28649,9 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         the sea goes orange. So the sea is what is counted.
         """
         import numpy as np
-        for mode, wanted in (("dark", False), ("colour", True)):
+        # 3.00: the globe is one coloured film for every theme (it was black and white on light and
+        # dark), so the sea is blue on all three and none of them turns it over.
+        for mode, wanted in (("light", True), ("dark", True), ("colour", True)):
             with self.subTest(mode):
                 w = self.mat(mode, size=(1280, 720))
                 w.open_world()
@@ -32893,31 +32972,18 @@ class TheEditsOf285Test(unittest.TestCase):
             self.assertTrue(screen.where.isHidden(), name)
             self.assertFalse(screen.title.isHidden(), name)
 
-    def test_the_arrows_walk_the_whole_section_in_the_menus_order(self):
+    def test_the_arrows_stay_in_the_pillars_whatever_is_pressed(self):
+        """(3.00: they used to walk on through every topic in the menu's order.)"""
         w = self.window()
         screen = self.open(w, "pillars")
-        order = ["pillars"]
-        for _ in range(120):     # 75 pages across the seven topics (40 was enough for five)
-            if not screen.later.isEnabled():
-                break
+        for _ in range(120):
             screen.turn(True)
-            if screen.topic != order[-1]:
-                order.append(screen.topic)
-        self.assertEqual(["pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday"], order)
-        self.assertFalse(screen.later.isEnabled(), "after the last topic there is nothing next")
-        # and all the way back
-        back = [screen.topic]
+        self.assertEqual("pillars", screen.topic)
+        self.assertFalse(screen.later.isEnabled())
         for _ in range(120):
             screen.turn(False)
-            if w.corner_screen.currentWidget() is not screen:
-                break
-            if screen.topic != back[-1]:
-                back.append(screen.topic)
-        self.assertEqual(["friday", "hajj", "umrah", "names", "seerah", "fasting", "iman", "pillars"], back)
-        # 2.87: the < from the first topic goes on to the six kalima, which are before it in the
-        # menu, rather than out to the menu
-        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
-
+        self.assertEqual(("pillars", 0), (screen.topic, screen.at))
+        self.assertIs(screen, w.corner_screen.currentWidget())
     def test_the_names_picture_is_one_picture_for_every_theme_and_language_at_full_strength(self):
         from PIL import Image
         seen = set()
@@ -33072,39 +33138,25 @@ class TheEditsOf283Test(unittest.TestCase):
         for name in self.TOPICS:
             self.assertIn(name, [t.name for t in w.knowledge_menu.tiles], name)
 
-    def test_the_arrows_walk_the_pages_and_the_first_page_backs_out_to_the_menu(self):
+    def test_the_arrows_walk_the_pages_and_stop_at_both_ends(self):
         w = self.window()
         screen = self.open(w, "fasting")    # the pillars and six articles are one page each now
         count = len(screen.pages)
         self.assertGreater(count, 3)
+        self.assertFalse(screen.earlier.isEnabled())
         self.assertTrue(screen.later.isEnabled())
         for _ in range(count - 1):
             screen.turn(True)
         self.assertEqual(count - 1, screen.at)
-        self.assertTrue(screen.later.isEnabled(), "after the last page comes the next topic")
-        screen.turn(True)            # since 2.85: off the end is the next topic
-        self.assertEqual("seerah", screen.topic)
-        self.assertEqual(0, screen.at)
-        screen.turn(False)           # and back is the one before, from its last page
-        self.assertEqual("fasting", screen.topic)
-        self.assertEqual(count - 1, screen.at)
+        self.assertFalse(screen.later.isEnabled(), "3.00: after the last page there is nothing")
+        screen.turn(True)            # it used to go on to the next topic
+        self.assertEqual(("fasting", count - 1), (screen.topic, screen.at))
         for _ in range(count - 1):
             screen.turn(False)
         self.assertEqual(0, screen.at)
         screen.turn(False)
-        self.assertEqual("iman", screen.topic)
-        for _ in range(6):           # (2.96: the articles are a picture and six pages, from the last)
-            screen.turn(False)
-        self.assertEqual(0, screen.at)
-        screen.turn(False)
-        self.assertEqual("pillars", screen.topic)
-        for _ in range(5):           # (2.96: the pillars are a picture and five pages, from the last)
-            screen.turn(False)
-        self.assertEqual(0, screen.at)
-        screen.turn(False)           # before the first topic are the six kalima (2.87)
-        settle(10)
-        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
-
+        self.assertEqual(("fasting", 0), (screen.topic, screen.at), "< went out of the topic")
+        self.assertIs(screen, w.corner_screen.currentWidget())
     def test_back_goes_to_the_menu(self):
         w = self.window()
         screen = self.open(w, "iman")
@@ -33296,70 +33348,7 @@ class TheEditsOf287Test(unittest.TestCase):
         scale = screen.scroller.label.width() / screen.scroller.source.width()
         return int(x_src * scale), int(y_src * scale)
 
-    # The 99 names: the crawl
-
-    def test_the_names_take_themselves_down_the_page_when_opened(self):
-        w = self.window()
-        screen = self.open(w, "names")
-        crawl = screen.scroller.crawl
-        self.assertIsNotNone(crawl, "the page has no crawl")
-        crawl.set_off()
-        self.assertTrue(crawl.clock.isActive())
-        bar = screen.scroller.verticalScrollBar()
-        self.assertGreater(bar.maximum(), 3000)
-        for _ in range(100):
-            crawl.crawl()
-        self.assertGreater(bar.value(), 100, "the page did not move")
-
-    def test_the_crawl_arrives_at_the_foot_and_stops_there(self):
-        w = self.window()
-        screen = self.open(w, "names")
-        crawl = screen.scroller.crawl
-        crawl.set_off()
-        bar = screen.scroller.verticalScrollBar()
-        for _ in range(6000):
-            if not crawl.clock.isActive():
-                break
-            crawl.crawl()
-        self.assertEqual(bar.maximum(), bar.value())
-        self.assertFalse(crawl.clock.isActive())
-
-    def test_a_touch_ends_the_crawl_for_good(self):
-        w = self.window()
-        screen = self.open(w, "names")
-        crawl = screen.scroller.crawl
-        crawl.set_off()
-        for _ in range(20):
-            crawl.crawl()
-        tap(screen.scroller.viewport(), 50, 50, release=False)
-        self.assertFalse(crawl.clock.isActive())
-        was = screen.scroller.verticalScrollBar().value()
-        crawl.set_off()
-        self.assertFalse(crawl.clock.isActive(), "it set off again after being touched")
-        self.assertEqual(was, screen.scroller.verticalScrollBar().value())
-
-    def test_it_starts_again_from_the_top_each_time_the_page_is_opened(self):
-        w = self.window()
-        screen = self.open(w, "names")
-        first = screen.scroller.crawl
-        first.set_off()
-        for _ in range(50):
-            first.crawl()
-        tap(screen.scroller.viewport(), 50, 50, release=False)
-        self.open(w, "fasting")
-        screen = self.open(w, "names")
-        self.assertIsNot(first, screen.scroller.crawl)
-        self.assertEqual(0, screen.scroller.verticalScrollBar().value())
-        self.assertFalse(screen.scroller.crawl.taken_over)
-
-    def test_it_is_the_same_crawl_the_credits_page_uses(self):
-        from salaah.ui import CREDITS_CRAWL, TakesItselfToTheBottom
-        w = self.window()
-        screen = self.open(w, "names")
-        self.assertIsInstance(screen.scroller.crawl, TakesItselfToTheBottom)
-        self.assertEqual(CREDITS_CRAWL, screen.scroller.crawl.speed)
-
-    # The 99 names: the tiles
+    # The 99 names: the crawl was taken out at 3.00 (see TheEditsOf300Test for the tour that replaced it)
 
     def test_a_tile_opens_its_card_on_the_small_screen_and_the_long_picture_stays(self):
         for theme in ("light", "dark", "colour"):
@@ -33523,8 +33512,9 @@ class TheEditsOf287Test(unittest.TestCase):
     def test_the_arrows_step_through_the_names_while_one_is_open(self):
         w = self.window()
         screen = self.open(w, "names")
+        screen.stop_the_tour()
         screen.show_a_tile(1)
-        self.assertFalse(screen.earlier.isEnabled(), "nothing before the first name")
+        self.assertTrue(screen.earlier.isEnabled(), "from the first name < goes back to the title")
         self.assertTrue(screen.later.isEnabled())
         screen.later.click()
         self.assertEqual(2, screen.viewing)
@@ -33541,21 +33531,20 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertEqual(98, screen.viewing)
         screen.back_button.click()
         self.assertEqual(0, screen.viewing)
-        self.assertTrue(screen.earlier.isEnabled())
-        # the names are not the last topic since 2.92: Umrah and Hajj come after them
-        self.assertTrue(screen.later.isEnabled(), "after the names comes Umrah")
-
-    def test_the_cards_are_owned_by_the_page_and_neither_is_showing_until_a_name_is_touched(self):
+        self.assertFalse(screen.earlier.isEnabled(), "3.00: nothing before the names")
+        self.assertTrue(screen.later.isEnabled(), "and the first name comes next")
+    def test_the_cards_are_owned_by_the_page_and_the_big_one_is_not_showing_until_a_name_is_touched(self):
         """A card with no parent is a window of its own that nothing deletes (it leaked two with
         every mat window, which the globe's test counts); one that is a child and not hidden is
-        drawn over the page."""
+        drawn over the page. (3.00: the small screen's card is showing at once, with the title on
+        it, so it is on that screen; the big one stays hidden.)"""
         w = self.window()
         screen = self.open(w, "names")
-        for card in (screen.card_side, screen.tile_view):
-            self.assertIs(screen, card.parentWidget(), "a card with no page to belong to")
-            self.assertTrue(card.isHidden() or not card.isVisible(), "a card is showing over the picture")
-        self.assertFalse(screen.card_side.isVisible())
-
+        self.assertIs(screen, screen.tile_view.parentWidget(), "a card with no page to belong to")
+        self.assertTrue(screen.tile_view.isHidden() or not screen.tile_view.isVisible())
+        self.assertIsNotNone(screen.card_side.parentWidget(), "a card with no page to belong to")
+        self.assertIn(screen.card_side.window(), (w, w.side))
+        self.assertIs(screen.card_side, w.side.stack.currentWidget(), "the title is not on the small screen")
     def test_a_language_with_no_cards_of_its_own_shows_the_same_card(self):
         w = self.window()
         screen = self.open(w, "names")
@@ -33661,24 +33650,15 @@ class TheEditsOf287Test(unittest.TestCase):
         tap(film, x, y, to=(x + 400, y))
         self.assertIs(w.kalima_picture, w.corner_screen.currentWidget(), "a drag off the tile opened it")
 
-    def test_the_kalima_bar_goes_back_to_the_menu_and_its_arrows_to_wudu_and_the_pillars(self):
+    def test_the_kalima_bar_goes_back_to_the_menu_and_has_no_arrows(self):
+        """3.00: a picture of six things to touch has no slides for < and > to walk."""
         w = self.window()
         w.open_section("kalima")
         bar = w.kalima_picture.banner
         self.assertEqual(0, bar.back_button.mapTo(w.kalima_picture, QtCore.QPoint(0, 0)).x())
+        self.assertTrue(bar.earlier.isHidden() and bar.later.isHidden())
         bar.back_button.click()
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-        w.open_section("kalima")
-        bar.later.click()
-        settle(10)
-        self.assertIs(w.topic_screen, w.corner_screen.currentWidget())
-        self.assertEqual("pillars", w.topic_screen.topic)
-        w.open_section("kalima")
-        bar.earlier.click()
-        settle(10)
-        self.assertIs(w.topic_screen, w.corner_screen.currentWidget())
-        self.assertEqual("wudu", w.topic_screen.topic)
-
     def test_the_picture_takes_its_page_from_the_themes_paper(self):
         from salaah.theme import palette
         for theme in ("light", "dark", "colour"):
@@ -33687,41 +33667,19 @@ class TheEditsOf287Test(unittest.TestCase):
             settle(10)
             self.assertIn(palette().paper, w.kalima_picture.styleSheet(), theme)
 
-    def test_the_arrows_walk_the_whole_menu_from_wudu_to_friday_and_back(self):
+    def test_the_menu_and_the_order_agree_and_the_arrows_stay_in_each_topic(self):
         from salaah.ui import KNOWLEDGE_TILES
         from salaah.topics import ORDER
-        self.assertEqual(tuple(KNOWLEDGE_TILES), tuple(ORDER), "the arrows and the menu disagree about the order")
+        self.assertEqual(tuple(KNOWLEDGE_TILES), tuple(ORDER), "the menu and the order disagree")
         w = self.window()
-        w.open_topic("wudu")
-        seen = ["wudu"]
-
-        def here():
-            now = w.corner_screen.currentWidget()
-            if now is w.kalima_picture:
-                return "kalima"
-            return now.topic
-
-        def forward():
-            now = w.corner_screen.currentWidget()
-            (now.banner.later if hasattr(now, "banner") else now.later).click()
+        for name in ORDER:
+            if name == "kalima":
+                continue
+            w.open_topic(name)
             settle(5)
-
-        for _ in range(140):             # the topics have pages of their own to go through
-            if w.corner_screen.currentWidget() is w.topic_screen and not w.topic_screen.later.isEnabled():
-                break
-            forward()
-            if here() != seen[-1]:
-                seen.append(here())
-        self.assertEqual(list(ORDER), seen)
-        self.assertFalse(w.topic_screen.later.isEnabled(), "after the last topic there is nothing next")
-        for _ in range(140):
-            now = w.corner_screen.currentWidget()
-            if now is w.knowledge_menu:
-                break
-            (now.banner.earlier if hasattr(now, "banner") else now.earlier).click()
-            settle(5)
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-
+            for _ in range(140):
+                w.topic_screen.turn(True)
+            self.assertEqual(name, w.topic_screen.topic, f"> left {name}")
     def test_a_mat_with_the_code_and_no_pictures_still_has_its_arches(self):
         arches_for_the_kalima(self)
         w = self.window()
@@ -34450,21 +34408,24 @@ class TheKalimaBannerOf293Test(unittest.TestCase):
         top = widget.mapTo(root, QtCore.QPoint(0, 0))
         return top.x(), top.y(), widget.width(), widget.height()
 
-    def test_every_kalima_page_has_the_bar_of_the_page_it_came_from(self):
+    def test_every_kalima_page_has_the_bar_of_the_qurans_reader(self):
+        """(3.00: the parent has no arrows now, so the pages are measured against the Qur'an
+        reader's bar, which the Knowledge banners are all lowered to.)"""
         w = self.window()
-        w.open_section("kalima")
-        settle(10)
-        parent = w.kalima_picture.banner
-        mine = {name: self.where(getattr(parent, name), w)
-                for name in ("back_button", "earlier", "later")}
+        w.open_surah(1)
+        settle(30)
+        q = w.reader
+        q.match_buttons()
+        settle(5)
+        mine = {name: self.where(getattr(q, name), w) for name in ("back_button", "earlier", "later")}
         for i in range(6):
             with self.subTest(kalima=i + 1):
                 w.open_passage("kalima", i)
                 settle(10)
                 r = w.section_readers["kalima"]
                 for name, where in mine.items():
-                    got = self.where(getattr(r, "back_button" if name == "back_button" else name), w)
-                    self.assertEqual(where, got, f"{name} is not where, or as big as, the parent's")
+                    got = self.where(getattr(r, name), w)
+                    self.assertEqual(where, got, f"{name} is not where, or as big as, the Qur'an's")
                 self.assertEqual(int(r.earlier.height() * 1.8), r.say_button.height(),
                                  "the play button is the Qur'an's size, 1.8 times the arrows (2.99)")
                 self.assertEqual(r.say_button.height(), r.say_button.width())
@@ -34529,27 +34490,24 @@ class TheWuduTopicOf295Test(unittest.TestCase):
                 last = screen.companion.head.text()
                 self.assertTrue(first and last and first != last)
 
-    def test_the_arrows_go_from_wudu_to_the_kalima_and_back_and_back_leaves_for_the_menu(self):
+    def test_the_arrows_stay_in_wudu_and_back_leaves_for_the_menu(self):
         w = self.window()
         screen = self.open(w, "wudu")
-        self.assertFalse(screen.earlier.isEnabled() and screen.at > 0)
-        screen.at = 8
+        self.assertFalse(screen.earlier.isEnabled())
+        screen.at = len(screen.pages) - 1
         screen.show_page()
         settle(8)
+        self.assertFalse(screen.later.isEnabled())
         screen.turn(True)
         settle(10)
-        self.assertIs(w.kalima_picture, w.corner_screen.currentWidget())
-        w.kalima_picture.banner.later.click()
-        settle(10)
-        self.assertEqual("pillars", w.topic_screen.topic)
-        w.open_section("kalima")
-        w.kalima_picture.banner.earlier.click()
-        settle(10)
-        self.assertEqual("wudu", w.topic_screen.topic)
+        self.assertIs(screen, w.corner_screen.currentWidget(), "> left Wu'du")
+        screen.at = 0
+        screen.show_page()
+        screen.turn(False)
+        self.assertIs(screen, w.corner_screen.currentWidget(), "< left Wu'du")
         w.topic_screen.back_button.click()
         settle(10)
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-
     def test_the_head_and_ears_pages_have_the_banner_of_every_other_topic(self):
         w = self.window()
         wudu = self.open(w, "wudu").back_button.size()
@@ -34633,18 +34591,17 @@ class ThePictureTopicsOf296Test(unittest.TestCase):
                 self.assertEqual(mirrored, belief.film_panel.taps[0][0] > belief.film_panel.taps[1][0],
                                  "Allah is first, and on the right in Arabic and Urdu")
 
-    def test_the_arrows_walk_the_picture_then_every_page_then_the_next_topic(self):
+    def test_the_arrows_walk_the_picture_then_every_page_and_stop(self):
         w = self.window()
         screen = self.open(w, "pillars")
         seen = []
         for _ in range(6):
             seen.append((screen.topic, screen.at))
             screen.turn(True)
-        self.assertEqual([("pillars", i) for i in range(6)], seen)
-        self.assertEqual(("iman", 0), (screen.topic, screen.at), "off the last pillar, the next topic")
+        self.assertEqual([("pillars", i) for i in range(6)], seen[:6])
+        self.assertEqual(("pillars", 5), (screen.topic, screen.at), "off the last pillar it stays")
         screen.turn(False)
-        self.assertEqual(("pillars", 5), (screen.topic, screen.at), "and back to the last pillar")
-
+        self.assertEqual(("pillars", 4), (screen.topic, screen.at))
     def test_the_labels_are_drawn_on_the_film_and_move_with_it(self):
         w = self.window()
         screen = self.open(w, "iman")
@@ -34813,9 +34770,7 @@ class TheTouchScrollingOf298Test(unittest.TestCase):
         screen = self.open(w, "names")
         settle(10)
         sc = screen.scroller
-        if sc.crawl is not None:
-            sc.crawl.taken_over = True
-            sc.crawl.clock.stop()
+        screen.stop_the_tour()
         sc.verticalScrollBar().setValue(1000)
         return screen, sc
 
@@ -34985,14 +34940,13 @@ class TheTouchScrollingOf298Test(unittest.TestCase):
         self.drag(sc.label, 300, 300, 301, steps=1)
         self.assertFalse(t.carry.isActive(), "a tap set the page going")
 
-    def test_the_first_touch_still_ends_the_names_crawl(self):
+    def test_the_first_touch_still_ends_the_names_tour(self):
+        """(3.00: it ended the crawl, which has gone; it ends the tour of the names in its place.)"""
         w = self.window()
         screen = self.open(w, "names")
-        crawl = screen.scroller.crawl
-        crawl.set_off()
+        self.assertTrue(screen.tour.isActive())
         self.drag(screen.scroller.label, 300, 500, 400)
-        self.assertTrue(crawl.taken_over)
-        self.assertFalse(crawl.clock.isActive())
+        self.assertFalse(screen.tour.isActive())
 
 
 class TheWuduMenuOf298UiTest(unittest.TestCase):
@@ -35263,21 +35217,333 @@ class TheKalimasOf299Test(unittest.TestCase):
         self.assertGreater(QtGui.QColor(img.pixel(int(left + 60 * scale), int(top + 300 * scale))).lightness(), 200,
                            "no card behind the green ink")
 
-    def test_the_play_button_is_the_qurans_size_and_the_back_and_arrows_stay_where_they_were(self):
+    def test_the_play_button_is_the_qurans_size_and_the_back_and_arrows_are_where_the_qurans_are(self):
         from salaah.reading import RECITE_SHARE
         w = self.window()
         r = self.kalima(w, 0)
         self.assertEqual(int(r.earlier.height() * RECITE_SHARE), r.say_button.height())
-        w.open_section("kalima")
+        w.open_surah(1)
+        settle(30)
+        q = w.reader
+        q.match_buttons()
         settle(5)
-        bar = w.kalima_picture.banner
         w.open_passage("kalima", 0)
         settle(10)
         for name in ("back_button", "earlier", "later"):
-            a = getattr(bar, name).mapTo(w, QtCore.QPoint(0, 0))
+            a = getattr(q, name).mapTo(w, QtCore.QPoint(0, 0))
             b = getattr(r, name).mapTo(w, QtCore.QPoint(0, 0))
-            self.assertEqual((a.x(), a.y()), (b.x(), b.y()), f"{name} moved off the parent's place")
-
+            self.assertEqual((a.x(), a.y()), (b.x(), b.y()), f"{name} is not where the Qur'an's is")
     def test_the_quran_reader_is_untouched_by_the_kalima_play_change(self):
         from salaah.reading import RECITE_SHARE
         self.assertEqual(1.8, RECITE_SHARE)
+
+
+class TheEditsOf300Test(unittest.TestCase):
+    """3.00. Harry, 15 December 2026: the Knowledge banners stand where the Qur'an reader's does
+    and keep their titles in the middle; < and > stay inside the topic they are in; the 99 names
+    open on a title and press their own buttons, two seconds apart, instead of scrolling."""
+
+    def window(self, lang="en", theme="light", side=True, size=(1920, 1080)):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=True, place="Bury", lang=lang, volume=60),
+                       scale=1.0, save_settings=False, aspect=None, side=side)
+        w.resize(*size)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def topic(self, w, name):
+        w.open_topic(name)
+        settle(15)
+        screen = w.topic_screen
+        screen.match_buttons()
+        settle(5)
+        return screen
+
+    @staticmethod
+    def where(widget, window):
+        top = widget.mapTo(window, widget.rect().topLeft())
+        return top.x(), top.y(), widget.width(), widget.height()
+
+    def bars(self, w):
+        """Every Knowledge banner and the Qur'an's, as (name, Back, the arrow, the title)."""
+        out = []
+        w.open_section("kalima")
+        settle(20)
+        k = w.kalima_picture
+        out.append(("the kalima menu", k.banner.back_button, None, k.banner.title))
+        w.open_passage("kalima", 0)
+        settle(20)
+        r = w.section_readers["kalima"]
+        r.match_buttons()
+        settle(5)
+        out.append(("a kalima", r.back_button, r.later, r.title))
+        for name in ("pillars", "wudu", "names"):
+            s = self.topic(w, name)
+            out.append((name, s.back_button, s.later, s.title))
+        w.open_surah(1)
+        settle(30)
+        q = w.reader
+        q.match_buttons()
+        settle(5)
+        out.append(("the Qur'an", q.back_button, q.later, q.title))
+        return out
+
+    # -- 1: the banners stand where the Qur'an reader's does ---------------------------------
+
+    def test_every_knowledge_banner_stands_on_the_qurans_line(self):
+        for size in ((1920, 1080), (1280, 720)):
+            with self.subTest(size):
+                w = self.window(size=size)
+                bars = self.bars(w)
+                quran = self.where(bars[-1][1], w)[1]
+                for name, back, arrow, _ in bars:
+                    self.assertLessEqual(abs(self.where(back, w)[1] - quran), 1,
+                                         f"{name}: Back is not where the Qur'an's is")
+                    if arrow is not None:
+                        self.assertLessEqual(abs(self.where(arrow, w)[1] - quran), 1,
+                                             f"{name}: the arrows are not where the Qur'an's are")
+
+    def test_a_banner_with_its_arrows_keeps_its_title_in_the_middle_too(self):
+        """The Banner has two shapes: the kalima menu's, with no arrows, and the one with < >
+        (DuaMenu's titled form, which no screen uses at the moment). Both are balanced."""
+        from salaah.render import Banner
+        w = self.window()
+        holder = QtWidgets.QWidget(w)
+        holder.setGeometry(0, 0, w.width(), 200)
+        lay = QtWidgets.QVBoxLayout(holder)
+        lay.setContentsMargins(0, 0, 0, 0)
+        bar = Banner(w, "A title of some length")
+        lay.addWidget(bar)
+        holder.show()
+        for arrowless in (False, True):
+            with self.subTest(arrowless=arrowless):
+                if arrowless:
+                    bar.without_arrows()
+                bar.match_buttons()
+                settle(10)
+                bar.match_buttons()
+                settle(5)
+                x, _, wide, _ = self.where(bar.title, holder)
+                self.assertLessEqual(abs(x + wide / 2 - holder.width() / 2), 3,
+                                     f"the title is at {x + wide / 2} of {holder.width()}")
+        holder.close()
+        holder.deleteLater()
+
+    def test_the_kalimas_play_button_is_level_with_back_and_the_arrows(self):
+        w = self.window()
+        w.open_passage("kalima", 2)
+        settle(20)
+        r = w.section_readers["kalima"]
+        r.match_buttons()
+        settle(5)
+        play = self.where(r.say_button, w)
+        for name, other in (("Back", r.back_button), ("the arrows", r.later)):
+            here = self.where(other, w)
+            self.assertLessEqual(abs((play[1] + play[3] / 2) - (here[1] + here[3] / 2)), 1,
+                                 f"the play button's middle is not level with {name}")
+
+    def test_every_knowledge_bar_is_as_tall_as_the_quran_readers(self):
+        """The way the bars come to stand on one line: each is as tall as a play button would
+        make it, 1.8 times the arrows, with everything centred in that."""
+        from salaah.render import RECITE_SHARE
+        w = self.window()
+        w.open_section("kalima")
+        settle(20)
+        banner = w.kalima_picture.banner
+        s = self.topic(w, "pillars")
+        for name, back, pad in (("the kalima menu", banner.back_button, banner.left_pad),
+                                ("pillars", s.back_button, s.left_pad)):
+            self.assertEqual(int(back.height() * RECITE_SHARE), pad.sizeHint().height(), name)
+
+    # -- 4: the titles are in the middle of the banner ----------------------------------------
+
+    def test_every_knowledge_title_is_in_the_middle_of_the_screen(self):
+        for lang in ("en", "fr", "ur"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                for name, _, _, title in self.bars(w)[:-1]:
+                    x, _, wide, _ = self.where(title, w)
+                    self.assertLessEqual(abs(x + wide / 2 - w.width() / 2), 3,
+                                         f"{name}: the title is at {x + wide / 2} of {w.width()}")
+
+    # -- 2: < and > stay in the topic ----------------------------------------------------------
+
+    def test_the_arrows_stay_inside_the_topic_they_are_in(self):
+        w = self.window()
+        for name in ("pillars", "wudu", "iman", "fasting", "seerah", "umrah", "hajj", "friday"):
+            with self.subTest(name):
+                s = self.topic(w, name)
+                self.assertEqual(name, s.topic)
+                self.assertEqual(0, s.at)
+                self.assertFalse(s.earlier.isEnabled(), "< is live on the first page")
+                s.turn(False)
+                self.assertEqual((name, 0), (s.topic, s.at), "< left the topic from its first page")
+                last = len(s.pages) - 1
+                for _ in range(last):
+                    s.turn(True)
+                self.assertEqual((name, last), (s.topic, s.at))
+                self.assertFalse(s.later.isEnabled(), "> is live on the last page")
+                s.turn(True)
+                self.assertEqual((name, last), (s.topic, s.at), "> went on to the next topic")
+                self.assertIs(s, w.corner_screen.currentWidget(), "another screen opened")
+
+    def test_back_still_leads_out_of_a_topic(self):
+        w = self.window()
+        s = self.topic(w, "pillars")
+        s.turn(True)
+        s.pressed_back()
+        self.assertEqual(0, s.at)
+        s.pressed_back()
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
+    def test_the_six_kalima_menu_has_no_arrows_and_the_kalima_pages_stop_at_their_ends(self):
+        w = self.window()
+        w.open_section("kalima")
+        settle(20)
+        banner = w.kalima_picture.banner
+        self.assertTrue(banner.earlier.isHidden() and banner.later.isHidden())
+        w.open_passage("kalima", 0)
+        settle(20)
+        r = w.section_readers["kalima"]
+        self.assertFalse(r.earlier.isEnabled())
+        r.turn(False)
+        self.assertEqual(0, r.at)
+        w.open_passage("kalima", 5)
+        settle(20)
+        self.assertFalse(r.later.isEnabled())
+        r.turn(True)
+        self.assertEqual(5, r.at)
+
+    def test_the_99_names_walk_the_title_then_one_to_ninety_nine_and_stop(self):
+        w = self.window()
+        s = self.topic(w, "names")
+        s.stop_the_tour()
+        self.assertTrue(s.titled)
+        self.assertFalse(s.earlier.isEnabled())
+        s.turn(False)
+        self.assertTrue(s.titled, "< from the title went somewhere")
+        s.turn(True)
+        self.assertEqual(1, s.viewing)
+        s.turn(False)
+        self.assertTrue(s.titled and s.viewing == 0, "< from name 1 is not the title")
+        for n in range(1, 100):
+            s.turn(True)
+            self.assertEqual(n, s.viewing)
+        self.assertFalse(s.later.isEnabled())
+        s.turn(True)
+        self.assertEqual(("names", 99), (s.topic, s.viewing), "> went past name 99")
+        self.assertTrue(s.card_side.path.endswith("99.png"), "> put another card up after the last")
+        self.assertEqual(99, s.scroller.lit)
+        self.assertFalse(s.later.isEnabled())
+
+    # -- 3: the 99 names ------------------------------------------------------------------------
+
+    def test_the_names_open_on_the_title_on_the_small_screen(self):
+        w = self.window()
+        s = self.topic(w, "names")
+        self.assertTrue(s.titled)
+        self.assertTrue(s.card_side.path.endswith("names/title.png"), s.card_side.path)
+        self.assertIs(s.card_side, w.side.stack.currentWidget())
+        self.assertFalse(s.scroller.isHidden(), "the long picture went away")
+        self.assertTrue(s.tour.isActive())
+        self.assertEqual(2000, s.tour.interval())
+
+    def test_the_title_picture_is_a_card_of_the_cards_size(self):
+        from PIL import Image
+        with Image.open(ASSETS / "content" / "topics" / "names" / "title.png") as title, \
+                Image.open(ASSETS / "content" / "topics" / "names" / "cards" / "01.png") as card:
+            self.assertEqual(card.size, title.size)
+
+    def test_the_tour_shows_each_name_in_turn_and_ends_on_the_last(self):
+        w = self.window()
+        s = self.topic(w, "names")
+        for n in range(1, 100):
+            s.tour_tick()
+            self.assertEqual(n, s.viewing, f"the tour is not on name {n}")
+            self.assertTrue(s.card_side.path.endswith(f"names/cards/{n:02d}.png"), s.card_side.path)
+            self.assertEqual(n, s.scroller.lit, "the name is not marked on the long picture")
+            self.assertIs(s.card_side, w.side.stack.currentWidget())
+        self.assertFalse(s.tour.isActive(), "the tour goes on after name 99")
+        s.tour_tick()
+        self.assertEqual(99, s.viewing)
+
+    def test_the_tour_runs_on_its_own_clock(self):
+        w = self.window()
+        s = self.topic(w, "names")
+        s.tour.setInterval(40)
+        s.tour.start()
+        for _ in range(100):
+            QtCore.QThread.msleep(20)
+            settle(2)
+            if s.viewing >= 2:
+                break
+        self.assertGreaterEqual(s.viewing, 2, "the timer did not press the tiles")
+
+    def test_a_touch_ends_the_tour_for_good(self):
+        for how in ("tile", "arrow", "back", "picture"):
+            with self.subTest(how):
+                w = self.window()
+                s = self.topic(w, "names")
+                s.tour_tick()
+                s.tour_tick()
+                if how == "tile":
+                    s.chose_a_name(40)
+                elif how == "arrow":
+                    s.later.click()
+                elif how == "back":
+                    s.pressed_back()
+                else:
+                    tap(s.scroller.viewport(), 50, 50, release=False)
+                self.assertFalse(s.tour.isActive())
+                here = s.viewing
+                for _ in range(5):
+                    s.tour_tick()
+                self.assertEqual(here, s.viewing, "the tour went on after a touch")
+
+    def test_a_name_opened_by_anything_but_the_tour_ends_the_tour(self):
+        """The tour asks whether it is still the one showing: if another hand has put a different
+        name up, or taken the title away, it lets go rather than snatch the screen back."""
+        w = self.window()
+        s = self.topic(w, "names")
+        s.tour_tick()
+        s.tour_tick()
+        s.show_a_tile(50)
+        s.tour_tick()
+        self.assertEqual(50, s.viewing, "the tour pulled the screen back from the name chosen")
+        self.assertFalse(s.tour.isActive())
+
+    def test_the_long_picture_no_longer_scrolls_itself(self):
+        w = self.window()
+        s = self.topic(w, "names")
+        self.assertFalse(hasattr(s.scroller, "crawl"), "the page still has an auto scroll")
+        s.stop_the_tour()
+        settle(60)
+        self.assertEqual(0, s.scroller.verticalScrollBar().value())
+
+    def test_without_a_small_screen_there_is_no_tour(self):
+        w = self.window(side=False)
+        s = self.topic(w, "names")
+        self.assertFalse(s.tour.isActive())
+        self.assertFalse(s.titled)
+        s.turn(True)
+        self.assertEqual(1, s.viewing)
+        s.turn(False)
+        self.assertEqual(0, s.viewing)
+        self.assertFalse(s.titled)
+
+    def test_leaving_the_names_gives_the_small_screen_back(self):
+        w = self.window()
+        s = self.topic(w, "names")
+        s.pressed_back()
+        self.assertIsNot(s.card_side, w.side.stack.currentWidget())
+        self.assertFalse(s.tour.isActive())
+        w2 = self.window()
+        s2 = self.topic(w2, "names")
+        s2.back.emit()
+        w2.open_the_knowledge_menu()
+        settle(10)
+        self.assertFalse(s2.tour.isActive(), "the tour runs on in a screen nobody can see")
+        self.assertIsNot(s2.card_side, w2.side.stack.currentWidget())

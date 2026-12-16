@@ -80,7 +80,7 @@ LIST_BAR = 84
 #: twice Back's height (2 x 58 = 116) with a mark at 0.62 (72px). Back is now the arrows' height
 #: (64), so 1.8 x 64 = 115 keeps the button where it was, and the mark is what grows: 0.78 of it
 #: is 90px, a quarter bigger, without the bar getting any taller.
-RECITE_SHARE = 1.8
+from .render import RECITE_SHARE       # 3.00: lives in render, beside the drop it sets
 RECITE_MARK = 0.78
 
 #: How much bigger everything in a surah row is drawn at each width. Three columns is what the

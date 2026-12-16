@@ -28,7 +28,7 @@ frame -- see globe.py for how the app knows where anything is on it. The Kaaba e
 needs no marker: the animator drew one, it turns with the globe, and the measurement that places
 the line was taken from that marker, so the line ends on it.
 
-The line is dotted rather than solid because it is a route and not a border, and blue because
+The line is dotted rather than solid because it is a route and not a border, and red because
 everything drawn over the app's black and white is.
 """
 from __future__ import annotations
@@ -229,8 +229,12 @@ class TurningWorld(QtWidgets.QWidget):
         # it is drawn on can be a 7" panel or a monitor, and a line that is four pixels either
         # way is a rope on one and a thread on the other.
         thick = max(2.0, wide / 85)
-        blue = QtGui.QColor(colours.lapis)
-        paper = QtGui.QColor(colours.paper)
+        # 3.00: THE MAT'S RED, not the theme's blue -- Harry: "change colour of origin point and line
+        # to the same red like the others on the mat". The Back buttons and the countdown use it.
+        from .ui import BRICK                  # ui imports this module, so not at the top
+        red = QtGui.QColor(BRICK)
+        # The casing is always the globe's own cream: the picture is the same on every theme now.
+        paper = QtGui.QColor("#FCF8EC")
 
         def dotted(width: float, colour: QtGui.QColor) -> QtGui.QPen:
             pen = QtGui.QPen(colour, width)
@@ -247,13 +251,13 @@ class TurningWorld(QtWidgets.QWidget):
         for mat in (self.mats or [Mat(*self.home, "", True)]):
             spot = mat.latitude, mat.longitude
             run = self.globe.route(at, spot, KAABA)
-            # Laid down twice: once in the background's own colour a little wider, then the blue
+            # Laid down twice: once in the background's own colour a little wider, then the red
             # over it. The route crosses land and sea, which on this globe are black and white,
-            # and one blue would be lost on one of them. The casing gives it an edge on whichever
+            # and one red would be lost on one of them. The casing gives it an edge on whichever
             # it is crossing and disappears into the other.
             if len(run) > 1:
                 line = QtGui.QPolygonF([place(s) for s in run])
-                for pen in (dotted(thick * 2.1, paper), dotted(thick, blue)):
+                for pen in (dotted(thick * 2.1, paper), dotted(thick, red)):
                     p.setPen(pen)
                     p.drawPolyline(line)
             here = self.globe.at(at, *spot)
@@ -267,9 +271,9 @@ class TurningWorld(QtWidgets.QWidget):
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.setPen(QtGui.QPen(paper, thick * 2.1))
             p.drawEllipse(middle, size, size)
-            p.setPen(QtGui.QPen(blue, thick * 1.1))
+            p.setPen(QtGui.QPen(red, thick * 1.1))
             p.drawEllipse(middle, size, size)
-            p.setBrush(blue)
+            p.setBrush(red)
             p.setPen(Qt.PenStyle.NoPen)
             p.drawEllipse(middle, size * 0.36, size * 0.36)
         p.end()

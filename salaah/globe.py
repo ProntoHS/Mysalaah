@@ -82,8 +82,8 @@ class Globe:
 
     # What the measurement came to for the globe that ships with the app. Kept here as a
     # fallback so a mat missing the file still draws something sensible rather than nothing.
-    FALLBACK = {"centre": [0.5, 0.5], "radius": 0.413623, "tilt": 9.978,
-                "start": -0.66, "per_frame": 5.10918, "frames": 72}
+    FALLBACK = {"centre": [0.50024, 0.50044], "radius": 0.413879, "tilt": 21.92,
+                "start": -28.073, "per_frame": -3.0, "frames": 120}
 
     def __init__(self, folder: Path):
         self.folder = Path(folder)

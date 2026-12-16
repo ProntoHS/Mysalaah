@@ -171,6 +171,55 @@ class ArrowButton(QtWidgets.QPushButton):
         painter.drawPath(path)
 
 
+#: How much taller the play button is than the arrows: the Qur'an reader's bar is as tall as it.
+RECITE_SHARE = 1.8
+
+
+def pads(bar) -> tuple:
+    """Two spacers for either side of a bar's title, which [balance] sets. Put them in the bar
+    in this order: Back (and play), left pad, stretch, TITLE, stretch, right pad, the arrows."""
+    left = QtWidgets.QSpacerItem(0, 0, QtWidgets.QSizePolicy.Policy.Fixed,
+                                 QtWidgets.QSizePolicy.Policy.Minimum)
+    right = QtWidgets.QSpacerItem(0, 0, QtWidgets.QSizePolicy.Policy.Fixed,
+                                  QtWidgets.QSizePolicy.Policy.Minimum)
+    return left, right
+
+
+def balance(bar, left_pad, right_pad, left: list, right: list, back=None) -> None:
+    """Two things a Knowledge bar is given, both asked of the sizes the buttons really have.
+
+    THE TITLE IN THE MIDDLE OF THE BAR (3.00: "move the title in banner during knowledge options
+    to the centre of the banner screen"), not in what is left between Back and the arrows:
+    whichever side is narrower is padded to the width of the other. [left] and [right] are the
+    widgets either side of the title; hidden ones take no room.
+
+    THE BAR AS TALL AS THE QUR'AN READER'S. Its bar is as tall as its play button, 1.8 times the
+    arrows, with Back, the title and the arrows centred in that, so they stand half the
+    difference lower than on a bar of their own height. Harry, 15 December 2026: "the quran
+    recitation banner sits slightly down so its play button fits nicely whereas the top banner
+    during knowledge menu and 6 kalima menu sits slightly higher ... make banner placement
+    similar to quran recitation." The pads are as tall as the play button would be, so the bar
+    is, and everything in it is centred in the same room. [back] is the button whose height the
+    arrows' is.
+    """
+    def room(widgets) -> int:
+        shown = [w for w in widgets if not w.isHidden()]
+        # Each widget costs one gap, so a side with none still counts the gaps round its pad.
+        width = sum(max(w.width(), w.sizeHint().width()) if w.width() <= 1 else w.width()
+                    for w in shown)
+        return width + bar.spacing() * len(shown)
+
+    a, b = room(left), room(right)
+    tall = int((back.height() if back is not None else 0) * RECITE_SHARE)
+    want = ((max(0, b - a), tall), (max(0, a - b), tall))
+    have = tuple((p.sizeHint().width(), p.sizeHint().height()) for p in (left_pad, right_pad))
+    if want != have:
+        for pad, (width, high) in zip((left_pad, right_pad), want):
+            pad.changeSize(width, high, QtWidgets.QSizePolicy.Policy.Fixed,
+                           QtWidgets.QSizePolicy.Policy.Minimum)
+        bar.invalidate()
+
+
 class Banner(QtWidgets.QWidget):
     """The bar along the top of a Knowledge page: Back at the far left, the title, and < > at the
     far right (2.87).
@@ -207,8 +256,14 @@ class Banner(QtWidgets.QWidget):
         row.addWidget(self.back_button)
         self.title = QtWidgets.QLabel(title)
         self.title.setObjectName("readerTitle")
-        row.addWidget(self.title)
+        # THE TITLE IN THE MIDDLE OF THE BAR (3.00): a stretch and a pad either side of it.
+        self.left_pad, self.right_pad = pads(row)
+        row.addSpacerItem(self.left_pad)
         row.addStretch(1)
+        row.addWidget(self.title, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addStretch(1)
+        row.addSpacerItem(self.right_pad)
+        self.row = row
         self.earlier = ArrowButton(False, rtl)
         self.later = ArrowButton(True, rtl)
         for button, forward in ((self.earlier, False), (self.later, True)):
@@ -220,14 +275,33 @@ class Banner(QtWidgets.QWidget):
     def set_title(self, text: str) -> None:
         self.title.setText(text)
 
+    def without_arrows(self) -> None:
+        """A page with no slides of its own has nothing for < and > to walk (3.00): the six
+        kalima's picture. They are taken off, and Back keeps the size it has beside them."""
+        self.earlier.hide()
+        self.later.hide()
+        self.arrowless = True
+
+    arrowless = False
+
     def match_buttons(self) -> None:
         """Back as tall as the arrows beside it, as on the topic screens."""
+        if self.arrowless:
+            # The size Back has beside the arrows, from the arrows' own hint though they are hidden
+            arrow = self.earlier.sizeHint()
+            size = QtCore.QSize(max(arrow.width(), self.back_button.sizeHint().width()), arrow.height())
+            if self.back_button.size() != size:
+                self.back_button.setFixedSize(size)
+            balance(self.row, self.left_pad, self.right_pad, [self.back_button], [], self.back_button)
+            return
         arrow = self.earlier.size()
         if arrow.width() <= 0 or arrow.height() <= 0:
             return
         wide = max(arrow.width(), self.back_button.sizeHint().width())
         if self.back_button.size() != QtCore.QSize(wide, arrow.height()):
             self.back_button.setFixedSize(wide, arrow.height())
+        balance(self.row, self.left_pad, self.right_pad, [self.back_button],
+                [self.earlier, self.later], self.back_button)
 
     def showEvent(self, ev):
         super().showEvent(ev)

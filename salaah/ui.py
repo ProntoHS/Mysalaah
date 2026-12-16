@@ -4248,7 +4248,6 @@ class MainWindow(QtWidgets.QWidget):
         if self.kalima_picture.ready:
             self.kalima_picture.chose.connect(self.chose_a_kalima)
             self.kalima_picture.back.connect(self.open_the_knowledge_menu)
-            self.kalima_picture.step.connect(lambda forward: self.step_in_knowledge("kalima", forward))
             stack.addWidget(self.kalima_picture)
         else:
             self.kalima_picture.deleteLater()
@@ -4356,7 +4355,6 @@ class MainWindow(QtWidgets.QWidget):
 
         self.topic_screen = TopicScreen(self)
         self.topic_screen.back.connect(self.open_the_knowledge_menu)
-        self.topic_screen.elsewhere.connect(self.chose_from_the_knowledge_menu)
         stack.addWidget(self.topic_screen)
 
         # The same board for the sayings, with the play mark carried down beside the
@@ -4718,15 +4716,6 @@ class MainWindow(QtWidgets.QWidget):
             return
         self.stir()
         self.open_passage("kalima", n - 1)
-
-    def step_in_knowledge(self, name: str, forward: bool) -> None:
-        """< or > on Wu'du or the six kalima: the next or the previous tile of the Knowledge menu,
-        and the menu itself from the first. The topic screens do the same for themselves."""
-        i = ORDER.index(name) + (1 if forward else -1)
-        if 0 <= i < len(ORDER):
-            self.chose_from_the_knowledge_menu(ORDER[i])
-        elif not forward:
-            self.open_the_knowledge_menu()
 
     def open_topic(self, name: str) -> None:
         """One of the five Knowledge topics, from its first page."""

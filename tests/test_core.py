@@ -7351,7 +7351,7 @@ class GlobeTest(unittest.TestCase):
 
     def test_whatever_is_facing_us_is_drawn_in_the_middle(self):
         g = self.globe()
-        for frame in (0, 7, 31, 71):
+        for frame in (0, 7, 31, 119):
             with self.subTest(frame):
                 spot = g.at(frame, *g.facing(frame))
                 self.assertAlmostEqual(g.centre[0], spot.x, places=6)
@@ -7377,6 +7377,28 @@ class GlobeTest(unittest.TestCase):
             self.assertAlmostEqual(g.radius, gap, places=6)
             self.assertAlmostEqual(0.0, spot.facing, places=6)
 
+    def test_the_numbers_describe_the_3_00_film(self):
+        """3.00: the globe is Harry's `earth turn kaaba.mp4` -- a whole turn in 120 frames of 3
+        degrees, the earth turning EAST (so per_frame is negative), the globe the same size and
+        in the same place in the picture as the one it replaced (radius 0.414, centred), and
+        everything outside it transparent so it sits on any theme."""
+        from PIL import Image
+        g = self.globe()
+        with Image.open(ASSETS / "world" / "globe.gif") as film:
+            self.assertEqual(120, film.n_frames)
+            self.assertEqual(film.n_frames, g.frames)
+            self.assertEqual((600, 600), film.size)
+            film.seek(0)
+            corner = film.convert("RGBA").getpixel((2, 2))
+        self.assertEqual(0, corner[3], "the corner of the picture is not transparent")
+        self.assertAlmostEqual(-360.0, g.per_frame * g.frames, places=6)
+        self.assertLess(g.per_frame, 0)
+        self.assertAlmostEqual(0.414, g.radius, delta=0.003)
+        self.assertAlmostEqual(0.5, g.centre[0], delta=0.003)
+        self.assertAlmostEqual(0.5, g.centre[1], delta=0.003)
+        self.assertTrue(g.measured)
+        self.assertFalse((ASSETS / "world" / "globe-colour.gif").exists(), "the old twin is back")
+
     def test_the_far_side_is_not_seen(self):
         g = self.globe()
         lat, lon = g.facing(0)
@@ -7387,7 +7409,7 @@ class GlobeTest(unittest.TestCase):
         """Nothing that is in sight may be drawn outside the globe, at any latitude, on any
         frame -- a marker floating in the black beside the earth."""
         g = self.globe()
-        for frame in range(0, 72, 5):
+        for frame in range(0, 120, 5):
             for lat in range(-80, 81, 20):
                 for lon in range(-180, 180, 30):
                     spot = g.at(frame, lat, lon)
@@ -7397,58 +7419,33 @@ class GlobeTest(unittest.TestCase):
                                              f"{lat},{lon} on frame {frame} is off the globe")
 
     def test_it_turns_the_way_the_animation_turns(self):
-        """A place drifts left across the picture as the earth turns east under it. Backwards
+        """A place drifts RIGHT across the picture as the earth turns east under it, the way
+        the real earth does seen from above; the globe before 3.00 turned the other way. Wrong
         here would put England on the wrong side of the Atlantic for half the loop."""
         g = self.globe()
         across = [g.at(f, *self.BURY).x for f in range(0, 10)]
-        self.assertTrue(all(b < a for a, b in zip(across, across[1:])), across)
+        self.assertTrue(all(b > a for a, b in zip(across, across[1:])), across)
 
     # -- against the drawing itself --------------------------------------------------------
 
     def test_the_kaaba_lands_on_the_one_the_animator_drew(self):
         """The whole point of the calibration, checked against the artwork rather than against
-        the numbers that produced it: project Mecca, look at the picture there, and the marker
-        drawn on the globe should be around it.
-
-        The marker is a white disc with a black cube inside, drawn a little above the place it
-        marks the way a pin is. So the test looks at a ring between the cube and the disc's
-        edge: inside the marker that ring is white nearly all the way round, and forty pixels
-        off it is not.
-        """
-        import math
+        the numbers that produced it: project Mecca, find the badge drawn on the globe, and
+        they should be the same place (3.00: the badge is drawn on the spot it marks)."""
         from PIL import Image
+        import numpy as np
         from salaah.globe import KAABA
         g = self.globe()
-        picture = Image.open(ASSETS / "world" / "globe.gif")
-        side = picture.width
-
-        def ring(sheet, x, y, r=17, samples=24):
-            lit = 0
-            for i in range(samples):
-                a = i * 2 * math.pi / samples
-                at = (int(x + r * math.cos(a)), int(y + r * math.sin(a)))
-                if 0 <= at[0] < side and 0 <= at[1] < side and sheet[at] > 128:
-                    lit += 1
-            return lit
-
-        # The ring is a sharp thing to aim at: full marks on the spot, half that six pixels off
-        # and a quarter twenty pixels off. Twenty out of twenty-four catches an error of more
-        # than about eight pixels, which on this globe is two degrees of the earth.
-        for frame in (0, 4, 8, 12):
-            with self.subTest(frame):
-                picture.seek(frame)
-                sheet = picture.convert("L").load()
-                spot = g.at(frame, *KAABA)
-                self.assertTrue(spot.seen, "Mecca should be in view early in the loop")
-                # The pin sits 15.4 pixels above its place in the 1024px drawing it was
-                # measured in; the film ships smaller, so the offset comes with it.
-                x, y = spot.x * side, spot.y * side - 15.4 / 1024 * side
-                self.assertGreaterEqual(ring(sheet, x, y), 18,
-                                        f"frame {frame}: no marker where Mecca was projected")
-                for away in (-20, 20):
-                    self.assertLessEqual(ring(sheet, x + away, y), 12,
-                                         f"frame {frame}: the marker is not where it looked")
-        picture.close()
+        with Image.open(ASSETS / "world" / "globe.gif") as picture:
+            for frame in (84, 90, 100, 110):
+                with self.subTest(frame):
+                    picture.seek(frame)
+                    spot = g.at(frame, *KAABA)
+                    self.assertTrue(spot.seen, "Mecca should be in view on these frames")
+                    found = TheColouredFilmsTest.badge_in(np.asarray(picture.convert("RGB")).astype(int))
+                    self.assertIsNotNone(found, f"frame {frame}: no badge on the globe")
+                    away = ((found[1] - spot.x) ** 2 + (found[2] - spot.y) ** 2) ** 0.5
+                    self.assertLess(away, 0.01, f"frame {frame}: Mecca is {away:.3f} of the picture from the badge")
 
     # -- the route -------------------------------------------------------------------------
 
@@ -9843,7 +9840,7 @@ class TheColouredFilmsTest(unittest.TestCase):
     """
 
     #: The single-picture films, and the black-and-white one each stands beside.
-    TWINS = ("welcome/front.gif", "azaan/muezzin.gif", "world/globe.gif")
+    TWINS = ("welcome/front.gif", "azaan/muezzin.gif")   # 3.00: the globe is one colour film, no twin
 
     #: The menus, each of which has one coloured film and a picture of the words per language.
     MENUS = ("knowledge", "children", "hadith-menu", "duas-menu", "knowledge-menu")
@@ -9873,12 +9870,12 @@ class TheColouredFilmsTest(unittest.TestCase):
         return out
 
     def test_every_one_of_them_is_there(self):
-        """Eight films and fifty pictures of words. A missing one is not a crash -- the mat
+        """Seven coloured films (the globe is one film for every theme since 3.00) and fifty pictures of words. A missing one is not a crash -- the mat
         falls back to the black-and-white film, by design -- which is exactly why it needs
         counting here rather than being noticed on the glass."""
         films = self.every_film()
         words = self.every_word_picture()
-        self.assertEqual(8, len(films), "the number of coloured films has changed")
+        self.assertEqual(7, len(films), "the number of coloured films has changed")
         self.assertEqual(50, len(words), "the number of word pictures has changed")
         for was, now in films:
             with self.subTest(now.name):
@@ -10073,7 +10070,7 @@ class TheColouredFilmsTest(unittest.TestCase):
     #: middle sits about twenty pixels above the place it marks, which is nearly all of that.
     #: The bar is a sixteenth, a third again on the worst frame; a globe that started at a
     #: different longitude or turned the other way misses by hundreds of pixels, not fifty.
-    PIN_WITHIN = 1 / 16
+    PIN_WITHIN = 0.01
 
     #: How well in view Makkah has to be before the badge is required. Not a tuned number: the
     #: animator stops drawing the badge as it goes round the edge, and this is "well in view"
@@ -10095,9 +10092,9 @@ class TheColouredFilmsTest(unittest.TestCase):
         for i, where in enumerate(ndimage.find_objects(labels), start=1):
             tall = where[0].stop - where[0].start
             wide = where[1].stop - where[1].start
-            if not (0.020 * width < wide < 0.075 * width):
+            if not (0.020 * width < wide < 0.090 * width):
                 continue
-            if not (0.020 * height < tall < 0.075 * height):
+            if not (0.020 * height < tall < 0.090 * height):
                 continue
             if not (0.55 < wide / tall < 1.8):
                 continue
@@ -10108,56 +10105,6 @@ class TheColouredFilmsTest(unittest.TestCase):
                 best = (area, (where[1].start + where[1].stop) / 2 / width,
                         (where[0].start + where[0].stop) / 2 / height)
         return best
-
-    def test_the_coloured_globe_is_the_same_animation_frame_for_frame(self):
-        """THE ONE THAT WOULD NOT SHOW UP BY LOOKING.
-
-        assets/world/globe.json holds five numbers fitted off the Kaaba marker the animator drew
-        on the black-and-white film -- the centre, the radius, the tilt, the longitude facing us
-        at the start, and how far it turns per frame -- and the line the world screen draws from
-        the mat to Makkah is placed from them. They are not re-measured for the coloured globe,
-        because it is the same animation re-rendered. THAT is what is checked here, and if it
-        ever stops being true the line will end in the sea while the screen looks perfectly
-        right.
-
-        Measured on the land, which both films have and neither draws the same way: black land
-        in a white sea on one, green and yellow in a blue sea on the other. Laid frame against
-        frame they agree over 99% of the globe; one frame out they agree over 89%, played
-        backwards 63%, and at the worst offset 54%. So the bar is 97% AND a clear margin over
-        every other offset -- the margin matters more than the number, because it is what tells
-        a re-render apart from a re-timing.
-        """
-        from PIL import Image, ImageSequence
-        import numpy as np
-
-        def seen(path, size):
-            with Image.open(path) as film:
-                return [np.asarray(f.convert("RGB").resize((size, size), Image.LANCZOS))
-                        .astype(int) for f in ImageSequence.Iterator(film)]
-
-        size = 256
-        old = seen(ASSETS / "world" / "globe.gif", size)
-        new = seen(ASSETS / "world" / "globe-colour.gif", size)
-        self.assertEqual(len(old), len(new),
-                         "the two globes have different numbers of frames, so a frame number "
-                         "means something different on each")
-        rows, cols = np.ogrid[:size, :size]
-        inside = ((cols - size / 2) ** 2 + (rows - size / 2) ** 2) < (0.40 * size) ** 2
-        was = [(f.mean(2) < 110) & inside for f in old]
-        now = [((f[:, :, 1] >= f[:, :, 2]) & inside) for f in new]
-        count = len(old)
-        agree = [float(np.mean([(was[i] == now[(i + shift) % count])[inside].mean()
-                                for i in range(count)])) for shift in range(count)]
-        best = int(np.argmax(agree))
-        others = max(a for shift, a in enumerate(agree) if shift != 0)
-        self.assertEqual(0, best,
-                         f"the coloured globe matches the one that is calibrated best at a "
-                         f"{best}-frame offset, not frame for frame")
-        self.assertGreater(agree[0], 0.97,
-                           f"the two globes agree over {100 * agree[0]:.1f}% of the earth")
-        self.assertGreater(agree[0] - others, 0.05,
-                           f"frame for frame is only {100 * (agree[0] - others):.1f} points "
-                           f"better than the next offset, which is not a match")
 
     def test_the_line_to_makkah_ends_on_the_badge_the_animator_drew(self):
         """What the calibration is FOR, asked of the pixels rather than of the file.
@@ -10176,7 +10123,7 @@ class TheColouredFilmsTest(unittest.TestCase):
 
         globe = Globe(ASSETS / "world")
         self.assertTrue(globe.measured, "globe.json is missing; nothing is calibrated")
-        with Image.open(ASSETS / "world" / "globe-colour.gif") as film:
+        with Image.open(ASSETS / "world" / "globe.gif") as film:
             frames = [np.asarray(f.convert("RGB")).astype(int)
                       for f in ImageSequence.Iterator(film)]
         checked, worst, where = 0, 0.0, -1
@@ -10569,6 +10516,7 @@ class NoColouredFilmIsTurnedOverTest(unittest.TestCase):
 
     def every_coloured_film(self):
         found = sorted(ASSETS.rglob("*-colour.gif"))
+        found.append(ASSETS / "world" / "globe.gif")        # 3.00: the one film that is coloured for every theme
         self.assertGreaterEqual(len(found), 8,
                                 "the coloured films have moved or gone; this test is looking at "
                                 "nothing")
