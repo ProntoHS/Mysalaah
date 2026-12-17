@@ -33754,7 +33754,8 @@ class TheEditsOf288Test(unittest.TestCase):
                     settle(8)
                     self.assertTrue(screen.film_panel.isVisible())
                     self.assertTrue(screen.words.isVisible())
-                    self.assertEqual(f"{at + 1:02d}.gif", screen.film_panel.path.name)
+                    self.assertIn(screen.film_panel.path.name,
+                                  (f"{at + 1:02d}.gif", f"{at + 1:02d}.webp"))
                     self.assertEqual(topic, screen.film_panel.path.parent.parent.name)
                     self.assertLess(screen.film_panel.geometry().right(),
                                     screen.words.geometry().left(), "film left of words")
@@ -35850,7 +35851,20 @@ class TheEditsOf303Test(unittest.TestCase):
                         self.assertTrue(s.film_panel.running(), f"page {n + 1} is not playing")
                         self.assertTrue(s.words.text().strip() or s.how.text().strip(), f"page {n + 1} has no words")
 
-    def test_without_the_webp_plugin_the_words_keep_the_whole_width(self):
+    def test_a_film_that_will_not_play_leaves_the_words_the_whole_width(self):
+        from unittest import mock
+        from salaah import topics
+        w = self.window()
+        with mock.patch.object(topics.StoryFilm, "show_path", return_value=False):
+            w.open_topic("adam")
+            settle(15)
+            s = w.topic_screen
+            self.assertFalse(s.film_panel.isVisible())
+            self.assertTrue(s.words.text().strip())
+
+    def test_a_webp_only_page_is_tried_even_when_the_plugin_check_says_no(self):
+        """3.03: the check said no on the mat (PySide6) while Qt could play the files, and every Adam and
+        Yusuf picture vanished. The check only chooses between two files now."""
         from unittest import mock
         from salaah import topics
         w = self.window()
@@ -35858,8 +35872,8 @@ class TheEditsOf303Test(unittest.TestCase):
             w.open_topic("adam")
             settle(15)
             s = w.topic_screen
-            self.assertFalse(s.film_panel.isVisible())
-            self.assertTrue(s.words.text().strip())
+            self.assertTrue(s.film_panel.isVisible())
+            self.assertEqual("01.webp", s.film_panel.path.name)
 
     def test_the_arabic_mat_opens_them_too_in_english_words(self):
         w = self.window(lang="ar")

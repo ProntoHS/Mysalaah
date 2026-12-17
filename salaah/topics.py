@@ -486,13 +486,27 @@ def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
 _WEBP: bool | None = None
 
 
+def format_name(f) -> bytes:
+    """A QByteArray from QMovie.supportedFormats() as lower-case bytes, whichever binding gave it.
+    PySide6 (which the mat runs) does not turn one into bytes the way PyQt does -- 3.03 asked
+    bytes(f), got something else, decided WebP was missing and hid every Adam and Yusuf picture on a
+    mat that could play them. So the bytes are asked for three ways, and any that works is used."""
+    out = b""
+    for get in (lambda: bytes(f.data()), lambda: bytes(f), lambda: str(f).encode("utf-8", "replace")):
+        try:
+            out += get().lower() + b" "
+        except Exception:
+            continue
+    return out
+
+
 def can_play_webp() -> bool:
     """Whether this Qt has the WebP image plugin (qt5-image-formats-plugins on a Pi that uses the
     system PyQt5). Looked up once; said once on stderr when it is missing, since the pages whose
     films are WebP would otherwise just lose their pictures without a word."""
     global _WEBP
     if _WEBP is None:
-        _WEBP = b"webp" in [bytes(f).lower() for f in QtGui.QMovie.supportedFormats()]
+        _WEBP = any(b"webp" in format_name(f) for f in QtGui.QMovie.supportedFormats())
         if not _WEBP:
             print("WebP films cannot play here: install the Qt WebP plugin "
                   "(sudo apt install qt5-image-formats-plugins) and restart", file=sys.stderr)
@@ -510,7 +524,11 @@ def story_film(assets: Path, topic: str, index: int) -> Path | None:
     """
     folder = assets / "content" / "topics" / topic / "films"
     webp = folder / f"{index + 1:02d}.webp"
-    if webp.is_file() and can_play_webp():
+    gif = folder / f"{index + 1:02d}.gif"
+    # The plugin check only chooses between the two files. A page with no GIF is tried as WebP
+    # whatever the check says (it was wrong on 3.03), and StoryFilm.show_path, which refuses a
+    # film whose first frame will not draw, has the last word.
+    if webp.is_file() and (can_play_webp() or not gif.is_file()):
         return webp
     path = folder / f"{index + 1:02d}.gif"
     return path if path.is_file() else None

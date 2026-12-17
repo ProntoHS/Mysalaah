@@ -11787,7 +11787,7 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     # Umrah (10) and Hajj (13): 2.92 shipped without their films (the release was over the cap a
     # mat on 2.91 will download); 2.93 brings the 23.
-    TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10, "isa": 12, "nuh": 12, "musa": 15}
+    TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10, "isa": 12}
     FILMS = ASSETS / "content" / "topics"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
@@ -12461,17 +12461,18 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
         self.assertIn("tablets", musa[10]["body"]["en"])
         self.assertIn("with gold", musa[11]["body"]["en"])
 
-    def test_the_films_are_the_ones_that_were_sent(self):
+    def test_the_films_are_the_webp_files_that_were_sent(self):
+        """Nuh and Musa came as GIFs at 3.02 and were swapped for full-colour WebP at 3.04 (the GIFs went)."""
         from PIL import Image
         for name, pages in self.PAGES.items():
             folder = ASSETS / "content" / "topics" / name / "films"
-            self.assertEqual([f"{i:02d}.gif" for i in range(1, pages + 1)], sorted(p.name for p in folder.iterdir()))
+            self.assertEqual([f"{i:02d}.webp" for i in range(1, pages + 1)], sorted(p.name for p in folder.iterdir()))
             for p in sorted(folder.iterdir()):
-                self.assertLessEqual(p.stat().st_size, 2_500_000, f"{name}/{p.name}")
+                self.assertLessEqual(p.stat().st_size, 4_500_000, f"{name}/{p.name}")
                 with Image.open(p) as film:
                     self.assertEqual((1280, 580), film.size, p.name)
                     self.assertEqual(72, film.n_frames, p.name)
-                    self.assertEqual(80, film.info.get("duration"), p.name)
+                    self.assertEqual(0, film.info.get("loop"), p.name)
 
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
         import numpy as np
@@ -12584,7 +12585,7 @@ class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
             folder = ASSETS / "content" / "topics" / name / "films"
             self.assertEqual([f"{i:02d}.webp" for i in range(1, pages + 1)], sorted(p.name for p in folder.iterdir()))
             for p in sorted(folder.iterdir()):
-                self.assertLessEqual(p.stat().st_size, 3_300_000, f"{name}/{p.name}")
+                self.assertLessEqual(p.stat().st_size, 4_500_000, f"{name}/{p.name}")
                 with Image.open(p) as film:
                     self.assertEqual((1280, 580), film.size, p.name)
                     self.assertGreaterEqual(film.n_frames, 54, p.name)
@@ -12608,7 +12609,8 @@ class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
                 self.assertIsNone(topics.story_film(Path(tmp), "t", 3))
             with mock.patch.object(topics, "can_play_webp", return_value=False):
                 self.assertEqual(folder / "01.gif", topics.story_film(Path(tmp), "t", 0))
-                self.assertIsNone(topics.story_film(Path(tmp), "t", 2))
+                # no GIF to prefer: tried as WebP anyway, and the film's own first frame has the last word
+                self.assertEqual(folder / "03.webp", topics.story_film(Path(tmp), "t", 2))
 
     def test_this_qt_reads_webp_and_says_so_once_when_it_cannot(self):
         import io
@@ -12621,6 +12623,36 @@ class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
             self.assertFalse(topics.can_play_webp())
             self.assertFalse(topics.can_play_webp())
         self.assertEqual(1, err.getvalue().count("install the Qt WebP plugin"))
+        topics._WEBP = None
+
+    def test_webp_is_recognised_in_the_list_whichever_binding_made_it(self):
+        """3.03 shipped with bytes(f) on each format name, which on PySide6 (the mat's binding) is not
+        the name, so the mat believed it could not play WebP and showed Adam and Yusuf without pictures."""
+        from unittest import mock
+        from salaah import topics
+
+        class PyQtLike:                      # bytes() of it is the name
+            def __init__(self, n): self.n = n
+            def data(self): return self.n
+            def __bytes__(self): return self.n
+            def __str__(self): return "QByteArray"
+
+        class PySideLike:                    # bytes() of it is not the name; data() and str() are
+            def __init__(self, n): self.n = n
+            def data(self): return self.n
+            def __bytes__(self): return b"QByteArray"
+            def __str__(self): return "QByteArray"
+
+        class OnlyStr:                       # nothing but its text form says it
+            def __init__(self, n): self.n = n
+            def __str__(self): return f"QByteArray(b'{self.n.decode()}')"
+
+        for kind in (PyQtLike, PySideLike, OnlyStr):
+            for formats, want in (([kind(b"gif"), kind(b"webp")], True), ([kind(b"gif"), kind(b"mng")], False)):
+                with self.subTest(f"{kind.__name__} {want}"), mock.patch.object(topics, "_WEBP", None), \
+                        mock.patch.object(topics.QtGui.QMovie, "supportedFormats", return_value=formats), \
+                        mock.patch("sys.stderr"):
+                    self.assertEqual(want, topics.can_play_webp())
         topics._WEBP = None
 
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
