@@ -33863,11 +33863,11 @@ class TheEditsOf288Test(unittest.TestCase):
         screen.later.click()
         settle(10)
         second = screen.film_panel.path
-        self.assertEqual("02.gif", second.name)
+        self.assertEqual("02.webp", second.name)   # 3.05: seerah is WebP
         self.assertNotEqual(first, second)
         screen.earlier.click()
         settle(10)
-        self.assertEqual("01.gif", screen.film_panel.path.name)
+        self.assertEqual("01.webp", screen.film_panel.path.name)
 
     def test_the_film_runs_while_it_is_on_screen_and_actually_moves(self):
         w = self.window()
@@ -34320,7 +34320,7 @@ class TheUmrahAndHajjScreensOf292Test(unittest.TestCase):
 
     #: Whether the films are in this tree. They are not at 2.92 (the release was too big for a mat to
     #: download); they are at 2.93. The tests that need a film skip, and one that needs none runs.
-    FILMS = (ASSETS / "content" / "topics" / "umrah" / "films" / "01.gif").is_file()
+    FILMS = (ASSETS / "content" / "topics" / "umrah" / "films" / "01.webp").is_file()   # 3.05: WebP
 
     def test_each_tile_opens_its_own_topic_with_the_right_number_of_pages(self):
         w = self.window()
@@ -34582,7 +34582,7 @@ class ThePictureTopicsOf296Test(unittest.TestCase):
                     self.assertEqual(n, screen.at)
                     self.assertEqual([], screen.film_panel.taps)
                     self.assertTrue(screen.film_panel.isVisible())
-                    self.assertIn(f"{n + 1:02d}.gif", screen.film_panel.path.name)
+                    self.assertIn(f"{n + 1:02d}.", screen.film_panel.path.name)
 
     def test_a_touch_beside_the_names_does_nothing(self):
         w = self.window()

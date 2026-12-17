@@ -11789,12 +11789,17 @@ class TheFilmsOf288Test(unittest.TestCase):
     # mat on 2.91 will download); 2.93 brings the 23.
     TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10, "isa": 12}
     FILMS = ASSETS / "content" / "topics"
+    # 3.05: these five were swapped for full-colour WebP (the GIFs went); the rest are still GIFs
+    WEBP = ("seerah", "umrah", "hajj", "friday", "isa")
+
+    def ext(self, topic):
+        return "webp" if topic in self.WEBP else "gif"
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
         for topic, pages in self.TOPICS.items():
             files = sorted(p.name for p in (self.FILMS / topic / "films").iterdir())
             data = json.loads((self.FILMS / f"{topic}.json").read_text(encoding="utf-8"))
-            want = [f"{i:02d}.gif" for i in range(1, pages + 1)]
+            want = [f"{i:02d}.{self.ext(topic)}" for i in range(1, pages + 1)]
             if data.get("menu"):            # 2.96: the first page's picture, mirrored for ar and ur
                 want.append("01-rtl.gif")
             self.assertEqual(sorted(want), files, topic)
@@ -11804,8 +11809,15 @@ class TheFilmsOf288Test(unittest.TestCase):
         from PIL import Image, ImageSequence
         for topic, pages in self.TOPICS.items():
             for n in range(1, pages + 1):
-                path = self.FILMS / topic / "films" / f"{n:02d}.gif"
+                path = self.FILMS / topic / "films" / f"{n:02d}.{self.ext(topic)}"
                 with self.subTest(f"{topic}/{n:02d}"):
+                    if self.ext(topic) == "webp":
+                        self.assertLessEqual(path.stat().st_size, 3_100_000, "WebP films are under 3 MB")
+                        with Image.open(path) as im:
+                            self.assertEqual((1280, 580), im.size)
+                            self.assertEqual(72, im.n_frames)
+                            self.assertEqual(0, im.info.get("loop"), "loops for ever")
+                        continue
                     self.assertLessEqual(path.stat().st_size, int(2.5 * 1024 * 1024))
                     with Image.open(path) as im:
                         # 1280x580 since 2.90: made for a screen to themselves
@@ -11822,7 +11834,7 @@ class TheFilmsOf288Test(unittest.TestCase):
             for i in range(pages):
                 found = story_film(ASSETS, topic, i)
                 self.assertIsNotNone(found, (topic, i))
-                self.assertEqual(f"{i + 1:02d}.gif", found.name)
+                self.assertEqual(f"{i + 1:02d}.{self.ext(topic)}", found.name)
             self.assertIsNone(story_film(ASSETS, topic, pages), "one past the last")
             self.assertIsNone(story_film(ASSETS, topic, -1))
         self.assertIsNone(story_film(ASSETS, "names", 0), "the names have no films")
@@ -12325,13 +12337,13 @@ class ThePropheIsaOf301Test(unittest.TestCase):
     def test_the_films_are_the_twelve_that_were_sent(self):
         from PIL import Image
         folder = ASSETS / "content" / "topics" / "isa" / "films"
-        self.assertEqual([f"{i:02d}.gif" for i in range(1, 13)], sorted(p.name for p in folder.iterdir()))
-        for p in sorted(folder.iterdir()):
-            self.assertLessEqual(p.stat().st_size, 2_500_000, p.name)
+        self.assertEqual([f"{i:02d}.webp" for i in range(1, 13)], sorted(p.name for p in folder.iterdir()))
+        for p in sorted(folder.iterdir()):      # 3.05: full-colour WebP, the GIFs went
+            self.assertLessEqual(p.stat().st_size, 3_100_000, p.name)
             with Image.open(p) as film:
                 self.assertEqual((1280, 580), film.size, p.name)
                 self.assertEqual(72, film.n_frames, p.name)
-                self.assertEqual(80, film.info.get("duration"), p.name)
+                self.assertEqual(0, film.info.get("loop"), p.name)
 
     def test_the_tile_is_on_the_sheet_with_its_picture_and_its_label_in_every_language(self):
         from PIL import Image
@@ -12590,6 +12602,16 @@ class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
                     self.assertEqual((1280, 580), film.size, p.name)
                     self.assertGreaterEqual(film.n_frames, 54, p.name)
                     self.assertEqual(0, film.info.get("loop"), p.name)
+
+    def test_the_install_script_and_the_hint_name_the_qt6_webp_package(self):
+        """3.05: the mat's app runs on Debian's Qt6, and the Qt5 package (the 3.03 hint) did nothing for it."""
+        import inspect
+        from salaah import topics
+        root = Path(__file__).resolve().parent.parent
+        self.assertIn("qt6-image-formats-plugins", (root / "install.sh").read_text(encoding="utf-8"))
+        hint = inspect.getsource(topics.can_play_webp)
+        self.assertIn("qt6-image-formats-plugins", hint)
+        self.assertNotIn("apt install qt5-image-formats-plugins", hint)
 
     def test_a_page_film_is_found_as_webp_first_then_as_gif_and_webp_needs_the_plugin(self):
         import tempfile

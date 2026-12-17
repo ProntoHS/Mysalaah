@@ -501,15 +501,16 @@ def format_name(f) -> bytes:
 
 
 def can_play_webp() -> bool:
-    """Whether this Qt has the WebP image plugin (qt5-image-formats-plugins on a Pi that uses the
-    system PyQt5). Looked up once; said once on stderr when it is missing, since the pages whose
-    films are WebP would otherwise just lose their pictures without a word."""
+    """Whether this Qt has the WebP image plugin. On the mat the app runs on Debian's Qt6, which needs
+    qt6-image-formats-plugins (the Qt5 package does nothing for it). Looked up once; said once on
+    stderr when it is missing, since the pages whose films are WebP would otherwise just lose their
+    pictures without a word."""
     global _WEBP
     if _WEBP is None:
         _WEBP = any(b"webp" in format_name(f) for f in QtGui.QMovie.supportedFormats())
         if not _WEBP:
             print("WebP films cannot play here: install the Qt WebP plugin "
-                  "(sudo apt install qt5-image-formats-plugins) and restart", file=sys.stderr)
+                  "(sudo apt install qt6-image-formats-plugins) and restart", file=sys.stderr)
     return _WEBP
 
 

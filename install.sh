@@ -6,7 +6,7 @@ DIR="$(pwd)"
 
 echo "== Installing packages"
 sudo apt-get update
-sudo apt-get install -y python3-evdev python3-venv libxcb-cursor0 mpg123
+sudo apt-get install -y python3-evdev python3-venv libxcb-cursor0 mpg123 qt6-image-formats-plugins
 
 # ddcutil turns the brightness slider into the monitor's real backlight rather than a grey veil.
 # wlr-randr is how we find out which screen is which. Both are optional; the app copes without.
