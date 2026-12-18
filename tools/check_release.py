@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from release_names import url_complaint                                # noqa: E402
 from salaah.update import (                                            # noqa: E402
-    DEFAULT_URL, PUBLIC_KEY, Refused, digest, fetch, read_manifest, safe_members,
+    DEFAULT_URL, FIELD_CAP, PUBLIC_KEY, Refused, digest, fetch, read_manifest, safe_members,
 )
 
 # Must not be in a release, ever: licensed translations are private use only.
@@ -98,6 +98,10 @@ def check(manifest_at: str, key: str) -> int:
                               missing="the zip is not at that address"))
         got = zip_path.stat().st_size
         print(f"downloaded {got:,} bytes")
+        if got > FIELD_CAP:
+            raise Refused(f"the release is {got / 2**20:,.1f} MiB. A mat on 3.06 or earlier refuses anything over "
+                          f"{FIELD_CAP // 2**20} MiB, so it could never install this.\n"
+                          "  Ship the artwork in two releases, the first under the cap and carrying the higher one.")
 
         if release.bytes and got != release.bytes:
             raise Refused(f"the file is {got:,} bytes; the manifest promises {release.bytes:,}")

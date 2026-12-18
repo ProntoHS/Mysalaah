@@ -1291,7 +1291,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     from one Prophets tile of the Knowledge menu. Back from a prophet goes to that menu, Back from the menu
     goes to Knowledge; a topic opened from Knowledge (Wu'du) still goes back to Knowledge."""
 
-    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "musa", "isa")
+    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa")
 
     def window(self, lang="en", theme="light"):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
@@ -1364,6 +1364,22 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
         self.assertEqual(13, len(s.pages))
         self.assertTrue(s.film_panel.isVisible())
         self.assertEqual("01.webp", s.film_panel.path.name)
+
+    def test_ayub_opens_on_eight_pages_with_a_webp_film_and_goes_back_to_the_menu(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        w.chose_from_the_knowledge_menu("prophets")
+        settle(10)
+        w.prophets_menu.chose.emit("ayub")
+        settle(15)
+        s = w.topic_screen
+        self.assertEqual("ayub", s.topic)
+        self.assertEqual(8, len(s.pages))
+        self.assertTrue(s.film_panel.isVisible())
+        self.assertEqual("01.webp", s.film_panel.path.name)
+        s.back.emit()
+        settle(10)
+        self.assertIs(w.corner_screen.currentWidget(), w.prophets_menu)
 
     def test_the_banner_of_the_menu_is_translated_and_arabic_reads_english(self):
         for lang, want in (("fr", "Les prophètes"), ("ur", "انبیاء"), ("ar", "Prophets")):
@@ -33072,7 +33088,7 @@ class TheEditsOf285Test(unittest.TestCase):
 
     def test_there_is_no_page_counter_on_any_topic(self):
         w = self.window()
-        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim"):
+        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub"):
             screen = self.open(w, name)
             self.assertTrue(screen.where.isHidden(), name)
             self.assertFalse(screen.title.isHidden(), name)
@@ -33201,7 +33217,7 @@ class TheEditsOf286Test(unittest.TestCase):
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub")
 
     def window(self, **settings):
         # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
@@ -34361,7 +34377,7 @@ class TheEditsOf289Test(unittest.TestCase):
                 w.chose_from_the_knowledge_menu("wudu")
                 settle(15)
                 wudu = self.open(w, "wudu").back_button.size()
-                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim"):
+                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub"):
                     screen = self.open(w, name)
                     self.assertEqual(wudu, screen.back_button.size(), f"{name} in {lang}")
                 self.open(w, "pillars")

@@ -31,21 +31,23 @@ FONTS = ROOT / "assets" / "fonts"
 AMIRI = str(FONTS / "Amiri-Regular.ttf")
 LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar")
 
-#: In the order of the menu: Muhammad first, then the others in the order of their stories.
-PROPHETS = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "musa", "isa")
-ARABIC = {"seerah": "محمد", "adam": "آدم", "nuh": "نوح", "ibrahim": "إبراهيم", "yusuf": "يوسف",
-          "musa": "موسى", "isa": "عيسى"}
+#: All ten places of the menu, in order: Muhammad first, then the others in the order of their stories, Isa last.
+ALL = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa")
+#: Those that have a tile in the release being built (3.07: Dawud and Yunus come with 3.08).
+PROPHETS = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa")
+ARABIC = {"seerah": "محمد", "adam": "آدم", "nuh": "نوح", "ibrahim": "إبراهيم", "yusuf": "يوسف", "ayub": "أيوب",
+          "musa": "موسى", "dawud": "داود", "yunus": "يونس", "isa": "عيسى"}
 NAMES = {
-    "en": ("Muhammad", "Adam", "Nuh (Noah)", "Ibrahim (Abraham)", "Yusuf (Joseph)", "Musa (Moses)", "Isa (Jesus)"),
-    "fr": ("Muhammad", "Adam", "Nouh (Noé)", "Ibrahim (Abraham)", "Youssouf (Joseph)", "Moussa (Moïse)", "Issa (Jésus)"),
-    "es": ("Muhammad", "Adán", "Nuh (Noé)", "Ibrahim (Abraham)", "Yusuf (José)", "Musa (Moisés)", "Isa (Jesús)"),
-    "pt": ("Muhammad", "Adão", "Nuh (Noé)", "Ibrahim (Abraão)", "Yusuf (José)", "Musa (Moisés)", "Isa (Jesus)"),
-    "ru": ("Мухаммад", "Адам", "Нух (Ной)", "Ибрахим (Авраам)", "Юсуф (Иосиф)", "Муса (Моисей)", "Иса (Иисус)"),
-    "ur": ("حضرت محمد", "حضرت آدم", "حضرت نوح", "حضرت ابراہیم", "حضرت یوسف", "حضرت موسیٰ", "حضرت عیسیٰ"),
-    "hi": ("मुहम्मद", "आदम", "नूह", "इब्राहीम", "यूसुफ़", "मूसा", "ईसा"),
-    "bn": ("মুহাম্মদ", "আদম", "নূহ", "ইব্রাহিম", "ইউসুফ", "মূসা", "ঈসা"),
-    "zh": ("穆罕默德", "阿丹（亚当）", "努哈（诺亚）", "易卜拉欣（亚伯拉罕）", "优素福（约瑟）", "穆萨（摩西）", "尔萨（耶稣）"),
-    "ar": ("",) * 7,
+    "en": ("Muhammad", "Adam", "Nuh (Noah)", "Ibrahim (Abraham)", "Yusuf (Joseph)", "Ayub (Job)", "Musa (Moses)", "Dawud (David)", "Yunus (Jonah)", "Isa (Jesus)"),
+    "fr": ("Muhammad", "Adam", "Nouh (Noé)", "Ibrahim (Abraham)", "Youssouf (Joseph)", "Ayyoub (Job)", "Moussa (Moïse)", "Daoud (David)", "Younes (Jonas)", "Issa (Jésus)"),
+    "es": ("Muhammad", "Adán", "Nuh (Noé)", "Ibrahim (Abraham)", "Yusuf (José)", "Ayub (Job)", "Musa (Moisés)", "Dawud (David)", "Yunus (Jonás)", "Isa (Jesús)"),
+    "pt": ("Muhammad", "Adão", "Nuh (Noé)", "Ibrahim (Abraão)", "Yusuf (José)", "Ayub (Jó)", "Musa (Moisés)", "Dawud (Davi)", "Yunus (Jonas)", "Isa (Jesus)"),
+    "ru": ("Мухаммад", "Адам", "Нух (Ной)", "Ибрахим (Авраам)", "Юсуф (Иосиф)", "Айюб (Иов)", "Муса (Моисей)", "Дауд (Давид)", "Юнус (Иона)", "Иса (Иисус)"),
+    "ur": ("حضرت محمد", "حضرت آدم", "حضرت نوح", "حضرت ابراہیم", "حضرت یوسف", "حضرت ایوب", "حضرت موسیٰ", "حضرت داؤد", "حضرت یونس", "حضرت عیسیٰ"),
+    "hi": ("मुहम्मद", "आदम", "नूह", "इब्राहीम", "यूसुफ़", "अय्यूब", "मूसा", "दाऊद", "यूनुस", "ईसा"),
+    "bn": ("মুহাম্মদ", "আদম", "নূহ", "ইব্রাহিম", "ইউসুফ", "আইয়ুব", "মূসা", "দাউদ", "ইউনুস", "ঈসা"),
+    "zh": ("穆罕默德", "阿丹（亚当）", "努哈（诺亚）", "易卜拉欣（亚伯拉罕）", "优素福（约瑟）", "艾尤卜（约伯）", "穆萨（摩西）", "达五德（大卫）", "优努斯（约拿）", "尔萨（耶稣）"),
+    "ar": ("",) * 10,
 }
 #: "Prophets" under the Knowledge tile, and the title over the Prophets menu (banner-titles.json). Arabic: the
 #: tile says it in its own lettering and the banner falls back to English like every Arabic topic banner.
@@ -88,7 +90,7 @@ def tile(name: str, lang: str, ink) -> Image.Image:
     star(d, W * s // 2, 70 * s, 30 * s, ink["star"], 3 * s)
     d.ellipse((W * s // 2 - 4 * s, 70 * s - 4 * s, W * s // 2 + 4 * s, 70 * s + 4 * s), fill=ink["star"])
     arabic = ARABIC[name]
-    below = NAMES[lang][PROPHETS.index(name)]
+    below = NAMES[lang][ALL.index(name)]
     font, kw, box = fit(AMIRI, arabic, 300 * s, 150 * s, 150 * s, rtl=True)
     y_mid = (150 if below else 170) * s + 70 * s
     d.text((W * s // 2 - (box[0] + box[2]) // 2, y_mid - (box[1] + box[3]) // 2 - 10 * s), arabic,

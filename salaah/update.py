@@ -75,15 +75,23 @@ CHUNK = 64 * 1024
 # the guard doing its job. A mat on 2.91 or earlier still has 256 MiB compiled in, so 2.92 itself
 # had to fit under that; it carries this number so that the release AFTER it can be bigger.
 # Only ever the download. The manifest is read into memory and is held to MANIFEST_MOST.
-MOST = 512 * 1024 * 1024
+#
+# RAISED AGAIN AT 3.07, TO 1 GiB. 3.06 was 480 MiB and the three prophets after it (Ayub, Yunus and Dawud,
+# 35 films) were another 88 MiB, which would not fit under the 512 MiB a mat on 3.06 has compiled in. So 3.07
+# carries this number and itself stays under 512 MiB (Ayub fits); Yunus and Dawud follow in 3.08. A release
+# is checked against FIELD_CAP below, not against this, until no mat is left on 3.06 or earlier.
+MOST = 1024 * 1024 * 1024
 
 #: The manifest is a page of JSON. It is read into memory, so it has its own small cap rather
 #: than the release's: a runaway file at the manifest's address must not be able to ask for 512 MiB.
 MANIFEST_MOST = 1024 * 1024
 
-# The smallest cap any mat in the field is running. Releases are tested against this, not
+# The smallest cap any mat in the field is running that this release must reach. Releases are tested against this, not
 # against MOST -- see tests/test_core.py, which refuses a release that comes close to it.
-FIELD_CAP = 64 * 1024 * 1024
+#: Was 64 MiB, a number that had gone stale and that nothing read; since 3.07 it is read: check_release.py
+#: refuses a release bigger than this. 512 MiB is what every mat from 2.92 to 3.06 carries; 256 MiB is what a mat on
+#: 2.91 or earlier has, and those are not looked after any more (a mat that old is updated by hand).
+FIELD_CAP = 512 * 1024 * 1024
 
 # What an update replaces. run.sh is not in the list on purpose: it is the guard that puts the
 # old version back, so it cannot be one of the things a bad release can break.

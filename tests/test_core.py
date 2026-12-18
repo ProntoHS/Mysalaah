@@ -11363,7 +11363,7 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub")
     #: the boxes on the Knowledge sheet that hold a tile: the prophets are one tile, Prophets, since 3.06
     TILES = ("wudu", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
@@ -12490,8 +12490,8 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
 
     def test_the_topics_are_registered(self):
         from salaah.topics import PROPHETS, TOPICS
-        self.assertTrue(set(("isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "seerah")) <= set(TOPICS))
-        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "musa", "isa"), PROPHETS)
+        self.assertTrue(set(("isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "seerah")) <= set(TOPICS))
+        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa"), PROPHETS)
 
 
 
@@ -12681,7 +12681,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     others in the order of their stories, three empty places, and the Arabic pack gets no new strings."""
 
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar")
-    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "musa", "isa")
+    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa")
     MENU = ASSETS / "prophets-menu"
 
     @staticmethod
@@ -12695,7 +12695,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     def test_the_prophets_are_in_the_order_of_the_menu(self):
         from salaah.topics import PROPHETS, TOPICS
         self.assertEqual(self.ORDER, PROPHETS)
-        self.assertEqual(7, len(PROPHETS))
+        self.assertEqual(8, len(PROPHETS))
         self.assertLessEqual(len(PROPHETS), 10, "a ten-place grid")
         self.assertTrue(set(PROPHETS) <= set(TOPICS))
 
@@ -12797,3 +12797,65 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
         from salaah import topics
         found = topics.story_film(ASSETS, "ibrahim", 4)
         self.assertEqual("05.webp", found.name)
+
+
+class TheProphetAyubAndTheCapOf307Test(unittest.TestCase):
+    """3.07. Harry, 18 December 2026: Ayub, Yunus and Dawud join the Prophets menu, "may need to increase the
+    download limit as well". A mat on 3.06 refuses a release over 512 MiB, and 3.06 was 480, so 3.07 raises the
+    cap to 1 GiB and itself stays under 512 with Ayub; Yunus and Dawud come with 3.08."""
+
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+
+    def data(self):
+        return json.loads((ASSETS / "content" / "topics" / "ayub.json").read_text(encoding="utf-8"))
+
+    def test_ayub_has_eight_pages_in_nine_languages_with_webp_films(self):
+        from PIL import Image
+        data = self.data()
+        self.assertEqual(8, len(data["items"]))
+        for lang in self.LANGS:
+            self.assertTrue(data["title"][lang].strip(), lang)
+        for i, item in enumerate(data["items"], 1):
+            for lang in self.LANGS:
+                self.assertTrue(item["body"][lang].strip() and item["head"][lang].strip(), f"{i}/{lang}")
+            self.assertNotIn("ar", item["body"], "the Arabic pack gets no strings")
+            self.assertLessEqual(len(item["body"]["en"]), 180, f"page {i} is too long for the side panel")
+            self.assertIn("peace be upon him", item["body"]["en"], f"page {i}")
+            self.assertFalse(re.findall(r"\d+", item["body"]["en"]), f"page {i}: a number on a page")
+            path = ASSETS / "content" / "topics" / "ayub" / "films" / f"{i:02d}.webp"
+            self.assertLessEqual(path.stat().st_size, 3_100_000)
+            with Image.open(path) as film:
+                self.assertEqual((1280, 580), film.size)
+                self.assertEqual(72, film.n_frames)
+        self.assertEqual(8, len(list((ASSETS / "content" / "topics" / "ayub" / "films").iterdir())))
+
+    def test_ayub_follows_the_brief(self):
+        items = self.data()["items"]
+        english = " ".join(i["body"]["en"].lower() for i in items)
+        self.assertNotRegex(english, r"\b(ill|illness|disease|sick|sore|worm|body|bones)\b", "no illness is shown or named")
+        self.assertIn("golden locusts", items[6]["body"]["en"].lower())
+        self.assertEqual("Sahih al-Bukhari 279", items[6]["ref"])
+        self.assertIn("strike the ground", items[4]["body"]["en"].lower())
+
+    def test_the_film_lookup_finds_ayubs_webp(self):
+        from salaah import topics
+        self.assertEqual("03.webp", topics.story_film(ASSETS, "ayub", 2).name)
+
+    def test_ayub_sits_between_yusuf_and_musa_in_the_menu(self):
+        from salaah.topics import PROPHETS, TOPICS
+        self.assertIn("ayub", TOPICS, "a menu tile that is not a topic opens nothing")
+        self.assertTrue(set(PROPHETS) <= set(TOPICS))
+        self.assertEqual(PROPHETS.index("yusuf") + 1, PROPHETS.index("ayub"))
+        self.assertEqual(PROPHETS.index("ayub") + 1, PROPHETS.index("musa"))
+
+    def test_a_mat_can_download_a_gigabyte_but_a_release_is_held_to_what_a_3_06_mat_accepts(self):
+        from salaah import update
+        mib = 1024 * 1024
+        self.assertGreaterEqual(update.MOST, 1024 * mib)
+        self.assertEqual(512 * mib, update.FIELD_CAP, "3.06 and every mat from 2.92 refuse more than this")
+        self.assertLess(update.FIELD_CAP, update.MOST)
+
+    def test_the_release_checker_refuses_a_release_over_the_field_cap(self):
+        text = (Path(__file__).resolve().parent.parent / "tools" / "check_release.py").read_text(encoding="utf-8")
+        self.assertIn("FIELD_CAP", text.split("def check", 1)[0], "it must import the cap")
+        self.assertRegex(text, r"if got > FIELD_CAP:\s+raise Refused")
