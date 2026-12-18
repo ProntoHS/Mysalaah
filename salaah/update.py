@@ -89,9 +89,10 @@ MANIFEST_MOST = 1024 * 1024
 # The smallest cap any mat in the field is running that this release must reach. Releases are tested against this, not
 # against MOST -- see tests/test_core.py, which refuses a release that comes close to it.
 #: Was 64 MiB, a number that had gone stale and that nothing read; since 3.07 it is read: check_release.py
-#: refuses a release bigger than this. 512 MiB is what every mat from 2.92 to 3.06 carries; 256 MiB is what a mat on
-#: 2.91 or earlier has, and those are not looked after any more (a mat that old is updated by hand).
-FIELD_CAP = 512 * 1024 * 1024
+#: refuses a release bigger than this. It was 512 MiB while any mat was on 3.06 or earlier; at 3.08 it is 1 GiB, the
+#: cap that 3.07 and later carry, because Harry's mat is on 3.07. A mat still on 3.06 or earlier cannot take 3.08
+#: (the release is about 570 MiB) and has to be updated by hand or to 3.07 first.
+FIELD_CAP = 1024 * 1024 * 1024
 
 # What an update replaces. run.sh is not in the list on purpose: it is the guard that puts the
 # old version back, so it cannot be one of the things a bad release can break.

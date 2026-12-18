@@ -33,8 +33,8 @@ LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar")
 
 #: All ten places of the menu, in order: Muhammad first, then the others in the order of their stories, Isa last.
 ALL = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa")
-#: Those that have a tile in the release being built (3.07: Dawud and Yunus come with 3.08).
-PROPHETS = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa")
+#: Those that have a tile in the release being built: all ten since 3.08 (Ayub came with 3.07).
+PROPHETS = ALL
 ARABIC = {"seerah": "محمد", "adam": "آدم", "nuh": "نوح", "ibrahim": "إبراهيم", "yusuf": "يوسف", "ayub": "أيوب",
           "musa": "موسى", "dawud": "داود", "yunus": "يونس", "isa": "عيسى"}
 NAMES = {

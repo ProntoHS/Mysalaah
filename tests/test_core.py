@@ -11363,7 +11363,7 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus")
     #: the boxes on the Knowledge sheet that hold a tile: the prophets are one tile, Prophets, since 3.06
     TILES = ("wudu", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
@@ -12490,8 +12490,8 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
 
     def test_the_topics_are_registered(self):
         from salaah.topics import PROPHETS, TOPICS
-        self.assertTrue(set(("isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "seerah")) <= set(TOPICS))
-        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa"), PROPHETS)
+        self.assertTrue(set(("isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus", "seerah")) <= set(TOPICS))
+        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa"), PROPHETS)
 
 
 
@@ -12681,7 +12681,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     others in the order of their stories, three empty places, and the Arabic pack gets no new strings."""
 
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar")
-    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa")
+    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa")
     MENU = ASSETS / "prophets-menu"
 
     @staticmethod
@@ -12695,7 +12695,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     def test_the_prophets_are_in_the_order_of_the_menu(self):
         from salaah.topics import PROPHETS, TOPICS
         self.assertEqual(self.ORDER, PROPHETS)
-        self.assertEqual(8, len(PROPHETS))
+        self.assertEqual(10, len(PROPHETS))
         self.assertLessEqual(len(PROPHETS), 10, "a ten-place grid")
         self.assertTrue(set(PROPHETS) <= set(TOPICS))
 
@@ -12802,7 +12802,8 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
 class TheProphetAyubAndTheCapOf307Test(unittest.TestCase):
     """3.07. Harry, 18 December 2026: Ayub, Yunus and Dawud join the Prophets menu, "may need to increase the
     download limit as well". A mat on 3.06 refuses a release over 512 MiB, and 3.06 was 480, so 3.07 raises the
-    cap to 1 GiB and itself stays under 512 with Ayub; Yunus and Dawud come with 3.08."""
+    cap to 1 GiB and itself stays under 512 with Ayub; Yunus and Dawud come with 3.08, and the checker's own
+    cap (FIELD_CAP) goes to 1 GiB with them, as Harry's mat is on 3.07 by then."""
 
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
 
@@ -12848,14 +12849,111 @@ class TheProphetAyubAndTheCapOf307Test(unittest.TestCase):
         self.assertEqual(PROPHETS.index("yusuf") + 1, PROPHETS.index("ayub"))
         self.assertEqual(PROPHETS.index("ayub") + 1, PROPHETS.index("musa"))
 
-    def test_a_mat_can_download_a_gigabyte_but_a_release_is_held_to_what_a_3_06_mat_accepts(self):
+    def test_a_mat_can_download_a_gigabyte_and_a_release_is_held_to_what_a_3_07_mat_accepts(self):
         from salaah import update
         mib = 1024 * 1024
         self.assertGreaterEqual(update.MOST, 1024 * mib)
-        self.assertEqual(512 * mib, update.FIELD_CAP, "3.06 and every mat from 2.92 refuse more than this")
-        self.assertLess(update.FIELD_CAP, update.MOST)
+        self.assertEqual(1024 * mib, update.FIELD_CAP, "3.07 and later refuse more than this")
+        self.assertLessEqual(update.FIELD_CAP, update.MOST)
 
     def test_the_release_checker_refuses_a_release_over_the_field_cap(self):
         text = (Path(__file__).resolve().parent.parent / "tools" / "check_release.py").read_text(encoding="utf-8")
         self.assertIn("FIELD_CAP", text.split("def check", 1)[0], "it must import the cap")
         self.assertRegex(text, r"if got > FIELD_CAP:\s+raise Refused")
+
+
+class TheProphetsYunusAndDawudOf308Test(unittest.TestCase):
+    """3.08. Harry, 18 December 2026: Yunus (13 pages) and Dawud (14) fill the last two places of the Prophets
+    menu, which now has all ten. 3.07 raised the download cap, so this release (about 570 MiB) fits a mat on 3.07."""
+
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+    TOPICS = (("yunus", 13), ("dawud", 14))
+
+    def data(self, name):
+        return json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
+
+    def test_the_menu_is_full_with_muhammad_first_and_isa_last_in_the_order_of_the_stories(self):
+        from salaah.topics import PROPHETS
+        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa"), PROPHETS)
+
+    def test_each_has_its_pages_in_nine_languages_with_webp_films(self):
+        from PIL import Image
+        for name, pages in self.TOPICS:
+            data = self.data(name)
+            self.assertEqual(pages, len(data["items"]), name)
+            for lang in self.LANGS:
+                self.assertTrue(data["title"][lang].strip(), f"{name}/{lang}")
+            for i, item in enumerate(data["items"], 1):
+                for lang in self.LANGS:
+                    self.assertTrue(item["body"][lang].strip() and item["head"][lang].strip(), f"{name} {i}/{lang}")
+                self.assertNotIn("ar", item["body"], "the Arabic pack gets no strings")
+                self.assertLessEqual(len(item["body"]["en"]), 180, f"{name} page {i} is too long for the side panel")
+                self.assertFalse(re.findall(r"\d+", item["body"]["en"]), f"{name} page {i}: a number on a page")
+                path = ASSETS / "content" / "topics" / name / "films" / f"{i:02d}.webp"
+                self.assertLessEqual(path.stat().st_size, 3_100_000, path.name)
+                with Image.open(path) as film:
+                    self.assertEqual((1280, 580), film.size, f"{name} {i}")
+                    self.assertEqual(72, film.n_frames, f"{name} {i}")
+            self.assertEqual(pages, len(list((ASSETS / "content" / "topics" / name / "films").iterdir())), name)
+
+    def test_the_blessing_follows_every_name(self):
+        for name, _ in self.TOPICS:
+            for i, item in enumerate(self.data(name)["items"], 1):
+                text = item["body"]["en"]
+                named = re.search(r"Yunus|Dawud|Sulayman|The Prophet", text)
+                if named:
+                    self.assertRegex(text, r"peace be upon (him|them)", f"{name} page {i}")
+        # page 14 names two prophets, so it blesses both
+        self.assertIn("peace be upon them", self.data("dawud")["items"][13]["body"]["en"])
+        self.assertIn("peace be upon him", self.data("yunus")["items"][0]["body"]["en"])
+
+    def test_yunus_follows_the_brief(self):
+        items = self.data("yunus")["items"]
+        english = " ".join(i["body"]["en"].lower() for i in items)
+        self.assertNotRegex(english, r"\b(ill|sick|sickness|bones|body)\b", "he is weak, not ill")
+        self.assertIn("weak", items[8]["body"]["en"])
+        self.assertIn("gourd", items[9]["body"]["en"])
+        self.assertIn("hundred thousand", items[12]["body"]["en"])
+        self.assertNotIn("nineveh", english, "the verses do not name the city")
+
+    def test_dawud_follows_the_brief(self):
+        items = self.data("dawud")["items"]
+        english = " ".join(i["body"]["en"].lower() for i in items)
+        self.assertNotRegex(english, r"\b(soldier|soldiers|blood|sling)\b", "the battle is not shown")
+        self.assertNotIn("Dawud", items[0]["body"]["en"], "page 1 is the people and their king, before Dawud")
+        self.assertEqual("Sahih al-Bukhari 2073", items[8]["ref"])
+        self.assertIn("Sahih al-Bukhari 1131", items[9]["ref"])
+        self.assertIn("Sahih al-Bukhari 5048", items[12]["ref"])
+        self.assertIn("Jalut", items[3]["body"]["en"])
+        self.assertIn("Sulayman", items[13]["body"]["en"])
+
+    def test_the_film_lookup_finds_the_webps(self):
+        from salaah import topics
+        self.assertEqual("13.webp", topics.story_film(ASSETS, "yunus", 12).name)
+        self.assertEqual("14.webp", topics.story_film(ASSETS, "dawud", 13).name)
+
+
+    def test_every_chinese_character_of_every_topic_is_in_the_bundled_face(self):
+        """Read out of the font file's cmap, which cannot fall back on a system font as Qt does. The Pi has no
+        CJK font at all: 3.08's Yunus and Dawud used eight characters the face did not have and only
+        tools/subset_fonts.py --check-only said so."""
+        from fontTools.ttLib import TTFont
+        cmap = TTFont(str(ASSETS / "fonts" / "NotoSansSC-Subset.ttf")).getBestCmap()
+        used = set()
+
+        def walk(x):
+            if isinstance(x, str):
+                if re.search(r"[\u4e00-\u9fff]", x):
+                    used.update(x)
+            elif isinstance(x, dict):
+                for v in x.values():
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+
+        for path in (ASSETS / "content" / "topics").glob("*.json"):
+            walk(json.loads(path.read_text(encoding="utf-8")))
+        self.assertGreater(len(used), 500)
+        missing = sorted(c for c in used if ord(c) not in cmap and not c.isspace())
+        self.assertEqual([], missing, "empty boxes on a mat with no CJK font: " + "".join(missing))

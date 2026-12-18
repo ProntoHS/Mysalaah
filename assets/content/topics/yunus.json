@@ -1,0 +1,355 @@
+{
+ "topic": "yunus",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Prophet Yunus (Jonah)",
+  "fr": "Le prophète Younes (Jonas)",
+  "es": "El profeta Yunus (Jonás)",
+  "pt": "O profeta Yunus (Jonas)",
+  "ru": "Пророк Юнус (Иона)",
+  "ur": "حضرت یونس علیہ السلام",
+  "hi": "नबी यूनुस अलैहिस्सलाम",
+  "bn": "নবী ইউনুস আলাইহিস সালাম",
+  "zh": "先知优努斯（约拿）"
+ },
+ "note": {
+  "en": "From the Qur'an and the authentic hadith. For more, ask a scholar.",
+  "fr": "D'après le Coran et les hadiths authentiques. Pour en savoir plus, demandez à un savant.",
+  "es": "Según el Corán y los hadices auténticos. Para saber más, consulte a un erudito.",
+  "pt": "Segundo o Alcorão e os hadiths autênticos. Para saber mais, pergunte a um estudioso.",
+  "ru": "По Корану и достоверным хадисам. Чтобы узнать больше, спросите учёного.",
+  "ur": "قرآن اور صحیح احادیث کے مطابق۔ مزید جاننے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "क़ुरआन और सही हदीसों के मुताबिक़। और जानने के लिए किसी आलिम से पूछें।",
+  "bn": "কুরআন ও সহিহ হাদিস অনুযায়ী। আরও জানতে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据《古兰经》和可靠的圣训。想了解更多，请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "As-Saffat 37:139",
+   "head": {
+    "en": "Nineveh, the walled city",
+    "fr": "Ninive, la ville fortifiée",
+    "es": "Nínive, la ciudad amurallada",
+    "pt": "Nínive, a cidade murada",
+    "ru": "Ниневия, город за стеной",
+    "ur": "نینوا، فصیل والا شہر",
+    "hi": "नीनवा, दीवारों वाला शहर",
+    "bn": "নিনেভা, প্রাচীরঘেরা শহর",
+    "zh": "尼尼微，有城墙的城"
+   },
+   "body": {
+    "en": "Yunus, peace be upon him, was one of the messengers Allah sent.",
+    "fr": "Younes, paix sur lui, fut l'un des messagers qu'Allah envoya.",
+    "es": "Yunus, la paz sea con él, fue uno de los mensajeros que Allah envió.",
+    "pt": "Yunus, que a paz esteja com ele, foi um dos mensageiros que Allah enviou.",
+    "ru": "Юнус, мир ему, был одним из посланников, которых послал Аллах.",
+    "ur": "یونس علیہ السلام ان رسولوں میں سے تھے جنہیں اللہ نے بھیجا۔",
+    "hi": "यूनुस अलैहिस्सलाम उन रसूलों में से थे जिन्हें अल्लाह ने भेजा।",
+    "bn": "ইউনুস আলাইহিস সালাম ছিলেন আল্লাহর প্রেরিত রাসূলদের একজন।",
+    "zh": "优努斯（愿主赐他平安）是真主所派遣的使者之一。"
+   }
+  },
+  {
+   "ref": "Yunus 10:98; As-Saffat 37:147-148; Al-Qalam 68:48-50",
+   "head": {
+    "en": "A people who would not listen",
+    "fr": "Un peuple qui n'écoutait pas",
+    "es": "Un pueblo que no escuchaba",
+    "pt": "Um povo que não ouvia",
+    "ru": "Народ, который не слушал",
+    "ur": "وہ قوم جو نہ مانتی تھی",
+    "hi": "वह क़ौम जो नहीं सुनती थी",
+    "bn": "যে জাতি শুনত না",
+    "zh": "不肯听的人们"
+   },
+   "body": {
+    "en": "Yunus, peace be upon him, was sent to his people, but at first they did not believe.",
+    "fr": "Younes, paix sur lui, fut envoyé à son peuple, mais au début ils ne crurent pas.",
+    "es": "Yunus, la paz sea con él, fue enviado a su pueblo, pero al principio no creyeron.",
+    "pt": "Yunus, que a paz esteja com ele, foi enviado ao seu povo, mas no início eles não creram.",
+    "ru": "Юнус, мир ему, был послан к своему народу, но сначала они не уверовали.",
+    "ur": "یونس علیہ السلام اپنی قوم کی طرف بھیجے گئے، مگر پہلے وہ ایمان نہ لائے۔",
+    "hi": "यूनुस अलैहिस्सलाम अपनी क़ौम की ओर भेजे गए, मगर पहले वे ईमान नहीं लाए।",
+    "bn": "ইউনুস আলাইহিস সালামকে তাঁর জাতির কাছে পাঠানো হলো, কিন্তু প্রথমে তারা ঈমান আনেনি।",
+    "zh": "优努斯（愿主赐他平安）被派往他的族人，但起初他们不信。"
+   }
+  },
+  {
+   "ref": "Al-Anbiya 21:87; As-Saffat 37:140",
+   "head": {
+    "en": "Leaving in anger",
+    "fr": "Il part en colère",
+    "es": "Se marcha enfadado",
+    "pt": "Partiu irado",
+    "ru": "Уход в гневе",
+    "ur": "غصے میں چلے جانا",
+    "hi": "गुस्से में चले जाना",
+    "bn": "রাগ করে চলে যাওয়া",
+    "zh": "愤而离去"
+   },
+   "body": {
+    "en": "Yunus, peace be upon him, went away in anger. He thought that We would not make things hard for him.",
+    "fr": "Younes, paix sur lui, s'en alla en colère. Il pensait que Nous ne le mettrions pas à l'étroit.",
+    "es": "Yunus, la paz sea con él, se marchó enfadado. Pensó que no lo pondríamos en apuros.",
+    "pt": "Yunus, que a paz esteja com ele, partiu irado. Pensou que não o poríamos em aperto.",
+    "ru": "Юнус, мир ему, ушёл в гневе. Он думал, что Мы не стесним его.",
+    "ur": "یونس علیہ السلام غصے میں چلے گئے۔ انہوں نے سمجھا کہ ہم ان پر تنگی نہیں کریں گے۔",
+    "hi": "यूनुस अलैहिस्सलाम गुस्से में चले गए। उन्होंने समझा कि हम उन पर तंगी नहीं करेंगे।",
+    "bn": "ইউনুস আলাইহিস সালাম রাগ করে চলে গেলেন। তিনি ভাবলেন, আমি তাঁকে সংকটে ফেলব না।",
+    "zh": "优努斯（愿主赐他平安）愤然离去。他以为我不会使他陷入困境。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:140",
+   "head": {
+    "en": "The laden ship",
+    "fr": "Le navire chargé",
+    "es": "El barco cargado",
+    "pt": "O navio carregado",
+    "ru": "Гружёный корабль",
+    "ur": "لدی ہوئی کشتی",
+    "hi": "लदी हुई कश्ती",
+    "bn": "বোঝাই নৌকা",
+    "zh": "满载的船"
+   },
+   "body": {
+    "en": "Yunus, peace be upon him, ran away to the laden ship.",
+    "fr": "Younes, paix sur lui, s'enfuit vers le navire chargé.",
+    "es": "Yunus, la paz sea con él, huyó hacia el barco cargado.",
+    "pt": "Yunus, que a paz esteja com ele, fugiu para o navio carregado.",
+    "ru": "Юнус, мир ему, бежал к гружёному кораблю.",
+    "ur": "یونس علیہ السلام لدی ہوئی کشتی کی طرف چل دیے۔",
+    "hi": "यूनुस अलैहिस्सलाम लदी हुई कश्ती की ओर चल दिए।",
+    "bn": "ইউনুস আলাইহিস সালাম বোঝাই নৌকার দিকে চলে গেলেন।",
+    "zh": "优努斯（愿主赐他平安）逃到了满载的船上。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:140-141",
+   "head": {
+    "en": "The storm",
+    "fr": "La tempête",
+    "es": "La tormenta",
+    "pt": "A tempestade",
+    "ru": "Буря",
+    "ur": "طوفان",
+    "hi": "तूफ़ान",
+    "bn": "ঝড়",
+    "zh": "风暴"
+   },
+   "body": {
+    "en": "On the laden ship they drew lots, and Yunus, peace be upon him, was one of the losers.",
+    "fr": "Sur le navire chargé, ils tirèrent au sort, et Younes, paix sur lui, fut parmi les perdants.",
+    "es": "En el barco cargado echaron suertes, y Yunus, la paz sea con él, fue de los perdedores.",
+    "pt": "No navio carregado tiraram à sorte, e Yunus, que a paz esteja com ele, foi dos que perderam.",
+    "ru": "На гружёном корабле бросили жребий, и Юнус, мир ему, оказался среди проигравших.",
+    "ur": "لدی ہوئی کشتی میں قرعہ ڈالا گیا اور یونس علیہ السلام ہارنے والوں میں نکلے۔",
+    "hi": "लदी हुई कश्ती में पर्ची डाली गई और यूनुस अलैहिस्सलाम हारने वालों में निकले।",
+    "bn": "বোঝাই নৌকায় লটারি করা হলো আর ইউনুস আলাইহিস সালাম পরাজিতদের একজন হলেন।",
+    "zh": "在满载的船上他们抽签，优努斯（愿主赐他平安）是落选者之一。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:142",
+   "head": {
+    "en": "The great fish",
+    "fr": "Le grand poisson",
+    "es": "El gran pez",
+    "pt": "O grande peixe",
+    "ru": "Большая рыба",
+    "ur": "بڑی مچھلی",
+    "hi": "बड़ी मछली",
+    "bn": "বড় মাছ",
+    "zh": "大鱼"
+   },
+   "body": {
+    "en": "The great fish swallowed Yunus, peace be upon him, and he blamed himself.",
+    "fr": "Le grand poisson avala Younes, paix sur lui, qui se blâmait lui-même.",
+    "es": "El gran pez se tragó a Yunus, la paz sea con él, que se culpaba a sí mismo.",
+    "pt": "O grande peixe engoliu Yunus, que a paz esteja com ele, que se culpava a si mesmo.",
+    "ru": "Большая рыба проглотила Юнуса, мир ему, и он упрекал самого себя.",
+    "ur": "بڑی مچھلی نے یونس علیہ السلام کو نگل لیا اور وہ خود کو ملامت کر رہے تھے۔",
+    "hi": "बड़ी मछली ने यूनुस अलैहिस्सलाम को निगल लिया और वे अपने आप को मलामत कर रहे थे।",
+    "bn": "বড় মাছ ইউনুস আলাইহিস সালামকে গিলে ফেলল, আর তিনি নিজেকে দোষ দিচ্ছিলেন।",
+    "zh": "大鱼吞下了优努斯（愿主赐他平安），他在责备自己。"
+   }
+  },
+  {
+   "ref": "Al-Anbiya 21:87",
+   "head": {
+    "en": "Three darknesses",
+    "fr": "Trois ténèbres",
+    "es": "Tres oscuridades",
+    "pt": "Três trevas",
+    "ru": "Три тьмы",
+    "ur": "تین اندھیرے",
+    "hi": "तीन अँधेरे",
+    "bn": "তিন অন্ধকার",
+    "zh": "三重黑暗"
+   },
+   "body": {
+    "en": "In the darkness Yunus, peace be upon him, called: There is no god but You. Glory be to You. I was one of the wrongdoers.",
+    "fr": "Dans les ténèbres, Younes, paix sur lui, appela : Il n'y a de dieu que Toi. Gloire à Toi. J'étais du nombre des injustes.",
+    "es": "En la oscuridad, Yunus, la paz sea con él, llamó: No hay dios sino Tú. Gloria a Ti. Fui de los injustos.",
+    "pt": "Nas trevas, Yunus, que a paz esteja com ele, invocou: Não há deus senão Tu. Glória a Ti. Fui dos injustos.",
+    "ru": "Во тьме Юнус, мир ему, воззвал: Нет божества, кроме Тебя. Пречист Ты. Я был из беззаконников.",
+    "ur": "اندھیروں میں یونس علیہ السلام نے پکارا: تیرے سوا کوئی معبود نہیں، تو پاک ہے، بے شک میں ظالموں میں سے تھا۔",
+    "hi": "अँधेरों में यूनुस अलैहिस्सलाम ने पुकारा: तेरे सिवा कोई माबूद नहीं, तू पाक है, बेशक मैं ज़ालिमों में से था।",
+    "bn": "অন্ধকারের মধ্যে ইউনুস আলাইহিস সালাম ডাকলেন: আপনি ছাড়া কোনো ইলাহ নেই, আপনি পবিত্র, আমি জালিমদের একজন ছিলাম।",
+    "zh": "在重重黑暗中，优努斯（愿主赐他平安）呼求：除你之外绝无应受崇拜的，你是超绝的，我确是不义者之一。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:143-144; Jami at-Tirmidhi 3505",
+   "head": {
+    "en": "Glorification",
+    "fr": "La glorification",
+    "es": "La glorificación",
+    "pt": "A glorificação",
+    "ru": "Прославление",
+    "ur": "تسبیح",
+    "hi": "तस्बीह",
+    "bn": "তাসবিহ",
+    "zh": "赞颂"
+   },
+   "body": {
+    "en": "Yunus, peace be upon him, glorified Allah. If he had not, he would have stayed in the fish's belly until the day they are raised.",
+    "fr": "Younes, paix sur lui, glorifiait Allah. Sinon, il serait resté dans le ventre du poisson jusqu'au jour où l'on sera ressuscité.",
+    "es": "Yunus, la paz sea con él, glorificaba a Allah. Si no, habría permanecido en el vientre del pez hasta el día de la resurrección.",
+    "pt": "Yunus, que a paz esteja com ele, glorificava Allah. Se não, teria ficado no ventre do peixe até ao dia da ressurreição.",
+    "ru": "Юнус, мир ему, славил Аллаха. Не будь этого, он остался бы во чреве рыбы до дня воскрешения.",
+    "ur": "یونس علیہ السلام اللہ کی تسبیح کرتے تھے۔ اگر نہ کرتے تو قیامت کے دن تک مچھلی کے پیٹ میں رہتے۔",
+    "hi": "यूनुस अलैहिस्सलाम अल्लाह की तस्बीह करते थे। अगर न करते तो क़यामत के दिन तक मछली के पेट में रहते।",
+    "bn": "ইউনুস আলাইহিস সালাম আল্লাহর তাসবিহ করতেন। না করলে তিনি কিয়ামতের দিন পর্যন্ত মাছের পেটে থাকতেন।",
+    "zh": "优努斯（愿主赐他平安）赞颂真主。若不是这样，他必定留在鱼腹中直到复活日。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:145; Al-Qalam 68:49",
+   "head": {
+    "en": "Cast onto the shore",
+    "fr": "Rejeté sur le rivage",
+    "es": "Arrojado a la orilla",
+    "pt": "Lançado à praia",
+    "ru": "Выброшен на берег",
+    "ur": "ساحل پر ڈالا جانا",
+    "hi": "किनारे पर डाला गया",
+    "bn": "তীরে নিক্ষেপ",
+    "zh": "被抛到岸上"
+   },
+   "body": {
+    "en": "Allah cast Yunus, peace be upon him, onto the open shore, and he was weak.",
+    "fr": "Allah rejeta Younes, paix sur lui, sur le rivage nu, et il était affaibli.",
+    "es": "Allah arrojó a Yunus, la paz sea con él, a la orilla desnuda, y estaba débil.",
+    "pt": "Allah lançou Yunus, que a paz esteja com ele, à praia descampada, e ele estava fraco.",
+    "ru": "Аллах выбросил Юнуса, мир ему, на голый берег, и он был слаб.",
+    "ur": "اللہ نے یونس علیہ السلام کو کھلے کنارے پر ڈال دیا اور وہ کمزور تھے۔",
+    "hi": "अल्लाह ने यूनुस अलैहिस्सलाम को खुले किनारे पर डाल दिया और वे कमज़ोर थे।",
+    "bn": "আল্লাহ ইউনুস আলাইহিস সালামকে খোলা তীরে ফেলে দিলেন, আর তিনি দুর্বল ছিলেন।",
+    "zh": "真主把优努斯（愿主赐他平安）抛在旷野的岸上，他十分虚弱。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:146",
+   "head": {
+    "en": "The gourd tree",
+    "fr": "Le plant de courge",
+    "es": "La planta de calabaza",
+    "pt": "A planta de aboboreira",
+    "ru": "Тыквенное растение",
+    "ur": "کدو کی بیل",
+    "hi": "लौकी की बेल",
+    "bn": "লাউগাছ",
+    "zh": "葫芦藤"
+   },
+   "body": {
+    "en": "Allah made a gourd plant grow over Yunus, peace be upon him.",
+    "fr": "Allah fit pousser sur Younes, paix sur lui, un plant de courge.",
+    "es": "Allah hizo crecer sobre Yunus, la paz sea con él, una planta de calabaza.",
+    "pt": "Allah fez crescer sobre Yunus, que a paz esteja com ele, uma planta de aboboreira.",
+    "ru": "Аллах взрастил над Юнусом, мир ему, тыквенное растение.",
+    "ur": "اللہ نے یونس علیہ السلام پر کدو کی بیل اگا دی۔",
+    "hi": "अल्लाह ने यूनुस अलैहिस्सलाम पर लौकी की बेल उगा दी।",
+    "bn": "আল্লাহ ইউনুস আলাইহিস সালামের উপর একটি লাউগাছ গজিয়ে দিলেন।",
+    "zh": "真主使一棵葫芦藤生长在优努斯（愿主赐他平安）的上方。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:147; Yunus 10:98",
+   "head": {
+    "en": "The road back",
+    "fr": "Le chemin du retour",
+    "es": "El camino de vuelta",
+    "pt": "O caminho de volta",
+    "ru": "Дорога назад",
+    "ur": "واپسی کا راستہ",
+    "hi": "वापसी का रास्ता",
+    "bn": "ফেরার পথ",
+    "zh": "归途"
+   },
+   "body": {
+    "en": "Allah sent Yunus, peace be upon him, back to his people.",
+    "fr": "Allah envoya Younes, paix sur lui, de nouveau vers son peuple.",
+    "es": "Allah envió de nuevo a Yunus, la paz sea con él, a su pueblo.",
+    "pt": "Allah enviou Yunus, que a paz esteja com ele, de volta ao seu povo.",
+    "ru": "Аллах снова послал Юнуса, мир ему, к его народу.",
+    "ur": "اللہ نے یونس علیہ السلام کو پھر اپنی قوم کی طرف بھیجا۔",
+    "hi": "अल्लाह ने यूनुस अलैहिस्सलाम को फिर उनकी क़ौम की ओर भेजा।",
+    "bn": "আল্লাহ ইউনুস আলাইহিস সালামকে আবার তাঁর জাতির কাছে পাঠালেন।",
+    "zh": "真主再次派优努斯（愿主赐他平安）去他的族人那里。"
+   }
+  },
+  {
+   "ref": "Yunus 10:98; As-Saffat 37:148",
+   "head": {
+    "en": "A people who believed",
+    "fr": "Un peuple qui crut",
+    "es": "Un pueblo que creyó",
+    "pt": "Um povo que acreditou",
+    "ru": "Народ, который уверовал",
+    "ur": "وہ قوم جو ایمان لائی",
+    "hi": "वह क़ौम जो ईमान लाई",
+    "bn": "যে জাতি ঈমান আনল",
+    "zh": "信道的人们"
+   },
+   "body": {
+    "en": "The people of Yunus, peace be upon him, believed. Allah removed the punishment of disgrace from them and let them enjoy life for a time.",
+    "fr": "Le peuple de Younes, paix sur lui, crut. Allah écarta d'eux le châtiment de l'humiliation et les laissa jouir de la vie pour un temps.",
+    "es": "El pueblo de Yunus, la paz sea con él, creyó. Allah les quitó el castigo de la humillación y les dejó disfrutar de la vida por un tiempo.",
+    "pt": "O povo de Yunus, que a paz esteja com ele, creu. Allah afastou deles o castigo da humilhação e deixou-os desfrutar da vida por algum tempo.",
+    "ru": "Народ Юнуса, мир ему, уверовал. Аллах снял с них наказание позора и дал им пользоваться жизнью на время.",
+    "ur": "یونس علیہ السلام کی قوم ایمان لائی۔ اللہ نے ان سے رسوائی کا عذاب ہٹا دیا اور انہیں ایک وقت تک فائدہ اٹھانے دیا۔",
+    "hi": "यूनुस अलैहिस्सलाम की क़ौम ईमान लाई। अल्लाह ने उनसे रुसवाई का अज़ाब हटा दिया और उन्हें एक समय तक फ़ायदा उठाने दिया।",
+    "bn": "ইউনুস আলাইহিস সালামের জাতি ঈমান আনল। আল্লাহ তাদের থেকে লাঞ্ছনার আযাব সরিয়ে দিলেন এবং কিছুকাল ভোগ করতে দিলেন।",
+    "zh": "优努斯（愿主赐他平安）的族人信了。真主为他们除去了耻辱的刑罚，让他们享受生活一段时间。"
+   }
+  },
+  {
+   "ref": "As-Saffat 37:147-148",
+   "head": {
+    "en": "A hundred thousand or more",
+    "fr": "Cent mille ou plus",
+    "es": "Cien mil o más",
+    "pt": "Cem mil ou mais",
+    "ru": "Сто тысяч или больше",
+    "ur": "ایک لاکھ یا اس سے زیادہ",
+    "hi": "एक लाख या उससे ज़्यादा",
+    "bn": "এক লাখ বা তার বেশি",
+    "zh": "十万人或更多"
+   },
+   "body": {
+    "en": "Allah sent Yunus, peace be upon him, to a hundred thousand people or more. They believed, and Allah let them enjoy life for a time.",
+    "fr": "Allah envoya Younes, paix sur lui, à cent mille personnes ou plus. Ils crurent, et Allah les laissa jouir de la vie pour un temps.",
+    "es": "Allah envió a Yunus, la paz sea con él, a cien mil personas o más. Creyeron, y Allah les dejó disfrutar de la vida por un tiempo.",
+    "pt": "Allah enviou Yunus, que a paz esteja com ele, a cem mil pessoas ou mais. Elas creram, e Allah deixou-as desfrutar da vida por algum tempo.",
+    "ru": "Аллах послал Юнуса, мир ему, к ста тысячам людей или больше. Они уверовали, и Аллах дал им пользоваться жизнью на время.",
+    "ur": "اللہ نے یونس علیہ السلام کو ایک لاکھ یا اس سے زیادہ لوگوں کی طرف بھیجا۔ وہ ایمان لائے اور اللہ نے انہیں ایک وقت تک فائدہ دیا۔",
+    "hi": "अल्लाह ने यूनुस अलैहिस्सलाम को एक लाख या उससे ज़्यादा लोगों की ओर भेजा। वे ईमान लाए और अल्लाह ने उन्हें एक समय तक फ़ायदा दिया।",
+    "bn": "আল্লাহ ইউনুস আলাইহিস সালামকে এক লাখ বা তার বেশি মানুষের কাছে পাঠালেন। তারা ঈমান আনল এবং আল্লাহ তাদের কিছুকাল ভোগ করতে দিলেন।",
+    "zh": "真主派优努斯（愿主赐他平安）到十万人或更多的人那里。他们信了，真主让他们享受生活一段时间。"
+   }
+  }
+ ],
+ "schema": 1
+}

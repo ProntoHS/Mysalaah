@@ -1,0 +1,380 @@
+{
+ "topic": "dawud",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Prophet Dawud (David)",
+  "fr": "Le prophète Daoud (David)",
+  "es": "El profeta Dawud (David)",
+  "pt": "O profeta Dawud (Davi)",
+  "ru": "Пророк Дауд (Давид)",
+  "ur": "حضرت داؤد علیہ السلام",
+  "hi": "नबी दाऊद अलैहिस्सलाम",
+  "bn": "নবী দাউদ আলাইহিস সালাম",
+  "zh": "先知达五德（大卫）"
+ },
+ "note": {
+  "en": "From the Qur'an and the authentic hadith. For more, ask a scholar.",
+  "fr": "D'après le Coran et les hadiths authentiques. Pour en savoir plus, demandez à un savant.",
+  "es": "Según el Corán y los hadices auténticos. Para saber más, consulte a un erudito.",
+  "pt": "Segundo o Alcorão e os hadiths autênticos. Para saber mais, pergunte a um estudioso.",
+  "ru": "По Корану и достоверным хадисам. Чтобы узнать больше, спросите учёного.",
+  "ur": "قرآن اور صحیح احادیث کے مطابق۔ مزید جاننے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "क़ुरआन और सही हदीसों के मुताबिक़। और जानने के लिए किसी आलिम से पूछें।",
+  "bn": "কুরআন ও সহিহ হাদিস অনুযায়ী। আরও জানতে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据《古兰经》和可靠的圣训。想了解更多，请咨询学者。"
+ },
+ "items": [
+  {
+   "ref": "Al-Baqarah 2:246-248",
+   "head": {
+    "en": "The king and the sign",
+    "fr": "Le roi et le signe",
+    "es": "El rey y la señal",
+    "pt": "O rei e o sinal",
+    "ru": "Царь и знамение",
+    "ur": "بادشاہ اور نشانی",
+    "hi": "बादशाह और निशानी",
+    "bn": "রাজা ও নিদর্শন",
+    "zh": "国王与征兆"
+   },
+   "body": {
+    "en": "A people asked their prophet to appoint a king for them. He said: Allah has sent Talut as your king. The sign is the chest that will come to you, bringing calm from your Lord.",
+    "fr": "Un peuple demanda à son prophète de désigner un roi. Il dit : Allah vous a envoyé Talout pour roi. Le signe est le coffre qui viendra à vous, avec la quiétude de votre Seigneur.",
+    "es": "Un pueblo pidió a su profeta que nombrara un rey. Dijo: Allah os ha enviado a Talut como rey. La señal es el cofre que vendrá a vosotros, con la serenidad de vuestro Señor.",
+    "pt": "Um povo pediu ao seu profeta que nomeasse um rei. Ele disse: Allah enviou-vos Talut como rei. O sinal é a arca que virá até vós, com a serenidade do vosso Senhor.",
+    "ru": "Народ попросил своего пророка назначить царя. Он сказал: Аллах послал вам Талута царём. Знамение — ковчег, который придёт к вам со спокойствием от вашего Господа.",
+    "ur": "ایک قوم نے اپنے نبی سے کہا کہ ہمارے لیے ایک بادشاہ مقرر کر دیں۔ انہوں نے کہا: اللہ نے طالوت کو تمہارا بادشاہ بنایا ہے۔ نشانی وہ صندوق ہے جو تمہارے رب کی طرف سے سکون لیے ہوئے آئے گا۔",
+    "hi": "एक क़ौम ने अपने नबी से कहा कि हमारे लिए एक बादशाह मुक़र्रर कर दें। उन्होंने कहा: अल्लाह ने तालूत को तुम्हारा बादशाह बनाया है। निशानी वह संदूक़ है जो तुम्हारे रब की ओर से सुकून लिए हुए आएगा।",
+    "bn": "একটি জাতি তাদের নবীকে বলল, আমাদের জন্য একজন রাজা নিযুক্ত করুন। তিনি বললেন: আল্লাহ তালূতকে তোমাদের রাজা করেছেন। নিদর্শন হলো সেই সিন্দুক, যা তোমাদের রবের পক্ষ থেকে প্রশান্তি নিয়ে আসবে।",
+    "zh": "一些人请求他们的先知为他们指定一位国王。他说：真主已立塔鲁特为你们的国王。征兆是约柜会来到你们这里，带着来自你们的主的安宁。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:249",
+   "head": {
+    "en": "The river",
+    "fr": "La rivière",
+    "es": "El río",
+    "pt": "O rio",
+    "ru": "Река",
+    "ur": "دریا",
+    "hi": "नदी",
+    "bn": "নদী",
+    "zh": "河流"
+   },
+   "body": {
+    "en": "Talut set out with the army and said: Allah will test you with a river. Whoever drinks from it is not with me, except one who takes a sip in his hand.",
+    "fr": "Talout partit avec l'armée et dit : Allah va vous éprouver par une rivière. Qui en boit n'est pas des miens, sauf celui qui en puise une gorgée dans sa main.",
+    "es": "Talut partió con el ejército y dijo: Allah os probará con un río. Quien beba de él no es de los míos, salvo quien tome un sorbo con la mano.",
+    "pt": "Talut partiu com o exército e disse: Allah vos provará com um rio. Quem beber dele não é dos meus, exceto quem tomar um gole na mão.",
+    "ru": "Талут выступил с войском и сказал: Аллах испытает вас рекой. Кто напьётся из неё, тот не со мной, кроме того, кто зачерпнёт глоток рукой.",
+    "ur": "طالوت لشکر لے کر نکلا اور کہا: اللہ ایک دریا سے تمہاری آزمائش کرے گا۔ جو اس سے پیے گا وہ میرا نہیں، مگر جو ہاتھ سے ایک چلو بھر لے۔",
+    "hi": "तालूत लश्कर लेकर निकला और बोला: अल्लाह एक नदी से तुम्हारी आज़माइश करेगा। जो उससे पिएगा वह मेरा नहीं, सिवाय उसके जो हाथ से एक चुल्लू भर ले।",
+    "bn": "তালূত সেনাদল নিয়ে বের হলো এবং বলল: আল্লাহ একটি নদী দিয়ে তোমাদের পরীক্ষা করবেন। যে তা থেকে পান করবে সে আমার নয়, তবে যে হাতে এক আঁজলা নেবে।",
+    "zh": "塔鲁特率军出发，说：真主要用一条河来考验你们。谁喝了河水，谁就不是我的人，只有用手捧一捧的人除外。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:249-250",
+   "head": {
+    "en": "The valley before battle",
+    "fr": "La vallée avant le combat",
+    "es": "El valle antes de la batalla",
+    "pt": "O vale antes da batalha",
+    "ru": "Долина перед боем",
+    "ur": "جنگ سے پہلے کی وادی",
+    "hi": "जंग से पहले की घाटी",
+    "bn": "যুদ্ধের আগে উপত্যকা",
+    "zh": "战前的山谷"
+   },
+   "body": {
+    "en": "Those who kept faith crossed the river. They said: How often a small group has beaten a large one, by Allah's permission. They prayed for patience and firm feet.",
+    "fr": "Ceux qui gardèrent la foi traversèrent la rivière. Ils dirent : Combien de petits groupes ont vaincu de grands, par la permission d'Allah. Ils demandèrent patience et pieds fermes.",
+    "es": "Los que mantuvieron la fe cruzaron el río. Dijeron: Cuántas veces un grupo pequeño venció a uno grande, con el permiso de Allah. Pidieron paciencia y pies firmes.",
+    "pt": "Os que mantiveram a fé atravessaram o rio. Disseram: Quantas vezes um grupo pequeno venceu um grande, com a permissão de Allah. Pediram paciência e pés firmes.",
+    "ru": "Те, кто сохранил веру, перешли реку. Они сказали: Сколько малых отрядов побеждало большие с дозволения Аллаха. Они просили терпения и твёрдости ногам.",
+    "ur": "جو ایمان پر قائم رہے وہ دریا پار کر گئے۔ انہوں نے کہا: کتنی ہی چھوٹی جماعتیں اللہ کے حکم سے بڑی جماعتوں پر غالب آئیں۔ انہوں نے صبر اور ثابت قدمی کی دعا کی۔",
+    "hi": "जो ईमान पर क़ायम रहे वे नदी पार कर गए। उन्होंने कहा: कितनी ही छोटी जमाअतें अल्लाह के हुक्म से बड़ी जमाअतों पर ग़ालिब आईं। उन्होंने सब्र और साबित-क़दमी की दुआ की।",
+    "bn": "যারা ঈমানে অটল ছিল তারা নদী পার হলো। তারা বলল: কত ছোট দল আল্লাহর অনুমতিতে বড় দলকে হারিয়েছে। তারা ধৈর্য ও দৃঢ় পদের জন্য দোয়া করল।",
+    "zh": "保持信仰的人渡过了河。他们说：多少次，小队凭真主的许可战胜了大队。他们祈求坚忍和站稳脚跟。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:251",
+   "head": {
+    "en": "The smooth stone",
+    "fr": "La pierre lisse",
+    "es": "La piedra lisa",
+    "pt": "A pedra lisa",
+    "ru": "Гладкий камень",
+    "ur": "چکنا پتھر",
+    "hi": "चिकना पत्थर",
+    "bn": "মসৃণ পাথর",
+    "zh": "光滑的石头"
+   },
+   "body": {
+    "en": "Dawud, peace be upon him, killed Jalut.",
+    "fr": "Daoud, paix sur lui, tua Djalout.",
+    "es": "Dawud, la paz sea con él, mató a Yalut.",
+    "pt": "Dawud, que a paz esteja com ele, matou Jalut.",
+    "ru": "Дауд, мир ему, убил Джалута.",
+    "ur": "داؤد علیہ السلام نے جالوت کو قتل کیا۔",
+    "hi": "दाऊद अलैहिस्सलाम ने जालूत को क़त्ल किया।",
+    "bn": "দাউদ আলাইহিস সালাম জালুতকে হত্যা করলেন।",
+    "zh": "达五德（愿主赐他平安）杀死了查鲁特。"
+   }
+  },
+  {
+   "ref": "Al-Baqarah 2:249, 2:251",
+   "head": {
+    "en": "Victory by Allah's permission",
+    "fr": "La victoire par la permission d'Allah",
+    "es": "La victoria con el permiso de Allah",
+    "pt": "A vitória com a permissão de Allah",
+    "ru": "Победа с дозволения Аллаха",
+    "ur": "اللہ کے حکم سے فتح",
+    "hi": "अल्लाह के हुक्म से जीत",
+    "bn": "আল্লাহর অনুমতিতে বিজয়",
+    "zh": "凭真主的许可获胜"
+   },
+   "body": {
+    "en": "By Allah's permission the small group beat the large one. Allah is with the patient.",
+    "fr": "Par la permission d'Allah, le petit groupe vainquit le grand. Allah est avec les patients.",
+    "es": "Con el permiso de Allah, el grupo pequeño venció al grande. Allah está con los pacientes.",
+    "pt": "Com a permissão de Allah, o grupo pequeno venceu o grande. Allah está com os pacientes.",
+    "ru": "С дозволения Аллаха малый отряд победил большой. Аллах — с терпеливыми.",
+    "ur": "اللہ کے حکم سے چھوٹی جماعت بڑی جماعت پر غالب آئی۔ اللہ صبر کرنے والوں کے ساتھ ہے۔",
+    "hi": "अल्लाह के हुक्म से छोटी जमाअत बड़ी जमाअत पर ग़ालिब आई। अल्लाह सब्र करने वालों के साथ है।",
+    "bn": "আল্লাহর অনুমতিতে ছোট দল বড় দলকে হারাল। আল্লাহ ধৈর্যশীলদের সঙ্গে আছেন।",
+    "zh": "凭真主的许可，小队战胜了大队。真主与坚忍的人同在。"
+   }
+  },
+  {
+   "ref": "Sad 38:20; Al-Baqarah 2:251",
+   "head": {
+    "en": "Kingdom and wisdom",
+    "fr": "Le royaume et la sagesse",
+    "es": "El reino y la sabiduría",
+    "pt": "O reino e a sabedoria",
+    "ru": "Царство и мудрость",
+    "ur": "سلطنت اور حکمت",
+    "hi": "बादशाहत और हिकमत",
+    "bn": "রাজত্ব ও প্রজ্ঞা",
+    "zh": "王权与智慧"
+   },
+   "body": {
+    "en": "Allah strengthened the kingdom of Dawud, peace be upon him, and gave him wisdom and the power to judge between people.",
+    "fr": "Allah affermit le royaume de Daoud, paix sur lui, et lui donna la sagesse et l'art de juger entre les gens.",
+    "es": "Allah afianzó el reino de Dawud, la paz sea con él, y le dio sabiduría y el don de juzgar entre las personas.",
+    "pt": "Allah fortaleceu o reino de Dawud, que a paz esteja com ele, e deu-lhe sabedoria e o dom de julgar entre as pessoas.",
+    "ru": "Аллах укрепил царство Дауда, мир ему, и даровал ему мудрость и умение судить между людьми.",
+    "ur": "اللہ نے داؤد علیہ السلام کی سلطنت مضبوط کی اور انہیں حکمت اور لوگوں کے درمیان فیصلہ کرنے کی صلاحیت دی۔",
+    "hi": "अल्लाह ने दाऊद अलैहिस्सलाम की बादशाहत मज़बूत की और उन्हें हिकमत और लोगों के बीच फ़ैसला करने की सलाहियत दी।",
+    "bn": "আল্লাহ দাউদ আলাইহিস সালামের রাজত্ব সুদৃঢ় করলেন এবং তাঁকে প্রজ্ঞা ও মানুষের মধ্যে ফয়সালা করার ক্ষমতা দিলেন।",
+    "zh": "真主巩固了达五德（愿主赐他平安）的王权，赐给他智慧和在人们之间裁决的能力。"
+   }
+  },
+  {
+   "ref": "Sad 38:18-19; Saba 34:10",
+   "head": {
+    "en": "The mountains and the birds",
+    "fr": "Les montagnes et les oiseaux",
+    "es": "Las montañas y las aves",
+    "pt": "As montanhas e as aves",
+    "ru": "Горы и птицы",
+    "ur": "پہاڑ اور پرندے",
+    "hi": "पहाड़ और परिंदे",
+    "bn": "পাহাড় ও পাখি",
+    "zh": "山岭与飞鸟"
+   },
+   "body": {
+    "en": "Allah made the mountains and the birds glorify Him with Dawud, peace be upon him, at evening and at sunrise. All of them turned back to Him.",
+    "fr": "Allah fit que les montagnes et les oiseaux Le glorifient avec Daoud, paix sur lui, le soir et au lever du soleil. Tous revenaient à Lui.",
+    "es": "Allah hizo que las montañas y las aves Lo glorificaran con Dawud, la paz sea con él, al atardecer y al amanecer. Todos se volvían hacia Él.",
+    "pt": "Allah fez as montanhas e as aves glorificá-Lo com Dawud, que a paz esteja com ele, ao anoitecer e ao amanhecer. Todos se voltavam para Ele.",
+    "ru": "Аллах сделал так, что горы и птицы славили Его вместе с Даудом, мир ему, вечером и на рассвете. Все они обращались к Нему.",
+    "ur": "اللہ نے پہاڑوں اور پرندوں کو داؤد علیہ السلام کے ساتھ شام اور صبح اپنی تسبیح کرنے والا بنایا۔ سب اسی کی طرف رجوع کرتے تھے۔",
+    "hi": "अल्लाह ने पहाड़ों और परिंदों को दाऊद अलैहिस्सलाम के साथ शाम और सुबह अपनी तस्बीह करने वाला बनाया। सब उसी की ओर रुजू करते थे।",
+    "bn": "আল্লাহ পাহাড় ও পাখিদের দাউদ আলাইহিস সালামের সঙ্গে সন্ধ্যা ও সকালে তাঁর তাসবিহ করতে বাধ্য করলেন। সবাই তাঁরই দিকে ফিরত।",
+    "zh": "真主使山岭和飞鸟与达五德（愿主赐他平安）一同在傍晚和日出时赞颂他。它们都归向真主。"
+   }
+  },
+  {
+   "ref": "Saba 34:10-11; Al-Anbiya 21:80",
+   "head": {
+    "en": "Iron made soft",
+    "fr": "Le fer rendu souple",
+    "es": "El hierro ablandado",
+    "pt": "O ferro amolecido",
+    "ru": "Смягчённое железо",
+    "ur": "نرم کیا گیا لوہا",
+    "hi": "नरम किया गया लोहा",
+    "bn": "নরম করা লোহা",
+    "zh": "变软的铁"
+   },
+   "body": {
+    "en": "Allah made iron soft for Dawud, peace be upon him, so that he could make full coats of mail and measure the links well.",
+    "fr": "Allah rendit le fer souple pour Daoud, paix sur lui, afin qu'il fabrique des cottes de mailles complètes et mesure bien les anneaux.",
+    "es": "Allah ablandó el hierro para Dawud, la paz sea con él, para que hiciera cotas de malla completas y midiera bien los eslabones.",
+    "pt": "Allah amoleceu o ferro para Dawud, que a paz esteja com ele, para que fizesse cotas de malha completas e medisse bem os elos.",
+    "ru": "Аллах сделал для Дауда, мир ему, железо мягким, чтобы он делал полные кольчуги и хорошо соразмерял звенья.",
+    "ur": "اللہ نے داؤد علیہ السلام کے لیے لوہا نرم کر دیا تاکہ وہ پوری زرہیں بنائیں اور کڑیوں کو ٹھیک اندازے سے جوڑیں۔",
+    "hi": "अल्लाह ने दाऊद अलैहिस्सलाम के लिए लोहा नरम कर दिया ताकि वे पूरी ज़िरहें बनाएँ और कड़ियों को सही अंदाज़े से जोड़ें।",
+    "bn": "আল্লাহ দাউদ আলাইহিস সালামের জন্য লোহা নরম করে দিলেন, যাতে তিনি পূর্ণ বর্ম তৈরি করেন এবং কড়াগুলো ঠিকমতো মাপেন।",
+    "zh": "真主为达五德（愿主赐他平安）使铁变软，使他能制造完整的铠甲，并把环扣量得恰当。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 2073",
+   "head": {
+    "en": "Eating from his own work",
+    "fr": "Manger du travail de ses mains",
+    "es": "Comer del trabajo de sus manos",
+    "pt": "Comer do trabalho das suas mãos",
+    "ru": "Пища от труда своих рук",
+    "ur": "اپنے ہاتھ کی کمائی کھانا",
+    "hi": "अपने हाथ की कमाई खाना",
+    "bn": "নিজের হাতের কাজের খাবার",
+    "zh": "吃自己双手挣来的"
+   },
+   "body": {
+    "en": "The Prophet, peace be upon him, said: No one eats better food than what he earns by his own hands. Dawud, peace be upon him, ate from the work of his hands.",
+    "fr": "Le Prophète, paix sur lui, dit : Nul ne mange meilleure nourriture que celle qu'il gagne de ses mains. Daoud, paix sur lui, mangeait du travail de ses mains.",
+    "es": "El Profeta, la paz sea con él, dijo: Nadie come mejor alimento que el que gana con sus manos. Dawud, la paz sea con él, comía del trabajo de sus manos.",
+    "pt": "O Profeta, que a paz esteja com ele, disse: Ninguém come melhor alimento do que o que ganha com as suas mãos. Dawud, que a paz esteja com ele, comia do trabalho das suas mãos.",
+    "ru": "Пророк, мир ему, сказал: Никто не ест лучшей пищи, чем та, что добыта трудом его рук. Дауд, мир ему, ел от трудов своих рук.",
+    "ur": "نبی صلی اللہ علیہ وسلم نے فرمایا: کوئی شخص اس کھانے سے بہتر نہیں کھاتا جو اپنے ہاتھ کی کمائی سے ہو۔ داؤد علیہ السلام اپنے ہاتھ کی کمائی کھاتے تھے۔",
+    "hi": "नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया: कोई उस खाने से बेहतर नहीं खाता जो अपने हाथ की कमाई से हो। दाऊद अलैहिस्सलाम अपने हाथ की कमाई खाते थे।",
+    "bn": "নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বললেন: নিজের হাতের কাজের উপার্জনের চেয়ে উত্তম খাবার কেউ খায় না। দাউদ আলাইহিস সালাম নিজের হাতের কাজের উপার্জন খেতেন।",
+    "zh": "先知（愿主赐他平安）说：没有人吃过比亲手劳动所得更好的食物。达五德（愿主赐他平安）吃的是自己双手劳动所得。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1131; Sahih Muslim 1159",
+   "head": {
+    "en": "Worship by night",
+    "fr": "L'adoration de nuit",
+    "es": "La adoración de noche",
+    "pt": "A adoração de noite",
+    "ru": "Поклонение ночью",
+    "ur": "رات کی عبادت",
+    "hi": "रात की इबादत",
+    "bn": "রাতের ইবাদত",
+    "zh": "夜间的敬拜"
+   },
+   "body": {
+    "en": "The Prophet, peace be upon him, said Allah loves most the prayer and fasting of Dawud: asleep half the night, praying a third, asleep a sixth, and fasting every other day.",
+    "fr": "Le Prophète, paix sur lui, dit que la prière et le jeûne les plus aimés d'Allah sont ceux de Daoud : dormir la moitié de la nuit, prier un tiers, dormir un sixième, et jeûner un jour sur deux.",
+    "es": "El Profeta, la paz sea con él, dijo que la oración y el ayuno más queridos por Allah son los de Dawud: dormir media noche, orar un tercio, dormir un sexto, y ayunar un día sí y otro no.",
+    "pt": "O Profeta, que a paz esteja com ele, disse que a oração e o jejum mais queridos de Allah são os de Dawud: dormir metade da noite, orar um terço, dormir um sexto, e jejuar dia sim, dia não.",
+    "ru": "Пророк, мир ему, сказал, что самые любимые Аллахом молитва и пост — это молитва и пост Дауда: спать половину ночи, молиться треть, спать шестую часть и поститься через день.",
+    "ur": "نبی صلی اللہ علیہ وسلم نے فرمایا کہ اللہ کو سب سے پسندیدہ نماز اور روزہ داؤد علیہ السلام کا ہے: آدھی رات سوتے، تہائی رات نماز پڑھتے، چھٹا حصہ سوتے اور ایک دن چھوڑ کر ایک دن روزہ رکھتے۔",
+    "hi": "नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया कि अल्लाह को सबसे प्यारी नमाज़ और रोज़ा दाऊद अलैहिस्सलाम का है: आधी रात सोते, तिहाई रात नमाज़ पढ़ते, छठा हिस्सा सोते और एक दिन छोड़कर एक दिन रोज़ा रखते।",
+    "bn": "নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বললেন, আল্লাহর কাছে সবচেয়ে প্রিয় নামাজ ও রোজা দাউদ আলাইহিস সালামের: অর্ধেক রাত ঘুমাতেন, এক-তৃতীয়াংশ নামাজ পড়তেন, এক-ষষ্ঠাংশ ঘুমাতেন এবং একদিন পরপর রোজা রাখতেন।",
+    "zh": "先知（愿主赐他平安）说，真主最喜爱的礼拜和斋戒是达五德（愿主赐他平安）的：睡半夜，礼拜三分之一，再睡六分之一，隔日斋戒。"
+   }
+  },
+  {
+   "ref": "Sad 38:21-23",
+   "head": {
+    "en": "The wall of the prayer chamber",
+    "fr": "Le mur du lieu de prière",
+    "es": "El muro de la cámara de oración",
+    "pt": "O muro do quarto de oração",
+    "ru": "Стена молельни",
+    "ur": "محراب کی دیوار",
+    "hi": "इबादतगाह की दीवार",
+    "bn": "ইবাদতখানার দেয়াল",
+    "zh": "礼拜室的墙"
+   },
+   "body": {
+    "en": "Two men in a dispute climbed the wall of the prayer chamber to Dawud, peace be upon him. He was afraid. They said: Do not fear. Judge between us with truth.",
+    "fr": "Deux hommes en litige escaladèrent le mur du lieu de prière pour aller vers Daoud, paix sur lui. Il eut peur. Ils dirent : N'aie pas peur. Juge entre nous avec vérité.",
+    "es": "Dos hombres en disputa escalaron el muro de la cámara de oración hasta Dawud, la paz sea con él. Tuvo miedo. Dijeron: No temas. Juzga entre nosotros con verdad.",
+    "pt": "Dois homens em disputa subiram o muro do quarto de oração até Dawud, que a paz esteja com ele. Ele teve medo. Disseram: Não temas. Julga entre nós com verdade.",
+    "ru": "Двое спорящих перелезли через стену молельни к Дауду, мир ему. Он испугался. Они сказали: Не бойся. Рассуди нас по истине.",
+    "ur": "دو جھگڑنے والے محراب کی دیوار پھاند کر داؤد علیہ السلام کے پاس آئے۔ وہ گھبرا گئے۔ انہوں نے کہا: ڈریں نہیں، ہمارے درمیان حق کے ساتھ فیصلہ کر دیں۔",
+    "hi": "दो झगड़ने वाले इबादतगाह की दीवार फाँदकर दाऊद अलैहिस्सलाम के पास आए। वे घबरा गए। उन्होंने कहा: डरिए नहीं, हमारे बीच हक़ के साथ फ़ैसला कर दीजिए।",
+    "bn": "দুজন বিবাদকারী ইবাদতখানার দেয়াল টপকে দাউদ আলাইহিস সালামের কাছে এল। তিনি ভয় পেলেন। তারা বলল: ভয় পাবেন না, আমাদের মধ্যে ন্যায্য ফয়সালা করে দিন।",
+    "zh": "两个争讼的人翻过礼拜室的墙来到达五德（愿主赐他平安）面前。他受了惊吓。他们说：不要害怕，请你秉公裁决。"
+   }
+  },
+  {
+   "ref": "Sad 38:24-25",
+   "head": {
+    "en": "Falling down and turning back",
+    "fr": "Se prosterner et revenir",
+    "es": "Caer postrado y volver",
+    "pt": "Prostrar-se e voltar",
+    "ru": "Падение ниц и возвращение",
+    "ur": "سجدہ اور رجوع",
+    "hi": "सजदा और रुजू",
+    "bn": "সিজদা ও ফিরে আসা",
+    "zh": "俯首与回头"
+   },
+   "body": {
+    "en": "Dawud, peace be upon him, understood that Allah had tested him. He asked his Lord for forgiveness, fell down bowing and turned back to Allah. Allah forgave him.",
+    "fr": "Daoud, paix sur lui, comprit qu'Allah l'avait éprouvé. Il demanda pardon à son Seigneur, tomba prosterné et revint vers Allah. Allah lui pardonna.",
+    "es": "Dawud, la paz sea con él, comprendió que Allah lo había puesto a prueba. Pidió perdón a su Señor, cayó postrado y se volvió a Allah. Allah lo perdonó.",
+    "pt": "Dawud, que a paz esteja com ele, compreendeu que Allah o tinha posto à prova. Pediu perdão ao seu Senhor, caiu prostrado e voltou-se para Allah. Allah perdoou-lhe.",
+    "ru": "Дауд, мир ему, понял, что Аллах испытал его. Он попросил прощения у своего Господа, пал ниц и обратился к Аллаху. Аллах простил его.",
+    "ur": "داؤد علیہ السلام سمجھ گئے کہ اللہ نے انہیں آزمایا ہے۔ انہوں نے اپنے رب سے معافی مانگی، سجدے میں گر پڑے اور اللہ کی طرف رجوع کیا۔ اللہ نے انہیں معاف کر دیا۔",
+    "hi": "दाऊद अलैहिस्सलाम समझ गए कि अल्लाह ने उन्हें आज़माया है। उन्होंने अपने रब से माफ़ी माँगी, सजदे में गिर पड़े और अल्लाह की ओर रुजू किया। अल्लाह ने उन्हें माफ़ कर दिया।",
+    "bn": "দাউদ আলাইহিস সালাম বুঝলেন যে আল্লাহ তাঁকে পরীক্ষা করেছেন। তিনি তাঁর রবের কাছে ক্ষমা চাইলেন, সিজদায় লুটিয়ে পড়লেন এবং আল্লাহর দিকে ফিরে এলেন। আল্লাহ তাঁকে ক্ষমা করলেন।",
+    "zh": "达五德（愿主赐他平安）明白真主考验了他。他向他的主求饶，俯身叩头，并转向真主。真主赦宥了他。"
+   }
+  },
+  {
+   "ref": "An-Nisa 4:163; Al-Isra 17:55; Sahih al-Bukhari 5048",
+   "head": {
+    "en": "The Zabur",
+    "fr": "Le Zabour",
+    "es": "El Zabur",
+    "pt": "O Zabur",
+    "ru": "Забур",
+    "ur": "زبور",
+    "hi": "ज़बूर",
+    "bn": "যাবুর",
+    "zh": "宰布尔"
+   },
+   "body": {
+    "en": "Allah gave Dawud, peace be upon him, the Zabur. The Prophet, peace be upon him, told Abu Musa: You have been given a voice like that of the family of Dawud.",
+    "fr": "Allah donna le Zabour à Daoud, paix sur lui. Le Prophète, paix sur lui, dit à Abou Moussa : Tu as reçu une voix comme celle de la famille de Daoud.",
+    "es": "Allah dio el Zabur a Dawud, la paz sea con él. El Profeta, la paz sea con él, dijo a Abu Musa: Se te ha dado una voz como la de la familia de Dawud.",
+    "pt": "Allah deu o Zabur a Dawud, que a paz esteja com ele. O Profeta, que a paz esteja com ele, disse a Abu Musa: Foi-te dada uma voz como a da família de Dawud.",
+    "ru": "Аллах даровал Дауду, мир ему, Забур. Пророк, мир ему, сказал Абу Мусе: Тебе дан голос, подобный голосу семьи Дауда.",
+    "ur": "اللہ نے داؤد علیہ السلام کو زبور دی۔ نبی صلی اللہ علیہ وسلم نے ابو موسیٰ سے فرمایا: تمہیں آلِ داؤد جیسی خوبصورت آواز دی گئی ہے۔",
+    "hi": "अल्लाह ने दाऊद अलैहिस्सलाम को ज़बूर दी। नबी सल्लल्लाहु अलैहि व सल्लम ने अबू मूसा से फ़रमाया: तुम्हें आले-दाऊद जैसी ख़ूबसूरत आवाज़ दी गई है।",
+    "bn": "আল্লাহ দাউদ আলাইহিস সালামকে যাবুর দিলেন। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম আবু মূসাকে বললেন: তোমাকে দাউদের পরিবারের মতো সুন্দর কণ্ঠ দেওয়া হয়েছে।",
+    "zh": "真主把宰布尔赐给达五德（愿主赐他平安）。先知（愿主赐他平安）对艾布·穆萨说：你被赐予了如同达五德家族一般的嗓音。"
+   }
+  },
+  {
+   "ref": "Al-Anbiya 21:78-79",
+   "head": {
+    "en": "A wise ruling",
+    "fr": "Un jugement sage",
+    "es": "Un fallo sabio",
+    "pt": "Um julgamento sábio",
+    "ru": "Мудрое решение",
+    "ur": "دانشمندانہ فیصلہ",
+    "hi": "समझदारी का फ़ैसला",
+    "bn": "প্রজ্ঞাপূর্ণ রায়",
+    "zh": "明智的裁决"
+   },
+   "body": {
+    "en": "Dawud and Sulayman, peace be upon them, judged about a field a flock had grazed at night. Allah made Sulayman understand it and gave each of them judgement and knowledge.",
+    "fr": "Daoud et Souleyman, paix sur eux, jugèrent à propos d'un champ qu'un troupeau avait brouté de nuit. Allah fit comprendre l'affaire à Souleyman, et donna à chacun jugement et savoir.",
+    "es": "Dawud y Sulayman, la paz sea con ellos, juzgaron sobre un campo donde un rebaño había pastado de noche. Allah hizo que Sulayman lo comprendiera, y dio a cada uno juicio y conocimiento.",
+    "pt": "Dawud e Sulayman, que a paz esteja com eles, julgaram sobre um campo onde um rebanho pastara de noite. Allah fez Sulayman compreender, e deu a cada um juízo e conhecimento.",
+    "ru": "Дауд и Сулейман, мир им, судили о поле, на котором ночью паслось стадо. Аллах дал Сулейману понять дело и каждому даровал суждение и знание.",
+    "ur": "داؤد اور سلیمان علیہما السلام نے ایک کھیت کا فیصلہ کیا جس میں رات کو ایک ریوڑ چر گیا تھا۔ اللہ نے سلیمان کو اس کی سمجھ دی اور دونوں کو حکم اور علم دیا۔",
+    "hi": "दाऊद और सुलैमान अलैहिमस्सलाम ने एक खेत का फ़ैसला किया जिसे रात में एक रेवड़ चर गया था। अल्लाह ने सुलैमान को उसकी समझ दी और दोनों को हुक्म और इल्म दिया।",
+    "bn": "দাউদ ও সুলাইমান আলাইহিমুস সালাম এমন এক ক্ষেতের ফয়সালা করলেন, যেখানে রাতে একটি পাল চরেছিল। আল্লাহ সুলাইমানকে তা বুঝিয়ে দিলেন এবং উভয়কে বিচারক্ষমতা ও জ্ঞান দিলেন।",
+    "zh": "达五德和苏莱曼（愿主赐他们平安）为一块夜里被羊群啃食过的田地作出裁决。真主使苏莱曼理解了此事，并赐予他们两人判断力和知识。"
+   }
+  }
+ ],
+ "schema": 1
+}

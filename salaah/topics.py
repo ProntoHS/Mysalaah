@@ -30,11 +30,11 @@ from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
 TOUR_MS = 5000
 
 TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam",
-          "yusuf", "ibrahim", "ayub")
+          "yusuf", "ibrahim", "ayub", "dawud", "yunus")
 #: The Prophets menu (3.06), in the order of its tiles: Muhammad first, then the others in the order of their
 #: stories. `seerah` is the life of the Prophet Muhammad. Every one is a topic above; none is a tile of the
 #: Knowledge menu any more -- that has one tile, Prophets, which opens them.
-PROPHETS = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "isa")
+PROPHETS = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa")
 #: The Knowledge menu's order, which is the order < and > walk (2.87). Wu'du and the six kalima
 #: are not topic screens but they are in the menu, and a < that stops at the pillars when the
 #: menu has two tiles before them is a < that skips them.
