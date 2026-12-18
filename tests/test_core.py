@@ -2683,11 +2683,11 @@ class TheKalimaTileMovedTest(unittest.TestCase):
         self.assertNotIn("spare7", meta["tiles"])
         self.assertNotIn("spare8", meta["tiles"])
         self.assertNotIn("spare9", meta["tiles"])
-        self.assertNotIn("spare10", meta["tiles"])
-        self.assertNotIn("spare11", meta["tiles"])
-        self.assertNotIn("spare12", meta["tiles"])
-        self.assertNotIn("spare13", meta["tiles"])
-        self.assertNotIn("spare14", meta["tiles"])
+        self.assertIn("spare10", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertIn("spare11", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertIn("spare12", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertIn("spare13", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertIn("spare14", meta["tiles"])   # 3.06: a freed prophet box
         for name in names:
             with self.subTest(name):
                 box = meta["tiles"]["spare15"]
@@ -11363,7 +11363,9 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim")
+    #: the boxes on the Knowledge sheet that hold a tile: the prophets are one tile, Prophets, since 3.06
+    TILES = ("wudu", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
     # The one exception to "a mat set to Arabic shows the English" (2.95): the wu'du steps were
     # explained in Arabic before they became a topic, and dropping that would have taken it away from
@@ -11515,7 +11517,7 @@ class TheTopicsOf283Test(unittest.TestCase):
         from PIL import Image
         import numpy as np
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text())
-        for name in self.TOPICS:
+        for name in self.TILES:
             self.assertIn(name, meta["tiles"])
             self.assertTrue((ASSETS / "knowledge-menu" / f"{name}.png").is_file(), name)
         for spare in ("spare2", "spare3", "spare4", "spare5", "spare6"):
@@ -11524,24 +11526,26 @@ class TheTopicsOf283Test(unittest.TestCase):
             with Image.open(ASSETS / "knowledge-menu" / film) as f:
                 f.seek(10)
                 frame = np.array(f.convert("L"))
-            for name in self.TOPICS:
+            for name in self.TILES:
                 x0, y0, x1, y1 = meta["tiles"][name]
                 art = frame[y0 + 40:y0 + 200, x0 + 30:x1 - 30]
                 caption = frame[y0 + 200:y0 + 275, x0 + 40:x1 - 40]
                 self.assertGreater((art < 100).sum(), 600, f"{film}: no art in {name}")
-                self.assertGreater((caption < 100).sum(), 150, f"{film}: no caption on {name}")
+                if (lang, name) != ("ar", "prophets"):      # the Arabic mat gets no new words: the art says it
+                    self.assertGreater((caption < 100).sum(), 150, f"{film}: no caption on {name}")
         with Image.open(ASSETS / "knowledge-menu" / "menu-colour.gif") as f:
             f.seek(10)
             colour = np.array(f.convert("L"))
-        for name in self.TOPICS:
+        for name in self.TILES:
             x0, y0, x1, y1 = meta["tiles"][name]
             self.assertGreater((colour[y0 + 40:y0 + 200, x0 + 30:x1 - 30] > 60).sum(), 600, name)
         for lang in meta["films"]:
             words = np.array(Image.open(ASSETS / "knowledge-menu" / "words" / f"{lang}.png").convert("RGBA"))
-            for name in self.TOPICS:
+            for name in self.TILES:
                 x0, y0, x1, y1 = meta["tiles"][name]
-                self.assertGreater((words[y0 + 200:y0 + 275, x0 + 40:x1 - 40, 3] > 0).sum(), 150,
-                                   f"words/{lang}.png has no caption on {name}")
+                if (lang, name) != ("ar", "prophets"):
+                    self.assertGreater((words[y0 + 200:y0 + 275, x0 + 40:x1 - 40, 3] > 0).sum(), 150,
+                                       f"words/{lang}.png has no caption on {name}")
 
 
 class TheTilesOf287Test(unittest.TestCase):
@@ -11853,7 +11857,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
     the Talbiyah, in Arabic."""
 
     KNOW = ASSETS / "knowledge-menu"
-    NEW = ("umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf")   # the tiles (Friday 2.94, Isa 3.01, Nuh and Musa 3.02, Adam and Yusuf 3.03)
+    NEW = ("umrah", "hajj", "friday")   # the tiles (Friday 2.94; the prophets left for their own menu at 3.06)
     TEXT = ("umrah", "hajj")                  # the two topics whose text this class checks
 
     @classmethod
@@ -11871,7 +11875,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"], list(meta["tiles"])[6:15])
+        self.assertEqual(["names", "umrah", "hajj", "friday", "spare10", "spare11", "spare12", "spare13", "spare14"], list(meta["tiles"])[6:15])
         names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
@@ -11889,7 +11893,8 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
             with Image.open(self.KNOW / film) as f:
                 f.seek(10)
                 frame = f.convert("RGB")
-            wide = self.rows_of_ink(frame, meta["tiles"]["seerah"])
+            mids = [sum(self.rows_of_ink(frame, meta["tiles"][n])) / 2 for n in ("pillars", "iman", "fasting", "names")]
+            wide = (sum(mids) / len(mids),) * 2        # 3.06: the neighbours' own line, now that Seerah's tile is gone
             for n in self.NEW:
                 with self.subTest(f"{lang}/{n}"):
                     top, bottom = self.rows_of_ink(frame, meta["tiles"][n])
@@ -12346,23 +12351,12 @@ class ThePropheIsaOf301Test(unittest.TestCase):
                 self.assertEqual(0, film.info.get("loop"), p.name)
 
     def test_the_tile_is_on_the_sheet_with_its_picture_and_its_label_in_every_language(self):
-        from PIL import Image
+        """3.06: the prophets are not tiles of the Knowledge menu any more; their five boxes are empty again."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual("isa", list(meta["tiles"])[10])
-        self.assertEqual("nuh", list(meta["tiles"])[11])
-        with Image.open(ASSETS / "knowledge-menu" / "isa.png") as still:
-            self.assertEqual((304, 294), still.size)
+        self.assertNotIn("isa", meta["tiles"])
+        self.assertEqual("spare10", list(meta["tiles"])[10])
+        self.assertFalse((ASSETS / "knowledge-menu" / "isa.png").exists())
         self.assertEqual(set(self.LANGS) | {"ar"}, set(meta["films"]))
-        # the tile's own animation: it moves, in the light films and the colour one
-        import numpy as np
-        box = meta["tiles"]["isa"]
-        for film in ("menu.gif", "menu.fr.gif", "menu-colour.gif"):
-            with Image.open(ASSETS / "knowledge-menu" / film) as f:
-                shots = []
-                for k in (0, 6):
-                    f.seek(k)
-                    shots.append(np.array(f.convert("L"), dtype=int)[box[1] + 14:box[1] + 214, box[0] + 12:box[2] - 12])
-            self.assertGreater(int((abs(shots[0] - shots[1]) > 40).sum()), 20, film)
 
     def test_the_sleep_warning_has_its_words_in_every_pack_but_the_arabic(self):
         for lang in self.LANGS:
@@ -12487,25 +12481,18 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
                     self.assertEqual(0, film.info.get("loop"), p.name)
 
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
-        import numpy as np
-        from PIL import Image
+        """3.06: Nuh and Musa are no longer tiles of the Knowledge menu: their boxes are empty."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(["isa", "nuh", "musa", "adam"], list(meta["tiles"])[10:14])
+        self.assertEqual(["spare10", "spare11", "spare12", "spare13"], list(meta["tiles"])[10:14])
         for name in ("nuh", "musa"):
-            with Image.open(ASSETS / "knowledge-menu" / f"{name}.png") as still:
-                self.assertEqual((304, 294), still.size)
-            box = meta["tiles"][name]
-            for film in ("menu.gif", "menu.fr.gif", "menu.ur.gif", "menu-colour.gif"):
-                with Image.open(ASSETS / "knowledge-menu" / film) as f:
-                    shots = []
-                    for k in (0, 6):
-                        f.seek(k)
-                        shots.append(np.array(f.convert("L"), dtype=int)[box[1] + 14:box[1] + 214, box[0] + 12:box[2] - 12])
-                self.assertGreater(int((abs(shots[0] - shots[1]) > 40).sum()), 20, f"{name} {film}")
+            self.assertNotIn(name, meta["tiles"])
+            self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists())
 
     def test_the_topics_are_registered(self):
-        from salaah.topics import TOPICS
-        self.assertEqual(("isa", "nuh", "musa", "adam", "yusuf"), TOPICS[-5:])
+        from salaah.topics import PROPHETS, TOPICS
+        self.assertTrue(set(("isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "seerah")) <= set(TOPICS))
+        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "musa", "isa"), PROPHETS)
+
 
 
 class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
@@ -12678,18 +12665,135 @@ class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
         topics._WEBP = None
 
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
+        """3.06: Adam and Yusuf are no longer tiles of the Knowledge menu: their boxes are empty."""
+        meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
+        self.assertEqual(["spare13", "spare14", "spare15"], list(meta["tiles"])[13:16])
+        for name in ("adam", "yusuf"):
+            self.assertNotIn(name, meta["tiles"])
+            self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists())
+
+
+class TheProphetsMenuOf306Test(unittest.TestCase):
+    """3.06. Harry, 17 December 2026: "consolidate all the prophets into its own menu ... a 10 grid menu, place
+    all the prophets in here including Prophet Muhammed ... replace their individual gif icons with a nice Arabic
+    font of their name in Arabic, the translation will sit underneath ... three themes ... the main prophet icon
+    in knowledge could be Arabic for prophets ... Prophet Ibrahim to be included as well." Muhammad first, the
+    others in the order of their stories, three empty places, and the Arabic pack gets no new strings."""
+
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar")
+    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "musa", "isa")
+    MENU = ASSETS / "prophets-menu"
+
+    @staticmethod
+    def ink(path, box):
         import numpy as np
         from PIL import Image
+        with Image.open(path) as im:
+            grey = np.array(im.convert("L"))
+        return int((grey[box[1]:box[3], box[0]:box[2]] != grey[box[1], box[0]]).sum())
+
+    def test_the_prophets_are_in_the_order_of_the_menu(self):
+        from salaah.topics import PROPHETS, TOPICS
+        self.assertEqual(self.ORDER, PROPHETS)
+        self.assertEqual(7, len(PROPHETS))
+        self.assertLessEqual(len(PROPHETS), 10, "a ten-place grid")
+        self.assertTrue(set(PROPHETS) <= set(TOPICS))
+
+    def test_the_knowledge_menu_has_one_prophets_tile_and_no_prophet_tiles(self):
+        from salaah.ui import KNOWLEDGE_TILES
+        self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday"),
+                         KNOWLEDGE_TILES)
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(["adam", "yusuf", "spare15"], list(meta["tiles"])[13:16])
-        for name in ("adam", "yusuf"):
-            with Image.open(ASSETS / "knowledge-menu" / f"{name}.png") as still:
-                self.assertEqual((304, 294), still.size)
-            box = meta["tiles"][name]
-            for film in ("menu.gif", "menu.fr.gif", "menu.ur.gif", "menu-colour.gif"):
-                with Image.open(ASSETS / "knowledge-menu" / film) as f:
-                    shots = []
-                    for k in (0, 6):
-                        f.seek(k)
-                        shots.append(np.array(f.convert("L"), dtype=int)[box[1] + 14:box[1] + 214, box[0] + 12:box[2] - 12])
-                self.assertGreater(int((abs(shots[0] - shots[1]) > 40).sum()), 20, f"{name} {film}")
+        for name in self.ORDER:
+            self.assertNotIn(name, meta["tiles"])
+            self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists(), name)
+        self.assertTrue((ASSETS / "knowledge-menu" / "prophets.png").is_file())
+
+    def test_the_freed_boxes_are_the_empty_drawing_in_every_film(self):
+        from PIL import Image, ImageChops
+        meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
+        for film in sorted(meta["films"].values()) + ["menu-colour.gif"]:
+            with Image.open(ASSETS / "knowledge-menu" / film) as f:
+                for k in (0, 20):
+                    f.seek(k)
+                    frame = f.convert("RGB")
+                    ref = frame.crop(tuple(meta["tiles"]["spare15"]))
+                    for n in ("spare10", "spare11", "spare12", "spare13", "spare14", "spare16", "spare17"):
+                        with self.subTest(f"{film}/{k}/{n}"):
+                            self.assertIsNone(ImageChops.difference(ref, frame.crop(tuple(meta["tiles"][n]))).getbbox())
+
+    def test_every_prophet_has_a_still_in_every_language_and_both_looks(self):
+        from PIL import Image
+        for name in self.ORDER:
+            for lang in self.LANGS:
+                stem = name if lang == "en" else f"{name}.{lang}"
+                for look in ("", "-colour"):
+                    path = self.MENU / f"{stem}{look}.png"
+                    with self.subTest(path.name):
+                        self.assertTrue(path.is_file())
+                        with Image.open(path) as im:
+                            self.assertEqual((376, 430), im.size)
+
+    def test_the_arabic_name_is_on_every_tile_and_the_translation_under_it_except_in_arabic(self):
+        for name in self.ORDER:
+            for lang in self.LANGS:
+                stem = name if lang == "en" else f"{name}.{lang}"
+                path = self.MENU / f"{stem}.png"
+                with self.subTest(path.name):
+                    self.assertGreater(self.ink(path, (60, 110, 316, 300)), 1500, "the Arabic name")
+                    under = self.ink(path, (40, 372, 336, 405))
+                    if lang == "ar":
+                        self.assertEqual(0, under, "the Arabic pack gets no new words")
+                    else:
+                        self.assertGreater(under, 300, "the translation")
+
+    def test_the_colour_look_is_in_colour_and_the_light_look_is_not(self):
+        import numpy as np
+        from PIL import Image
+        for name in ("seerah", "isa"):
+            light = np.array(Image.open(self.MENU / f"{name}.png").convert("RGB")).astype(int)
+            gold = np.array(Image.open(self.MENU / f"{name}-colour.png").convert("RGB")).astype(int)
+            self.assertEqual(0, int((abs(light[..., 0] - light[..., 2]) > 30).sum()), "black on white")
+            self.assertGreater(int((abs(gold[..., 0] - gold[..., 2]) > 60).sum()), 2000, "gold on black")
+            self.assertLess(int(gold.mean()), 60, "on black")
+
+    def test_the_banner_title_is_in_nine_languages_and_not_in_the_arabic_pack(self):
+        table = json.loads((ASSETS / "content" / "topics" / "banner-titles.json").read_text(encoding="utf-8"))["prophets"]
+        self.assertEqual({"en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"}, set(table))
+        self.assertNotIn("ar", table)
+
+    def test_ibrahim_has_thirteen_pages_in_nine_languages_with_webp_films(self):
+        from PIL import Image
+        data = json.loads((ASSETS / "content" / "topics" / "ibrahim.json").read_text(encoding="utf-8"))
+        self.assertEqual(13, len(data["items"]))
+        for i, item in enumerate(data["items"], 1):
+            for lang in ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
+                self.assertTrue(item["body"][lang].strip() and item["head"][lang].strip(), f"{i}/{lang}")
+            self.assertNotIn("ar", item["body"], "the Arabic pack gets no strings")
+            self.assertLessEqual(len(item["body"]["en"]), 180, f"page {i} is too long for the side panel")
+            if i != 9:        # page 9 is Hajar and the spring: Ibrahim is not in it
+                self.assertIn("peace be upon him", item["body"]["en"], f"page {i}")
+            for digit in re.findall(r"\d+", item["body"]["en"]):
+                self.fail(f"page {i}: a number on a page: {digit}")
+            path = ASSETS / "content" / "topics" / "ibrahim" / "films" / f"{i:02d}.webp"
+            self.assertLessEqual(path.stat().st_size, 3_100_000)
+            with Image.open(path) as film:
+                self.assertEqual((1280, 580), film.size)
+                self.assertEqual(72, film.n_frames)
+        self.assertEqual(13, len(list((ASSETS / "content" / "topics" / "ibrahim" / "films").iterdir())))
+
+    def test_ibrahim_follows_the_brief(self):
+        items = json.loads((ASSETS / "content" / "topics" / "ibrahim.json").read_text(encoding="utf-8"))["items"]
+        english = [i["body"]["en"].lower() for i in items]
+        self.assertIn("his son", english[9])                       # page 10: the son is not named there, as the verse
+        self.assertNotIn("ismail", english[9])
+        self.assertIn("ismail", english[11])                       # page 12 names him, as that verse does
+        for text in english[5:6]:                                  # page 6: the guests are not named
+            self.assertNotRegex(text, r"jibril|gabriel|angel")
+        self.assertNotRegex(" ".join(english), r"\bfire\b.*\blight\b")
+        self.assertIn("be cool and safe", english[2])              # page 3: the fire made cool, in the verse's words
+
+    def test_the_film_lookup_finds_ibrahims_webp(self):
+        from salaah import topics
+        found = topics.story_film(ASSETS, "ibrahim", 4)
+        self.assertEqual("05.webp", found.name)

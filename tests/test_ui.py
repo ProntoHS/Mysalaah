@@ -23,6 +23,7 @@ from salaah.qt import API, QtCore, QtGui, QtWidgets, Qt  # noqa: E402
 from salaah.render import MIN_ARABIC_PX  # noqa: E402
 from salaah.settings import Settings  # noqa: E402
 from salaah.knowledge import TILES as KNOWLEDGE_TILES  # noqa: E402
+from salaah.topics import PROPHETS as PROPHETS_ALL  # noqa: E402
 from salaah.ui import AskWhoDidIt, Countdown, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
 
 # --- standing in for a process, portably ------------------------------------------------------
@@ -1283,6 +1284,95 @@ class UiTest(unittest.TestCase):
     def test_keys_do_nothing_outside_a_prayer(self):
         key(self.win, Qt.Key.Key_VolumeUp)
         self.assertIsNone(self.win.session)
+
+
+class TheProphetsMenuOf306Test(unittest.TestCase):
+    """3.06. Harry, 17 December 2026: all the prophets in a menu of their own, with Muhammad first, opened
+    from one Prophets tile of the Knowledge menu. Back from a prophet goes to that menu, Back from the menu
+    goes to Knowledge; a topic opened from Knowledge (Wu'du) still goes back to Knowledge."""
+
+    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "musa", "isa")
+
+    def window(self, lang="en", theme="light"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=True, place="Bury", lang=lang, volume=60),
+                       scale=1.0, save_settings=False, aspect=None, side=False)
+        w.resize(1920, 1080)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_the_menu_has_the_seven_in_order_and_three_empty_places(self):
+        for theme in ("light", "dark", "colour"):
+            with self.subTest(theme):
+                w = self.window(theme=theme)
+                self.assertIsNotNone(w.prophets_menu)
+                self.assertEqual(list(self.ORDER), [t.name for t in w.prophets_menu.tiles])
+
+    def test_the_prophets_tile_opens_the_menu_and_each_tile_opens_its_topic(self):
+        for lang in ("en", "ur", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                for name in self.ORDER:
+                    w.open_the_knowledge_menu()
+                    settle(5)
+                    w.chose_from_the_knowledge_menu("prophets")
+                    settle(10)
+                    self.assertIs(w.corner_screen.currentWidget(), w.prophets_menu)
+                    w.prophets_menu.chose.emit(name)
+                    settle(15)
+                    self.assertIs(w.corner_screen.currentWidget(), w.topic_screen, name)
+                    self.assertEqual(name, w.topic_screen.topic)
+
+    def test_back_goes_topic_to_prophets_to_knowledge(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        w.chose_from_the_knowledge_menu("prophets")
+        settle(10)
+        w.prophets_menu.chose.emit("ibrahim")
+        settle(15)
+        w.topic_screen.back.emit()
+        settle(10)
+        self.assertIs(w.corner_screen.currentWidget(), w.prophets_menu)
+        w.prophets_menu.back.emit()
+        settle(10)
+        self.assertIs(w.corner_screen.currentWidget(), w.knowledge_menu)
+
+    def test_a_topic_opened_from_knowledge_still_goes_back_to_knowledge(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        w.chose_from_the_knowledge_menu("prophets")
+        settle(10)
+        w.prophets_menu.chose.emit("isa")
+        settle(10)
+        w.topic_screen.back.emit()
+        settle(10)
+        w.open_the_knowledge_menu()
+        w.chose_from_the_knowledge_menu("wudu")
+        settle(10)
+        w.topic_screen.back.emit()
+        settle(10)
+        self.assertIs(w.corner_screen.currentWidget(), w.knowledge_menu)
+
+    def test_ibrahim_opens_on_thirteen_pages_with_a_webp_film(self):
+        w = self.window()
+        w.open_topic("ibrahim", "prophets")
+        settle(15)
+        s = w.topic_screen
+        self.assertEqual(13, len(s.pages))
+        self.assertTrue(s.film_panel.isVisible())
+        self.assertEqual("01.webp", s.film_panel.path.name)
+
+    def test_the_banner_of_the_menu_is_translated_and_arabic_reads_english(self):
+        for lang, want in (("fr", "Les prophètes"), ("ur", "انبیاء"), ("ar", "Prophets")):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                w.open_the_knowledge_menu()
+                w.chose_from_the_knowledge_menu("prophets")
+                settle(10)
+                self.assertIn(want, w.prophets_menu.banner.title.text())
 
 
 if __name__ == "__main__":
@@ -26871,8 +26961,8 @@ class MoreGamesTest(unittest.TestCase):
         win.open_corner("knowledge")
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
-        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                          "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"], named)
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
+                          "hajj", "friday"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -32313,8 +32403,8 @@ class TheEditsOf280Test(unittest.TestCase):
         self.assertEqual(17, len(duamenu.CATEGORIES))
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
-        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                          "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"],
+        self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
+                          "hajj", "friday"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -32982,7 +33072,7 @@ class TheEditsOf285Test(unittest.TestCase):
 
     def test_there_is_no_page_counter_on_any_topic(self):
         w = self.window()
-        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"):
+        for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim"):
             screen = self.open(w, name)
             self.assertTrue(screen.where.isHidden(), name)
             self.assertFalse(screen.title.isHidden(), name)
@@ -33111,7 +33201,7 @@ class TheEditsOf286Test(unittest.TestCase):
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim")
 
     def window(self, **settings):
         # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
@@ -33125,11 +33215,11 @@ class TheEditsOf283Test(unittest.TestCase):
         settle(15)
         return w.topic_screen
 
-    def test_the_knowledge_menu_has_fifteen_tiles_and_each_topic_opens_its_screen(self):
+    def test_the_knowledge_menu_has_ten_tiles_and_each_topic_opens_its_screen(self):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(15, len(w.knowledge_menu.tiles))   # ten until Isa (3.01), thirteen until Adam and Yusuf (3.03)
+                self.assertEqual(10, len(w.knowledge_menu.tiles))   # fifteen until the Prophets menu (3.06) took seven of them
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -33152,7 +33242,7 @@ class TheEditsOf283Test(unittest.TestCase):
     def test_the_tile_for_a_topic_is_a_box_on_the_film(self):
         w = self.window()
         for name in self.TOPICS:
-            self.assertIn(name, [t.name for t in w.knowledge_menu.tiles], name)
+            self.assertIn(name, [t.name for t in w.knowledge_menu.tiles] + list(PROPHETS_ALL), name)
 
     def test_the_arrows_walk_the_pages_and_stop_at_both_ends(self):
         w = self.window()
@@ -33689,7 +33779,7 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertEqual(tuple(KNOWLEDGE_TILES), tuple(ORDER), "the menu and the order disagree")
         w = self.window()
         for name in ORDER:
-            if name == "kalima":
+            if name in ("kalima", "prophets"):
                 continue
             w.open_topic(name)
             settle(5)
@@ -34271,7 +34361,7 @@ class TheEditsOf289Test(unittest.TestCase):
                 w.chose_from_the_knowledge_menu("wudu")
                 settle(15)
                 wudu = self.open(w, "wudu").back_button.size()
-                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf"):
+                for name in ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim"):
                     screen = self.open(w, name)
                     self.assertEqual(wudu, screen.back_button.size(), f"{name} in {lang}")
                 self.open(w, "pillars")
@@ -35588,7 +35678,9 @@ class TheEditsOf301Test(unittest.TestCase):
         w = self.window()
         w.open_corner("knowledge")
         settle()
-        tile = next(t for t in w.knowledge_menu.tiles if t.name == "isa")
+        w.chose_from_the_knowledge_menu("prophets")
+        settle()
+        tile = next(t for t in w.prophets_menu.tiles if t.name == "isa")
         self.assertTrue(tile.isEnabled())
         tile.click()
         settle(15)
@@ -35756,7 +35848,9 @@ class TheEditsOf302Test(unittest.TestCase):
                 w = self.window()
                 w.open_corner("knowledge")
                 settle()
-                tile = next(t for t in w.knowledge_menu.tiles if t.name == name)
+                w.chose_from_the_knowledge_menu("prophets")
+                settle()
+                tile = next(t for t in w.prophets_menu.tiles if t.name == name)
                 self.assertTrue(tile.isEnabled())
                 tile.click()
                 settle(15)
@@ -35819,7 +35913,9 @@ class TheEditsOf303Test(unittest.TestCase):
                 w = self.window()
                 w.open_corner("knowledge")
                 settle()
-                tile = next(t for t in w.knowledge_menu.tiles if t.name == name)
+                w.chose_from_the_knowledge_menu("prophets")
+                settle()
+                tile = next(t for t in w.prophets_menu.tiles if t.name == name)
                 self.assertTrue(tile.isEnabled())
                 tile.click()
                 settle(15)

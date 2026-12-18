@@ -40,7 +40,7 @@ from .mosque_maze import Screen as MosqueMazeScreen
 from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
 from .touchscroll import DRAG, TouchScrolling
-from .topics import ORDER, TOPICS, KalimaPicture, TopicScreen, banner_title
+from .topics import ORDER, PROPHETS, TOPICS, KalimaPicture, TopicScreen, banner_title
 from .radio import RadioScreen, Stations
 from .local import LocalScreen, Nearby
 from .duaboard import DuaBoard
@@ -729,9 +729,9 @@ NIGHT_TEXT = "#E6E7E3"
 ARABIC_ONLY = "ar"
 
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
-#: topics (2.83). Each is a box in assets/knowledge-menu/menu.json.
-KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "seerah", "names", "umrah",
-                   "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf")
+#: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
+KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
+                   "hajj", "friday")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -4359,8 +4359,25 @@ class MainWindow(QtWidgets.QWidget):
             self.knowledge_menu.deleteLater()
             self.knowledge_menu = None
 
+        # THE PROPHETS MENU (3.06). Harry, 17 December 2026: "consolidate all the prophets into its own
+        # menu... a 10 grid menu, Prophet Muhammad included... a nice Arabic font of their name, the
+        # translation underneath." A grid of stills, two rows of five, under the same banner Wu'du wears;
+        # Back goes to the Knowledge menu. The three empty places are empty: nothing is drawn or touchable.
+        self.prophets_menu = DuaMenu(self, names=PROPHETS, folder="prophets-menu", across=5,
+                                     title=banner_title(self.assets, "prophets", self.settings.lang, ""))
+        if self.prophets_menu.ready:
+            self.prophets_menu.banner.without_arrows()
+            self.prophets_menu.back.connect(self.open_the_knowledge_menu)
+            self.prophets_menu.chose.connect(self.chose_a_prophet)
+            stack.addWidget(self.prophets_menu)
+        else:
+            self.prophets_menu.deleteLater()
+            self.prophets_menu = None
+        #: Where the topic on screen was opened from, so Back returns to the right menu.
+        self.topic_from = "knowledge"
+
         self.topic_screen = TopicScreen(self)
-        self.topic_screen.back.connect(self.open_the_knowledge_menu)
+        self.topic_screen.back.connect(self.leave_a_topic)
         stack.addWidget(self.topic_screen)
 
         # The same board for the sayings, with the play mark carried down beside the
@@ -4713,6 +4730,8 @@ class MainWindow(QtWidgets.QWidget):
         self.stir()
         if name == "kalima":
             return self.open_section("kalima")
+        if name == "prophets":
+            return self.open_the_prophets_menu()
         if name in TOPICS:
             return self.open_topic(name)
 
@@ -4723,8 +4742,32 @@ class MainWindow(QtWidgets.QWidget):
         self.stir()
         self.open_passage("kalima", n - 1)
 
-    def open_topic(self, name: str) -> None:
-        """One of the five Knowledge topics, from its first page."""
+    def chose_a_prophet(self, name: str) -> None:
+        """A tile of the Prophets menu: that prophet's topic, whose Back returns here."""
+        if self.playing or self.asleep:
+            return
+        self.stir()
+        if name in PROPHETS:
+            self.open_topic(name, "prophets")
+
+    def open_the_prophets_menu(self) -> None:
+        """The Prophets tile of the Knowledge menu lands here. Without the drawing (a mat that has
+        not got it) it stays on the Knowledge menu rather than showing nothing."""
+        if getattr(self, "prophets_menu", None) is None:
+            return
+        self.prophets_menu.retitle(banner_title(self.assets, "prophets", self.settings.lang, ""))
+        self.corner_screen.setCurrentWidget(self.prophets_menu)
+        self.stack.setCurrentWidget(self.corner_page)
+
+    def leave_a_topic(self) -> None:
+        """Back from a topic: to the Prophets menu if that is where it was opened, else Knowledge."""
+        if self.topic_from == "prophets" and getattr(self, "prophets_menu", None) is not None:
+            return self.open_the_prophets_menu()
+        self.open_the_knowledge_menu()
+
+    def open_topic(self, name: str, came_from: str = "knowledge") -> None:
+        """One of the Knowledge topics, from its first page."""
+        self.topic_from = came_from
         if self.topic_screen.open(name):
             self.corner_screen.setCurrentWidget(self.topic_screen)
             self.stack.setCurrentWidget(self.corner_page)
