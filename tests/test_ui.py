@@ -15276,8 +15276,9 @@ class TheGlobeOf300Test(unittest.TestCase):
                 shot = self.drawn(globe, 100)       # Makkah nearly dead centre: the whole line shows
                 self.assertGreater(self.pixels_like(shot, BRICK, 9), 60,
                                    "the way to the Kaaba is not the mat's red")
-                self.assertLess(self.pixels_like(shot, w.colours().lapis, 14), 20,
-                                "there is still blue drawn on the globe")
+                if theme != "colour":      # 3.09: colour's teal is the earth's own sea
+                    self.assertLess(self.pixels_like(shot, w.colours().lapis, 14), 20,
+                                    "there is still blue drawn on the globe")
 
     def test_the_dark_screen_does_not_turn_the_earth_into_a_negative(self):
         w, globe = self.screen("dark")
@@ -28843,13 +28844,14 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         self.assertGreater(share, 0.01,
                            f"the coloured menu is only {100 * share:.2f}% coloured")
         self.assertFalse(english.words.isNull(), "no words were loaded for English")
-        self.assertIn("menu-colour.gif", Path(english.film.fileName()).name,
+        # 3.09: the coloured mat's menus are the see-through parchment films.
+        self.assertIn("menu-parchment.webp", Path(english.film.fileName()).name,
                       "English is not playing the shared coloured film")
         base = self.colour_of(english)[1]
         for lang in ("ur", "zh", "bn"):
             with self.subTest(lang):
                 sheet, _, pixels = painted(lang)
-                self.assertIn("menu-colour.gif", Path(sheet.film.fileName()).name,
+                self.assertIn("menu-parchment.webp", Path(sheet.film.fileName()).name,
                               f"{lang} should play the same film as every other language")
                 self.assertFalse(sheet.words.isNull(), f"no words were loaded for {lang}")
                 if pixels.shape != base.shape:
@@ -29586,7 +29588,7 @@ class TheStripSaysWhereYouAreInBlueTest(unittest.TestCase):
         return w, laid[0]
 
     @staticmethod
-    def bluest(widget):
+    def bluest(widget, teal=False):
         """The most-blue pixel the widget drew, as (r, g, b). Nothing is read from the colour
         constants: the question is what reached the glass."""
         shot = widget.grab().toImage().convertToFormat(
@@ -29595,7 +29597,7 @@ class TheStripSaysWhereYouAreInBlueTest(unittest.TestCase):
         for y in range(0, shot.height(), 2):
             for x in range(0, shot.width(), 2):
                 c = shot.pixelColor(x, y)
-                lead = c.blue() - max(c.red(), c.green())
+                lead = (max(c.blue(), c.green()) if teal else c.blue()) - max(c.red(), c.green() if not teal else 0)
                 if lead > score:
                     best, score = (c.red(), c.green(), c.blue()), lead
         return best
@@ -29606,7 +29608,10 @@ class TheStripSaysWhereYouAreInBlueTest(unittest.TestCase):
                 _, strip = self.strip_on(mode)
                 pin = strip.findChild(QtWidgets.QLabel, "bannerPin")
                 self.assertIsNotNone(pin, "the strip has no map pin")
-                r, g, b = self.bluest(pin)
+                # 3.09: the parchment theme's lapis is teal #266864, led by green as much as blue
+                r, g, b = self.bluest(pin, teal=(mode == "colour"))
+                if mode == "colour":
+                    b = max(g, b)
                 self.assertGreater(b, r + 30,
                                    f"{mode}: the pin's bluest pixel is ({r},{g},{b}), which is "
                                    f"not a blue pin")
@@ -36011,3 +36016,138 @@ class TheEditsOf303Test(unittest.TestCase):
             settle(15)
             self.assertEqual(name, w.topic_screen.topic)
             self.assertEqual(pages, len(w.topic_screen.pages))
+
+
+class TheParchmentOf309Test(unittest.TestCase):
+    """3.09. Harry, 18 December 2026: the coloured theme sits on cream parchment, in dark ink;
+    light and dark are as they were; the wide films wear a torn frame; a missing backdrop is cream,
+    never black."""
+
+    def window(self, theme="colour", side=False):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang="en", volume=60),
+                       scale=1.0, save_settings=False, aspect=None, side=side)
+        w.resize(1920, 1080)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    @staticmethod
+    def rgb(image, x, y):
+        c = QtGui.QColor(image.pixel(x, y))
+        return c.red(), c.green(), c.blue()
+
+    def test_the_coloured_menu_page_is_parchment_not_black(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        settle()
+        img = w.grab().toImage()
+        for x, y in ((6, 600), (1914, 600), (960, 1076)):      # the paper between and round the cards
+            r, g, b = self.rgb(img, x, y)
+            self.assertGreater(r + g + b, 500, f"({x},{y}) is dark: {(r, g, b)}")
+            self.assertGreater(r, b, "parchment is warm")
+
+    def test_light_and_dark_are_not_parchment(self):
+        for theme, dark in (("light", False), ("dark", True)):
+            with self.subTest(theme):
+                w = self.window(theme)
+                w.open_settings()
+                settle()
+                r, g, b = self.rgb(w.grab().toImage(), 1000, 900)
+                self.assertEqual((r == g == b), True, "a grey, not a tan")
+                self.assertEqual(dark, r < 128)
+
+    def test_switching_the_theme_while_running_changes_the_backdrop(self):
+        w = self.window("light")
+        w.open_settings()
+        settle()
+        seen = {}
+        for mode in ("colour", "light", "colour", "dark"):
+            w.set_theme(mode)
+            settle()
+            seen[mode] = self.rgb(w.grab().toImage(), 1000, 900)
+        self.assertGreater(seen["colour"][0] - seen["colour"][2], 8, "colour is not tan")
+        self.assertEqual((255, 255, 255), seen["light"])
+        self.assertEqual((0, 0, 0), seen["dark"])
+
+    def test_a_missing_backdrop_is_flat_cream(self):
+        from salaah import parchment
+        w = self.window()
+        w.open_settings()
+        parchment.use(Path("/nonexistent"))
+        self.addCleanup(lambda: parchment.use(ASSETS))
+        w.update()
+        settle()
+        self.assertEqual((0xfd, 0xf8, 0xec), self.rgb(w.grab().toImage(), 1000, 900))
+
+    def test_the_words_are_dark_ink_in_colour(self):
+        w = self.window()
+        c = w.colours()
+        self.assertEqual("#20463F", c.ink.upper())
+        self.assertEqual("transparent", c.paper)
+
+    def test_the_side_screen_wears_the_parchment_too(self):
+        w = self.window(side=True)
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle()
+        img = w.side.grab().toImage()
+        r, g, b = self.rgb(img, 590, 500)
+        self.assertGreater(r + g + b, 450)
+        self.assertGreater(r, b)
+
+    def test_a_wide_film_is_framed_in_colour_only_and_stays_inside_its_room(self):
+        from salaah.topics import StoryFilm
+        from salaah.qt import QtCore
+        from salaah import theme
+        w = self.window()
+        self.assertTrue(StoryFilm.framed(1280, 580))
+        self.assertFalse(StoryFilm.framed(1920, 1080), "a full-screen film gets no frame")
+        self.assertFalse(StoryFilm.framed(880, 660))
+        room = QtCore.QRect(0, 0, 1040, 480)
+        left, top, scale = StoryFilm.film_box(room, 1280, 580)
+        self.assertGreaterEqual(left - 20 * scale, -0.5)
+        self.assertLessEqual(left - 20 * scale + 1320 * scale, 1040.5)
+        self.assertLessEqual(top - 20 * scale + 620 * scale, 480.5)
+        for mode in ("light", "dark"):
+            theme.set_mode(mode)
+            self.assertFalse(StoryFilm.framed(1280, 580))
+        theme.set_mode("colour")
+
+    def test_the_prayer_names_in_the_arches_are_ink_not_white(self):
+        w = self.window()
+        w.stack.setCurrentWidget(w.home)
+        settle()
+        img = w.grab().toImage()
+        dark = 0
+        for y in range(930, 990):
+            for x in range(300, 420):
+                r, g, b = self.rgb(img, x, y)
+                dark += (r + g + b) < 300
+        self.assertGreater(dark, 200, "no dark lettering where Fajr is written")
+
+    # Added after the 3.09 sabotage: the four things the first tests could not see.
+
+    def test_the_coloured_mosque_is_not_shown_inside_out(self):
+        for theme, want in (("colour", False),):
+            w = self.window(theme)
+            w.stack.setCurrentWidget(w.home)
+            settle()
+            self.assertEqual(want, w.mosque.flipped)
+
+    def test_a_radio_station_is_a_dark_card_in_colour_and_paper_otherwise(self):
+        seen = {}
+        for theme in ("colour", "light"):
+            w = RadioTest.window(self, theme=theme)
+            screen = RadioTest.screen(self, w)
+            self.assertTrue(screen.boxes, "no station squares")
+            box = screen.boxes[0]
+            box.setChecked(False)
+            img = box.grab().toImage()
+            x, y = int(img.width() * 0.08), int(img.height() * 0.5)
+            c = QtGui.QColor(img.pixel(x, y))
+            seen[theme] = c.red() + c.green() + c.blue()
+        self.assertLess(seen["colour"], 150, "a coloured station is not a dark card")
+        self.assertGreater(seen["light"], 600, "a light station is no longer on paper")

@@ -1,4 +1,4 @@
-"""Screen colours: black on white, white on black, or Harry's colour on black.
+"""Screen colours: black on white, white on black, or Harry's colour on cream parchment.
 
 Everything the app draws itself reads its colours from here at the moment it paints, so a change
 of theme is a repaint, never a rebuild, and a prayer in progress keeps its place.
@@ -7,23 +7,22 @@ Settings offers three choices, and from 2.45 they are the only three:
 
     light   black on white, always
     dark    white on black, always
-    colour  Harry's coloured artwork, on black
+    colour  Harry's coloured artwork, in dark ink on cream parchment (3.09; it was on black)
 
 The few colours with a meaning (the red of the word being recited, the green once facing the
 Qibla, the gold of the lit arch) stay as they are; the red is a touch brighter on black so it
 reads as clearly.
 
-COLOUR IS A DARK PALETTE, and that is not a fudge -- Harry drew the coloured mosques on black.
-"as the background is white, the white can be inverted", then "colour theme will sit on black".
-So `dark` is true in colour, every one of the ten places on the mat that asks whether the screen
-is dark keeps working untouched, and the only places that need the new question are the two that
-choose a PICTURE and the lettering on the dome.
+COLOUR WAS A DARK PALETTE until 3.08 (Harry drew the coloured mosques on black, so `dark` was
+true in colour). From 3.09 it is a LIGHT palette on parchment: see the note above COLOUR below.
+Only the places that choose a PICTURE, the lettering on the dome and the parchment itself ask
+the new question, `colour`.
 
 AUTO IS GONE. Harry, 18 November 2026: "remove auto from screen mode selection. keep it simple
 3 modes to choose from." It meant dark from Maghrib until sunrise, with a 7pm-to-7am fallback
 for places so far north the sun does not set. Nothing changes the screen on its own any more.
-Two of the three modes are black-backed, so the mat is still kind at Fajr unless light is
-chosen -- which is now a choice somebody makes rather than one the clock makes for them.
+Dark is the black-backed mode; light and colour are bright, so the mat is kind at Fajr only
+if dark is chosen -- a choice somebody makes rather than one the clock makes for them.
 
 The one thing auto still does is decide what a mat that SAYS "auto" becomes when it upgrades:
 see resolve_auto below. It runs once, at the moment of the upgrade, so nobody's screen jumps
@@ -67,16 +66,17 @@ DARK = Palette(dark=True, paper="#000000", ink="#FFFFFF", soft="#BBBBBB", faint=
                line="#3A3D40", pressed="#333333", panel="#1C1C1C", lapis="#8FB1F0",
                highlight="#FF5A47", green="#4CD187", progress_track="#2A2E31",
                progress_fill="#5B7FC7")
-#: THE SAME COLOURS AS DARK, deliberately, every one of them. What the colour theme changes is
-#: which PICTURES are shown, not what the app draws around them -- the words, the banner, the
-#: buttons and the rules are the dark ones because Harry's coloured artwork is drawn on black.
-#: A separate set of chrome colours would be a third thing to keep in step with the other two
-#: for no gain anybody asked for; if the colour mat ever wants its own, this is where it goes
-#: and it is one line.
-COLOUR = Palette(dark=True, paper="#000000", ink="#FFFFFF", soft="#BBBBBB", faint="#555555",
-                 line="#3A3D40", pressed="#333333", panel="#1C1C1C", lapis="#8FB1F0",
-                 highlight="#FF5A47", green="#4CD187", progress_track="#2A2E31",
-                 progress_fill="#5B7FC7", colour=True)
+#: COLOUR IS A LIGHT PALETTE AS OF 3.09: dark ink on cream parchment. Until 3.08 it was the dark
+#: palette (Harry drew the coloured artwork on black); on 18 December 2026 he moved the coloured
+#: theme onto parchment -- cream #fdf8ec, ink #20463F, gold-brown #986C28, teal #266864,
+#: terracotta #A4563E -- and approved dark ink for every word. `dark` is therefore False here, so
+#: anything drawn black-on-white in the light theme is drawn the same way on the parchment; what
+#: the coloured theme adds is the coloured pictures (`colour`), the parchment and the film frame
+#: (see parchment.py). The banner (`panel`) is the ink, with cream lettering, as in light.
+COLOUR = Palette(dark=False, paper="#FDF8EC", ink="#20463F", soft="#46635C", faint="#B9A97F",
+                 line="#986C28", pressed="#E9DDBF", panel="#20463F", lapis="#266864",
+                 highlight="#A4563E", green="#2E7D4F", progress_track="#D8CBA6",
+                 progress_fill="#266864", colour=True)
 
 #: Which palette each mode uses. The one place that knows.
 PALETTES = {"light": LIGHT, "dark": DARK, "colour": COLOUR}

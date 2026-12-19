@@ -56,8 +56,10 @@ TITLE = {"en": "Prophets", "fr": "Les prophètes", "es": "Los profetas", "pt": "
 
 W, H, K = 376, 430, 3
 LIGHT = dict(paper=(255, 255, 255), frame=(0, 0, 0), star=(0, 0, 0), arabic=(0, 0, 0), name=(0, 0, 0))
-COLOUR = dict(paper=(0, 0, 0), frame=(214, 168, 74), star=(255, 214, 120), arabic=(255, 214, 120),
-              name=(255, 255, 255))
+#: THE COLOURED TILE, 3.09: a black card with a gold-brown (#986C28) frame and ROUNDED, SEE-THROUGH
+#: corners, so it sits on the parchment the way the Knowledge menu's cards do. `card` says so.
+COLOUR = dict(paper=(0, 0, 0), frame=(0x98, 0x6C, 0x28), star=(255, 214, 120), arabic=(255, 214, 120),
+              name=(255, 255, 255), card=True)
 
 
 def fit(path, text, width, top, bottom, rtl=False, lang=None):
@@ -84,9 +86,15 @@ def star(d, cx, cy, r, colour, width):
 
 def tile(name: str, lang: str, ink) -> Image.Image:
     s = K
-    im = Image.new("RGB", (W * s, H * s), ink["paper"])
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((6 * s, 6 * s, (W - 6) * s, (H - 6) * s), radius=30 * s, outline=ink["frame"], width=5 * s)
+    if ink.get("card"):
+        im = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((0, 0, W * s - 1, H * s - 1), radius=36 * s, fill=ink["frame"])
+        d.rounded_rectangle((7 * s, 7 * s, (W - 7) * s - 1, (H - 7) * s - 1), radius=29 * s, fill=ink["paper"])
+    else:
+        im = Image.new("RGB", (W * s, H * s), ink["paper"])
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((6 * s, 6 * s, (W - 6) * s, (H - 6) * s), radius=30 * s, outline=ink["frame"], width=5 * s)
     star(d, W * s // 2, 70 * s, 30 * s, ink["star"], 3 * s)
     d.ellipse((W * s // 2 - 4 * s, 70 * s - 4 * s, W * s // 2 + 4 * s, 70 * s + 4 * s), fill=ink["star"])
     arabic = ARABIC[name]

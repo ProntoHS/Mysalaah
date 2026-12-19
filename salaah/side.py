@@ -15,6 +15,7 @@ screen. Its touch has to be tied to that screen too, or a touch on the 7" lands 
 """
 from __future__ import annotations
 
+from . import parchment
 from .knowledge import KnowledgeScreen
 from .qt import QtGui, QtWidgets, Qt
 from .render import Fonts, PostureView
@@ -195,6 +196,15 @@ class SideWindow(QtWidgets.QWidget):
         self.setStyleSheet(self.win.stylesheet())
         for widget in self.findChildren(QtWidgets.QWidget):
             widget.update()
+
+    def paintEvent(self, event):
+        """The parchment, in the coloured theme only (3.09); light and dark paint as before."""
+        if palette().colour:
+            painter = QtGui.QPainter(self)
+            parchment.paint(painter, self.rect(), parchment.SIDE)
+            painter.end()
+            return
+        super().paintEvent(event)
 
     def resizeEvent(self, _):
         self.dim.setGeometry(self.rect())

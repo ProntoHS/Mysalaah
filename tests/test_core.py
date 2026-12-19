@@ -8605,15 +8605,15 @@ class ThreeScreenModesTest(unittest.TestCase):
     def test_there_are_three_and_auto_is_not_one_of_them(self):
         self.assertEqual(("light", "dark", "colour"), self.theme.MODES)
 
-    def test_colour_is_a_dark_palette(self):
-        """Not a fudge: Harry drew the coloured mosques on black. It is what lets the ten
-        places on the mat that ask whether the screen is dark carry on unchanged, and it is
-        why the colour mat is as kind at Fajr as the dark one."""
+    def test_colour_is_a_light_palette_of_ink_on_cream(self):
+        """3.09: the coloured theme moved from black to cream parchment. Dark ink #20463F on
+        cream #FDF8EC, `dark` false, so black-on-white drawings are drawn the same way."""
         self.theme.set_mode("colour")
-        self.assertTrue(self.theme.is_dark(), "the colour page is not black")
+        self.assertFalse(self.theme.is_dark(), "the colour page is still black")
         self.assertTrue(self.theme.is_colour())
-        self.assertEqual(self.theme.DARK.paper, self.theme.palette().paper)
-        self.assertEqual(self.theme.DARK.ink, self.theme.palette().ink)
+        self.assertEqual("#FDF8EC", self.theme.palette().paper.upper())
+        self.assertEqual("#20463F", self.theme.palette().ink.upper())
+        self.assertEqual("#986C28", self.theme.palette().line.upper())
 
     def test_only_colour_says_it_is_colour(self):
         for mode, expected in (("light", False), ("dark", False), ("colour", True)):
@@ -12957,3 +12957,156 @@ class TheProphetsYunusAndDawudOf308Test(unittest.TestCase):
         self.assertGreater(len(used), 500)
         missing = sorted(c for c in used if ord(c) not in cmap and not c.isspace())
         self.assertEqual([], missing, "empty boxes on a mat with no CJK font: " + "".join(missing))
+
+
+class TheParchmentOf309Test(unittest.TestCase):
+    """3.09. Harry, 18 December 2026: the coloured theme on cream parchment, dark ink, a torn
+    frame round the wide films; light and dark untouched."""
+
+    ROOT = Path(__file__).resolve().parent.parent / "assets"
+
+    def setUp(self):
+        from salaah import parchment
+        self.p = parchment
+        parchment.use(self.ROOT)
+        self.addCleanup(parchment.clear)
+
+    def test_the_backdrops_cover_without_stretching(self):
+        from salaah.qt import QtGui
+        QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+        for kind, (w, h) in ((self.p.MAIN, (1920, 1080)), (self.p.SIDE, (600, 1024)),
+                             (self.p.MAIN, (1920, 1200)), (self.p.SIDE, (640, 480))):
+            with self.subTest(kind, w=w, h=h):
+                pix = self.p.covered(kind, w, h)
+                self.assertIsNotNone(pix)
+                self.assertEqual((w, h), (pix.width(), pix.height()))
+
+    def test_the_backdrop_is_cropped_not_squeezed(self):
+        from PIL import Image
+        from salaah.qt import QtGui
+        QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+        w, h = 640, 480
+        got = self.p.covered(self.p.MAIN, w, h).toImage().convertToFormat(QtGui.QImage.Format.Format_RGB888)
+        with Image.open(self.ROOT / self.p.MAIN) as im:
+            im = im.convert("RGB")
+            k = max(w / im.width, h / im.height)
+            big = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+            left, top = (big.width - w) // 2, (big.height - h) // 2
+            want = big.crop((left, top, left + w, top + h))
+        # Compare coarse blocks: an independent cover-and-crop, against what the module made.
+        total = 0
+        for gy in range(8):
+            for gx in range(8):
+                px, py = gx * w // 8 + w // 16, gy * h // 8 + h // 16
+                c = QtGui.QColor(got.pixel(px, py))
+                r, g, b = want.getpixel((px, py))
+                total += abs(c.red() - r) + abs(c.green() - g) + abs(c.blue() - b)
+        self.assertLess(total / 64, 14, "the parchment is not the centre-cropped picture")
+
+    def test_the_backdrop_is_cropped_from_the_middle_not_squeezed(self):
+        import tempfile
+        from PIL import Image
+        from salaah.qt import QtGui
+        QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "backgrounds").mkdir()
+            im = Image.new("RGB", (200, 100))
+            for i in range(10):                      # ten stripes, each its own red
+                for x in range(i * 20, i * 20 + 20):
+                    for y in range(100):
+                        im.putpixel((x, y), (i * 25, 0, 0))
+            im.save(Path(d) / self.p.MAIN, "PNG")
+            was = self.p._root
+            self.addCleanup(lambda: self.p.use(was) if was else None)
+            self.p._root = None
+            self.p.use(Path(d))
+            self.p.clear()
+            got = self.p.covered(self.p.MAIN, 100, 100).toImage()
+            # Scaled by height (x1) and cropped 50 off each side: x=10 is source x=60, stripe 3.
+            self.assertAlmostEqual(75, QtGui.QColor(got.pixel(10, 50)).red(), delta=6)
+            self.assertAlmostEqual(175, QtGui.QColor(got.pixel(90, 50)).red(), delta=6)
+            self.p.clear()
+
+    def test_the_frame_keeps_its_shape_at_every_size(self):
+        from salaah.qt import QtGui
+        QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+        for film in (1280, 640, 960):
+            f = self.p.frame_for(film)
+            self.assertEqual(round(film * 1320 / 1280), f.width())
+            self.assertLessEqual(abs(f.height() - film * 620 / 1280), 1.5)
+
+    def test_it_is_scaled_once_and_kept(self):
+        a = self.p.covered(self.p.MAIN, 1920, 1080)
+        self.assertIs(a, self.p.covered(self.p.MAIN, 1920, 1080))
+        self.assertIs(self.p.frame_for(1280), self.p.frame_for(1280))
+
+    def test_a_missing_picture_is_cream_never_black(self):
+        from salaah.qt import QtGui
+        QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+        self.p.use(Path("/nonexistent"))
+        self.assertIsNone(self.p.covered(self.p.MAIN, 100, 100))
+        img = QtGui.QImage(10, 10, QtGui.QImage.Format.Format_RGB32)
+        img.fill(QtGui.QColor("black"))
+        painter = QtGui.QPainter(img)
+        self.p.paint(painter, img.rect(), self.p.MAIN)
+        painter.end()
+        self.assertEqual("#fdf8ec", QtGui.QColor(img.pixel(5, 5)).name())
+
+    def test_the_frame_is_the_size_the_brief_says(self):
+        from PIL import Image
+        with Image.open(self.ROOT / self.p.FRAME) as im:
+            self.assertEqual((1320, 620), im.size)
+        self.assertEqual((20, 20), self.p.FILM_AT)
+
+    def test_fill_does_nothing_in_colour_and_fills_otherwise(self):
+        from salaah import theme
+        from salaah.qt import QtGui
+        QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+        was = theme.palette()
+        self.addCleanup(lambda: setattr(theme._Current, "palette", was))
+        for mode, want in (("light", "#ffffff"), ("dark", "#000000"), ("colour", "#123456")):
+            with self.subTest(mode):
+                theme.set_mode(mode)
+                img = QtGui.QImage(4, 4, QtGui.QImage.Format.Format_RGB32)
+                img.fill(QtGui.QColor("#123456"))
+                painter = QtGui.QPainter(img)
+                self.p.fill(painter, img.rect(), theme.palette().paper)
+                painter.end()
+                self.assertEqual(want, QtGui.QColor(img.pixel(1, 1)).name())
+
+    def test_the_parchment_films_are_found_first_in_colour_only(self):
+        from salaah import theme
+        from salaah.filmsheet import film_now
+        was = theme.palette()
+        self.addCleanup(lambda: setattr(theme._Current, "palette", was))
+        front = self.ROOT / "welcome" / "front.gif"
+        theme.set_mode("colour")
+        self.assertEqual("front-parchment.webp", film_now(front).name)
+        for mode in ("light", "dark"):
+            theme.set_mode(mode)
+            self.assertEqual("front.gif", film_now(front).name)
+
+    def test_every_coloured_menu_has_a_see_through_film_of_the_same_frames(self):
+        from PIL import Image
+        for menu in ("knowledge-menu", "duas-menu", "hadith-menu", "children", "knowledge"):
+            with self.subTest(menu):
+                with Image.open(self.ROOT / menu / "menu-colour.gif") as old, \
+                        Image.open(self.ROOT / menu / "menu-parchment.webp") as new:
+                    self.assertEqual(old.size, new.size)
+                    self.assertEqual(old.n_frames, new.n_frames)
+                    new.seek(0)
+                    px = new.convert("RGBA")
+                    self.assertEqual(0, px.getpixel((2, 2))[3], "the corner is not see-through")
+                    alpha = px.getchannel('A')
+                    opaque = sum(1 for v in alpha.getdata() if v > 200)
+                    self.assertGreater(opaque, alpha.width * alpha.height * 0.15, 'no cards left')
+
+    def test_the_prophet_cards_are_rounded_and_see_through_at_the_corners(self):
+        from PIL import Image
+        files = sorted((self.ROOT / "prophets-menu").glob("*-colour.png"))
+        self.assertGreaterEqual(len(files), 100)
+        for f in files:
+            with Image.open(f) as im:
+                self.assertEqual("RGBA", im.mode, f.name)
+                self.assertEqual(0, im.getpixel((1, 1))[3], f.name)
+                self.assertEqual(255, im.getpixel((im.width // 2, im.height // 2))[3], f.name)

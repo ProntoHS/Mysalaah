@@ -16,6 +16,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts
 from .theme import palette
@@ -425,7 +426,7 @@ class MapPanel(QtWidgets.QFrame):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
-        p.fillRect(self.rect(), QtGui.QColor(c.paper))
+        parchment.fill(p, self.rect(), c.paper)
         if self.ready:
             shown = self.win.images.get(self.path, self.size())
             left = (self.width() - shown.width()) // 2

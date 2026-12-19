@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .theme import palette
 
@@ -765,6 +766,10 @@ class MosqueScreen(QtWidgets.QWidget):
         it was drawn for. Everything laid OVER the artwork keys off this rather than off the
         theme: what matters to the clock and the green name is whether the dome and the arch
         panel under them came out light or dark, not what colour the page is."""
+        if palette().colour:
+            # 3.09: the coloured mosque is drawn on a transparent sky over the parchment, so it
+            # is never shown inside out whatever it was drawn for.
+            return False
         return palette().dark != self.drawn_dark
 
     def placement(self) -> tuple[QtGui.QPixmap, QtCore.QPoint, float]:
@@ -1019,8 +1024,13 @@ class MosqueScreen(QtWidgets.QWidget):
         used to be a stencil cut out of the artwork; now the word belongs to the app, it is the
         word in a different colour.
         """
-        plain = QtGui.QColor("black") if self.flipped else QtGui.QColor("white")
-        green = GREEN_DARK if self.flipped else GREEN
+        if palette().colour:
+            # The arches of the coloured mosque are empty, so the parchment shows through them:
+            # the names are dark ink on cream, and the one whose time it is green.
+            plain, green = QtGui.QColor(palette().ink), GREEN
+        else:
+            plain = QtGui.QColor("black") if self.flipped else QtGui.QColor("white")
+            green = GREEN_DARK if self.flipped else GREEN
         fonts = {which: self.one_size(which, scale) for which in ("number", "label")}
         for arch in self.arches:
             said = self.labels.get(arch.prayer)
@@ -1095,7 +1105,7 @@ class MosqueScreen(QtWidgets.QWidget):
     def paintEvent(self, _):
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-        painter.fillRect(self.rect(), QtGui.QColor(palette().paper))
+        parchment.fill(painter, self.rect(), palette().paper)
         if not self.ready:
             return
         scaled, origin, scale = self.placement()

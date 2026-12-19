@@ -10,6 +10,7 @@ import hashlib
 import random
 import time
 
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts
 from .theme import palette
@@ -1627,7 +1628,7 @@ class Screen(QtWidgets.QWidget):
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
         painter.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
-        painter.fillRect(self.rect(), QtGui.QColor(c.paper))
+        parchment.fill(painter, self.rect(), c.paper)
         if not image.isNull():
             source = QtCore.QRectF(0, 0, image.width(), image.height())
             painter.drawPixmap(QtCore.QRectF(self.rect()), image, source)

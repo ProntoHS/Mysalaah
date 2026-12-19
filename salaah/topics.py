@@ -22,7 +22,9 @@ import json
 import sys
 from pathlib import Path
 
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
+from .theme import palette
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
                      back_to_the_edge, balance, both_edges, lay_out_words, pads)
 
@@ -349,7 +351,7 @@ class NameCard(QtWidgets.QWidget):
 
     def paintEvent(self, ev):
         p = QtGui.QPainter(self)
-        p.fillRect(self.rect(), QtGui.QColor(self.background()))
+        p.fillRect(self.rect(), QtGui.QColor(self.background()))   # the card's own ground, even on parchment
         if self.source.isNull():
             return
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
@@ -617,6 +619,23 @@ class StoryFilm(QtWidgets.QWidget):
     def next_frame(self, _n: int = 0) -> None:
         self.update()
 
+    @staticmethod
+    def framed(wide: int, high: int) -> bool:
+        """Whether a film of this size is shown inside the torn frame: the coloured theme, and a
+        film 1280x580 -- the wide ones. Anything else (a full-screen film, the 880x660 ones) is
+        drawn as it always was."""
+        return palette().colour and (wide, high) == parchment.FILM_SIZE
+
+    @staticmethod
+    def film_box(room: QtCore.QRect, wide: int, high: int) -> tuple[float, float, float]:
+        """Where a framed film goes in [room]: its left, its top and the scale from film pixels.
+        The 1320x620 pair is fitted to the room and centred, the film sitting 20px in."""
+        fw, fh = parchment.FRAME_SIZE
+        scale = min(room.width() / fw, room.height() / fh)
+        left = room.left() + (room.width() - fw * scale) / 2 + parchment.FILM_AT[0] * scale
+        top = room.top() + (room.height() - fh * scale) / 2 + parchment.FILM_AT[1] * scale
+        return left, top, scale
+
     def showEvent(self, ev):
         super().showEvent(ev)
         self.start()
@@ -635,6 +654,21 @@ class StoryFilm(QtWidgets.QWidget):
         if frame.isNull() or self.width() < 20 or self.height() < 20:
             return
         room = self.contentsRect()
+        if self.framed(frame.width(), frame.height()):
+            # THE TORN FRAME (3.09, coloured theme only): the film at (20, 20) inside a
+            # 1320x620 area and the frame pre-scaled and laid over it, the pair scaled together
+            # and centred. The frame is one cached pixmap, drawn once per repaint and never
+            # rescaled; light and dark never come here.
+            left, top, scale = self.film_box(room, frame.width(), frame.height())
+            p = QtGui.QPainter(self)
+            p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+            p.drawPixmap(QtCore.QRect(round(left), round(top), round(frame.width() * scale),
+                                      round(frame.height() * scale)), frame)
+            edge = parchment.frame_for(round(frame.width() * scale))
+            if edge is not None:
+                p.drawPixmap(round(left - parchment.FILM_AT[0] * scale),
+                             round(top - parchment.FILM_AT[1] * scale), edge)
+            return
         scale = min(room.width() / frame.width(), room.height() / frame.height())
         size = QtCore.QSize(max(1, int(frame.width() * scale)), max(1, int(frame.height() * scale)))
         where = QtCore.QRect(QtCore.QPoint(0, 0), size)
@@ -678,6 +712,8 @@ class TapFilm(StoryFilm):
         """The left, the top and the scale from film pixels to screen pixels."""
         room = self.contentsRect()
         wide, high = self.canvas
+        if self.framed(wide, high):
+            return self.film_box(room, wide, high)      # inside the torn frame, as it is drawn
         scale = min(room.width() / wide, room.height() / high) if wide and high else 1.0
         left = room.left() + (room.width() - wide * scale) / 2
         top = room.top() + (room.height() - high * scale) / 2

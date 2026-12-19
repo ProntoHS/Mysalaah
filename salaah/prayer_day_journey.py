@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import random
 
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts
 from .theme import palette
@@ -259,7 +260,7 @@ class SceneCanvas(QtWidgets.QFrame):
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
         painter.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
-        painter.fillRect(self.rect(), QtGui.QColor(c.paper))
+        parchment.fill(painter, self.rect(), c.paper)
         if self.game.mode == self.game.NAME:
             pixmap = self._picture(self.game.answer_key)
             if not pixmap.isNull():

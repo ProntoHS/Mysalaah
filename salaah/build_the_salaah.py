@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import random
 
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts
 from .theme import palette
@@ -503,7 +504,7 @@ class RakahBoard(QtWidgets.QFrame):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
-        p.fillRect(self.rect(), QtGui.QColor(c.paper))
+        parchment.fill(p, self.rect(), c.paper)
         radius = self.win.px(16)
         thin, thick = self.win.px(3), self.win.px(7)
 

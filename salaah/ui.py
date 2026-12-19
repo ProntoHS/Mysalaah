@@ -51,6 +51,7 @@ from .reading import (COLUMN_TEXT, NUMBER_LINE, READING_TEXT_SIZE_PX, Reader,
 from .qibla import MOVED, Facing, NoCompass, bearing_to_kaaba, turn_needed
 from .power import Fan, Halt, Layout, Outputs, StatusLed
 from .settings import Settings
+from . import parchment
 from . import theme
 from types import SimpleNamespace
 
@@ -1524,7 +1525,7 @@ class FrontDoor(QtWidgets.QWidget):
         self.open_film()
         self.setObjectName("frontDoor")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setAutoFillBackground(True)
+        self.setAutoFillBackground(not theme.palette().colour)
 
     @property
     def ready(self) -> bool:
@@ -1574,6 +1575,8 @@ class FrontDoor(QtWidgets.QWidget):
         """The colour theme opens a different film; light and dark share one, so they repaint."""
         if self.showing_colour != theme.palette().colour:
             self.open_film()
+        # The parchment is the window's, so the colour theme must not fill over it.
+        self.setAutoFillBackground(not theme.palette().colour)
         self.update()
 
     def turned(self, _frame: int) -> None:
@@ -1601,8 +1604,10 @@ class FrontDoor(QtWidgets.QWidget):
         # and is never turned over, so filling white behind it would put a white border round a
         # black picture and then leave it there.
         keeps = self.turns == KEEP
-        p.fillRect(self.rect(), QtGui.QColor(theme.palette().paper) if keeps
-                   else QtGui.QColor("white"))
+        if keeps:
+            parchment.fill(p, self.rect(), theme.palette().paper)   # in colour: the parchment
+        else:
+            p.fillRect(self.rect(), QtGui.QColor("white"))
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
         # Whole, not cropped: the mark keeps the proportions it was drawn in.
         shown = shown.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio,
@@ -1634,7 +1639,8 @@ class FrontDoor(QtWidgets.QWidget):
         font = QtGui.QFont(self.font())
         font.setPixelSize(size)
         p.setFont(font)
-        p.setPen(QtGui.QColor("white") if theme.palette().dark else QtGui.QColor("black"))
+        p.setPen(QtGui.QColor(theme.palette().ink) if theme.palette().colour
+                 else QtGui.QColor("white") if theme.palette().dark else QtGui.QColor("black"))
         margin = int(self.height() * self.THANKS_MARGIN)
         where = QtCore.QRect(0, self.height() - margin - size * 2, self.width(), size * 2)
         p.drawText(where, int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom),
@@ -1958,6 +1964,7 @@ class MainWindow(QtWidgets.QWidget):
         self.aspect = aspect
         Fonts.load(content.root)
         self.assets = content.root
+        parchment.use(self.assets)
         self.arch_shape = ArchShape(content.root)
         self.posture_modes = load_posture_modes(content.root, settings.figure)
         self.content = content
@@ -2158,6 +2165,15 @@ class MainWindow(QtWidgets.QWidget):
             else:
                 h = int(w / self.aspect)
         return QtCore.QRect((self.width() - w) // 2, (self.height() - h) // 2, w, h)
+
+    def paintEvent(self, event):
+        """The parchment behind everything in the coloured theme; light and dark paint as before."""
+        if theme.is_colour():
+            painter = QtGui.QPainter(self)
+            parchment.paint(painter, self.rect(), parchment.MAIN)
+            painter.end()
+            return
+        super().paintEvent(event)
 
     def resizeEvent(self, event):
         box = self.content_box()
@@ -2990,6 +3006,16 @@ class MainWindow(QtWidgets.QWidget):
     def colours(self) -> SimpleNamespace:
         """The stylesheet's colours for the theme in use. By day they are the app's own black
         on white; after dark, white on black, with the blue lifted so it reads on black."""
+        if theme.is_colour():
+            # THE PARCHMENT (3.09). `paper` is TRANSPARENT here, so the parchment the window
+            # paints (parchment.py) shows through every page; it is the one place the word
+            # does not mean a colour. Dark ink #20463F for the words, gold-brown for rules,
+            # teal for headings and terracotta for the word being recited.
+            return SimpleNamespace(paper="transparent", ink="#20463F", strong="#20463F",
+                                   line="#986C28", lapis="#266864", stone="#46635C",
+                                   pale="#EFE4C6", chip="#20463F", hint="#3D5A54",
+                                   source="#46635C", divider="#B9A97F", pressed="#E9DDBF",
+                                   highlight=theme.palette().highlight)
         if theme.is_dark():
             return SimpleNamespace(paper="black", ink="#F2F2F2", strong="white", line="#3A3D40",
                                    lapis="#8FB1F0", stone="#A7AEB4", pale="#1F2A40",
@@ -3038,6 +3064,8 @@ class MainWindow(QtWidgets.QWidget):
         # against `strip` rather than `c`, and all of it has to move together if it ever moves
         # again.
         strip = theme.palette()
+        # The strip is see-through on the parchment (3.09); everywhere else it is the paper.
+        strip_paper = "transparent" if strip.colour else strip.paper
         # How large the words on the Settings page are set. Named, and in one place, because
         # they were raised together in 1.83 and have to be judged together: the page either
         # fits a 1920x1080 monitor in all seven languages or it does not, and raising any one
@@ -3268,7 +3296,7 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#bigBack:pressed {{ background:#8E342C; }}
             QLabel#prayerNameBig {{ font-family:'{Fonts.arabic(self.settings.arabic_font)}';
                                     font-size:{px(64)}px; font-weight:bold; }}
-            QWidget#banner {{ background:{strip.paper};
+            QWidget#banner {{ background:{strip_paper};
                               border-bottom:{px(BANNER_RULE)}px solid {strip.line}; }}
             QWidget#compassRoot, QWidget#compassRoot QLabel {{ background:{c.paper}; color:{c.strong}; }}
             QLabel#compassTitle {{ font-size:{px(44)}px; font-weight:bold; }}
@@ -3502,7 +3530,7 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#timingButton:pressed {{ background:{c.pressed}; }}
             QPushButton#tapTimings {{ background:{c.chip}; color:white; border:none; border-radius:{px(8)}px;
                                       font-size:{px(24)}px; font-weight:bold; padding:{px(10)}px {px(26)}px; }}
-            QLabel#bannerText {{ background:{strip.paper}; color:{strip.ink};
+            QLabel#bannerText {{ background:{strip_paper}; color:{strip.ink};
                                  font-size:{px(BANNER_TEXT_PX)}px; font-weight:bold; }}
             /* The pin is drawn with its background left see-through, and it needs saying here
                or it is not: the blanket QWidget rule at the top of this sheet paints every

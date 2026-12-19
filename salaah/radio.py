@@ -169,16 +169,23 @@ class StationBox(QtWidgets.QAbstractButton):
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         edge = max(2, self.win.px(BOX_EDGE))
         box = QtCore.QRectF(self.rect()).adjusted(edge / 2, edge / 2, -edge / 2, -edge / 2)
-        pen = QtGui.QPen(QtGui.QColor(c.ink))
+        # IN COLOUR (3.09) A STATION IS A DARK CARD ON THE PARCHMENT, like the menu tiles: the
+        # coloured logos were drawn for black and their pale parts vanish on cream.
+        card = c.colour
+        pen = QtGui.QPen(QtGui.QColor(c.line if card else c.ink))
         pen.setWidthF(edge)
         p.setPen(pen)
-        p.setBrush(QtGui.QColor(BRICK) if self.isChecked()
-                   else QtGui.QColor(c.pressed if self.isDown() else c.paper))
+        if card:
+            idle = QtGui.QColor("#333333" if self.isDown() else "#000000")
+        else:
+            idle = QtGui.QColor(c.pressed if self.isDown() else c.paper)
+        p.setBrush(QtGui.QColor(BRICK) if self.isChecked() else idle)
         p.drawRoundedRect(box, self.win.px(BOX_ROUND), self.win.px(BOX_ROUND))
 
         room = box.adjusted(edge * 2, edge * 2, -edge * 2, -edge * 2)
-        ink = QtGui.QColor("white") if self.isChecked() else QtGui.QColor(c.ink)
-        quiet = QtGui.QColor("#F0D6D3") if self.isChecked() else QtGui.QColor(c.soft)
+        ink = QtGui.QColor("white") if (self.isChecked() or card) else QtGui.QColor(c.ink)
+        quiet = (QtGui.QColor("#F0D6D3") if self.isChecked()
+                 else QtGui.QColor("#BBBBBB") if card else QtGui.QColor(c.soft))
 
         # One line of text ever gets drawn on a square now, and only when something is wrong:
         # that the station is not answering. Harry: "the icons should be self explanatory so

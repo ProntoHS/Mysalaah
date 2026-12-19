@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import random
 
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts, has_colour, invert
 from .theme import palette
@@ -543,7 +544,7 @@ class Screen(QtWidgets.QWidget):
         image = self._image()
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
-        painter.fillRect(self.rect(), QtGui.QColor(c.paper))
+        parchment.fill(painter, self.rect(), c.paper)
         if image.isNull():
             return
 

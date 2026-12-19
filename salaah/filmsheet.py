@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 
 from .knowledge import Tile
+from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .theme import palette
 
@@ -84,8 +85,19 @@ def film_now(path: Path) -> Path:
     """
     if not palette().colour:
         return path
-    twin = coloured_twin(path)
-    return twin if twin.is_file() else path
+    # 3.09: the coloured theme is on parchment now, so a film drawn for it ON parchment
+    # (NAME-parchment.webp: transparent, dark ink) comes first, then the film drawn on black.
+    for twin in (parchment_twin(path), coloured_twin(path)):
+        if twin.is_file():
+            return twin
+    return path
+
+
+def parchment_twin(path: Path) -> Path:
+    """The film drawn for the parchment: `front.gif` is `front-parchment.webp`, with a see-through
+    ground and dark ink, so the cream shows through. Same one-rule-for-every-film as the coloured
+    twin, and found on disk rather than listed."""
+    return path.with_name(f"{path.stem}-parchment.webp")
 
 
 def how_it_turns(pix: "QtGui.QPixmap") -> str:
@@ -254,7 +266,11 @@ class FilmSheet(QtWidgets.QWidget):
         # to the black-and-white film, which is what a half-updated mat should show.
         wanted, words = film_now(sheet), None
         if palette().colour:
-            shared = coloured_twin(self.plain)
+            # 3.09: the film drawn for the parchment (see-through between the tiles) first,
+            # then the one drawn on black.
+            shared = parchment_twin(self.plain)
+            if not shared.is_file():
+                shared = coloured_twin(self.plain)
             spelled = sheet.parent / "words" / f"{self.lang}.png"
             if shared.is_file() and spelled.is_file():
                 wanted, words = shared, spelled
@@ -450,7 +466,7 @@ class FilmSheet(QtWidgets.QWidget):
 
     def paintEvent(self, _):
         p = QtGui.QPainter(self)
-        p.fillRect(self.rect(), QtGui.QColor(palette().paper))
+        parchment.fill(p, self.rect(), palette().paper)
         if self.film is None:
             return
         box = self.placement()[0]
