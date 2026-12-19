@@ -100,6 +100,51 @@ def parchment_twin(path: Path) -> Path:
     return path.with_name(f"{path.stem}-parchment.webp")
 
 
+#: The size the main screen draws its 1980x1080 menus at: the 1920x1080 window less the 72px strip, fitted.
+#: A film drawn at exactly this size is shown with no scaling at all, which is what the Pi wants.
+EXACT = "1848x1008"
+
+
+def exact_twin(path: Path, black: bool = False) -> Path:
+    """`menu.gif` is `menu-transparent-1848x1008.webp`: the same film drawn at the size it is shown at."""
+    return path.with_name(f"{path.stem}-transparent-{EXACT}{'-black' if black else ''}.webp")
+
+
+#: Whether the see-through menu films are used at all. True on the mat; the tests of the older painted
+#: overlay tiles switch it off, because those tiles belong to the old sheets.
+SEE_THROUGH = True
+
+
+def words_path(folder: Path, lang: str) -> Path:
+    """The picture of a menu's words in one language."""
+    return folder / "words" / f"{lang}.png"
+
+
+def transparent_twin(path: Path, black: bool = False) -> Path:
+    """The see-through film of this menu (3.10): `menu.gif` is `menu-transparent.webp`, drawn with
+    no ground of its own so it sits on whatever backdrop the theme has, and `menu-transparent-black.webp`
+    for the black screen, where the dark ink of the first would vanish. Found on disk, not listed."""
+    return path.with_name(f"{path.stem}-transparent{'-black' if black else ''}.webp")
+
+
+def tinted(pix: "QtGui.QPixmap", colour) -> "QtGui.QPixmap":
+    """A picture of white lettering redrawn in another colour, transparency kept. The words of a
+    menu are one white picture per language; they are tinted to the theme's ink here, once, rather
+    than drawn three times."""
+    if pix.isNull():
+        return pix
+    # A QImage with an alpha channel, not a QPixmap of the same size: a pixmap made blank may have
+    # none on some platforms, and a transparent fill on it comes out solid black.
+    out = QtGui.QImage(pix.size(), QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+    out.fill(QtCore.Qt.GlobalColor.transparent)
+    painter = QtGui.QPainter(out)
+    painter.drawPixmap(0, 0, pix)
+    painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(out.rect(), QtGui.QColor(colour))
+    painter.end()
+    return QtGui.QPixmap.fromImage(out)
+
+
 def how_it_turns(pix: "QtGui.QPixmap") -> str:
     """Which of the three a drawing wants, asked of the drawing.
 
@@ -202,6 +247,11 @@ class FilmSheet(QtWidgets.QWidget):
         self.overlay_spec: dict = {}
         self.overlays: dict[str, QtGui.QMovie] = {}
         self.overlay_theme: str | None = None
+        self.transparent = False
+        self.words_cached = QtGui.QPixmap()
+        self.words_cached_key = None
+        self.overlay_transparent = False
+        self.playing_key = None
         self.overlay_folder = Path(window.assets) / folder
 
         where = Path(window.assets) / folder
@@ -265,13 +315,25 @@ class FilmSheet(QtWidgets.QWidget):
         # come out of a words/ folder keyed by language. If either is missing the mat falls back
         # to the black-and-white film, which is what a half-updated mat should show.
         wanted, words = film_now(sheet), None
-        if palette().colour:
+        self.transparent = False
+        # 3.10: ONE see-through film per menu, for every theme and every language. The tiles carry
+        # no words and no ground; the theme's backdrop shows between them and the words are the
+        # mat's own, tinted to the theme's ink. The black screen has a film of its own, with
+        # cream ink, because dark ink is invisible on black.
+        see_through = transparent_twin(self.plain, black=palette().dark)
+        exact = exact_twin(self.plain, black=palette().dark)
+        if exact.is_file():
+            see_through = exact
+        spelled_here = words_path(sheet.parent, self.lang)
+        if SEE_THROUGH and see_through.is_file() and spelled_here.is_file():
+            wanted, words, self.transparent = see_through, spelled_here, True
+        elif palette().colour:
             # 3.09: the film drawn for the parchment (see-through between the tiles) first,
             # then the one drawn on black.
             shared = parchment_twin(self.plain)
             if not shared.is_file():
                 shared = coloured_twin(self.plain)
-            spelled = sheet.parent / "words" / f"{self.lang}.png"
+            spelled = words_path(sheet.parent, self.lang)
             if shared.is_file() and spelled.is_file():
                 wanted, words = shared, spelled
             else:
@@ -280,6 +342,9 @@ class FilmSheet(QtWidgets.QWidget):
         if not film.isValid() or film.frameCount() < 2:
             return False
         self.words = QtGui.QPixmap(str(words)) if words is not None else QtGui.QPixmap()
+        if self.transparent:
+            self.words = tinted(self.words, palette().ink)
+        self.playing_key = (self.transparent, palette().dark, palette().colour, palette().ink)
         # NOT CacheAll. These sheets are 1980x1080 and three dozen frames; told to cache them
         # all, one menu holds a couple of hundred megabytes of decoded frames for as long as it
         # exists. Decoding a frame of a half-megabyte GIF on the way past is nothing by
@@ -310,7 +375,7 @@ class FilmSheet(QtWidgets.QWidget):
         # is not; and a sheet in colour is left alone. Asked again for every film, because the
         # answer belongs to the drawing and the coloured drawing is a different one.
         film.jumpToFrame(0)
-        self.turns = how_it_turns(film.currentPixmap())
+        self.turns = KEEP if self.transparent else how_it_turns(film.currentPixmap())
         self.playing_colour = palette().colour
         if self.isVisible():
             film.start()
@@ -346,8 +411,9 @@ class FilmSheet(QtWidgets.QWidget):
         and it must not reopen two films on every repaint to do it.
         """
         theme = self.theme_now()
-        if theme == self.overlay_theme:
+        if theme == self.overlay_theme and self.overlay_transparent == self.transparent:
             return
+        self.overlay_transparent = self.transparent
         self.overlay_theme = theme
         for movie in self.overlays.values():
             movie.stop()
@@ -358,7 +424,9 @@ class FilmSheet(QtWidgets.QWidget):
             movie.setParent(None)
             movie.deleteLater()
         self.overlays = {}
-        for name, spec in self.overlay_spec.items():
+        # The see-through films draw their own tiles, moving; a painted tile over the top would
+        # cover them. The overlays belong to the old sheets and come back if those are playing.
+        for name, spec in ({} if self.transparent else self.overlay_spec).items():
             wanted = spec.get("film") or (spec.get("films") or {}).get(theme)
             if not wanted:
                 # A theme with no film named for it keeps the sheet's own drawing, which is
@@ -388,7 +456,9 @@ class FilmSheet(QtWidgets.QWidget):
         and on black for the other. play_overlays itself does nothing when the theme name has
         not changed, so this stays the cheap call it has always been.
         """
-        if getattr(self, "playing_colour", None) != palette().colour and self.film is not None:
+        key = (self.transparent, palette().dark, palette().colour, palette().ink)
+        if self.film is not None and (getattr(self, "playing_colour", None) != palette().colour
+                                      or (self.playing_key is not None and self.playing_key != key)):
             self.play(self.sheet)
         self.play_overlays()
         self.update()
@@ -490,7 +560,19 @@ class FilmSheet(QtWidgets.QWidget):
             # tools/menu/install_colour.py. Drawn into the same rectangle, so it scales with
             # the drawing and lands on the tiles whatever screen this is.
             p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
-            p.drawPixmap(box, self.words)
+            p.drawPixmap(box, self.words_at(box.size()))
+
+    def words_at(self, size) -> "QtGui.QPixmap":
+        """The words scaled to the size they are drawn at, once. They are a still picture: scaling
+        them again at every frame of the film was work done twelve times a second for nothing."""
+        if self.words.isNull() or size == self.words.size():
+            return self.words
+        key = (size.width(), size.height(), self.words.cacheKey())
+        if self.words_cached_key != key:
+            self.words_cached = self.words.scaled(size, QtCore.Qt.AspectRatioMode.IgnoreAspectRatio,
+                                                  QtCore.Qt.TransformationMode.SmoothTransformation)
+            self.words_cached_key = key
+        return self.words_cached
 
     def showEvent(self, ev):
         if self.film is not None:

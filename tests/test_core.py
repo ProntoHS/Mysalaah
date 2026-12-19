@@ -13086,21 +13086,6 @@ class TheParchmentOf309Test(unittest.TestCase):
             theme.set_mode(mode)
             self.assertEqual("front.gif", film_now(front).name)
 
-    def test_every_coloured_menu_has_a_see_through_film_of_the_same_frames(self):
-        from PIL import Image
-        for menu in ("knowledge-menu", "duas-menu", "hadith-menu", "children", "knowledge"):
-            with self.subTest(menu):
-                with Image.open(self.ROOT / menu / "menu-colour.gif") as old, \
-                        Image.open(self.ROOT / menu / "menu-parchment.webp") as new:
-                    self.assertEqual(old.size, new.size)
-                    self.assertEqual(old.n_frames, new.n_frames)
-                    new.seek(0)
-                    px = new.convert("RGBA")
-                    self.assertEqual(0, px.getpixel((2, 2))[3], "the corner is not see-through")
-                    alpha = px.getchannel('A')
-                    opaque = sum(1 for v in alpha.getdata() if v > 200)
-                    self.assertGreater(opaque, alpha.width * alpha.height * 0.15, 'no cards left')
-
     def test_the_prophet_cards_are_rounded_and_see_through_at_the_corners(self):
         from PIL import Image
         files = sorted((self.ROOT / "prophets-menu").glob("*-colour.png"))
@@ -13110,3 +13095,107 @@ class TheParchmentOf309Test(unittest.TestCase):
                 self.assertEqual("RGBA", im.mode, f.name)
                 self.assertEqual(0, im.getpixel((1, 1))[3], f.name)
                 self.assertEqual(255, im.getpixel((im.width // 2, im.height // 2))[3], f.name)
+
+
+class TheTransparentMenusOf310Test(unittest.TestCase):
+    """3.10. Harry, 19 December 2026: every menu is ONE see-through film for all three backdrops --
+    white, black and parchment -- with the mat's own words drawn over it in the theme's ink. The
+    black screen has its own film, with cream ink, because dark ink vanishes on black."""
+
+    ROOT = ASSETS
+    MENUS = ("knowledge-menu", "duas-menu", "hadith-menu", "children", "knowledge")
+
+    def test_every_menu_has_a_light_film_and_a_black_film_of_the_same_shape(self):
+        from PIL import Image
+        for menu in self.MENUS:
+            with self.subTest(menu):
+                with Image.open(self.ROOT / menu / "menu-transparent.webp") as light, \
+                        Image.open(self.ROOT / menu / "menu-transparent-black.webp") as black:
+                    want = (600, 1024) if menu == "knowledge" else (1980, 1080)
+                    self.assertEqual(want, light.size)
+                    self.assertEqual(want, black.size)
+                    self.assertEqual(light.n_frames, black.n_frames)
+                    self.assertGreaterEqual(light.n_frames, 24)
+                    for film in (light, black):
+                        film.seek(0)
+                        px = film.convert("RGBA")
+                        self.assertEqual(0, px.getpixel((1, 1))[3], "the corner is not see-through")
+                        alpha = px.getchannel("A")
+                        opaque = sum(1 for v in alpha.getdata() if v > 200)
+                        self.assertGreater(opaque, alpha.width * alpha.height * 0.03, "no art")
+
+    def test_the_words_zone_is_clear_under_the_art_in_every_film(self):
+        import json
+        from PIL import Image
+        import numpy as np
+        for menu in self.MENUS:
+            tiles = json.loads((self.ROOT / menu / "menu.json").read_text())["tiles"]
+            words = {lang: np.array(Image.open(self.ROOT / menu / "words" / f"{lang}.png")
+                                    .convert("RGBA"))[..., 3] for lang in ("en", "ar")}
+            for name in ("menu-transparent.webp", "menu-transparent-black.webp"):
+                with Image.open(self.ROOT / menu / name) as film:
+                    film.seek(0)
+                    art = np.array(film.convert("RGBA"))[..., 3]
+                for tile, (l, t, r, b) in tiles.items():
+                    ring = 14
+                    inside = art[t + ring:b - ring, l + ring:r - ring] > 40
+                    for lang, w in words.items():
+                        spelled = w[t + ring:b - ring, l + ring:r - ring] > 60
+                        with self.subTest(menu=menu, film=name, tile=tile, lang=lang):
+                            self.assertLess(int((inside & spelled).sum()), 40,
+                                            "the art runs into the words")
+
+    def test_a_missing_black_film_is_a_missing_file_not_a_black_screen(self):
+        from salaah.filmsheet import transparent_twin
+        self.assertEqual("menu-transparent.webp", transparent_twin(Path("x/menu.gif")).name)
+        self.assertEqual("menu-transparent-black.webp",
+                         transparent_twin(Path("x/menu.gif"), black=True).name)
+
+    def test_the_words_are_tinted_and_keep_their_shape(self):
+        from salaah.filmsheet import tinted
+        from salaah.qt import QtGui, QtCore
+        QtGui.QGuiApplication.instance() or QtGui.QGuiApplication([])
+        src = QtGui.QPixmap(4, 4)
+        src.fill(QtCore.Qt.GlobalColor.transparent)
+        p = QtGui.QPainter(src)
+        p.fillRect(0, 0, 2, 4, QtGui.QColor("white"))
+        p.end()
+        out = tinted(src, "#20463F").toImage()
+        self.assertEqual("#20463f", QtGui.QColor.fromRgba(out.pixel(0, 0)).name())
+        self.assertEqual(255, QtGui.QColor.fromRgba(out.pixel(0, 0)).alpha())
+        self.assertEqual(0, QtGui.QColor.fromRgba(out.pixel(3, 0)).alpha())
+        self.assertTrue(tinted(QtGui.QPixmap(), "red").isNull())
+
+
+class TheExactSizeMenusOf310Test(unittest.TestCase):
+    def test_the_exact_size_twin_is_named_after_the_menu_film(self):
+        from salaah.filmsheet import exact_twin
+        self.assertEqual("menu-transparent-1848x1008.webp", exact_twin(Path("x/menu.gif")).name)
+        self.assertEqual("menu-transparent-1848x1008-black.webp",
+                         exact_twin(Path("x/menu.gif"), black=True).name)
+
+    def test_the_exact_size_films_are_exactly_the_size_they_are_shown_at_and_keep_the_words_clear(self):
+        import json
+        from PIL import Image
+        import numpy as np
+        k = 1848 / 1980
+        for menu in ("knowledge-menu", "duas-menu", "hadith-menu", "children"):
+            tiles = json.loads((ASSETS / menu / "menu.json").read_text())["tiles"]
+            words = {lang: np.array(Image.open(ASSETS / menu / "words" / f"{lang}.png")
+                                    .convert("RGBA").resize((1848, 1008)))[..., 3] for lang in ("en", "ar")}
+            for name in ("menu-transparent-1848x1008.webp", "menu-transparent-1848x1008-black.webp"):
+                with Image.open(ASSETS / menu / name) as film:
+                    self.assertEqual((1848, 1008), film.size, name)
+                    self.assertEqual(36, film.n_frames)
+                    film.seek(0)
+                    art = np.array(film.convert("RGBA"))[..., 3]
+                for tile, (l, t, r, b) in tiles.items():
+                    if tile.startswith("spare"):
+                        continue
+                    l, t, r, b = (round(v * k) for v in (l, t, r, b))
+                    ring = 14
+                    inside = art[t + ring:b - ring, l + ring:r - ring] > 40
+                    for lang, w in words.items():
+                        spelled = w[t + ring:b - ring, l + ring:r - ring] > 60
+                        with self.subTest(menu=menu, film=name, tile=tile, lang=lang):
+                            self.assertLess(int((inside & spelled).sum()), 60, "art runs into the words")

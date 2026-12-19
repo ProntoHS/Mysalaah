@@ -9894,6 +9894,11 @@ class PaintedTilesOverAMenuTest(unittest.TestCase):
     """
 
     def window(self, theme="light", lang="en"):
+        # 3.10: the painted tiles belong to the old sheets; the see-through films draw their own.
+        import salaah.filmsheet as fs
+        was = fs.SEE_THROUGH
+        fs.SEE_THROUGH = False
+        self.addCleanup(lambda: setattr(fs, "SEE_THROUGH", was))
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme=theme, recitation=False, place="Bury", lang=lang),
                        scale=1.0, save_settings=False, aspect=None)
@@ -28845,13 +28850,13 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
                            f"the coloured menu is only {100 * share:.2f}% coloured")
         self.assertFalse(english.words.isNull(), "no words were loaded for English")
         # 3.09: the coloured mat's menus are the see-through parchment films.
-        self.assertIn("menu-parchment.webp", Path(english.film.fileName()).name,
+        self.assertRegex(Path(english.film.fileName()).name, r"^menu-transparent(-1848x1008)?\.webp$",
                       "English is not playing the shared coloured film")
         base = self.colour_of(english)[1]
         for lang in ("ur", "zh", "bn"):
             with self.subTest(lang):
                 sheet, _, pixels = painted(lang)
-                self.assertIn("menu-parchment.webp", Path(sheet.film.fileName()).name,
+                self.assertRegex(Path(sheet.film.fileName()).name, r"^menu-transparent(-1848x1008)?\.webp$",
                               f"{lang} should play the same film as every other language")
                 self.assertFalse(sheet.words.isNull(), f"no words were loaded for {lang}")
                 if pixels.shape != base.shape:
@@ -36151,3 +36156,173 @@ class TheParchmentOf309Test(unittest.TestCase):
             seen[theme] = c.red() + c.green() + c.blue()
         self.assertLess(seen["colour"], 150, "a coloured station is not a dark card")
         self.assertGreater(seen["light"], 600, "a light station is no longer on paper")
+
+
+class TheTransparentMenusOf310UiTest(unittest.TestCase):
+    """3.10. One see-through film per menu in every theme; the black screen plays the black set; the
+    words are the mat's own, in the theme's ink; the painted overlays are not drawn over it."""
+
+    def window(self, theme, lang="en"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang=lang),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(2)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def sheet(self, w, corner="children"):
+        from salaah.filmsheet import FilmSheet
+        w.open_corner(corner)
+        settle(3)
+        found = [c for c in w.findChildren(FilmSheet) if c.isVisible() and c.ready]
+        self.assertTrue(found, f"the {corner} menu is not on screen")
+        return found[0]
+
+    def test_light_and_colour_play_the_light_film_and_dark_plays_the_black_one(self):
+        for theme, want in (("light", r"^menu-transparent(-1848x1008)?\.webp$"),
+                            ("colour", r"^menu-transparent(-1848x1008)?\.webp$"),
+                            ("dark", r"^menu-transparent(-1848x1008)?-black\.webp$")):
+            with self.subTest(theme):
+                s = self.sheet(self.window(theme))
+                self.assertRegex(Path(s.film.fileName()).name, want)
+                self.assertTrue(s.transparent)
+
+    def test_the_painted_overlays_are_not_drawn_over_a_see_through_film(self):
+        for theme in ("light", "dark", "colour"):
+            with self.subTest(theme):
+                self.assertEqual({}, self.sheet(self.window(theme)).overlays)
+
+    def test_the_words_are_in_the_themes_ink(self):
+        from salaah.theme import palette
+        for theme in ("light", "dark", "colour"):
+            with self.subTest(theme):
+                w = self.window(theme)
+                s = self.sheet(w, "duas")
+                img = s.words.toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
+                want = QtGui.QColor(palette().ink).name()
+                seen = set()
+                for y in range(0, img.height(), 3):
+                    for x in range(0, img.width(), 3):
+                        c = QtGui.QColor.fromRgba(img.pixel(x, y))
+                        if c.alpha() > 250:
+                            seen.add(c.name())
+                self.assertTrue(seen, "no solid lettering")
+                for got in seen:
+                    a, b = QtGui.QColor(got), QtGui.QColor(want)
+                    self.assertLess(abs(a.red() - b.red()) + abs(a.green() - b.green())
+                                    + abs(a.blue() - b.blue()), 12, f"{got} is not {want}")
+
+    def test_changing_theme_while_running_changes_film_and_words(self):
+        from salaah.theme import palette
+        w = self.window("light")
+        s = self.sheet(w, "hadith")
+        self.assertRegex(Path(s.film.fileName()).name, r"^menu-transparent(-1848x1008)?\.webp$")
+        light_words = QtGui.QColor(palette().ink).name()
+        w.set_theme("dark")
+        settle(3)
+        s.follow_theme()
+        settle(2)
+        self.assertRegex(Path(s.film.fileName()).name, r"^menu-transparent(-1848x1008)?-black\.webp$")
+        self.assertNotEqual(light_words, QtGui.QColor(palette().ink).name())
+        px = s.words.toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
+        found = {QtGui.QColor.fromRgba(px.pixel(x, y)).name() for y in range(0, px.height(), 5)
+                 for x in range(0, px.width(), 5) if QtGui.QColor.fromRgba(px.pixel(x, y)).alpha() > 250}
+        self.assertTrue(found)
+        want = QtGui.QColor(palette().ink)
+        for got in found:
+            a = QtGui.QColor(got)
+            self.assertLess(abs(a.red() - want.red()) + abs(a.green() - want.green())
+                            + abs(a.blue() - want.blue()), 12)
+
+    def test_a_language_with_no_words_keeps_the_old_sheet_in_its_own_language(self):
+        import salaah.filmsheet as fs
+        from salaah.filmsheet import FilmSheet
+        s = self.sheet(self.window("light", "ur"))
+        self.assertTrue(s.transparent)
+        # The words of a language are missing: the old sheet, which has them baked in, plays.
+        was = fs.SEE_THROUGH
+        fs.SEE_THROUGH = False
+        self.addCleanup(lambda: setattr(fs, "SEE_THROUGH", was))
+        s2 = self.sheet(self.window("light", "ur"))
+        self.assertFalse(s2.transparent)
+        self.assertEqual("menu.ur.gif", Path(s2.film.fileName()).name)
+
+
+class TheExactSizeMenusOf310UiTest(unittest.TestCase):
+    def test_the_words_are_scaled_once_to_the_size_they_are_drawn_at(self):
+        from salaah.filmsheet import FilmSheet
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(2)
+        self.addCleanup(lambda: shut(w))
+        w.open_corner("duas")
+        settle(3)
+        sheet = [c for c in w.findChildren(FilmSheet) if c.isVisible() and c.ready][0]
+        box = sheet.placement()[0]
+        first = sheet.words_at(box.size())
+        self.assertEqual(box.size(), first.size())
+        self.assertEqual(first.cacheKey(), sheet.words_at(box.size()).cacheKey(),
+                         "the words were scaled again")
+
+    def test_a_language_with_no_words_picture_does_not_play_the_see_through_film(self):
+        import salaah.filmsheet as fs
+        from salaah.filmsheet import FilmSheet
+        was = fs.words_path
+        fs.words_path = lambda folder, lang: folder / "words" / "nowhere.png"
+        self.addCleanup(lambda: setattr(fs, "words_path", was))
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="ur"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(2)
+        self.addCleanup(lambda: shut(w))
+        w.open_corner("duas")
+        settle(3)
+        sheet = [c for c in w.findChildren(FilmSheet) if c.isVisible() and c.ready][0]
+        self.assertFalse(sheet.transparent)
+        self.assertEqual("menu.ur.gif", Path(sheet.film.fileName()).name)
+
+    def test_an_exact_size_film_is_played_in_place_of_the_standard_one_when_it_is_there(self):
+        import salaah.filmsheet as fs
+        from salaah.filmsheet import FilmSheet
+        was = fs.exact_twin
+        fs.exact_twin = lambda path, black=False: path.with_name("menu-transparent-black.webp")
+        self.addCleanup(lambda: setattr(fs, "exact_twin", was))
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(2)
+        self.addCleanup(lambda: shut(w))
+        w.open_corner("duas")
+        settle(3)
+        sheet = [c for c in w.findChildren(FilmSheet) if c.isVisible() and c.ready][0]
+        self.assertEqual("menu-transparent-black.webp", Path(sheet.film.fileName()).name)
+
+    def test_without_the_exact_size_films_dark_plays_the_black_standard_film_and_the_rest_the_light_one(self):
+        import salaah.filmsheet as fs
+        from salaah.filmsheet import FilmSheet
+        was = fs.exact_twin
+        fs.exact_twin = lambda path, black=False: path.with_name("no-such-film.webp")
+        self.addCleanup(lambda: setattr(fs, "exact_twin", was))
+        for theme, want in (("light", "menu-transparent.webp"), ("colour", "menu-transparent.webp"),
+                            ("dark", "menu-transparent-black.webp")):
+            with self.subTest(theme):
+                w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                               Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                               scale=1.0, save_settings=False, aspect=None)
+                w.resize(1920, 1080)
+                w.show()
+                settle(2)
+                self.addCleanup(lambda w=w: shut(w))
+                w.open_corner("duas")
+                settle(3)
+                sheet = [c for c in w.findChildren(FilmSheet) if c.isVisible() and c.ready][0]
+                self.assertEqual(want, Path(sheet.film.fileName()).name)
