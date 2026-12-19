@@ -1034,6 +1034,19 @@ class ProgressLine(QtWidgets.QWidget):
         p.fillRect(0, 0, w, self.height(), QtGui.QColor(colours.progress_fill))
 
 
+def notice_colours() -> tuple[str, str, str, str]:
+    """The pop-up's ground, its lettering, its quieter lettering and its pressed-button fill, in
+    the theme the mat is on.
+
+    Until 3.11 every pop-up was black with white lettering in all three themes, on purpose.
+    Harry, 19 December 2026: "every pop up that appears has a background of black, I want it to be
+    the colour of its theme, the text colour can be changed to stand out." So the ground is the
+    theme's paper and the words its ink. The dark theme comes out as it always did.
+    """
+    c = theme.palette()
+    return (c.paper, c.ink, c.soft, "#333333" if c.dark else c.pressed)
+
+
 class Notice(QtWidgets.QDialog):
     """A message in the middle of the screen that cannot be missed or mistaken for decoration.
 
@@ -1043,8 +1056,8 @@ class Notice(QtWidgets.QDialog):
     dialog we draw ourselves: black, white text, big enough to read across a room, and framed
     so it reads as a thing on top of the screen rather than part of it.
 
-    It stays black in both themes on purpose. A message about the app itself is not part of the
-    prayer, and looking different from everything around it is the point.
+    Black in every theme until 3.11; now it wears the theme's own paper and ink (see
+    notice_colours), and the frame and the brick buttons still mark it as on top of the screen.
     """
 
     def __init__(self, parent, px, title: str):
@@ -1059,21 +1072,22 @@ class Notice(QtWidgets.QDialog):
         # 'shutdown' box". So the variant is gone rather than left behind a default nobody
         # passes -- three boxes that look alike are easier to recognise across a room than
         # three that each argue their own case, and he is the one looking at the mat.
+        ground, ink, soft, pressed = notice_colours()
         self.setStyleSheet(f"""
-            QDialog#notice {{ background:#000000; border:{px(3)}px solid #FFFFFF;
+            QDialog#notice {{ background:{ground}; border:{px(3)}px solid {ink};
                               border-radius:{px(20)}px; }}
-            QDialog#notice QLabel {{ color:#FFFFFF; background:transparent; }}
+            QDialog#notice QLabel {{ color:{ink}; background:transparent; }}
             QLabel#noticeTitle {{ font-size:{px(44)}px; font-weight:bold; }}
             QLabel#noticeText {{ font-size:{px(32)}px; }}
-            QLabel#noticeNotes {{ font-size:{px(24)}px; color:#C9C9C9; }}
+            QLabel#noticeNotes {{ font-size:{px(24)}px; color:{soft}; }}
             QDialog#notice QPushButton {{ background:{BRICK}; color:#FFFFFF; border:none;
                                           border-radius:{px(8)}px; font-size:{px(28)}px;
                                           font-weight:bold;
                                           padding:{px(14)}px {px(34)}px; }}
             QDialog#notice QPushButton:pressed {{ background:#8E342C; }}
-            QDialog#notice QPushButton#quiet {{ background:transparent;
-                                                border:{px(2)}px solid #FFFFFF; }}
-            QDialog#notice QPushButton#quiet:pressed {{ background:#333333; }}
+            QDialog#notice QPushButton#quiet {{ background:transparent; color:{ink};
+                                                border:{px(2)}px solid {ink}; }}
+            QDialog#notice QPushButton#quiet:pressed {{ background:{pressed}; }}
             QDialog#notice QPushButton[picked="true"] {{ border:{px(6)}px solid {PICKED};
                                                         padding:{px(8)}px {px(28)}px; }}
             /* THE QUIET ANSWERS TOO, since 2.77. Harry, 10 December 2026: "as I cycle through the
@@ -1335,8 +1349,10 @@ class AskWhoDidIt(Notice):
 
         # Only the disabled look belongs to the dialog -- it is about Done, which is Notice's
         # own button.
-        self.setStyleSheet(self.styleSheet() + """
-            QDialog#notice QPushButton:disabled { background:#3A3A3A; color:#8A8A8A; }
+        ground, ink, soft, pressed = notice_colours()
+        off_ground, off_ink = ("#3A3A3A", "#8A8A8A") if theme.palette().dark else ("#CFC8B4", "#6F6A5A")
+        self.setStyleSheet(self.styleSheet() + f"""
+            QDialog#notice QPushButton:disabled {{ background:{off_ground}; color:{off_ink}; }}
         """)
 
         body = QtWidgets.QWidget()
@@ -1350,13 +1366,13 @@ class AskWhoDidIt(Notice):
         # slab across the middle of a black box.
         body.setStyleSheet(f"""
             QWidget {{ background:transparent; }}
-            QLabel#initialsSaid {{ color:#FFFFFF; font-size:{px(72)}px; font-weight:bold; }}
-            QPushButton {{ background:transparent; color:#FFFFFF;
-                           border:{px(2)}px solid #FFFFFF; border-radius:{px(8)}px;
+            QLabel#initialsSaid {{ color:{ink}; font-size:{px(72)}px; font-weight:bold; }}
+            QPushButton {{ background:transparent; color:{ink};
+                           border:{px(2)}px solid {ink}; border-radius:{px(8)}px;
                            font-size:{px(34)}px; font-weight:bold;
                            padding:{px(10)}px 0px; min-width:{px(62)}px; }}
-            QPushButton:pressed {{ background:#333333; }}
-            QPushButton:disabled {{ color:#6A6A6A; border-color:#6A6A6A; }}
+            QPushButton:pressed {{ background:{pressed}; }}
+            QPushButton:disabled {{ color:{soft}; border-color:{soft}; }}
         """)
         wrap = QtWidgets.QVBoxLayout(body)
         wrap.setContentsMargins(0, 0, 0, 0)
@@ -3125,7 +3141,7 @@ class MainWindow(QtWidgets.QWidget):
                                   font-size:{px(52)}px; font-weight:bold; }}
             QFrame#worldRail {{ background:{c.line}; border:none; }}
             QLabel#worldTallyHead {{ font-size:{px(34)}px; font-weight:bold; color:{c.ink}; }}
-            QLabel#worldTally {{ font-size:{px(120)}px; font-weight:bold; color:{c.lapis}; }}
+            QLabel#worldTally {{ font-size:{px(120)}px; font-weight:bold; color:{theme.palette().green}; }}
             QLabel#worldWho {{ font-size:{px(26)}px; color:{c.ink}; }}
             QFrame#duaCard {{ background:{c.paper}; border:{px(2)}px solid {c.line};
                               border-radius:{px(10)}px; }}

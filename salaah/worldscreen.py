@@ -65,13 +65,13 @@ class Pip(QtWidgets.QWidget):
         self.setFixedSize(size, size)
 
     def light(self, on: bool) -> None:
-        if on != self.lit:
-            self.lit = on
-            self.update()
+        """Kept so the callers need not change. Since 3.11 the dot does NOT follow the globe: it
+        flickered grey, blue, grey as the earth turned, which Harry asked to be taken out."""
+        return
 
     def paintEvent(self, _):
         colours = palette()
-        shade = QtGui.QColor(colours.lapis if self.lit else colours.faint)
+        shade = QtGui.QColor(colours.green)
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)

@@ -121,6 +121,10 @@ class Rules:
         return "moved"
 
 
+#: Extra space, in side-screen pixels, above and below the level box on the companion (3.11).
+LEVEL_GAP = 30
+
+
 class Screen(QtWidgets.QWidget):
     """Main touch puzzle; ``companion`` is mounted on the 7-inch screen."""
 
@@ -291,18 +295,31 @@ class Screen(QtWidgets.QWidget):
 
         self.hint = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
         self.hint.setObjectName("gameHint")
+        # 3.11: THE PICTURE'S BOX HUGS THE PICTURE (its height follows its width; see _update_hint), so
+        # "the bottom of the picture" is the bottom of this widget and the spare room of the panel is
+        # shared out by the stretches around it and around the level box, not hidden inside a tall
+        # label with the picture floating in the middle of it.
         self.hint.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
-                                QtWidgets.QSizePolicy.Policy.Expanding)
-        self.hint.setMinimumHeight(self.win.side_px(230))
+                                QtWidgets.QSizePolicy.Policy.Fixed)
+        self.hint.setFixedHeight(self.win.side_px(230))
         self.hint.installEventFilter(self)
-        layout.addWidget(self.hint, 1)
+        layout.addStretch(1)
+        layout.addWidget(self.hint)
 
+        # 3.11: SPACE ABOVE AND BELOW THE LEVEL BOX, THE SAME ON BOTH SIDES, so it sits in the middle
+        # between the picture and the New game / Exit buttons. Harry's words: "put some space between
+        # the level setting box and the new game and exit buttons ... centre between bottom of picture
+        # and the other boxes."
+        layout.addSpacing(self.win.side_px(LEVEL_GAP))
+        layout.addStretch(1)
         self.difficulty_button = QtWidgets.QPushButton()
         self.difficulty_button.setObjectName("gameButton")
         self.difficulty_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.difficulty_button.setMinimumHeight(self.win.side_px(68))
         self.difficulty_button.clicked.connect(self.cycle_difficulty)
         layout.addWidget(self.difficulty_button)
+        layout.addStretch(1)
+        layout.addSpacing(self.win.side_px(LEVEL_GAP))
 
         controls = QtWidgets.QHBoxLayout()
         controls.setSpacing(self.win.side_px(14))
@@ -589,7 +606,12 @@ class Screen(QtWidgets.QWidget):
         if image.isNull() or self.hint.width() <= 0 or self.hint.height() <= 0:
             self.hint.clear()
             return
-        shown = image.scaled(self.hint.size(), Qt.AspectRatioMode.KeepAspectRatio,
+        # Height from width, so the box is exactly as tall as the picture it holds.
+        wide = self.hint.width()
+        tall = max(1, round(wide * image.height() / max(1, image.width())))
+        if self.hint.height() != tall:
+            self.hint.setFixedHeight(tall)
+        shown = image.scaled(QtCore.QSize(wide, tall), Qt.AspectRatioMode.KeepAspectRatio,
                              Qt.TransformationMode.SmoothTransformation)
         self.hint.setPixmap(shown)
 

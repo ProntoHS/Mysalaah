@@ -62,6 +62,10 @@ PLACED, WRONG, NOTHING = "placed", "wrong", "nothing"
 LEVELS = (2, 3, 4)
 
 
+#: Extra space, at side-screen pixels, above and below the row of length boxes on the companion (3.11).
+LEVEL_GAP = 30
+
+
 def stages(rakats: int) -> tuple[tuple[str, ...], ...]:
     """The boards to build, in order, for a prayer of this many rak'ahs.
 
@@ -747,7 +751,6 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
         layout.addStretch(1)
         self.sequence = PostureStrip(self.win)
         layout.addWidget(self.sequence)
-        layout.addStretch(1)
 
         self.said = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
         self.said.setObjectName("gameStatus")
@@ -760,6 +763,11 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
         # control here for a reason the other games do not have: these are not difficulty
         # settings dressed up, they are the actual lengths of the actual prayers, and three
         # boxes let a child pick the one they are about to pray instead of cycling past it.
+        # 3.11: SPACE ABOVE AND BELOW THE LENGTH BOXES, THE SAME ON BOTH SIDES. Harry: "put some space
+        # between the rakaat setting box and the new game and exit buttons ... put the rakaat settings
+        # box centre between bottom of picture and the other boxes." Equal gaps put it in the middle.
+        layout.addSpacing(self.win.side_px(LEVEL_GAP))
+        layout.addStretch(1)
         levels = QtWidgets.QHBoxLayout()
         levels.setSpacing(self.win.side_px(10))
         self.level_buttons: dict[int, QtWidgets.QPushButton] = {}
@@ -783,6 +791,8 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
             levels.addWidget(button, 1)
             self.level_buttons[rakats] = button
         layout.addLayout(levels)
+        layout.addStretch(1)
+        layout.addSpacing(self.win.side_px(LEVEL_GAP))
 
         controls = QtWidgets.QHBoxLayout()
         controls.setSpacing(self.win.side_px(10))

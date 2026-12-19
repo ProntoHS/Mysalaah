@@ -19,6 +19,9 @@ from dataclasses import replace  # noqa: E402
 from salaah.content import PRAYERS, Translation, available_packs, load  # noqa: E402
 from salaah.reading import FLOOR_PX, TEXT_STEPS  # noqa: E402
 from salaah.filmsheet import FilmSheet  # noqa: E402
+import salaah.filmsheet as _fs311  # noqa: E402
+#: The older tests are about the whole-menu films. The per-tile films of 3.11 have their own tests below.
+_fs311.TILED = False
 from salaah.qt import API, QtCore, QtGui, QtWidgets, Qt  # noqa: E402
 from salaah.render import MIN_ARABIC_PX  # noqa: E402
 from salaah.settings import Settings  # noqa: E402
@@ -6972,16 +6975,23 @@ class UpdateNoticeTest(unittest.TestCase):
                         self.notice_words(w))
         self.assertEqual(["Close"], self.notice_buttons(w))
 
-    def test_the_box_is_black_with_white_writing_whichever_theme_is_on(self):
-        """A message about the app is not part of the prayer, and should not be dressed as it."""
+    def test_the_box_wears_the_theme_it_is_on(self):
+        """3.11. Harry: "every pop up that appears has a background of black, I want it to be the
+        colour of its theme, the text colour can be changed to stand out." """
         import salaah.update as updater
-        for theme in ("light", "dark"):
-            w = self.window(theme=theme)
+        from salaah import theme as theme_mod
+        for name in ("light", "dark", "colour"):
+            w = self.window(theme=name)
             with mock.patch.object(updater, "check", self.manifest("0.1")):
                 w.check_for_update()
             sheet = w.notice.styleSheet().replace(" ", "").lower()
-            self.assertIn("background:#000000", sheet, f"{theme}: the box should be black")
-            self.assertIn("color:#ffffff", sheet, f"{theme}: the writing should be white")
+            c = theme_mod.PALETTES[name]
+            self.assertIn(f"qdialog#notice{{background:{c.paper.lower()};", sheet, f"{name}: ground")
+            self.assertIn(f"border:", sheet)
+            self.assertIn(f"qdialog#noticeqlabel{{color:{c.ink.lower()};", sheet, f"{name}: writing")
+            pix = w.notice.grab().toImage()
+            mid = QtGui.QColor(pix.pixel(pix.width() // 2, 10)).name()
+            self.assertEqual(c.paper.lower(), mid.lower(), f"{name}: the box is not the theme's paper")
 
     def test_closing_the_box_lets_it_be_opened_again(self):
         """It is a dialog now, not a label. One that cannot be reopened is worse than a label."""
@@ -7026,11 +7036,13 @@ class UpdateNoticeTest(unittest.TestCase):
                            "this message must wrap, or the test proves nothing")
 
         picture = note.grab().toImage()
+        from salaah import theme as theme_mod
+        paper = QtGui.qGray(QtGui.QColor(theme_mod.palette().paper).rgb())      # 3.11: the box wears its theme
         top_left = note.text.mapTo(note, QtCore.QPoint(0, 0))
         rows_with_ink = []
         for y in range(note.text.height()):
             line = top_left.y() + y
-            if any(QtGui.qGray(picture.pixel(top_left.x() + x, line)) > 120
+            if any(abs(QtGui.qGray(picture.pixel(top_left.x() + x, line)) - paper) > 120
                    for x in range(0, note.text.width(), 2)):
                 rows_with_ink.append(y)
         self.assertTrue(rows_with_ink, "no writing found in the message area at all")
@@ -10909,6 +10921,60 @@ class AzaanScreenTest(unittest.TestCase):
         self.assertNotIn("border-radius", style.split("QDialog#callBox QPushButton")[0],
                          "the box still has rounded corners")
         self.assertNotIn("solid #FFFFFF", style, "the box still has a white border round it")
+
+    def test_the_call_wears_the_theme_it_is_on(self):
+        """3.11. Harry: "when azan plays, it currently outputs to a black screen regardless of what
+        theme it is on, I want the background to be the theme its on." The Arabic was black on this
+        black in the light theme, which is to say it was not there."""
+        from salaah import theme as theme_mod
+        for name in ("light", "dark", "colour"):
+            w = self.window(theme=name)
+            box = self.box(w)
+            c = theme_mod.PALETTES[name]
+            sheet = box.styleSheet().replace(" ", "").lower()
+            self.assertIn(f"qdialog#callbox{{background:{c.paper.lower()};}}", sheet, name)
+            self.assertIn(f"qdialog#callboxqlabel{{color:{c.ink.lower()};", sheet, name)
+            img = box.grab().toImage()
+            self.assertEqual(c.paper.lower(), QtGui.QColor(img.pixel(3, img.height() // 2)).name().lower(), name)
+
+    def test_the_call_arabic_is_drawn_in_ink_that_shows_on_its_ground(self):
+        from salaah import theme as theme_mod
+        for name in ("light", "colour", "dark"):
+            w = self.window(theme=name)
+            box = self.box(w)
+            settle(2)
+            img = box.grab().toImage()
+            c = theme_mod.PALETTES[name]
+            ground = QtGui.QColor(c.paper).rgb()
+            first = next(iter(box.boxes.values()))
+            at = first.mapTo(box, QtCore.QPoint(0, 0))
+            seen = {img.pixel(x, y) for x in range(at.x(), at.x() + first.width(), 3)
+                    for y in range(at.y(), at.y() + first.height(), 3)}
+            self.assertGreater(len(seen - {ground}), 20, f"{name}: no Arabic on the call")
+
+    def test_the_boy_in_the_call_is_drawn_in_ink_on_the_ground_in_light_and_in_a_card_in_colour(self):
+        from salaah.call import Drawing
+        for name, card in (("light", False), ("colour", True)):
+            w = self.window(theme=name)
+            box = self.box(w)
+            drawing = next(iter(box.findChildren(Drawing)), None)
+            if drawing is None:
+                self.skipTest("this mat shows the boy on the side screen")
+            drawing.resize(300, 480)
+            settle(2)
+            img = box.grab().toImage()
+            at = drawing.mapTo(box, QtCore.QPoint(0, 0))
+            dark = total = 0
+            for x in range(0, 300, 3):
+                for y in range(0, 480, 3):
+                    c = QtGui.QColor(img.pixel(at.x() + x, at.y() + y))
+                    total += 1
+                    dark += c.lightness() < 40
+            share = dark / total
+            if card:
+                self.assertGreater(share, 0.25, f"{name}: no black card behind the coloured boy ({share:.2f})")
+            else:
+                self.assertLess(share, 0.2, f"{name}: still the film on black ({share:.2f})")
 
     def test_the_words_are_marked_as_not_yet_read_over_by_a_reader_of_arabic(self):
         """Drafted, not checked. The flag is what says so; when Harry has read the lines on the
@@ -15824,26 +15890,38 @@ class CommunityColumnTest(unittest.TestCase):
 
     # -- the dots ----------------------------------------------------------------------------
 
-    def test_a_mat_round_the_back_has_its_dot_dimmed(self):
-        """Bury and Sydney are 153 degrees apart, so they share the visible face for fifteen frames
-        in a hundred and twenty. A count of four beside one line would read as a fault; the dots are what
-        makes the number and the picture agree."""
-        w = self.window()
-        self.pretend(w)
-        screen = self.opened(w)
-        self.wind_to(screen, 43)      # the Pacific facing us: Sydney only
-        lit = {mat.name or "remote": pip.lit for pip, mat in screen.pips}
-        self.assertEqual({"Bury": False, "Sydney": True, "Cairo": False, "Lahore": False}, lit)
+    def dot_colours(self, screen):
+        out = {}
+        for pip, mat in screen.pips:
+            img = pip.grab().toImage()
+            out[mat.name or "remote"] = QtGui.QColor(img.pixel(img.width() // 2, img.height() // 2)).name()
+        return out
 
-    def test_the_dots_come_back_as_the_earth_turns(self):
+    def test_the_dots_are_green_and_never_change_as_the_earth_turns(self):
+        """3.11. They used to go grey while a mat was round the back and blue when it came back, which
+        read as flicker. Harry: remove the alternating, make it green."""
+        from salaah import theme
         w = self.window()
         self.pretend(w)
         screen = self.opened(w)
-        self.wind_to(screen, 43)
-        self.assertFalse(dict((m.name, p) for p, m in screen.pips)["Bury"].lit)
-        self.wind_to(screen, 78)
-        self.assertTrue(dict((m.name, p) for p, m in screen.pips)["Bury"].lit,
-                        "Bury never came back round")
+        green = QtGui.QColor(theme.palette().green).name()
+        seen = []
+        for frame in (43, 78, 10, 100):
+            self.wind_to(screen, frame)
+            seen.append(self.dot_colours(screen))
+        for got in seen:
+            self.assertEqual({green}, set(got.values()), got)
+
+    def test_the_number_after_checked_in_is_green_too(self):
+        from salaah import theme
+        w = self.window()
+        self.pretend(w)
+        screen = self.opened(w)
+        sheet = w.styleSheet()
+        green = theme.palette().green
+        rule = sheet[sheet.index("QLabel#worldTally "):]
+        rule = rule[:rule.index("}")]
+        self.assertIn(f"color:{green}", rule.replace(" ", ""))
 
     # -- what is not shown --------------------------------------------------------------------
 
@@ -17025,6 +17103,30 @@ class TheGameMenusOf274Test(unittest.TestCase):
         self.assertLess(self.y(screen, picture), self.y(screen, level), "the level is not below")
         self.assertLess(self.y(screen, level), self.y(screen, screen.new_button),
                         "the level is not between the picture and the buttons")
+
+    def test_jigsaw_level_box_sits_centred_with_room_above_and_below(self):
+        """3.11. "put some space between the level setting box and the new game and exit buttons ...
+        put the level settings box centre between bottom of picture and the other boxes." """
+        w = self.window()
+        screen = self.game(w, "jigsaw")
+        level, picture, new = screen.difficulty_button, screen.hint, screen.new_button
+        self.assertLessEqual(abs(picture.height() - picture.pixmap().height()), 1,
+                             "the picture's box is taller than the picture, so its bottom is not the picture's")
+        above = self.y(screen, level) - (self.y(screen, picture) + picture.height())
+        below = self.y(screen, new) - (self.y(screen, level) + level.height())
+        self.assertLessEqual(abs(above - below), 2, f"above {above}, below {below}")
+        self.assertGreaterEqual(below, w.side_px(40), f"the buttons are still crowding it: {below}")
+
+    def test_build_rakaat_boxes_sit_centred_with_room_above_and_below(self):
+        w = self.window()
+        screen = self.game(w, "build")
+        first = next(iter(screen.level_buttons.values()))
+        above_item = screen.said
+        above = self.y(screen, first) - (self.y(screen, above_item) + above_item.height())
+        below = self.y(screen, screen.new_button) - (self.y(screen, first) + first.height())
+        self.assertLessEqual(abs(above - below), 2, f"above {above}, below {below}")
+        self.assertGreaterEqual(below, w.side_px(40), f"the buttons are still crowding it: {below}")
+        self.assertGreaterEqual(above, w.side_px(40), f"the picture is crowding it: {above}")
 
     def test_build_shows_the_board_as_pictures_not_a_numbered_list(self):
         """"instead of having it displayed as a list 1. Stand, it should instead be smaller
@@ -28408,8 +28510,12 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
                         grey = QtGui.qGray(image.pixel(x, y))
                         counts[grey] = counts.get(grey, 0) + 1
                 with self.subTest(f"{theme}/{name}"):
-                    self.assertLess(max(counts, key=counts.get), 40,
-                                    f"{name} is not black in the {theme} theme, so it does "
+                    # 3.11: the three boxes still match each other, and each is the theme's own
+                    # paper -- black on the dark screen, white on the light one.
+                    from salaah import theme as theme_mod
+                    paper = QtGui.qGray(QtGui.QColor(theme_mod.PALETTES[theme].paper).rgb())
+                    self.assertLess(abs(max(counts, key=counts.get) - paper), 8,
+                                    f"{name} is not the paper of the {theme} theme, so it does "
                                     f"not match the shutdown box")
                     self.assertEqual(win.px(44 * win.SHUTDOWN_TIMES), head.font().pixelSize(),
                                      f"{name} is not drawn at the shutdown box's size")
@@ -36326,3 +36432,162 @@ class TheExactSizeMenusOf310UiTest(unittest.TestCase):
                 settle(3)
                 sheet = [c for c in w.findChildren(FilmSheet) if c.isVisible() and c.ready][0]
                 self.assertEqual(want, Path(sheet.film.fileName()).name)
+
+
+class TheTileFilmsOf311Test(unittest.TestCase):
+    """3.11: a menu plays one small film per tile, two at a time, the rest resting on frame 1."""
+
+    def open(self, theme="light", corner="duas", lang="en", missing=None):
+        import salaah.filmsheet as fs
+        from salaah.filmsheet import FilmSheet
+        was = fs.TILED
+        fs.TILED = True
+        self.addCleanup(lambda: setattr(fs, "TILED", was))
+        if missing:
+            real = fs.tile_path
+            fs.tile_path = lambda folder, name, black=False: (
+                folder / "tiles" / "nowhere.webp" if name == missing else real(folder, name, black))
+            self.addCleanup(lambda: setattr(fs, "tile_path", real))
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang=lang),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(2)
+        self.addCleanup(lambda: shut(w))
+        w.open_corner(corner)
+        settle(3)
+        sheets = [c for c in w.findChildren(FilmSheet) if c.isVisible() and c.ready]
+        return w, sheets[0]
+
+    def test_every_tile_has_a_reel_and_exactly_two_move(self):
+        _w, sheet = self.open()
+        self.assertTrue(sheet.tiled)
+        self.assertEqual(set(sheet.order), set(sheet.reels))
+        self.assertIsNone(sheet.film)
+        moving = [n for n, r in sheet.reels.items() if r.active]
+        self.assertEqual(2, len(moving), moving)
+
+    def test_the_rest_wait_on_their_first_frame_and_the_turn_passes_on(self):
+        _w, sheet = self.open()
+        first = [n for n, r in sheet.reels.items() if r.active]
+        end = time.time() + 20
+        seen = set()
+        while time.time() < end:
+            settle(1)
+            time.sleep(0.05)
+            now = [n for n, r in sheet.reels.items() if r.active]
+            self.assertLessEqual(len(now), 2)
+            if set(now) - set(first):
+                seen = set(now)
+                break
+        self.assertTrue(seen, "the turn never passed to other tiles")
+        self.assertGreaterEqual(len(seen), 1)
+        # and the menu keeps going: two are moving again a moment after the first two finish
+        settle(2)
+        end = time.time() + 5
+        while time.time() < end and sum(r.active for r in sheet.reels.values()) < 2:
+            settle(1)
+            time.sleep(0.05)
+        self.assertEqual(2, sum(r.active for r in sheet.reels.values()))
+
+    def test_dark_plays_the_black_set_and_the_others_the_light_set(self):
+        for theme, black in (("light", False), ("colour", False), ("dark", True)):
+            with self.subTest(theme=theme):
+                _w, sheet = self.open(theme=theme)
+                names = {Path(r.path).name for r in sheet.reels.values()}
+                self.assertTrue(all(n.endswith("-black.webp") == black for n in names), names)
+
+    def test_a_missing_tile_film_falls_back_to_the_whole_menu_film(self):
+        _w, sheet = self.open()
+        name = sheet.order[0]
+        _w2, sheet2 = self.open(missing=name)
+        self.assertFalse(sheet2.tiled)
+        self.assertIsNotNone(sheet2.film)
+        self.assertRegex(Path(sheet2.film.fileName()).name, r"^menu-transparent")
+
+    def test_the_whole_menu_fallback_plays_slower(self):
+        _w, sheet = self.open(missing=None)
+        _w2, sheet2 = self.open(missing=sheet.order[0])
+        self.assertEqual(75, sheet2.film.speed())
+
+    def test_hiding_the_menu_stops_every_reel_and_showing_it_starts_two(self):
+        w, sheet = self.open()
+        sheet.hide()
+        settle(1)
+        self.assertFalse(any(r.active for r in sheet.reels.values()))
+        sheet.show()
+        settle(2)
+        self.assertEqual(2, sum(r.active for r in sheet.reels.values()))
+
+    def test_a_theme_change_reopens_the_reels(self):
+        import salaah.theme as theme_mod
+        w, sheet = self.open(theme="light")
+        before = {Path(r.path).name for r in sheet.reels.values()}
+        w.settings.theme = "dark"
+        theme_mod.set_mode("dark")
+        sheet.follow_theme()
+        settle(2)
+        after = {Path(r.path).name for r in sheet.reels.values()}
+        self.assertNotEqual(before, after)
+        self.assertTrue(all(n.endswith("-black.webp") for n in after))
+        theme_mod.set_mode("light")
+
+    def test_the_tile_pictures_land_in_the_tile_boxes(self):
+        _w, sheet = self.open()
+        pix = QtGui.QPixmap(sheet.size())
+        pix.fill(QtGui.QColor("white"))
+        sheet.render(pix)
+        self.assertFalse(pix.isNull())
+        for name, reel in sheet.reels.items():
+            self.assertFalse(reel.still.isNull(), name)
+            self.assertEqual(QtCore.QSize(*[int(v) for v in (reel.still.width(), reel.still.height())]),
+                             reel.still.size())
+
+
+class TheIdleWorkOf311Test(unittest.TestCase):
+    def test_the_dome_clock_is_drawn_once_per_minute_not_once_per_repaint(self):
+        from salaah.mosque import MosqueScreen
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        w.begin()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        w.stack.setCurrentWidget(w.home)
+        settle(2)
+        m = [c for c in w.findChildren(MosqueScreen) if c.isVisible()][0]
+        calls = []
+        real = m.lettering
+        m.lettering = lambda font, text: (calls.append(text), real(font, text))[1]
+        for _ in range(6):
+            m.repaint()
+        self.assertLessEqual(len(calls), 1, calls)
+        # two times that fit at the same size, so only the digits tell them apart
+        m.flutter.stop()            # a still sky and film, so only the clock can make two pictures differ
+        if m.film is not None:
+            m.film.stop()
+        m.set_dome("12:43")
+        m.repaint()
+        dome = QtCore.QRect(int(m.width() * 0.36), int(m.height() * 0.36),
+                            int(m.width() * 0.28), int(m.height() * 0.2))
+        before = m.grab().toImage().copy(dome)
+        m.set_dome("21:34")
+        m.repaint()
+        m.repaint()
+        self.assertEqual("21:34", calls[-1])
+        self.assertLessEqual(len(calls), 4)
+        self.assertNotEqual(before, m.grab().toImage().copy(dome), "the clock did not change when the time did")
+
+    def test_profile_switch_writes_a_report(self):
+        import cProfile
+        from salaah.profiling import report
+        prof = cProfile.Profile()
+        prof.enable()
+        sum(range(1000))
+        prof.disable()
+        out = Path(tempfile.mkdtemp()) / "p.txt"
+        report(prof, out)
+        self.assertIn("by time in the function itself", out.read_text())

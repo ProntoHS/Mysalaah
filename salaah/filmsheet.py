@@ -221,6 +221,77 @@ def draw_themed(painter, film, where: QtCore.QRect, turns: str = STAMP) -> None:
     turn_inside_out(painter, where)
 
 
+#: Whether a menu plays one small film per tile (3.11). True on the mat; the tests of the older
+#: whole-menu films switch it off.
+TILED = True
+#: How many tiles move at once. The rest rest on their first frame, which is most of the saving: the
+#: Pi's work is decoding frames, and a still picture costs none.
+ACTIVE_TILES = 2
+#: Speed of the whole-menu see-through films, in percent. 75 turns the authored 90 ms into 120 ms,
+#: which is a quarter less decoding for a movement that is too gentle to show it.
+WHOLE_FILM_SPEED = 75
+
+
+def tile_path(folder: Path, name: str, black: bool = False) -> Path:
+    """The small film of one tile: `<menu>/tiles/<tile>.webp`, or `<tile>-black.webp` on black."""
+    return folder / "tiles" / f"{name}{'-black' if black else ''}.webp"
+
+
+class Reel(QtCore.QObject):
+    """One tile's film. Rests on its first frame; plays through once when asked; says when it is done.
+
+    The movie is made when the tile starts and dropped when it finishes, so a menu of eighteen tiles
+    holds eighteen small still pictures and two movies, not eighteen movies.
+    """
+    changed = Signal()
+    done = Signal(object)
+
+    def __init__(self, parent, path: Path, still: "QtGui.QPixmap"):
+        super().__init__(parent)
+        self.path = path
+        self.still = still
+        self.movie: QtGui.QMovie | None = None
+        self.active = False
+
+    def play(self) -> None:
+        if self.active:
+            return
+        movie = QtGui.QMovie(str(self.path))
+        if not movie.isValid() or movie.frameCount() < 2:
+            return
+        movie.setParent(self)
+        movie.frameChanged.connect(self.frame)
+        self.movie = movie
+        self.active = True
+        movie.start()
+
+    def frame(self, n: int) -> None:
+        self.changed.emit()
+        if self.movie is not None and n >= self.movie.frameCount() - 1:
+            self.halt()
+            self.done.emit(self)
+
+    def halt(self) -> None:
+        """Stops where it is and goes back to resting. Says nothing."""
+        was, self.movie, self.active = self.movie, None, False
+        if was is not None:
+            was.stop()
+            try:
+                was.frameChanged.disconnect(self.frame)
+            except (TypeError, RuntimeError):
+                pass
+            was.setParent(None)
+            was.deleteLater()
+        self.changed.emit()
+
+    def current(self) -> "QtGui.QPixmap":
+        if self.active and self.movie is not None:
+            frame = self.movie.currentPixmap()
+            if not frame.isNull():
+                return frame
+        return self.still
+
+
 class FilmSheet(QtWidgets.QWidget):
     """One animated sheet of tiles. `ready` is False if the film or its boxes are missing."""
 
@@ -248,6 +319,10 @@ class FilmSheet(QtWidgets.QWidget):
         self.overlays: dict[str, QtGui.QMovie] = {}
         self.overlay_theme: str | None = None
         self.transparent = False
+        self.tiled = False
+        self.reels: dict[str, Reel] = {}
+        self.order: list[str] = list(names)
+        self.cursor = 0
         self.words_cached = QtGui.QPixmap()
         self.words_cached_key = None
         self.overlay_transparent = False
@@ -338,6 +413,24 @@ class FilmSheet(QtWidgets.QWidget):
                 wanted, words = shared, spelled
             else:
                 wanted = sheet
+        # 3.11: ONE SMALL FILM PER TILE, when every tile has one. The whole-menu film decodes the
+        # whole 1848x1008 canvas every frame, and the tiles cover less than half of it. A tile
+        # film is decoded only while it moves, and only two move at a time.
+        self.stop_reels()
+        self.tiled = False
+        if TILED and self.transparent and words is not None:
+            reels = self.open_reels(sheet.parent)
+            if reels:
+                self.words = tinted(QtGui.QPixmap(str(words)), palette().ink)
+                self.playing_key = (self.transparent, palette().dark, palette().colour,
+                                    palette().ink)
+                self.drop_film()
+                self.reels, self.tiled = reels, True
+                self.turns = KEEP
+                self.playing_colour = palette().colour
+                if self.isVisible():
+                    self.start_reels()
+                return True
         film = QtGui.QMovie(str(wanted))
         if not film.isValid() or film.frameCount() < 2:
             return False
@@ -357,6 +450,8 @@ class FilmSheet(QtWidgets.QWidget):
         # until the machine killed it two hundred and eighty tests in.
         film.setParent(self)
         film.frameChanged.connect(self.next_frame)
+        if self.transparent:
+            film.setSpeed(WHOLE_FILM_SPEED)
         was, self.film = self.film, film
         if was is not None:
             # The old film goes now rather than when the widget does. It is parented here, so
@@ -380,6 +475,80 @@ class FilmSheet(QtWidgets.QWidget):
         if self.isVisible():
             film.start()
         return True
+
+    def drop_film(self) -> None:
+        """Lets go of the whole-menu film, if there is one."""
+        was, self.film = self.film, None
+        if was is not None:
+            was.stop()
+            try:
+                was.frameChanged.disconnect(self.next_frame)
+            except (TypeError, RuntimeError):
+                pass
+            was.setParent(None)
+            was.deleteLater()
+
+    def open_reels(self, folder: Path) -> dict:
+        """The small film of every tile, or nothing at all if any one is missing.
+
+        All or none: a menu with one tile standing still among moving ones reads as a fault.
+        """
+        black = palette().dark
+        found: dict[str, Reel] = {}
+        for name in self.order:
+            path = tile_path(folder, name, black)
+            if not path.is_file():
+                return {}
+            image = QtGui.QImageReader(str(path)).read()
+            if image.isNull():
+                return {}
+            found[name] = Reel(self, path, QtGui.QPixmap.fromImage(image))
+            found[name].changed.connect(self.next_frame)
+            found[name].done.connect(self.reel_done)
+        return found
+
+    def stop_reels(self) -> None:
+        for reel in self.reels.values():
+            try:
+                reel.changed.disconnect(self.next_frame)
+                reel.done.disconnect(self.reel_done)
+            except (TypeError, RuntimeError):
+                pass
+            reel.halt()
+            reel.setParent(None)
+            reel.deleteLater()
+        self.reels = {}
+
+    def start_reels(self) -> None:
+        """Sets the first tiles moving: one at the cursor and one half a menu away."""
+        if not self.reels:
+            return
+        count = len(self.order)
+        for i in range(min(ACTIVE_TILES, count)):
+            self.start_next(at=(self.cursor + i * max(1, count // ACTIVE_TILES)) % count)
+
+    def start_next(self, at: int | None = None) -> None:
+        """Starts the next tile that is resting, going round the menu in order."""
+        count = len(self.order)
+        if not self.reels or not count:
+            return
+        first = self.cursor if at is None else at
+        for step in range(count):
+            name = self.order[(first + step) % count]
+            reel = self.reels.get(name)
+            if reel is not None and not reel.active:
+                reel.play()
+                if at is None or step == 0:
+                    self.cursor = (first + step + 1) % count
+                return
+
+    def reel_done(self, _reel) -> None:
+        if self.isVisible():
+            self.start_next()
+
+    def halt_reels(self) -> None:
+        for reel in self.reels.values():
+            reel.halt()
 
     #: Which theme the mat is on, in the words menu.json uses for its overlay films. The three
     #: the settings screen offers, and the only three: light, dark, colour.
@@ -457,7 +626,7 @@ class FilmSheet(QtWidgets.QWidget):
         not changed, so this stays the cheap call it has always been.
         """
         key = (self.transparent, palette().dark, palette().colour, palette().ink)
-        if self.film is not None and (getattr(self, "playing_colour", None) != palette().colour
+        if (self.film is not None or self.tiled) and (getattr(self, "playing_colour", None) != palette().colour
                                       or (self.playing_key is not None and self.playing_key != key)):
             self.play(self.sheet)
         self.play_overlays()
@@ -488,7 +657,7 @@ class FilmSheet(QtWidgets.QWidget):
 
     @property
     def ready(self) -> bool:
-        return self.film is not None and bool(self.boxes) and bool(self.tiles)
+        return (self.film is not None or self.tiled) and bool(self.boxes) and bool(self.tiles)
 
     # Where the film is drawn, which is also where the buttons go.
 
@@ -537,6 +706,8 @@ class FilmSheet(QtWidgets.QWidget):
     def paintEvent(self, _):
         p = QtGui.QPainter(self)
         parchment.fill(p, self.rect(), palette().paper)
+        if self.tiled:
+            return self.paint_tiles(p)
         if self.film is None:
             return
         box = self.placement()[0]
@@ -562,6 +733,15 @@ class FilmSheet(QtWidgets.QWidget):
             p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
             p.drawPixmap(box, self.words_at(box.size()))
 
+    def paint_tiles(self, p) -> None:
+        box = self.placement()[0]
+        for name, reel in self.reels.items():
+            at = self.on_screen(self.boxes[name], box)
+            p.drawPixmap(at, reel.current())
+        if not self.words.isNull():
+            p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+            p.drawPixmap(box, self.words_at(box.size()))
+
     def words_at(self, size) -> "QtGui.QPixmap":
         """The words scaled to the size they are drawn at, once. They are a still picture: scaling
         them again at every frame of the film was work done twelve times a second for nothing."""
@@ -577,6 +757,8 @@ class FilmSheet(QtWidgets.QWidget):
     def showEvent(self, ev):
         if self.film is not None:
             self.film.start()
+        if self.tiled:
+            self.start_reels()
         for movie in self.overlays.values():
             movie.start()
         self.lay_out_the_targets()
@@ -588,6 +770,7 @@ class FilmSheet(QtWidgets.QWidget):
         # the same reason, and they are the expensive ones: the snow maze is sixty frames.
         if self.film is not None:
             self.film.stop()
+        self.halt_reels()
         for movie in self.overlays.values():
             movie.stop()
         super().hideEvent(ev)

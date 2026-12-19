@@ -13199,3 +13199,45 @@ class TheExactSizeMenusOf310Test(unittest.TestCase):
                         spelled = w[t + ring:b - ring, l + ring:r - ring] > 60
                         with self.subTest(menu=menu, film=name, tile=tile, lang=lang):
                             self.assertLess(int((inside & spelled).sum()), 60, "art runs into the words")
+
+
+class TheTileFilmsOf311Test(unittest.TestCase):
+    """3.11: every menu tile has a small film of its own, in a light set and a black set."""
+
+    MENUS = ("knowledge-menu", "duas-menu", "hadith-menu", "children", "knowledge")
+
+    def tiles(self, menu):
+        import json
+        described = json.loads((ASSETS / menu / "menu.json").read_text())
+        k = 1.0 if menu == "knowledge" else 1848 / 1980
+        out = {}
+        for name, (l, t, r, b) in described["tiles"].items():
+            if name.startswith("spare"):
+                continue
+            out[name] = (max(1, int((r - l) * k)), max(1, int((b - t) * k)))
+        return out
+
+    def test_every_tile_has_both_films_the_size_of_its_box_with_clear_corners(self):
+        from PIL import Image
+        from salaah.filmsheet import tile_path
+        for menu in self.MENUS:
+            for name, (w, h) in self.tiles(menu).items():
+                for black in (False, True):
+                    path = tile_path(ASSETS / menu, name, black)
+                    self.assertTrue(path.is_file(), path)
+                    with Image.open(path) as film:
+                        self.assertLessEqual(abs(film.size[0] - w), 2, f"{path} {film.size} vs {(w, h)}")
+                        self.assertLessEqual(abs(film.size[1] - h), 2, f"{path} {film.size} vs {(w, h)}")
+                        self.assertGreaterEqual(film.n_frames, 2, path)
+                        film.seek(0)
+                        self.assertEqual(0, film.convert("RGBA").getpixel((0, 0))[3], f"{path}: corner")
+
+    def test_a_tile_film_is_named_after_its_tile(self):
+        from salaah.filmsheet import tile_path
+        self.assertEqual("quran.webp", tile_path(Path("m"), "quran").name)
+        self.assertEqual("quran-black.webp", tile_path(Path("m"), "quran", True).name)
+        self.assertEqual("tiles", tile_path(Path("m"), "quran").parent.name)
+
+    def test_the_tile_films_do_not_blow_the_update_budget(self):
+        total = sum(f.stat().st_size for m in self.MENUS for f in (ASSETS / m / "tiles").glob("*.webp"))
+        self.assertLess(total, 20 * 1024 * 1024, total)

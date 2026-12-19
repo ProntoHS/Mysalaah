@@ -819,6 +819,12 @@ class MosqueScreen(QtWidgets.QWidget):
         and tested. CLOCK_BOOST, CLOCK_TRIM, CLOCK_ROOM and CLOCK_LIFT are gone with it -- four
         numbers that existed to nudge a fit that was being made against the wrong shape.
         """
+        # 3.11: worked out once per text, box and face -- it measured a vector path on every repaint.
+        key = (text, box.width(), box.height(), self.clock_font,
+               fallback.family() if fallback is not None else "")
+        kept = getattr(self, "_clock_type_cache", None)
+        if kept is not None and kept[0] == key:
+            return QtGui.QFont(kept[1])
         font = QtGui.QFont(self.clock_font) if self.clock_font else QtGui.QFont(fallback or QtGui.QFont())
         font.setWeight(QtGui.QFont.Weight(700))
         font.setPixelSize(CLOCK_PROBE)
@@ -827,6 +833,7 @@ class MosqueScreen(QtWidgets.QWidget):
             return font
         fit = min(box.width() / ink.width(), box.height() / ink.height())
         font.setPixelSize(max(8, int(CLOCK_PROBE * fit)))
+        self._clock_type_cache = (key, QtGui.QFont(font))
         return font
 
     def draw_the_time(self, painter: QtGui.QPainter, font: QtGui.QFont,
@@ -840,15 +847,35 @@ class MosqueScreen(QtWidgets.QWidget):
 
         Stroked as well as filled, which is what makes it bolder -- see CLOCK_WEIGHT.
         """
-        path, box = self.lettering(font, self.time_text)
-        path.translate(where.center().x() - box.center().x(),
-                       where.center().y() - box.center().y())
-        pen = QtGui.QPen(ink)
-        pen.setWidthF(max(1.0, font.pixelSize() * CLOCK_WEIGHT))
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        painter.setPen(pen)
-        painter.setBrush(ink)
-        painter.drawPath(path)
+        # 3.11: THE LETTERING IS DRAWN ONCE AND KEPT. The sky repaints this widget five times a
+        # second and the clock changes once a minute; filling and stroking a vector path of five
+        # digits on every repaint was about 40% of an idle repaint on the profile Harry's mat sent.
+        # The picture is keyed by everything that can change it, so a new minute, size, font or
+        # colour draws it again and nothing else does.
+        key = (self.time_text, font.family(), font.pixelSize(), ink.rgba(), where.size().width(),
+               where.size().height())
+        cached = getattr(self, "_clock_cache", None)
+        if cached is None or cached[0] != key:
+            path, box = self.lettering(font, self.time_text)
+            pen = QtGui.QPen(ink)
+            pen.setWidthF(max(1.0, font.pixelSize() * CLOCK_WEIGHT))
+            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            margin = int(pen.widthF()) + 3
+            size = QtCore.QSize(int(box.width()) + 2 * margin, int(box.height()) + 2 * margin)
+            image = QtGui.QImage(size, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            q = QtGui.QPainter(image)
+            q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            path.translate(margin - box.left(), margin - box.top())
+            q.setPen(pen)
+            q.setBrush(ink)
+            q.drawPath(path)
+            q.end()
+            cached = (key, QtGui.QPixmap.fromImage(image), margin)
+            self._clock_cache = cached
+        _, pix, margin = cached
+        painter.drawPixmap(where.center().x() - pix.width() // 2,
+                           where.center().y() - pix.height() // 2, pix)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
 

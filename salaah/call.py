@@ -22,6 +22,7 @@ from pathlib import Path
 from .filmsheet import film_now
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts, TextBox
+from .theme import palette
 
 # The called words are the point of the box, and they were coming out at eighteen pixels on the
 # 7" screen -- readable at arm's length and not from across a room, which is where somebody
@@ -35,6 +36,19 @@ ARABIC_FLOOR, ARABIC_CAP = 22, 110
 #: bold letters." Shrunk to fit where a long name in a long language would not, never below 44.
 TITLE_TIMES = 3
 BRICK = "#A63D33"
+
+
+def call_colours() -> tuple[str, str, str]:
+    """The call's ground, its lettering, and its quieter lettering, in the theme the mat is on.
+
+    Until 3.11 the call was black with white lettering whatever the theme. Harry, 19 December
+    2026: "when azan plays, it currently outputs to a black screen regardless of what theme it is
+    on, I want the background to be the theme its on. the font colours will have to change so it
+    stands out against its theme." So the ground is the theme's paper and the words its ink; the
+    dark theme is what it always was.
+    """
+    c = palette()
+    return c.paper, c.ink, c.soft
 
 
 class Adhan:
@@ -136,6 +150,15 @@ class Adhan:
         return bool(self.times.get(recording))
 
 
+def keyed(pix: "QtGui.QPixmap", colour: str) -> "QtGui.QPixmap":
+    """White-on-black becomes `colour`-on-clear: brightness is turned into opacity."""
+    grey = pix.toImage().convertToFormat(QtGui.QImage.Format.Format_Grayscale8)
+    out = QtGui.QImage(pix.size(), QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+    out.fill(QtGui.QColor(colour))
+    out.setAlphaChannel(grey)
+    return QtGui.QPixmap.fromImage(out)
+
+
 class Drawing(QtWidgets.QWidget):
     """A line drawing painted in one colour, keeping its shape.
 
@@ -152,6 +175,9 @@ class Drawing(QtWidgets.QWidget):
         # used as a stencil: it is a film, not a shape, and filling it with one colour would
         # flatten every frame to the same silhouette.
         self.film: QtGui.QMovie | None = None
+        #: Whether the film is the coloured one, drawn on black: it cannot be keyed, so off the dark
+        #: theme it sits on a black card.
+        self.film_on_black = film is not None and "colour" in Path(film).stem
         if film is not None and Path(film).is_file():
             movie = QtGui.QMovie(str(film))
             if movie.isValid() and movie.frameCount() > 1:
@@ -206,8 +232,20 @@ class Drawing(QtWidgets.QWidget):
                 fitted = frame.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio,
                                       Qt.TransformationMode.SmoothTransformation)
                 p = QtGui.QPainter(self)
-                p.drawPixmap((self.width() - fitted.width()) // 2,
-                             (self.height() - fitted.height()) // 2, fitted)
+                p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+                x, y = (self.width() - fitted.width()) // 2, (self.height() - fitted.height()) // 2
+                if palette().dark:
+                    p.drawPixmap(x, y, fitted)
+                elif self.film_on_black:
+                    # 3.11: the call is on the theme's own ground now, and the coloured boy was drawn on
+                    # black, so he keeps it: his film is an opaque black card of its own, like the
+                    # welcome screen's, and is drawn as it is.
+                    p.drawPixmap(x, y, fitted)
+                else:
+                    # The black-and-white boy is white line on black. The brightness of each point
+                    # becomes how much of the theme's ink is laid down, so he is drawn in ink on the
+                    # paper and keeps every frame's own shape.
+                    p.drawPixmap(x, y, keyed(fitted, palette().ink))
                 return
         if self.picture.isNull():
             return
@@ -295,11 +333,12 @@ class CallBox(QtWidgets.QDialog):
 
         # No rounded corners and no border: it covers the screen, so there is no edge for them
         # to sit on and a white line down the side of a full screen is just a white line.
+        ground, ink, soft = call_colours()
         self.setStyleSheet(f"""
-            QDialog#callBox {{ background:#000000; }}
-            QDialog#callBox QLabel {{ color:#FFFFFF; background:transparent; }}
+            QDialog#callBox {{ background:{ground}; }}
+            QDialog#callBox QLabel {{ color:{ink}; background:transparent; }}
             QLabel#callTitle {{ font-size:{px(52)}px; font-weight:bold; }}
-            QLabel#callMeaning {{ font-size:{px(meaning)}px; color:#C9C9C9; }}
+            QLabel#callMeaning {{ font-size:{px(meaning)}px; color:{soft}; }}
             QDialog#callBox QPushButton {{ background:{BRICK}; color:#FFFFFF; border:none;
                                            border-radius:{px(8)}px; font-size:{px(28)}px;
                                            font-weight:bold; }}
@@ -456,9 +495,10 @@ class CallBox(QtWidgets.QDialog):
         px = self.win.px
         panel = QtWidgets.QWidget()
         panel.setObjectName("callCompanion")
+        ground, ink, _soft = call_colours()
         panel.setStyleSheet(f"""
-            QWidget#callCompanion {{ background:#000000; }}
-            QWidget#callCompanion QLabel {{ color:#FFFFFF; background:transparent; }}
+            QWidget#callCompanion {{ background:{ground}; }}
+            QWidget#callCompanion QLabel {{ color:{ink}; background:transparent; }}
             QLabel#callCompanionTitle {{ font-size:{px(TITLE_TIMES * 44)}px; font-weight:bold; }}
         """)
         column = QtWidgets.QVBoxLayout(panel)

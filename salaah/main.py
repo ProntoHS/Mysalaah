@@ -258,6 +258,18 @@ def main(argv: list[str] | None = None) -> int:
         QtCore.QTimer.singleShot(
             5000, lambda: onthemap.in_the_background(lambda: onthemap.check_in(*here)))
 
+    # SALAAH_PROFILE=<seconds> (3.11): profile the app for that many seconds, from now, and write the
+    # twenty busiest functions to salaah-profile.txt in the home folder. For Harry to run on the mat
+    # when the CPU reads high -- `SALAAH_PROFILE=30 python3 -m salaah` -- and send the file back. Off
+    # unless the variable is set, and a bad value means off.
+    try:
+        seconds = float(os.environ.get("SALAAH_PROFILE", "0") or 0)
+    except ValueError:
+        seconds = 0.0
+    if seconds > 0:
+        from .profiling import profile_for
+        profile_for(seconds)
+
     code = app.exec()
     if buttons:
         buttons.stop()
