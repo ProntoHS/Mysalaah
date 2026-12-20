@@ -3365,6 +3365,9 @@ class MainWindow(QtWidgets.QWidget):
             /* A THIN BORDER ROUND THE SURAH'S NAME since 2.74 -- Harry, 9 December 2026:
                "the surah name should have a thin border around it." The ink colour, so it
                turns white with the words after dark; two pixels, the page's thin line. */
+            /* The du'a and hadith page's title (3.12): plain words in the theme's ink, no ring. */
+            QLabel#passageTitle {{ font-size:{px(34)}px; font-weight:bold; color:{c.strong};
+                                   background:transparent; border:none; }}
             QLabel#readerTitle {{ font-size:{px(30)}px; font-weight:bold; color:{c.strong};
                                   border:{px(2)}px solid {c.ink}; border-radius:{px(10)}px;
                                   padding:{px(6)}px {px(16)}px; }}

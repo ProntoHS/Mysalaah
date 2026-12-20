@@ -63,6 +63,9 @@ KALIMA = "kalima"
 #: asking since is the later one, and it is the Qur'an's number rather than a copy of it so the
 #: two cannot drift apart.
 KALIMA_PLAY_SHARE = RECITE_SHARE
+#: The du'a and hadith meaning is fitted between these (3.12), at the 1920-wide size.
+PAGE_MEANING_FLOOR_PX = 30
+PAGE_MEANING_CAP_PX = 76
 #: The translation under the Arabic, as a multiple of the 30px it was. TWICE since 2.84: Harry,
 #: 12 December 2026, "I had you previously increase the translation text for 6 kalima by 3x, it
 #: should have been 2x." Where it fits; the longest kalima may not, and a translation that pushes
@@ -475,12 +478,17 @@ class PassageReader(QtWidgets.QWidget):
         self.passages = passages
         self.at = 0
         self.large = passages.section == KALIMA
+        #: 3.12: the du'a and hadith pages wear the kalima's banner (Back far left in capitals,
+        #: the play and the arrows the same size, the title in the middle); only the kalima has
+        #: the picture frame behind its words.
+        self.banner = passages.section in (KALIMA, "duas", "hadith")
+        self.meaning_size = 0
         self.setObjectName("passageReader")
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(self.win.px(16), self.win.px(8), self.win.px(16), self.win.px(16))
         outer.setSpacing(self.win.px(8))
         give_back = arrows_to_the_edge(outer, self.win.pack.rtl, self.win, 16)
-        if self.large:
+        if self.banner:
             # BACK AS FAR TO ITS EDGE AS IT WILL GO. The arrows have the other edge (above), and
             # the page keeps what each of them gave up.
             left, top, right, bottom = outer.getContentsMargins()
@@ -495,8 +503,8 @@ class PassageReader(QtWidgets.QWidget):
         bar = QtWidgets.QHBoxLayout()
         bar.setSpacing(self.win.px(12))
         self.back_button = QtWidgets.QPushButton(
-            self.win.t("corner.back").upper() if self.large else self.win.t("corner.back_list"))
-        self.back_button.setObjectName("readerBack" if self.large else "backButton")
+            self.win.t("corner.back").upper() if self.banner else self.win.t("corner.back_list"))
+        self.back_button.setObjectName("readerBack" if self.banner else "backButton")
         self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.back_button.clicked.connect(self.back.emit)
         # CENTRED IN THE BAR AGAIN (3.00), like the Qur'an reader's. 2.99 top-aligned Back and the
@@ -506,7 +514,7 @@ class PassageReader(QtWidgets.QWidget):
         # everything in this bar is centred on the play button as it is there.
         bar.addWidget(self.back_button)
 
-        self.say_button = QtWidgets.QPushButton("" if self.large else PLAY)
+        self.say_button = QtWidgets.QPushButton("" if self.banner else PLAY)
         self.say_button.setObjectName("reciteButton")
         self.say_button.setToolTip(self.win.t("quran.recite"))
         self.say_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -514,9 +522,11 @@ class PassageReader(QtWidgets.QWidget):
         bar.addWidget(self.say_button)
 
         self.title = QtWidgets.QLabel()
-        self.title.setObjectName("readerTitle")
+        # The du'a and hadith title is plain words on the page, in the theme's ink (3.12); the
+        # kalima keeps its thin ring.
+        self.title.setObjectName("readerTitle" if self.large else "passageTitle")
         self.bar = bar
-        if self.large:
+        if self.banner:
             # THE TITLE IN THE MIDDLE OF THE BAR (3.00), with Back and play balanced by the arrows
             self.left_pad, self.right_pad = pads(bar)
             bar.addSpacerItem(self.left_pad)
@@ -547,7 +557,7 @@ class PassageReader(QtWidgets.QWidget):
         bar.addWidget(self.where)
         bar.addWidget(self.later)
         # "1 of 6" has gone from the kalima: the arrows grey at either end and say the same.
-        self.where.setVisible(not self.large)
+        self.where.setVisible(not self.banner)
         outer.addLayout(bar)
         # TO THE EDGE, since 2.77 -- the same asking as the du'a and hadith boards, and the Qur'an
         # reader. The page keeps what the arrows gave up: see render.arrows_to_the_edge.
@@ -567,6 +577,7 @@ class PassageReader(QtWidgets.QWidget):
                                   ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
             self.arabic.scale = self.win.s
             body.addWidget(self.arabic, 3)
+            self.body = body
 
             self.said = QtWidgets.QLabel()
             self.said.setObjectName("passageSaid")
@@ -578,7 +589,7 @@ class PassageReader(QtWidgets.QWidget):
             self.meaning.setObjectName("passageMeaning")
             self.meaning.setWordWrap(True)
             self.meaning.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            body.addWidget(self.meaning, 0)
+            body.addWidget(self.meaning, 2 if self.banner else 0)
 
         self.saying = False
         self.follow = QtCore.QTimer(self)
@@ -586,7 +597,7 @@ class PassageReader(QtWidgets.QWidget):
         self.follow.timeout.connect(self.tick)
 
         outer.addSpacing(self.win.px(4))
-        if self.large:
+        if self.banner:
             self.draw_say_mark()
 
     # The kalima's bar is the Qur'an reader's, in size
@@ -595,7 +606,7 @@ class PassageReader(QtWidgets.QWidget):
         """Back the arrows' size and the play button twice as tall, as on the Qur'an pages.
         Measured off the arrows once the stylesheet has laid them out, for the reason given on
         Reader.match_buttons: Back is a different length in every language."""
-        if not self.large:
+        if not self.banner:
             return
         arrow = self.earlier.size()
         if arrow.width() <= 0 or arrow.height() <= 0:
@@ -622,20 +633,22 @@ class PassageReader(QtWidgets.QWidget):
         from .ui import play_icon
         side = max(self.win.px(30), int(self.say_button.height() * RECITE_MARK))
         held = self.saying and getattr(self.win.recitation, "held", False)
-        icon = play_icon(side, palette().ink, pause=self.saying and not held)
+        pause = self.saying and not held and self.large
+        stop = self.saying and not self.large
+        icon = play_icon(side, palette().ink, stop=stop, pause=pause)
         self.say_button.setIcon(QtGui.QIcon(icon))
         self.say_button.setIconSize(icon.size())
 
     def showEvent(self, ev):
         super().showEvent(ev)
-        if self.large:
+        if self.banner:
             self.match_buttons()
             QtCore.QTimer.singleShot(0, self.match_buttons)
             self.fit_the_meaning()
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
-        if self.large:
+        if self.banner:
             self.match_buttons()
             self.fit_the_meaning()
 
@@ -643,13 +656,47 @@ class PassageReader(QtWidgets.QWidget):
         """The words in the band under the Arabic, as large as the band lets them be: measured,
         not guessed, because the longest kalima's translation at twice the old size would not
         fit. KalimaFrame does it, the transliteration and the translation as one block."""
-        if not self.large:
+        if self.large:
+            self.frame.lay_out()
+        elif self.banner:
+            self.fit_the_words_on_the_page()
+
+    def fit_the_words_on_the_page(self) -> None:
+        """3.12. The du'a and hadith meaning as large as the page lets it be, not the one size it
+        had: Harry, "its text is still small, it should use more of the screen". The hadith has
+        no Arabic on the glass, so the words get the whole body; a du'a gives the Arabic the
+        larger share and the words the rest. Measured, as the kalima's are."""
+        px = self.win.px
+        if not hasattr(self, "body"):
             return
-        self.frame.lay_out()
+        text = self.meaning.text()
+        if not text or self.meaning.isHidden():
+            return
+        margins = self.body.contentsMargins()
+        wide = max(1, self.width() - px(32) - margins.left() - margins.right())
+        high = max(1, self.height() - self.bar_height() - px(64))
+        share = 1.0 if self.arabic.isHidden() else 0.4
+        room = int(high * share) - (0 if self.said.isHidden() else self.said.sizeHint().height())
+        flags = int(Qt.TextFlag.TextWordWrap) | int(Qt.AlignmentFlag.AlignCenter)
+        size, floor, step = px(PAGE_MEANING_CAP_PX), px(PAGE_MEANING_FLOOR_PX), max(1, px(2))
+        while size > floor:
+            font = QtGui.QFont(self.meaning.font())
+            font.setPixelSize(size)
+            if QtGui.QFontMetrics(font).boundingRect(
+                    QtCore.QRect(0, 0, wide, 10 ** 5), flags, text).height() <= room:
+                break
+            size -= step
+        if size != self.meaning_size:
+            self.meaning_size = size
+            self.meaning.setStyleSheet(f"font-size:{size}px;")
+
+    def bar_height(self) -> int:
+        return self.bar.sizeHint().height() if self.bar is not None else 0
 
     @property
     def meaning_px(self) -> int:
         return self.frame.meaning_px if self.large else 0
+
 
     # Saying it aloud
 
@@ -695,7 +742,7 @@ class PassageReader(QtWidgets.QWidget):
             return
         self.saying = True
         self.arabic.set_progress(None)
-        if self.large:
+        if self.banner:
             self.draw_say_mark()
         else:
             self.say_button.setText(STOP)
@@ -713,7 +760,7 @@ class PassageReader(QtWidgets.QWidget):
             QtCore.QTimer.singleShot(RED_AFTER_THE_END, self.fade_the_red)
         else:
             self.arabic.set_progress(None)
-        if self.large:
+        if self.banner:
             self.draw_say_mark()
         else:
             self.say_button.setText(PLAY)
@@ -811,13 +858,13 @@ class PassageReader(QtWidgets.QWidget):
 
     def say_where(self) -> None:
         total = max(1, len(self.passages.items))
-        self.where.setText("" if self.large else self.win.t("corner.item", at=self.at + 1, of=total))
+        self.where.setText("" if self.banner else self.win.t("corner.item", at=self.at + 1, of=total))
         self.earlier.setEnabled(self.at > 0)
         self.later.setEnabled(self.at < len(self.passages.items) - 1)
 
     def follow_theme(self) -> None:
         self.arabic.update()
-        if self.large:
+        if self.banner:
             self.draw_say_mark()
 
 

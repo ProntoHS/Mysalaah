@@ -1294,7 +1294,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     from one Prophets tile of the Knowledge menu. Back from a prophet goes to that menu, Back from the menu
     goes to Knowledge; a topic opened from Knowledge (Wu'du) still goes back to Knowledge."""
 
-    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa")
+    ORDER = ("adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa", "seerah")
 
     def window(self, lang="en", theme="light"):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
@@ -16014,9 +16014,13 @@ class ThumbButtonsTest(unittest.TestCase):
         be "the same size as update button in settings menu" -- so it stopped being ordinary,
         and comparing Update against it measured Update against itself. The passage reader's
         Back still wears the plain #backButton nobody has asked about."""
-        w.open_passage("duas", 0)
+        # 3.12: the du'a reader's Back is the kalima's now, so the ordinary one is made here, in
+        # this window, where the app's style sheet reaches it as it reaches the radio's Menu.
+        plain = QtWidgets.QPushButton("Back", w)
+        plain.setObjectName("backButton")
+        plain.show()
         settle()
-        return w.section_readers["duas"].back_button
+        return plain
 
     SIZES = ((1024, 600), (1280, 720), (1920, 1080))
 
@@ -32826,16 +32830,16 @@ class TheEditsOf282Test(unittest.TestCase):
         self.assertGreaterEqual(reader.arabic.mapTo(reader, QtCore.QPoint(0, 0)).x(), w.px(16) - 1,
                                 "the Arabic runs to the screen's edge")
 
-    def test_there_is_no_one_of_six_text_on_the_kalima_but_the_other_readers_keep_theirs(self):
+    def test_there_is_no_one_of_six_text_on_the_kalima_or_the_other_readers(self):
         w = self.window()
         reader = self.kalima(w)
         self.assertFalse(reader.where.isVisibleTo(reader))
         self.assertEqual("", reader.where.text())
         for name in ("duas", "hadith"):
             other = w.section_readers[name]
-            self.assertTrue(other.where.isVisibleTo(other) or not other.large,
-                            f"the {name} page lost its position text")
-            self.assertEqual("backButton", other.back_button.objectName())
+            self.assertFalse(other.where.isVisibleTo(other), f"the {name} page keeps its position text")
+            # 3.12: the du'a and hadith pages wear the kalima's banner, Back included
+            self.assertEqual("readerBack", other.back_button.objectName())
 
     def test_the_translation_is_twice_the_size_where_it_fits_and_stays_in_its_band(self):
         """Three times in 2.82, twice since 2.84; since 2.99 it is fitted to the band under the
@@ -36591,3 +36595,213 @@ class TheIdleWorkOf311Test(unittest.TestCase):
         out = Path(tempfile.mkdtemp()) / "p.txt"
         report(prof, out)
         self.assertIn("by time in the function itself", out.read_text())
+
+
+class TheTileRepaintOf311Test(unittest.TestCase):
+    def test_a_repaint_of_one_tile_matches_the_whole_picture_there(self):
+        import salaah.filmsheet as fs
+        was = fs.TILED
+        fs.TILED = True
+        self.addCleanup(lambda: setattr(fs, "TILED", was))
+        for theme in ("light", "colour"):
+            w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                           Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                           scale=1.0, save_settings=False, aspect=None)
+            w.resize(1920, 1080)
+            w.show()
+            settle(2)
+            self.addCleanup(lambda w=w: shut(w))
+            w.open_corner("duas")
+            settle(3)
+            sheet = [c for c in w.findChildren(fs.FilmSheet) if c.isVisible() and c.ready][0]
+            for reel in sheet.reels.values():
+                reel.halt()
+            settle(2)
+            whole = sheet.grab().toImage()
+            name = sheet.order[3]
+            part = sheet.on_screen(sheet.boxes[name]).adjusted(-2, -2, 2, 2)
+            sheet.update(part)
+            settle(2)
+            again = sheet.grab().toImage()
+            self.assertEqual(whole.copy(part), again.copy(part), f"{theme}: the square differs")
+
+    def test_a_tile_asks_for_its_own_square_only(self):
+        import salaah.filmsheet as fs
+        was = fs.TILED
+        fs.TILED = True
+        self.addCleanup(lambda: setattr(fs, "TILED", was))
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(2)
+        self.addCleanup(lambda: shut(w))
+        w.open_corner("duas")
+        settle(3)
+        sheet = [c for c in w.findChildren(fs.FilmSheet) if c.isVisible() and c.ready][0]
+        asked = []
+        real = sheet.update
+        sheet.update = lambda *a: (asked.append(a), real(*a))[1]
+        sheet.tile_changed(sheet.order[0])
+        self.assertEqual(1, len(asked))
+        self.assertEqual(1, len(asked[0]), "it asked for the whole menu")
+        r = asked[0][0]
+        self.assertLess(r.width() * r.height(), sheet.width() * sheet.height() / 8)
+        self.assertTrue(r.contains(sheet.on_screen(sheet.boxes[sheet.order[0]])), "the square misses part of the tile")
+
+
+class TheDirtyRectOf312Test(unittest.TestCase):
+    class Recorder:
+        def __init__(self, clip):
+            self.clip, self.calls = clip, []
+
+        def hasClipping(self):
+            return self.clip is not None
+
+        def clipBoundingRect(self):
+            return QtCore.QRectF(self.clip)
+
+        def drawPixmap(self, *a):
+            self.calls.append(a)
+
+        def fillRect(self, *a):
+            self.calls.append(a)
+
+        def setRenderHint(self, *a):
+            pass
+
+    def test_parchment_copies_only_the_clipped_part(self):
+        from salaah import parchment
+        parchment.use(ASSETS)
+        rect = QtCore.QRect(0, 0, 1920, 1080)
+        r = self.Recorder(QtCore.QRect(100, 200, 50, 40))
+        parchment.paint(r, rect, parchment.MAIN)
+        self.assertEqual(1, len(r.calls))
+        target = r.calls[0][0]
+        self.assertEqual((50, 40), (target.width(), target.height()), "it copied more than the clip")
+        whole = self.Recorder(None)
+        parchment.paint(whole, rect, parchment.MAIN)
+        self.assertEqual(rect, whole.calls[0][0])
+
+    def test_the_tiles_draw_only_what_touches_the_dirty_rectangle(self):
+        import salaah.filmsheet as fs
+        was = fs.TILED
+        fs.TILED = True
+        self.addCleanup(lambda: setattr(fs, "TILED", was))
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(2)
+        self.addCleanup(lambda: shut(w))
+        w.open_corner("duas")
+        settle(3)
+        sheet = [c for c in w.findChildren(fs.FilmSheet) if c.isVisible() and c.ready][0]
+        small = sheet.on_screen(sheet.boxes[sheet.order[0]]).adjusted(-1, -1, 1, 1)
+        r = self.Recorder(None)
+        sheet.paint_tiles(r, small)
+        self.assertLessEqual(len(r.calls), 4, len(r.calls))
+        self.assertGreaterEqual(len(r.calls), 2)
+        words_target = r.calls[-1][0]
+        self.assertLess(words_target.width() * words_target.height(), 300 * 300, "the words were drawn whole")
+        everything = self.Recorder(None)
+        sheet.paint_tiles(everything, sheet.rect())
+        self.assertGreater(len(everything.calls), len(sheet.order))
+
+
+class TheSayingPagesOf312Test(unittest.TestCase):
+    """3.12. Harry, 19 December 2026: the hadith and du'a pages wear the six kalima's banner (Back as
+    far left as it goes and in capitals, the play and the < > the same size and place), the
+    title is plain words in the theme's ink, and the hadith's words use more of the screen."""
+
+    def window(self, theme="light"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    @staticmethod
+    def spot(widget, root):
+        top = widget.mapTo(root, QtCore.QPoint(0, 0))
+        return top.x(), top.y(), widget.width(), widget.height()
+
+    def test_the_bar_is_the_kalimas(self):
+        w = self.window()
+        w.open_passage("kalima", 0)
+        settle(10)
+        k = w.section_readers["kalima"]
+        want = {n: self.spot(getattr(k, n), w) for n in ("back_button", "say_button", "earlier", "later")}
+        for which, at in (("hadith", 0), ("duas", 2)):
+            with self.subTest(which=which):
+                w.open_passage(which, at)
+                settle(10)
+                r = w.section_readers[which]
+                self.assertEqual(r.back_button.text(), w.t("corner.back").upper())
+                for n, spot in want.items():
+                    self.assertEqual(spot, self.spot(getattr(r, n), w), f"{n} is not the kalima's")
+                self.assertEqual(0, self.spot(r.back_button, w)[0] - self.spot(k.back_button, w)[0])
+                self.assertFalse(r.say_button.icon().isNull(), "the play mark is not drawn")
+
+    def test_the_title_is_plain_words_in_the_themes_ink(self):
+        from salaah import theme as theme_mod
+        for theme in ("light", "dark", "colour"):
+            w = self.window(theme)
+            for which, at in (("hadith", 0), ("duas", 2)):
+                with self.subTest(theme=theme, which=which):
+                    w.open_passage(which, at)
+                    settle(8)
+                    t = w.section_readers[which].title
+                    self.assertEqual("passageTitle", t.objectName())
+                    shot = t.grab().toImage()
+                    ink = QtGui.QColor({"light": "black", "dark": "white", "colour": "#20463F"}[theme])
+                    # no ring and no fill: the corners and the top row are see-through, and the
+                    # words in the middle are the theme's ink
+                    for x, y in ((1, 1), (shot.width() - 2, 1), (shot.width() // 2, 0)):
+                        self.assertEqual(0, QtGui.QColor.fromRgba(shot.pixel(x, y)).alpha(),
+                                         "the title has a ring or a card")
+                    inked = [x for x in range(shot.width())
+                             if QtGui.QColor.fromRgba(shot.pixel(x, shot.height() // 2)).alpha() > 200
+                             and QtGui.QColor.fromRgba(shot.pixel(x, shot.height() // 2)).rgb() == ink.rgb()]
+                    self.assertTrue(inked, "the words are not in the theme's ink")
+
+    def test_the_words_use_the_page(self):
+        w = self.window()
+        for which, at in (("hadith", 0), ("duas", 2)):
+            with self.subTest(which=which):
+                w.open_passage(which, at)
+                settle(10)
+                r = w.section_readers[which]
+                self.assertGreater(r.meaning_size, w.px(30), "the words are no bigger than before")
+                self.assertLessEqual(r.meaning.height() + 2, r.height())
+                self.assertLessEqual(r.meaning.geometry().bottom(), r.height(), "the words run off the page")
+
+    def test_the_longest_saying_still_fits(self):
+        w = self.window()
+        r = w.section_readers["hadith"]
+        longest = max(range(len(r.passages.items)), key=lambda i: len(r.passages.items[i].meaning("en")))
+        w.open_passage("hadith", longest)
+        settle(10)
+        self.assertLessEqual(r.meaning.geometry().bottom(), r.height())
+        self.assertGreaterEqual(r.meaning_size, w.px(30))
+        font = QtGui.QFont(r.meaning.font())
+        font.setPixelSize(r.meaning_size)
+        flags = int(Qt.TextFlag.TextWordWrap) | int(Qt.AlignmentFlag.AlignCenter)
+        drawn = QtGui.QFontMetrics(font).boundingRect(
+            QtCore.QRect(0, 0, r.meaning.width(), 10 ** 5), flags, r.meaning.text()).height()
+        self.assertLessEqual(drawn, r.meaning.height(), "the longest saying is cut off")
+        self.assertLess(r.meaning_size, w.px(76), "the longest saying was left at the biggest size")
+
+    def test_prophets_menu_ends_with_muhammad(self):
+        from salaah.topics import PROPHETS
+        self.assertEqual("seerah", PROPHETS[-1])
+        self.assertEqual("isa", PROPHETS[-2])
+        w = self.window()
+        w.open_the_prophets_menu()
+        settle(5)
+        self.assertEqual(list(PROPHETS), [t.name for t in w.prophets_menu.tiles])

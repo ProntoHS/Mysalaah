@@ -570,8 +570,15 @@ class BluetoothButtons:
     def _scan(self) -> None:
         import evdev
         changed = False
-        for path in evdev.list_devices():
-            if path in self._devices:
+        listed = evdev.list_devices()
+        # 3.11: A DEVICE THAT WAS LOOKED AT AND REFUSED IS NOT OPENED AGAIN until it goes away and
+        # comes back. Every two seconds the scan opened and closed each keyboard, mouse and
+        # touchscreen on the mat just to learn once more that they are not Bluetooth -- 174 opens
+        # in a 30-second profile, with the close of each a measurable part of the CPU on a Pi.
+        # Forgotten when the path leaves the list, so a ring that reconnects is looked at afresh.
+        self._refused = {p for p in getattr(self, "_refused", set()) if p in listed}
+        for path in listed:
+            if path in self._devices or path in self._refused:
                 continue
             try:
                 dev = evdev.InputDevice(path)
@@ -580,6 +587,7 @@ class BluetoothButtons:
             caps = dev.capabilities()
             if dev.info.bustype != BUS_BLUETOOTH or EV_KEY not in caps:
                 dev.close()
+                self._refused.add(path)
                 continue
             # BY THE AXIS, NOT THE EVENT TYPE -- see POSITION_AXES. A device that reports an
             # absolute position is played by gestures; everything else keeps the key path the

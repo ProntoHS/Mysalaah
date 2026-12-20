@@ -243,11 +243,12 @@ class Reel(QtCore.QObject):
     The movie is made when the tile starts and dropped when it finishes, so a menu of eighteen tiles
     holds eighteen small still pictures and two movies, not eighteen movies.
     """
-    changed = Signal()
+    changed = Signal(str)
     done = Signal(object)
 
-    def __init__(self, parent, path: Path, still: "QtGui.QPixmap"):
+    def __init__(self, parent, path: Path, still: "QtGui.QPixmap", name: str = ""):
         super().__init__(parent)
+        self.name = name
         self.path = path
         self.still = still
         self.movie: QtGui.QMovie | None = None
@@ -266,7 +267,7 @@ class Reel(QtCore.QObject):
         movie.start()
 
     def frame(self, n: int) -> None:
-        self.changed.emit()
+        self.changed.emit(self.name)
         if self.movie is not None and n >= self.movie.frameCount() - 1:
             self.halt()
             self.done.emit(self)
@@ -282,7 +283,7 @@ class Reel(QtCore.QObject):
                 pass
             was.setParent(None)
             was.deleteLater()
-        self.changed.emit()
+        self.changed.emit(self.name)
 
     def current(self) -> "QtGui.QPixmap":
         if self.active and self.movie is not None:
@@ -502,15 +503,15 @@ class FilmSheet(QtWidgets.QWidget):
             image = QtGui.QImageReader(str(path)).read()
             if image.isNull():
                 return {}
-            found[name] = Reel(self, path, QtGui.QPixmap.fromImage(image))
-            found[name].changed.connect(self.next_frame)
+            found[name] = Reel(self, path, QtGui.QPixmap.fromImage(image), name)
+            found[name].changed.connect(self.tile_changed)
             found[name].done.connect(self.reel_done)
         return found
 
     def stop_reels(self) -> None:
         for reel in self.reels.values():
             try:
-                reel.changed.disconnect(self.next_frame)
+                reel.changed.disconnect(self.tile_changed)
                 reel.done.disconnect(self.reel_done)
             except (TypeError, RuntimeError):
                 pass
@@ -541,6 +542,13 @@ class FilmSheet(QtWidgets.QWidget):
                 if at is None or step == 0:
                     self.cursor = (first + step + 1) % count
                 return
+
+    def tile_changed(self, name: str) -> None:
+        """Ask for the repaint of ONE tile's square, not the whole menu (3.11)."""
+        if name in self.boxes:
+            self.update(self.on_screen(self.boxes[name]).adjusted(-2, -2, 2, 2))
+        else:
+            self.update()
 
     def reel_done(self, _reel) -> None:
         if self.isVisible():
@@ -703,11 +711,11 @@ class FilmSheet(QtWidgets.QWidget):
 
     # Showing it
 
-    def paintEvent(self, _):
+    def paintEvent(self, event):
         p = QtGui.QPainter(self)
         parchment.fill(p, self.rect(), palette().paper)
         if self.tiled:
-            return self.paint_tiles(p)
+            return self.paint_tiles(p, event.rect())
         if self.film is None:
             return
         box = self.placement()[0]
@@ -733,14 +741,20 @@ class FilmSheet(QtWidgets.QWidget):
             p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
             p.drawPixmap(box, self.words_at(box.size()))
 
-    def paint_tiles(self, p) -> None:
+    def paint_tiles(self, p, dirty=None) -> None:
+        """Draw the tiles that touch the dirty rectangle, and the part of the words inside it."""
         box = self.placement()[0]
+        dirty = self.rect() if dirty is None else dirty
         for name, reel in self.reels.items():
             at = self.on_screen(self.boxes[name], box)
-            p.drawPixmap(at, reel.current())
+            if at.intersects(dirty):
+                p.drawPixmap(at, reel.current())
         if not self.words.isNull():
-            p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
-            p.drawPixmap(box, self.words_at(box.size()))
+            part = dirty.intersected(box)
+            if not part.isEmpty():
+                words = self.words_at(box.size())
+                p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+                p.drawPixmap(part, words, part.translated(-box.topLeft()))
 
     def words_at(self, size) -> "QtGui.QPixmap":
         """The words scaled to the size they are drawn at, once. They are a still picture: scaling

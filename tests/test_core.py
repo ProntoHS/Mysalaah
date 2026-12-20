@@ -1279,6 +1279,25 @@ class GestureRingDevicesTest(unittest.TestCase):
         self.assertEqual({}, b._gestures, "the gesture outlived the device")
         self.assertEqual(set(), b._grabbed)
 
+    def test_3_11_a_refused_device_is_opened_once_until_it_goes_away(self):
+        """3.11: a device the scan has looked at and refused is not opened again every two seconds."""
+        from salaah.buttons import EV_KEY
+        opened = []
+        found = {"/dev/input/event0": PretendDevice("keyboard", bustype=0x03, caps={EV_KEY: [30]})}
+        b, _, _ = self.buttons(found)
+        import sys
+        was = sys.modules["evdev"].InputDevice
+        self.addCleanup(lambda: setattr(sys.modules["evdev"], "InputDevice", was))
+        sys.modules["evdev"].InputDevice = lambda p: (opened.append(p), found[p])[1]
+        b._scan()
+        b._scan()
+        b._scan()
+        self.assertEqual(["/dev/input/event0"], opened, "the keyboard was opened on every scan")
+        del found["/dev/input/event0"]
+        b._scan()
+        found["/dev/input/event0"] = PretendDevice("keyboard", bustype=0x03, caps={EV_KEY: [30]})
+        b._scan()
+        self.assertEqual(2, len(opened), "a device that came back was not looked at again")
 
 class TheVolumeLivesOnTheOutputTest(unittest.TestCase):
     """Harry, 3 December 2026, after finding the radio ignored the slider until it was
@@ -12491,7 +12510,7 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
     def test_the_topics_are_registered(self):
         from salaah.topics import PROPHETS, TOPICS
         self.assertTrue(set(("isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus", "seerah")) <= set(TOPICS))
-        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa"), PROPHETS)
+        self.assertEqual(("adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa", "seerah"), PROPHETS)
 
 
 
@@ -12681,7 +12700,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     others in the order of their stories, three empty places, and the Arabic pack gets no new strings."""
 
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh", "ar")
-    ORDER = ("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa")
+    ORDER = ("adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa", "seerah")
     MENU = ASSETS / "prophets-menu"
 
     @staticmethod
@@ -12874,7 +12893,7 @@ class TheProphetsYunusAndDawudOf308Test(unittest.TestCase):
 
     def test_the_menu_is_full_with_muhammad_first_and_isa_last_in_the_order_of_the_stories(self):
         from salaah.topics import PROPHETS
-        self.assertEqual(("seerah", "adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa"), PROPHETS)
+        self.assertEqual(("adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus", "isa", "seerah"), PROPHETS)
 
     def test_each_has_its_pages_in_nine_languages_with_webp_films(self):
         from PIL import Image
@@ -13241,3 +13260,4 @@ class TheTileFilmsOf311Test(unittest.TestCase):
     def test_the_tile_films_do_not_blow_the_update_budget(self):
         total = sum(f.stat().st_size for m in self.MENUS for f in (ASSETS / m / "tiles").glob("*.webp"))
         self.assertLess(total, 20 * 1024 * 1024, total)
+

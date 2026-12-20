@@ -78,7 +78,14 @@ def paint(painter: QtGui.QPainter, rect: QtCore.QRect, kind: str = MAIN) -> None
     if picture is None:
         painter.fillRect(rect, QtGui.QColor(CREAM))
     else:
-        painter.drawPixmap(rect.topLeft(), picture)
+        # 3.11: ONLY WHAT IS BEING REPAINTED. A tile film changes a small square and asks for just
+        # that square; copying the whole 1920x1080 picture under it for every frame was 4 ms of a
+        # Pi's time, forty times a second. The clip is the dirty region Qt hands the paint event.
+        clip = painter.clipBoundingRect().toAlignedRect() if painter.hasClipping() else rect
+        dirty = clip.intersected(rect)
+        if dirty.isEmpty():
+            return
+        painter.drawPixmap(dirty, picture, dirty.translated(-rect.topLeft()))
 
 
 def frame_for(width: int) -> QtGui.QPixmap | None:
