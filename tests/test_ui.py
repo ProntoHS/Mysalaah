@@ -19451,13 +19451,16 @@ class TheColourThemeOnTheScreenTest(unittest.TestCase):
                 self.assertTrue(w.mosque.own_names,
                                 f"{mode}: the names stopped coming from the artwork")
 
-    def test_the_time_on_the_dome_is_white_in_colour_and_not_otherwise(self):
-        """THE LIGHT AND DARK ANSWERS LOOK THE WRONG WAY ROUND AND ARE NOT. The question is
+    def test_the_time_on_the_dome_is_gold_in_colour_and_white_or_black_otherwise(self):
+        """3.15, Harry: the red is gone, the light mat's time is white, the dark mat's black and
+        the coloured mat's gold. (Until then: red, red and white.)
+
+        THE LIGHT AND DARK ANSWERS LOOK THE WRONG WAY ROUND AND ARE NOT. The question is
         what colour the DOME came out, not what colour the page is, and the black-and-white
         mosque is shown inside out on one of the two screens: on a light mat the dome is black
-        and takes the brighter red, on a dark mat it is white and takes the deeper one. I wrote
+        and takes the white, on a dark mat it is white and takes the black. I wrote
         this pair backwards first time and the test said so."""
-        for mode, expected in (("light", "#ff5a47"), ("dark", "#c0392b"), ("colour", "#ffffff")):
+        for mode, expected in (("light", "#ffffff"), ("dark", "#000000"), ("colour", "#f5c242")):
             with self.subTest(mode):
                 w = self.mat(mode)
                 self.assertEqual(expected, w.mosque.clock_ink().name())
@@ -21313,36 +21316,51 @@ class TimeOnTheDomeTest(unittest.TestCase):
                            f"{thick} dark pixels against {thin} drawn plainly -- the time is "
                            f"no bolder than the face makes it")
 
-    def test_the_time_is_red_on_the_dome_in_both_themes(self):
-        """Asked for at 2.42: "change font colour to red". Black and white until then.
+    def test_the_time_on_the_dome_is_white_black_and_gold_and_never_red(self):
+        """3.15, Harry: red on the light theme -> white; red on the dark theme -> black; white
+        on the coloured theme -> gold. (It was red from 2.42 until then.)
 
-        The two reds are the app's own, out of theme.py, and they go on the OTHER way round
-        from everything else that wears them, because the dome is the other way round: after
-        dark the mat is black and the dome white, so the time takes the daytime red; in
-        daylight the drawing is turned over and the dome is black, so it takes the night one.
-        Read off the rendered dome rather than from the constant, since a constant can be
-        right while the painter reaches for the other one.
+        Read off the rendered dome rather than from the constant, since a constant can be right
+        while the painter reaches for the other one: the time is drawn, then drawn again with
+        the time taken away, and the pixels of exactly that colour that the time added are
+        counted. And nothing red is left in its box.
         """
-        from salaah.mosque import CLOCK_INK, CLOCK_INK_ON_PALE
-        for mode, want in (("dark", CLOCK_INK_ON_PALE), ("light", CLOCK_INK)):
+        from salaah import mosque as mosque_mod
+        want = {"light": QtGui.QColor("#FFFFFF"), "dark": QtGui.QColor("#000000"),
+                "colour": QtGui.QColor("#F5C242")}
+        for mode, ink in want.items():
             with self.subTest(mode):
                 w, m = self.screen(mode)
                 settle()
-                shot = m.grab().toImage()
+                self.assertEqual(ink.name(), m.clock_ink().name())
                 _, origin, scale = m.placement()
                 box = m.clock_box
-                found = {}
-                for y in range(origin.y() + int(box.y() * scale),
-                               origin.y() + int((box.y() + box.height()) * scale), 2):
-                    for x in range(origin.x() + int(box.x() * scale),
-                                   origin.x() + int((box.x() + box.width()) * scale), 2):
-                        c = QtGui.QColor(shot.pixel(x, y))
-                        if c.red() > 100 and c.red() > c.green() + 50 and c.red() > c.blue() + 50:
-                            found[c.name()] = found.get(c.name(), 0) + 1
-                self.assertTrue(found, f"nothing red on the {mode} dome")
-                most = max(found, key=found.get)
-                self.assertEqual(want.name().lower(), most.lower(),
-                                 f"the {mode} time is {most}, not {want.name()}")
+                where = QtCore.QRect(origin.x() + int(box.x() * scale),
+                                     origin.y() + int(box.y() * scale),
+                                     int(box.width() * scale), int(box.height() * scale))
+
+                def exact(image):
+                    return {(x, y) for y in range(where.top(), where.bottom(), 2)
+                            for x in range(where.left(), where.right(), 2)
+                            if QtGui.QColor(image.pixel(x, y)).rgb() == ink.rgb()}
+
+                with_time = m.grab().toImage()
+                real = mosque_mod.MosqueScreen.draw_the_time
+                mosque_mod.MosqueScreen.draw_the_time = lambda *a, **k: None
+                self.addCleanup(setattr, mosque_mod.MosqueScreen, "draw_the_time", real)
+                try:
+                    m.update()
+                    without = m.grab().toImage()
+                finally:
+                    mosque_mod.MosqueScreen.draw_the_time = real
+                added = exact(with_time) - exact(without)
+                self.assertGreater(len(added), 300, f"the {mode} time is not drawn in {ink.name()}")
+                for y in range(where.top(), where.bottom(), 2):
+                    for x in range(where.left(), where.right(), 2):
+                        c = QtGui.QColor(with_time.pixel(x, y))
+                        # red, not gold: a gold's green is high
+                        self.assertFalse(c.red() > 150 and c.green() < 110 and c.blue() < 110,
+                                         f"red is left in the {mode} time at {x},{y}: {c.name()}")
 
     def test_the_lettering_is_centred_by_its_own_middle_in_any_script(self):
         """The other half of the 2.42 rewrite. A path is laid down from its baseline, so where
@@ -37139,3 +37157,38 @@ class TheEditsOf315Test(unittest.TestCase):
                 self.assertTrue(xs, f"{lang}: no words on the mosque tile")
                 self.assertGreaterEqual(min(xs) - tile[0], 60, f"{lang}: words touch the left")
                 self.assertGreaterEqual(tile[2] - 1 - max(xs), 60, f"{lang}: words touch the right")
+
+
+class ThePostureTwinsOf315Test(unittest.TestCase):
+    """3.15: the coloured prayer steps have a transparent background, boy and girl."""
+
+    def test_every_coloured_twin_is_see_through_at_the_corners_and_the_size_of_its_line_drawing(self):
+        posts = ASSETS / "postures"
+        twins = sorted(posts.glob("*-colour.png")) + sorted((posts / "girl").glob("*-colour.png"))
+        self.assertEqual(20, len(twins))
+        for twin in twins:
+            with self.subTest(twin.relative_to(posts).as_posix()):
+                image = QtGui.QImage(str(twin))
+                line = QtGui.QImage(str(twin.with_name(twin.name.replace("-colour", ""))))
+                self.assertEqual(line.size(), image.size())
+                self.assertTrue(image.hasAlphaChannel())
+                for x, y in ((0, 0), (image.width() - 1, 0), (0, image.height() - 1),
+                             (image.width() - 1, image.height() - 1)):
+                    self.assertEqual(0, image.pixelColor(x, y).alpha())
+                # and the figure is still there: a good part of the picture is opaque
+                opaque = sum(1 for y in range(0, image.height(), 8) for x in range(0, image.width(), 8)
+                             if image.pixelColor(x, y).alpha() == 255)
+                self.assertGreater(opaque, (image.width() // 8) * (image.height() // 8) * 0.12)
+
+    def test_the_prayer_step_in_colour_has_no_black_box_on_the_parchment(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="colour", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        pix = w.images.get(ASSETS / "postures" / "ruku-colour.png", QtCore.QSize(600, 400))
+        image = pix.toImage()
+        self.assertTrue(image.hasAlphaChannel())
+        self.assertEqual(0, image.pixelColor(2, 2).alpha(), "a black box is still behind the figure")

@@ -64,8 +64,14 @@ def _overlaid(described: dict, changes: dict) -> dict:
     return out
 
 
-CLOCK_INK = QtGui.QColor("#FF5A47")        # the time, on a dome the colour of night
-CLOCK_INK_ON_PALE = QtGui.QColor("#C0392B")   # and on a dome the colour of day
+#: 3.15: the time was red on the black-and-white mosques (2.42) and Harry has taken the red off:
+#: "the clock ... displayed in red during light theme, change it to white; ... during dark theme,
+#: change it to black; ... in white during coloured theme, change it to gold". The names keep
+#: their old meaning: CLOCK_INK is the time on a dome the colour of night (the light theme's
+#: black dome), CLOCK_INK_ON_PALE the time on a dome the colour of day (the dark theme's white
+#: dome), so it is still the dome that decides and not the theme.
+CLOCK_INK = QtGui.QColor("#FFFFFF")        # the time, on a dome the colour of night
+CLOCK_INK_ON_PALE = QtGui.QColor("#000000")   # and on a dome the colour of day
 #: And on Harry's coloured mosque. "when displaying time on dome in coloured version, change
 #: font colour to white" -- 18 November 2026. Red on his teal dome is two strong colours
 #: arguing; white is the only thing on the picture that is not one of his.
@@ -74,7 +80,8 @@ CLOCK_INK_ON_PALE = QtGui.QColor("#C0392B")   # and on a dome the colour of day
 #: the theme alone, so a pale coloured dome drawn later still gets lettering that reads instead
 #: of white on cream. On the teal dome he has drawn, that question answers "dark" and this is
 #: what shows.
-CLOCK_INK_IN_COLOUR = QtGui.QColor("#FFFFFF")
+#: 3.15: gold, the gold of the finial and the bands on his dome, which reads on the teal.
+CLOCK_INK_IN_COLOUR = QtGui.QColor("#F5C242")
                                            # Red since 2.42, asked for; black and white until
                                            # then. The two are the app's own reds out of
                                            # theme.py, and they are used the OTHER way round
