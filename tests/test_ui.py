@@ -10971,10 +10971,9 @@ class AzaanScreenTest(unittest.TestCase):
                     total += 1
                     dark += c.lightness() < 40
             share = dark / total
-            if card:
-                self.assertGreater(share, 0.25, f"{name}: no black card behind the coloured boy ({share:.2f})")
-            else:
-                self.assertLess(share, 0.2, f"{name}: still the film on black ({share:.2f})")
+            # 3.14: the colour theme's boy now has a film of his own on a see-through ground, so no
+            # theme puts him in a black card any more.
+            self.assertLess(share, 0.2, f"{name}: still the film on black ({share:.2f})")
 
     def test_the_words_are_marked_as_not_yet_read_over_by_a_reader_of_arabic(self):
         """Drafted, not checked. The flag is what says so; when Harry has read the lines on the
@@ -21901,7 +21900,11 @@ class QiblaQuestTest(unittest.TestCase):
         self.assertFalse(hasattr(screen, "stepper"), "the scanning timer is still there")
         self.assertFalse(hasattr(QiblaQuestScreen, "CYCLE"),
                          "the scanning interval is still there")
-        running = [t for t in screen.findChildren(QtCore.QTimer) if t.isActive()]
+        from salaah.qibla_quest import MapPanel
+        # 3.14: the one thing allowed to tick is the sky over the map; the clouds drift, the
+        # highlight does not
+        sky = [m.sky for m in screen.findChildren(MapPanel)]
+        running = [t for t in screen.findChildren(QtCore.QTimer) if t.isActive() and t not in sky]
         self.assertEqual([], running,
                          f"something is still ticking on this screen: {running}")
 
@@ -28652,6 +28655,11 @@ class TheQiblaMapMeetsTheDarkTest(unittest.TestCase):
         found = win.games["qiblaquest"].findChild(MapPanel)
         self.assertIsNotNone(found, "the map is not on the big screen")
         self.assertTrue(found.ready, "the map artwork is not installed, so nothing was proved")
+        # 3.14: the panel now draws a see-through map in the theme's ink when that file is there
+        # (TheEditsOf314Test measures it). These tests are about the watercolour it falls back to
+        # when the file is missing, so they take it away.
+        found.line_map = QtGui.QPixmap()
+        found.update()
         return found
 
     @staticmethod
@@ -29073,11 +29081,13 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         self.addCleanup(lambda: palettes.set_mode(
             {v: k for k, v in palettes.PALETTES.items()}.get(was, "light")))
         w = self.mat("light")
+        # 3.14: the colour theme's muezzin is the film drawn for the parchment, on a see-through
+        # ground (-parchment.webp), not the coloured one on black
         for mode, wanted in (("light", False), ("dark", False), ("colour", True)):
             with self.subTest(mode):
                 palettes.set_mode(mode)
                 name = Path(w.adhan.film()).name
-                self.assertEqual(wanted, name.endswith("-colour.gif"),
+                self.assertEqual(wanted, name.endswith("-parchment.webp"),
                                  f"{mode}: the muezzin is {name}")
                 self.assertTrue(Path(w.adhan.film()).is_file(), f"{name} is not there")
 
@@ -36849,3 +36859,158 @@ class TheSayingPagesOf312Test(unittest.TestCase):
         w.open_the_prophets_menu()
         settle(5)
         self.assertEqual(list(PROPHETS), [t.name for t in w.prophets_menu.tiles])
+
+
+class TheEditsOf314Test(unittest.TestCase):
+    """3.14. The transparent muezzin, the see-through Qibla Quest map with drifting clouds, the
+    Journey to the Mosque button gaps and the colour theme's open pickers."""
+
+    def window(self, theme="light", side=False):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None, side=side)
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    # -- the muezzin --------------------------------------------------------------------------
+    def test_the_colour_muezzin_is_the_parchment_film_drawn_as_it_is(self):
+        from salaah.call import Drawing
+        w = self.window("colour")
+        film = w.adhan.film()
+        self.assertEqual("muezzin-parchment.webp", film.name)
+        drawing = Drawing(w.adhan.picture(), "#000000", film=film)
+        self.assertTrue(drawing.film_as_drawn)
+        self.assertFalse(Drawing(w.adhan.picture(), "#000000",
+                                 film=ASSETS / "azaan" / "muezzin.gif").film_as_drawn)
+        drawing.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        drawing.resize(500, 780)
+        drawing.film.jumpToFrame(5)
+        shot = drawing.grab().toImage()
+        # the ground beyond the alcove is see-through, not the old black card
+        self.assertEqual(0, QtGui.QColor.fromRgba(shot.pixel(3, 3)).alpha())
+        w.close()
+
+    def test_the_other_themes_keep_the_black_and_white_muezzin(self):
+        for theme in ("light", "dark"):
+            w = self.window(theme)
+            self.assertEqual("muezzin.gif", w.adhan.film().name, theme)
+
+    # -- the map ------------------------------------------------------------------------------
+    def qibla(self, theme="light"):
+        from salaah.qibla_quest import MapPanel
+        w = self.window(theme, side=True)
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle()
+        w.open_a_game("qiblaquest")
+        settle(4)
+        return w, w.games["qiblaquest"].findChild(MapPanel)
+
+    def test_the_map_is_see_through_and_has_five_clouds(self):
+        w, m = self.qibla()
+        self.assertTrue(m.sees_through)
+        self.assertEqual(5, len(m.clouds))
+        self.assertTrue(m.sky.isActive(), "the sky is not drifting on a screen that is showing")
+
+    def test_every_question_city_is_on_drawn_land_of_the_new_map(self):
+        from salaah.qibla_quest import ROUNDS
+        image = QtGui.QImage(str(ASSETS / "children" / "qibla-quest-map-transparent.png"))
+        for r in ROUNDS:
+            x, y = int(r.point[0] * image.width()), int(r.point[1] * image.height())
+            self.assertGreater(QtGui.QColor.fromRgba(image.pixel(x, y)).alpha(), 40,
+                               f"{r.city} is in the sea on the new map")
+
+    def test_the_clouds_are_drawn_at_the_size_of_the_map(self):
+        w, m = self.qibla()
+        box = m._map_box()
+        for cloud in m.clouds:
+            at = m.cloud_at(cloud, box)
+            self.assertAlmostEqual(cloud["width"] * box.width() / m.line_map.width(), at.width(), delta=2)
+            self.assertAlmostEqual(cloud["height"] * box.width() / m.line_map.width(), at.height(), delta=2)
+
+    def test_the_clouds_drift_and_only_their_strips_are_repainted(self):
+        w, m = self.qibla()
+        asked = []
+        m.update = lambda *a: asked.append(a[0] if a and isinstance(a[0], QtCore.QRect) else None)
+        before = [m.cloud_at(c, m._map_box()) for c in m.clouds]
+        m.drift()
+        after = [m.cloud_at(c, m._map_box()) for c in m.clouds]
+        self.assertNotEqual(before, after, "no cloud moved")
+        self.assertEqual(5, len(asked))
+        for rect in asked:
+            self.assertIsNotNone(rect, "a whole-panel repaint was asked for")
+            self.assertLess(rect.width() * rect.height(), m.width() * m.height() / 8)
+
+    def test_a_cloud_never_hides_the_pin(self):
+        w, m = self.qibla()
+        m.set_point((0.5, 0.5))
+        box = m._map_box()
+        # put every cloud on top of the pin
+        for c in m.clouds:
+            c["row"], c["start"], c["pace"] = 0.5, 0.0, 0.0
+            c["start"] = (box.center().x() / (box.width() / m.line_map.width()) + c["width"] / 2
+                          ) / (m.width() / (box.width() / m.line_map.width()) + c["width"])
+        m.cloud_clock = 0
+        settle(1)
+        shot = m.grab().toImage()
+        pin = QtGui.QColor(shot.pixel(box.center().x(), box.center().y()))
+        want = QtGui.QColor(palette_for(w).highlight)
+        self.assertLess(abs(pin.red() - want.red()) + abs(pin.green() - want.green())
+                        + abs(pin.blue() - want.blue()), 12, "a cloud is drawn over the pin")
+
+    def test_the_sky_stops_when_the_screen_is_hidden(self):
+        w, m = self.qibla()
+        w.go_home()
+        settle(2)
+        self.assertFalse(m.sky.isActive(), "clouds drift behind a screen nobody is looking at")
+
+    def test_the_map_is_drawn_in_each_themes_ink(self):
+        for theme, ink in (("light", "#000000"), ("dark", "#FFFFFF"), ("colour", "#20463F")):
+            with self.subTest(theme=theme):
+                w, m = self.qibla(theme)
+                for c in m.clouds:
+                    c["pace"] = 0.0
+                    c["row"] = 5.0     # off the map: no cloud in the sample
+                settle(1)
+                box = m._map_box()
+                tinted = m._inked("map", m.line_map, box.size()).toImage()
+                seen = {QtGui.QColor.fromRgba(tinted.pixel(x, y)).rgb()
+                        for x in range(0, tinted.width(), 7) for y in range(0, tinted.height(), 7)
+                        if QtGui.QColor.fromRgba(tinted.pixel(x, y)).alpha() == 255}
+                self.assertEqual({QtGui.QColor(ink).rgb()}, seen)
+
+    # -- Journey to the Mosque ---------------------------------------------------------------
+    def test_the_mosque_buttons_have_room_between_them(self):
+        w = self.window("light", side=True)
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle()
+        w.open_a_game("mosque")
+        settle(4)
+        screen = w.games["mosque"]
+        rows = [screen.progress_button, screen.scene_button, screen.new_button]
+        spots = [(b.mapTo(w.side, QtCore.QPoint(0, 0)).y(), b.height()) for b in rows]
+        for (top_a, h_a), (top_b, _) in zip(spots, spots[1:]):
+            self.assertGreaterEqual(top_b - (top_a + h_a), w.side_px(22) - 2)
+
+    # -- the open picker ---------------------------------------------------------------------
+    def test_the_colour_picker_list_is_white_words_on_grey(self):
+        for theme, white in (("colour", True), ("light", False), ("dark", False)):
+            with self.subTest(theme=theme):
+                w = self.window(theme)
+                sheet = w.styleSheet()
+                block = sheet[sheet.index("QComboBox#picker QAbstractItemView {"):]
+                block = block[:block.index("}")]
+                if white:
+                    self.assertIn("color:#FFFFFF", block.replace(" ", ""))
+                    self.assertIn("background:#6B6F6E", block.replace(" ", ""))
+                else:
+                    self.assertNotIn("#6B6F6E", block)
+
+
+def palette_for(window):
+    from salaah import theme as theme_mod
+    return theme_mod.palette()

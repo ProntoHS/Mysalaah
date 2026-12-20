@@ -13,6 +13,7 @@ moving -- its answers are words too.
 """
 from __future__ import annotations
 
+import json
 import random
 from dataclasses import dataclass
 
@@ -371,6 +372,15 @@ class DirectionBox(QtWidgets.QAbstractButton):
         return self._faces[key]
 
 
+#: 3.14: the sky over the map. A step every 100 ms is ten repaints a second of a few small strips.
+SKY_STEP_MS = 100
+#: Where each of the five clouds floats: (row as a fraction of the map's height, pace in map pixels a
+#: second, where on its path it starts as a fraction). Different rows and paces, so they never
+#: drift in step; about a minute to cross the map.
+CLOUD_ROWS = ((0.20, 24.0, 0.05), (0.38, 33.0, 0.40), (0.55, 21.0, 0.70), (0.72, 29.0, 0.20),
+              (0.12, 37.0, 0.90))
+
+
 class MapPanel(QtWidgets.QFrame):
     """Harry's map artwork with the current city picked out on top of it.
 
@@ -401,6 +411,14 @@ class MapPanel(QtWidgets.QFrame):
 
     ART = "children/qibla-quest.png"
 
+    def _paint_the_pin(self, p, c, box) -> None:
+        x = box.left() + int(box.width() * self.point[0])
+        y = box.top() + int(box.height() * self.point[1])
+        radius = self.win.px(16)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(QtGui.QColor(c.highlight))
+        p.drawEllipse(QtCore.QPoint(x, y), radius, radius)
+
     def __init__(self, window):
         super().__init__()
         self.win = window
@@ -409,13 +427,107 @@ class MapPanel(QtWidgets.QFrame):
         #: Kept only to answer [ready]. What gets DRAWN comes from the cache below, so that the
         #: theme is applied by the one piece of code that knows how.
         self.map = QtGui.QPixmap(str(self.path))
+        # 3.14: the see-through map, with mountains, drawn in the theme's ink, and clouds that drift
+        # across it. Either file missing and the screen draws the map it has always had.
+        self.drawn_path = window.assets / "children" / "qibla-quest-map-transparent.png"
+        self.line_map = QtGui.QPixmap(str(self.drawn_path))
+        self.cloud_sheet = QtGui.QPixmap(str(window.assets / "children" / "qibla-clouds.png"))
+        self.clouds = self._read_clouds(window.assets / "children" / "qibla-clouds.json")
+        self._tinted: dict = {}
+        self.cloud_clock = 0.0
+        self.sky = QtCore.QTimer(self)
+        self.sky.setInterval(SKY_STEP_MS)
+        self.sky.timeout.connect(self.drift)
         self.setMinimumHeight(window.px(280))
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding,
                            QtWidgets.QSizePolicy.Policy.Expanding)
 
     @property
     def ready(self) -> bool:
-        return not self.map.isNull()
+        return not self.map.isNull() or not self.line_map.isNull()
+
+    @property
+    def sees_through(self) -> bool:
+        return not self.line_map.isNull()
+
+    @staticmethod
+    def _read_clouds(path) -> list[dict]:
+        """The clouds on the sheet, each with where it floats: a row of the map and a pace.
+
+        The pace is in map pixels a second (the map is 1672 wide), slow enough that a cloud takes
+        about a minute to cross, and the five are on different rows and at different speeds so they
+        never drift in step."""
+        try:
+            sheet = json.loads(path.read_text(encoding="utf-8")).get("clouds", [])
+        except (OSError, ValueError):
+            return []
+        rows = CLOUD_ROWS
+        out = []
+        for i, cloud in enumerate(sheet):
+            row, pace, start = rows[i % len(rows)]
+            out.append({**{k: int(cloud[k]) for k in ("x", "y", "width", "height")},
+                        "row": row, "pace": pace, "start": start})
+        return out
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        if self.sees_through and self.clouds and not self.sky.isActive():
+            self.sky.start()
+
+    def hideEvent(self, ev):
+        # Nobody is looking at it: no clouds drifting behind a screen that is not on show.
+        self.sky.stop()
+        super().hideEvent(ev)
+
+    def _map_box(self) -> QtCore.QRect:
+        """Where the map is drawn: fitted to the panel and centred."""
+        size = self.line_map.size().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        return QtCore.QRect((self.width() - size.width()) // 2, (self.height() - size.height()) // 2,
+                            size.width(), size.height())
+
+    def _inked(self, key: str, picture: QtGui.QPixmap, size: QtCore.QSize, opacity: float = 1.0):
+        """A picture scaled to a size and laid in the theme's ink, kept so it is done once."""
+        ink = QtGui.QColor(palette().ink)
+        token = (key, size.width(), size.height(), ink.rgba(), opacity)
+        found = self._tinted.get(token)
+        if found is None:
+            if len(self._tinted) > 40:
+                self._tinted.clear()
+            scaled = picture.scaled(size, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                    Qt.TransformationMode.SmoothTransformation)
+            found = QtGui.QPixmap(scaled.size())
+            found.fill(Qt.GlobalColor.transparent)
+            q = QtGui.QPainter(found)
+            q.drawPixmap(0, 0, scaled)
+            q.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_SourceIn)
+            q.fillRect(found.rect(), ink)
+            if opacity < 1.0:
+                q.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_DestinationIn)
+                q.fillRect(found.rect(), QtGui.QColor(0, 0, 0, round(255 * opacity)))
+            q.end()
+            self._tinted[token] = found
+        return found
+
+    def cloud_at(self, cloud: dict, box: QtCore.QRect) -> QtCore.QRect:
+        """Where one cloud is just now, in widget pixels, on the clock as it stands."""
+        scale = box.width() / max(1, self.line_map.width())
+        # Across the whole panel, edge to edge, and out of sight at both ends: a cloud that wrapped at
+        # the edge of the map would pop out of the air in the margin.
+        span = self.width() / scale + cloud["width"]
+        x = (cloud["start"] * span + self.cloud_clock * cloud["pace"]) % span - cloud["width"]
+        y = cloud["row"] * self.line_map.height() - cloud["height"] / 2
+        return QtCore.QRect(round(x * scale), box.top() + round(y * scale),
+                            round(cloud["width"] * scale), round(cloud["height"] * scale))
+
+    def drift(self) -> None:
+        """One step of the sky. Only the strips the clouds cover are repainted, before and after."""
+        if not self.sees_through:
+            return
+        box = self._map_box()
+        before = [self.cloud_at(c, box) for c in self.clouds]
+        self.cloud_clock += SKY_STEP_MS / 1000.0
+        for was, cloud in zip(before, self.clouds):
+            self.update(was.united(self.cloud_at(cloud, box)).adjusted(-2, -2, 2, 2))
 
     def set_point(self, point: tuple[float, float]) -> None:
         self.point = point
@@ -427,6 +539,18 @@ class MapPanel(QtWidgets.QFrame):
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
         parchment.fill(p, self.rect(), c.paper)
+        if self.sees_through:
+            box = self._map_box()
+            p.drawPixmap(box.topLeft(), self._inked("map", self.line_map, box.size()))
+            for cloud in self.clouds:
+                at = self.cloud_at(cloud, box)
+                if not at.intersects(self.rect()):
+                    continue
+                part = self.cloud_sheet.copy(cloud["x"], cloud["y"], cloud["width"], cloud["height"])
+                p.drawPixmap(at.topLeft(), self._inked(f"cloud{cloud['x']}", part, at.size(), .55))
+            # The question's city, on top of the map AND the clouds: a cloud never hides it.
+            self._paint_the_pin(p, c, box)
+            return
         if self.ready:
             shown = self.win.images.get(self.path, self.size())
             left = (self.width() - shown.width()) // 2

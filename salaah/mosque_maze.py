@@ -32,6 +32,8 @@ BOARD_CLOCK = 150
 BOARD_TIME = 60
 BOARD_CUP = round(BOARD_TIME * 1.3)
 BOARD_GAP = 26
+#: 3.14: the space between the buttons at the foot of the side screen, as the other games have it.
+BUTTON_GAP = 22
 
 #: The three letters beside a time, a size down from it: see the stylesheet for why.
 BOARD_WHO = round(BOARD_TIME * 0.75)
@@ -1031,7 +1033,9 @@ class Screen(QtWidgets.QWidget):
         self.progress_button.setObjectName("gameButton")
         self.progress_button.setMinimumHeight(self.win.side_px(64))
         self.progress_button.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        layout.addSpacing(self.win.side_px(BUTTON_GAP))
         layout.addWidget(self.progress_button)
+        layout.addSpacing(self.win.side_px(BUTTON_GAP))
 
         self.scene_button = QtWidgets.QPushButton()
         self.scene_button.setObjectName("gameButton")
@@ -1055,6 +1059,7 @@ class Screen(QtWidgets.QWidget):
         self.exit_button.setMinimumHeight(self.win.side_px(72))
         self.exit_button.clicked.connect(self.leave.emit)
         controls.addWidget(self.exit_button, 1)
+        layout.addSpacing(self.win.side_px(BUTTON_GAP))
         layout.addLayout(controls)
         return panel
 

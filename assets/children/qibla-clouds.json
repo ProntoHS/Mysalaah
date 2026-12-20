@@ -1,0 +1,52 @@
+{
+ "sheet_width": 2046,
+ "sheet_height": 262,
+ "ink": "black (0,0,0), alpha 0..~0.58",
+ "clouds": [
+  {
+   "id": 1,
+   "x": 28,
+   "y": 43,
+   "width": 386,
+   "height": 176,
+   "visible_body_width": 330,
+   "visible_body_height": 120
+  },
+  {
+   "id": 2,
+   "x": 464,
+   "y": 53,
+   "width": 316,
+   "height": 156,
+   "visible_body_width": 260,
+   "visible_body_height": 100
+  },
+  {
+   "id": 3,
+   "x": 830,
+   "y": 28,
+   "width": 436,
+   "height": 206,
+   "visible_body_width": 380,
+   "visible_body_height": 150
+  },
+  {
+   "id": 4,
+   "x": 1316,
+   "y": 46,
+   "width": 356,
+   "height": 171,
+   "visible_body_width": 300,
+   "visible_body_height": 115
+  },
+  {
+   "id": 5,
+   "x": 1722,
+   "y": 55,
+   "width": 296,
+   "height": 152,
+   "visible_body_width": 240,
+   "visible_body_height": 96
+  }
+ ]
+}

@@ -178,6 +178,9 @@ class Drawing(QtWidgets.QWidget):
         #: Whether the film is the coloured one, drawn on black: it cannot be keyed, so off the dark
         #: theme it sits on a black card.
         self.film_on_black = film is not None and "colour" in Path(film).stem
+        #: 3.14: the film drawn for the parchment has a see-through ground of its own and its own
+        #: colours (the boy and his alcove, nothing round them), so it is drawn exactly as it is.
+        self.film_as_drawn = film is not None and "parchment" in Path(film).stem
         if film is not None and Path(film).is_file():
             movie = QtGui.QMovie(str(film))
             if movie.isValid() and movie.frameCount() > 1:
@@ -236,7 +239,7 @@ class Drawing(QtWidgets.QWidget):
                 x, y = (self.width() - fitted.width()) // 2, (self.height() - fitted.height()) // 2
                 if palette().dark:
                     p.drawPixmap(x, y, fitted)
-                elif self.film_on_black:
+                elif self.film_on_black or self.film_as_drawn:
                     # 3.11: the call is on the theme's own ground now, and the coloured boy was drawn on
                     # black, so he keeps it: his film is an opaque black card of its own, like the
                     # welcome screen's, and is drawn as it is.

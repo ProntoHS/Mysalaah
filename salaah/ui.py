@@ -3092,6 +3092,14 @@ class MainWindow(QtWidgets.QWidget):
         head, hint, value = px(SET_HEAD), px(SET_HINT), px(SET_VALUE)
         pick, pick_tall = px(SET_PICKER), px(SET_PICKER_TALL)
         row_tall, row_text = px(SET_PICKER_ROW), px(SET_PICKER_ROW_TEXT)
+        # 3.14. The open list of a picker. In the colour theme the options were dark teal on a grey
+        # ground and barely readable (Harry, 20 December 2026: "grey is fine but white instead of
+        # teal"): the grey stays, the words are white, and the row being chosen goes darker.
+        # Light and dark are as they were.
+        if theme.is_colour():
+            open_ground, open_ink, open_chosen = "#6B6F6E", "#FFFFFF", "#3E4443"
+        else:
+            open_ground, open_ink, open_chosen = c.paper, c.strong, c.pale
         choice, knob, knob_round = px(SET_CHOICE), px(SET_KNOB), px(SET_KNOB // 2 + 3)
         pill_text, pill_pad = px(SET_PILL), px(SET_PILL_PAD)
         return f"""
@@ -3188,11 +3196,11 @@ class MainWindow(QtWidgets.QWidget):
                                             border-right:{px(11)}px solid transparent;
                                             border-top:{px(14)}px solid {c.strong};
                                             margin-right:{px(14)}px; }}
-            QComboBox#picker QAbstractItemView {{ background:{c.paper}; color:{c.strong};
+            QComboBox#picker QAbstractItemView {{ background:{open_ground}; color:{open_ink};
                                                   font-size:{row_text}px;
                                                   border:{px(3)}px solid {c.strong};
-                                                  selection-background-color:{c.pale};
-                                                  selection-color:{c.strong}; }}
+                                                  selection-background-color:{open_chosen};
+                                                  selection-color:{open_ink}; }}
             QComboBox#picker QAbstractItemView::item {{ min-height:{row_tall}px;
                                                         padding:0 {px(16)}px; }}
             QRadioButton#choice {{ font-size:{choice}px; font-weight:bold; color:{c.strong};
