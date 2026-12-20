@@ -9270,8 +9270,9 @@ class BannerTest(unittest.TestCase):
 
     def test_the_knowledge_corner_has_a_banner_too(self):
         w = self.window()
-        self.assertEqual(3, len(w.banner_labels),
-                         "the mosque, the corner and Settings -- the front door carries no strip")
+        self.assertEqual(4, len(w.banner_labels),
+                         "the front door, the mosque, the corner and Settings (the front door "
+                         "has worn the banner since 3.15)")
 
     def test_both_banners_say_the_same_thing(self):
         w = self.window()
@@ -17347,6 +17348,12 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
         self.assertEqual(running, w.welcome.film.state(), "it did not start again")
 
     @staticmethod
+    def banner_h() -> int:
+        """The height the banner takes across the top of the front door at 1920x1080 (3.15)."""
+        from salaah.ui import BANNER_TALL
+        return BANNER_TALL
+
+    @staticmethod
     def above_the_thanks(image) -> int:
         """The first row the acknowledgement can reach, worked out from the SAME constants
         FrontDoor.draw_thanks uses rather than from a rectangle written down here. A number
@@ -17390,7 +17397,7 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
         step = max(1, day.width() // 120)
         out = [abs(255 - QtGui.QColor(day.pixel(x, y)).lightness()
                    - QtGui.QColor(night.pixel(x, y)).lightness())
-               for y in range(0, floor, step)
+               for y in range(self.banner_h(), floor, step)     # below the banner (3.15)
                for x in range(0, day.width(), step)]
         self.assertLess(max(out), 12,
                         f"the night screen is not the day screen inverted; worst pixel is "
@@ -17455,13 +17462,17 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
         the place, the five prayer times, a volume slider and a gear, and all four of them went
         with it."""
         w = self.window()
-        self.assertEqual([], w.welcome.findChildren(QtWidgets.QWidget),
-                         "something has been put on the front door")
+        # 3.15: the banner is there, on purpose, and is the only thing that is.
+        strip = w.welcome.strip
+        extra = [c for c in w.welcome.findChildren(QtWidgets.QWidget)
+                 if c is not strip and not strip.isAncestorOf(c)]
+        self.assertEqual([], extra, "something has been put on the front door")
         shot = w.welcome.grab().toImage()
+        top = strip.height()
         # The corners are the field the mark was drawn on, and nothing is allowed to sit in
         # them: a banner would have put a black strip across the top of a white screen or the
         # other way about, and either shows up here.
-        corners = [shot.pixelColor(2, 2), shot.pixelColor(w.welcome.width() - 3, 2),
+        corners = [shot.pixelColor(2, top + 2), shot.pixelColor(w.welcome.width() - 3, top + 2),
                    shot.pixelColor(2, w.welcome.height() - 3),
                    shot.pixelColor(w.welcome.width() - 3, w.welcome.height() - 3)]
         self.assertEqual(1, len({c.name() for c in corners}),
@@ -17475,7 +17486,13 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
                         "the front door's film does not ship")
         want = w.welcome.now().toImage()
         self.assertFalse(want.isNull(), "the front door has no frame to draw")
-        shot = w.welcome.grab().toImage().scaled(
+        field = w.welcome.field()       # the film is drawn below the banner (3.15)
+        # ...and fitted inside it, so it is the fitted rectangle that is compared
+        fitted = want.size().scaled(field.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        field = QtCore.QRect(field.left() + (field.width() - fitted.width()) // 2,
+                             field.top() + (field.height() - fitted.height()) // 2,
+                             fitted.width(), fitted.height())
+        shot = w.welcome.grab().toImage().copy(field).scaled(
             want.width(), want.height(), Qt.AspectRatioMode.IgnoreAspectRatio,
             Qt.TransformationMode.SmoothTransformation)
         step = max(1, want.width() // 120)
@@ -17533,8 +17550,14 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
                 # aspect=None, or the app letterboxes the whole window to 16:9 before the
                 # front door is asked to draw anything and there is nothing left to get wrong.
                 w = self.window(size, aspect=None)
-                shot = self.grey(w.welcome.grab().toImage())
-                tall, wide = shot.shape
+                shot = self.grey(w.welcome.grab().toImage())[w.welcome.strip.height():]
+                tall, wide = shot.shape      # below the banner, which is not the picture
+                if abs(wide / tall - src.size[0] / src.size[1]) < 0.01:
+                    # The banner takes a taller screen's slack (see banner_height), so on the
+                    # mat's own 1920x1200 the room under it is exactly the picture's shape and
+                    # stretched and fitted are the same drawing: nothing to tell apart here.
+                    # The two small panels still are.
+                    continue
                 stretched = src.resize((wide, tall))
                 k = min(wide / src.size[0], tall / src.size[1])
                 fit = src.resize((max(1, int(src.size[0] * k)), max(1, int(src.size[1] * k))))
@@ -17549,7 +17572,9 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
     def test_touching_it_anywhere_goes_in(self):
         """It is one picture rather than a mosque with an opening to find, so there is no
         wrong place to press."""
-        for where in ((40, 40), (960, 540), (1880, 1040)):
+        # (40, 120), not (40, 40): the banner is across the top since 3.15 and a press on it is
+        # the banner's
+        for where in ((40, 120), (960, 540), (1880, 1040)):
             with self.subTest(where):
                 w = self.window()
                 QtTest_click(w.welcome, *where)
@@ -28890,8 +28915,11 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         return w
 
     @staticmethod
-    def colour_of(widget):
+    def colour_of(widget, skip=0):
         """How much of what this widget actually painted is in colour, and how blue it is.
+
+        [skip] rows off the top are left out: 3.15 put the banner (blue pin, green prayer, red
+        cog) across the front door, and these tests are about the film below it.
 
         Taken off the widget's own grab, so everything the screen does on the way -- the
         scaling, the inversion, the field drawn behind -- is in the answer.
@@ -28904,6 +28932,7 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         pixels = (np.frombuffer(bytes(raw), np.uint8)
                   .reshape(tall, shot.bytesPerLine() // 1)[:, :wide * 3]
                   .reshape(tall, wide, 3).astype(int))
+        pixels = pixels[skip:]
         spread = pixels.max(2) - pixels.min(2)
         lit = spread > 30
         return float(lit.mean()), pixels
@@ -28914,7 +28943,7 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
             with self.subTest(mode):
                 w = self.mat(mode)
                 self.assertIsNotNone(w.welcome, "the mat has no front door")
-                share, _ = self.colour_of(w.welcome)
+                share, _ = self.colour_of(w.welcome, w.welcome.strip.height())
                 if wanted:
                     self.assertGreater(share, 0.01,
                                        f"{mode}: the front door is {100 * share:.2f}% coloured, "
@@ -28937,7 +28966,7 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         """
         import numpy as np
         w = self.mat("colour")
-        _, pixels = self.colour_of(w.welcome)
+        _, pixels = self.colour_of(w.welcome, w.welcome.strip.height())
         gold = (pixels[:, :, 0] > 120) & (pixels[:, :, 1] > 90) & (pixels[:, :, 2] < 110)
         inverted = (pixels[:, :, 2] > 120) & (pixels[:, :, 0] < 110)
         self.assertGreater(gold.sum(), inverted.sum() * 4,
@@ -37014,3 +37043,99 @@ class TheEditsOf314Test(unittest.TestCase):
 def palette_for(window):
     from salaah import theme as theme_mod
     return theme_mod.palette()
+
+
+class TheEditsOf315Test(unittest.TestCase):
+    """3.15. The banner on the front door, and the new words on the Journey to the Mosque tile."""
+
+    def window(self, theme="light"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_the_front_door_wears_the_banner_with_the_times(self):
+        for theme in ("light", "dark", "colour"):
+            with self.subTest(theme=theme):
+                w = self.window(theme)
+                door = w.welcome
+                self.assertIs(w.stack.currentWidget(), door)
+                self.assertTrue(door.strip.isVisible())
+                self.assertEqual(QtCore.QRect(0, 0, door.width(), w.banner_height()),
+                                 door.strip.geometry())
+                labels = [l.text() for l in w.banner_labels if l.parent() is door.strip]
+                self.assertTrue(labels and all("Fajr" in t and "Isha" in t for t in labels),
+                                "the banner on the front door has no prayer times on it")
+
+    def test_the_front_door_banner_has_no_way_home_because_it_is_home(self):
+        w = self.window("light")
+        homes = [b for b in w.welcome.strip.findChildren(QtWidgets.QPushButton)
+                 if b.toolTip() == w.way_home_button().toolTip()]
+        self.assertEqual([], homes)
+        other = w.make_banner(gear=True, home=True)
+        self.assertTrue([b for b in other.findChildren(QtWidgets.QPushButton)
+                         if b.toolTip() == w.way_home_button().toolTip()],
+                        "the test cannot see a way-home button even where there is one")
+
+    def test_the_film_is_drawn_below_the_banner_not_under_it(self):
+        w = self.window("light")
+        door = w.welcome
+        field = door.field()
+        self.assertEqual(door.strip.height(), field.top())
+        self.assertEqual(door.height() - door.strip.height(), field.height())
+
+    def test_a_press_on_the_banner_stays_out_a_press_below_it_goes_in(self):
+        w = self.window("light")
+        door = w.welcome
+        seen = []
+        door.chosen.connect(seen.append)
+
+        def press(y):
+            ev = QtGui.QMouseEvent(QtCore.QEvent.Type.MouseButtonPress, QtCore.QPointF(300, y),
+                                   QtCore.QPointF(300, y), Qt.MouseButton.LeftButton,
+                                   Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+            door.mousePressEvent(ev)
+        press(10)
+        self.assertEqual([], seen, "a press on the banner went in")
+        press(door.strip.height() + 40)
+        self.assertEqual(["enter"], seen)
+
+    def test_on_the_mats_own_screen_the_banner_takes_the_slack_so_the_film_is_16_by_9(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1200)
+        w.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        field = w.welcome.field()
+        self.assertEqual((1920, 1080), (field.width(), field.height()))
+
+    def test_the_banner_follows_the_window_when_it_is_resized(self):
+        w = self.window("light")
+        w.resize(1600, 900)
+        settle(3)
+        door = w.welcome
+        self.assertEqual(door.width(), door.strip.width())
+        self.assertEqual(0, door.strip.y())
+
+    def test_the_new_journey_words_are_narrower_than_the_old_ones(self):
+        # 3.15: the long languages were 543 to 548 px wide on a 594 px tile; now at least 61 px
+        # of clear tile is left each side, in every language.
+        for lang in ("en", "fr", "es", "pt", "ar", "bn", "hi", "ru", "ur", "zh"):
+            with self.subTest(lang=lang):
+                image = QtGui.QImage(str(ASSETS / "children" / "words" / f"{lang}.png"))
+                self.assertFalse(image.isNull())
+                import json as _json
+                sheet = _json.loads((ASSETS / "children" / "menu.json").read_text(encoding="utf-8"))
+                tile = sheet["tiles"]["mosque"]
+                xs = [x for y in range(tile[1], min(tile[3], image.height()))
+                      for x in range(tile[0], min(tile[2], image.width()))
+                      if QtGui.QColor.fromRgba(image.pixel(x, y)).alpha() > 40]
+                self.assertTrue(xs, f"{lang}: no words on the mosque tile")
+                self.assertGreaterEqual(min(xs) - tile[0], 60, f"{lang}: words touch the left")
+                self.assertGreaterEqual(tile[2] - 1 - max(xs), 60, f"{lang}: words touch the right")

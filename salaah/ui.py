@@ -1543,6 +1543,46 @@ class FrontDoor(QtWidgets.QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAutoFillBackground(not theme.palette().colour)
 
+    def wear(self, strip: QtWidgets.QWidget) -> None:
+        """Put the mat's banner across the top, as on every other screen (3.15).
+
+        Harry left it off the front door on purpose, then asked for it back: the prayer times
+        are what you want at a glance when you wake the mat, and it is the same banner all
+        through. It is a child laid over the top of the screen rather than a layout around it,
+        so this widget is still the front door to everything that holds it, and the film is drawn
+        in what is left below. A press on the banner is the banner's: the controls take it, and
+        a press that falls through on the times goes nowhere. A press anywhere else goes in."""
+        self.strip = strip
+        strip.setParent(self)
+        strip.installEventFilter(self)
+        self.place_strip()
+        strip.show()
+
+    def place_strip(self) -> None:
+        strip = getattr(self, "strip", None)
+        if strip is not None:
+            strip.setGeometry(0, 0, self.width(), strip.height())
+
+    def strip_height(self) -> int:
+        strip = getattr(self, "strip", None)
+        return strip.height() if strip is not None else 0
+
+    def field(self) -> QtCore.QRect:
+        """The part of the screen below the banner: where the film is drawn."""
+        top = self.strip_height()
+        return QtCore.QRect(0, top, self.width(), max(0, self.height() - top))
+
+    def resizeEvent(self, ev):
+        self.place_strip()
+        super().resizeEvent(ev)
+
+    def eventFilter(self, obj, ev):
+        # The banner's height is set by the window on every resize, after this widget has been
+        # laid out: when it changes, the film has to be drawn again in the room that is left.
+        if obj is getattr(self, "strip", None) and ev.type() == QtCore.QEvent.Type.Resize:
+            self.update()
+        return super().eventFilter(obj, ev)
+
     @property
     def ready(self) -> bool:
         """A film, or failing that a still. Either is a front door; neither is not."""
@@ -1620,16 +1660,17 @@ class FrontDoor(QtWidgets.QWidget):
         # and is never turned over, so filling white behind it would put a white border round a
         # black picture and then leave it there.
         keeps = self.turns == KEEP
+        field = self.field()      # below the banner, if there is one
         if keeps:
             parchment.fill(p, self.rect(), theme.palette().paper)   # in colour: the parchment
         else:
             p.fillRect(self.rect(), QtGui.QColor("white"))
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
         # Whole, not cropped: the mark keeps the proportions it was drawn in.
-        shown = shown.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio,
+        shown = shown.scaled(field.size(), Qt.AspectRatioMode.KeepAspectRatio,
                              Qt.TransformationMode.SmoothTransformation)
-        p.drawPixmap((self.width() - shown.width()) // 2,
-                     (self.height() - shown.height()) // 2, shown)
+        p.drawPixmap(field.left() + (field.width() - shown.width()) // 2,
+                     field.top() + (field.height() - shown.height()) // 2, shown)
         if theme.palette().dark and not keeps:
             turn_inside_out(p, self.rect())
         self.draw_thanks(p)
@@ -1681,7 +1722,9 @@ class FrontDoor(QtWidgets.QWidget):
         self.stop()
         super().hideEvent(ev)
 
-    def mousePressEvent(self, _):
+    def mousePressEvent(self, ev):
+        if ev.position().y() < self.strip_height():
+            return      # the banner's, not the front door's
         self.chosen.emit("enter")
 
 
@@ -3632,9 +3675,11 @@ class MainWindow(QtWidgets.QWidget):
     def build_welcome(self):
         """The screen the mat opens on: Harry's mark, and touching it goes in.
 
-        The whole screen and nothing else -- no banner, no clock, no sky. It was a mosque with
-        a moving sky and the prayer times across the top until 1.76, and Harry replaced it with
-        his own drawing and asked for nothing to be put back on it. See FrontDoor.
+        His mark, and since 3.15 the banner across the top. It was a mosque with a moving sky and
+        the prayer times across the top until 1.76, and Harry replaced it with his own drawing
+        and asked for nothing to be put back on it -- then in 3.15 asked for the banner back, so
+        the prayer times are there at a glance and it is the same banner on every screen. See
+        FrontDoor.
 
         The film if there is one, the still if there is not, and None if there is neither --
         and then the mat opens on the mosque with the five arches rather than on an empty
@@ -3649,6 +3694,8 @@ class MainWindow(QtWidgets.QWidget):
             screen.deleteLater()
             return None
         screen.chosen.connect(self.leave_welcome)
+        # 3.15: the same banner as every other screen. Home is not offered on it: this IS home.
+        screen.wear(self.make_banner(gear=True, home=False))
         # Read off the texts that are actually installed rather than written down here, so the
         # line cannot say one thing while the mat holds another. See salaah/sources.py.
         from . import sources
