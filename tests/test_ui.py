@@ -26097,14 +26097,58 @@ class PillarMatchTest(unittest.TestCase):
                             ImageChops.difference(green, blue).getextrema()[1])
                 self.assertGreater(worst, 40, f"{name} is grey, not painted")
 
+    def test_the_colour_board_has_a_see_through_ground_and_the_same_pillars(self):
+        """3.13. The colour theme's board is drawn over the parchment, so its ground is alpha 0
+        and its five pillars are where the dark board's are."""
+        from salaah.pillar_match import Screen, measure_the_board
+        root = Path(__file__).resolve().parent.parent / "assets"
+        colour = QtGui.QPixmap(str(Screen.board_for(root, "colour")))
+        dark = QtGui.QPixmap(str(Screen.board_for(root, "dark")))
+        self.assertTrue(colour.hasAlphaChannel())
+        image = colour.toImage()
+        for x, y in ((2, 2), (1917, 2), (960, 300), (2, 1077)):
+            self.assertEqual(0, QtGui.QColor.fromRgba(image.pixel(x, y)).alpha(), (x, y))
+        got, want = measure_the_board(colour), measure_the_board(dark)
+        self.assertAlmostEqual(want[0], got[0], delta=0.01)
+        self.assertAlmostEqual(want[1], got[1], delta=0.01)
+        self.assertEqual(5, len(got[2]))
+        for a, b in zip(want[2], got[2]):
+            self.assertAlmostEqual(a, b, delta=0.01)
+
+    def test_the_colour_game_shows_the_parchment_and_the_others_their_ground(self):
+        for theme, blank in (("colour", False), ("dark", True), ("light", True)):
+            with self.subTest(theme=theme):
+                w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                               Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                               scale=1.0, save_settings=False, aspect=None)
+                w.resize(1920, 1080)
+                w.show()
+                settle(2)
+                self.addCleanup(lambda w=w: shut(w))
+                w.open_the_children_menu()
+                settle(3)
+                w.open_from_the_children_menu("pillars")
+                settle(6)
+                image = w.grab().toImage()
+                # a spot of bare ground between the item and the pillars
+                got = QtGui.QColor(image.pixel(300, 500))
+                if blank:
+                    self.assertLess(abs(got.red() - got.green()) + abs(got.green() - got.blue()), 8,
+                                    "the ground is not the plain black or white")
+                else:
+                    self.assertGreater(got.red(), 200, "the board is a black box on the parchment")
+                    self.assertGreater(got.red(), got.blue() + 10, "the ground is not parchment")
+
     def test_each_theme_is_given_its_own_board(self):
         from salaah.pillar_match import Screen
         root = Path(__file__).resolve().parent.parent / "assets"
         light = Screen.board_for(root, "light")
         dark = Screen.board_for(root, "dark")
         colour = Screen.board_for(root, "colour")
-        self.assertEqual(dark, colour, "dark and colour were given different boards; Harry "
-                                       "sent one picture for both -- 'coloured / black theme'")
+        # 3.13: colour has its own, the same pillars on a see-through ground, so the parchment
+        # shows round them. Dark keeps the black-ground one.
+        self.assertEqual("pillar-match-board-transparent.png", colour.name)
+        self.assertEqual("pillar-match-board-dark.png", dark.name)
         self.assertNotEqual(light, dark, "light got the same board as dark, so the white one "
                                          "is not reaching the screen it was drawn for")
         for path in (light, dark, colour):

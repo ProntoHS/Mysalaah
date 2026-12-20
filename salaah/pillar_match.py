@@ -568,7 +568,11 @@ class PillarBoard(QtWidgets.QFrame):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
         p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, True)
-        p.fillRect(self.rect(), QtGui.QColor(c.ink))
+        # A board with a see-through ground (the colour theme's, 3.13) is drawn straight over the
+        # parchment; every other board has its ground baked in, and the black under it is
+        # what the line-art falls back to.
+        if not (theme_mode() == "colour" and self.board.hasAlphaChannel()):
+            p.fillRect(self.rect(), QtGui.QColor(c.ink))
         if not self.board.isNull():
             p.drawPixmap(QtCore.QRectF(self.rect()), self.board,
                          QtCore.QRectF(self.board.rect()))
@@ -719,11 +723,13 @@ class Screen(QtWidgets.QWidget):
 
     #: Harry's jewelled boards of 21 November 2026, by theme: "one for coloured / black theme,
     #: and the other for light theme". The same five pillars on two grounds, white and black,
-    #: so dark and colour share one and light has the other. A theme with no entry, or an
+    #: so dark and colour share one and light has the other. (3.13: colour has its own, the same
+    #: pillars on a TRANSPARENT ground, so the parchment shows round them; the black ground was
+    #: a black rectangle on the parchment.) A theme with no entry, or an
     #: entry not on the mat, falls back to BOARD.
     PAINTED_BOARDS = {"light": "pillar-match-board-light.png",
                       "dark": "pillar-match-board-dark.png",
-                      "colour": "pillar-match-board-dark.png"}
+                      "colour": "pillar-match-board-transparent.png"}
 
     @classmethod
     def board_for(cls, assets, mode: str) -> pathlib.Path:
