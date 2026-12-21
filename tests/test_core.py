@@ -13259,5 +13259,7 @@ class TheTileFilmsOf311Test(unittest.TestCase):
 
     def test_the_tile_films_do_not_blow_the_update_budget(self):
         total = sum(f.stat().st_size for m in self.MENUS for f in (ASSETS / m / "tiles").glob("*.webp"))
-        self.assertLess(total, 20 * 1024 * 1024, total)
+        # 3.17: 32MB, up from 20. The line-art sets (-mono, -mono-white) are 6.1MB of the 21MB;
+        # the whole release is about 650MB against a 1GiB cap, so this still guards a runaway.
+        self.assertLess(total, 32 * 1024 * 1024, total)
 

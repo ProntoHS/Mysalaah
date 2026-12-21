@@ -232,9 +232,31 @@ ACTIVE_TILES = 2
 WHOLE_FILM_SPEED = 75
 
 
-def tile_path(folder: Path, name: str, black: bool = False) -> Path:
-    """The small film of one tile: `<menu>/tiles/<tile>.webp`, or `<tile>-black.webp` on black."""
-    return folder / "tiles" / f"{name}{'-black' if black else ''}.webp"
+def tile_path(folder: Path, name: str, black: bool = False, mono: bool = False) -> Path:
+    """The small film of one tile: `<menu>/tiles/<tile>.webp`, or `<tile>-black.webp` on black.
+
+    3.17: and the one-ink line drawings for the light and dark themes: `<tile>-mono.webp` (black
+    line) and `<tile>-mono-white.webp` (white line)."""
+    return folder / "tiles" / f"{name}{mono_suffix(black) if mono else '-black' if black else ''}.webp"
+
+
+def mono_suffix(dark: bool) -> str:
+    """The one-ink drawings' name: black line for the light theme, white line for the dark."""
+    return "-mono-white" if dark else "-mono"
+
+
+def mono_of(film: Path, dark: bool) -> Path:
+    """The line-drawing twin of a see-through menu film (3.17): `menu-transparent.webp` and
+    `menu-transparent-black.webp` both become `menu-transparent-mono.webp` for the light theme and
+    `menu-transparent-mono-white.webp` for the dark, and the 1848x1008 film likewise. Found on disk."""
+    stem = film.stem[:-len("-black")] if film.stem.endswith("-black") else film.stem
+    return film.with_name(f"{stem}{mono_suffix(dark)}.webp")
+
+
+#: Whether the light and dark themes show the one-ink line drawings when the mat has them (3.17). The
+#: colour theme never does: it keeps the coloured drawings. A mat without the files shows the
+#: coloured ones in every theme, as it always has.
+MONO = True
 
 
 class Reel(QtCore.QObject):
@@ -401,6 +423,15 @@ class FilmSheet(QtWidgets.QWidget):
         if exact.is_file():
             see_through = exact
         spelled_here = words_path(sheet.parent, self.lang)
+        # 3.17: in the light and dark themes the one-ink line drawings, when the film AND every tile
+        # of this menu has one; else the coloured ones, so a half-updated mat looks like it did.
+        self.mono = False
+        if MONO and not palette().colour and see_through.is_file():
+            inked = mono_of(see_through, palette().dark)
+            if inked.is_file() and all(
+                    tile_path(sheet.parent, n, palette().dark, mono=True).is_file()
+                    for n in self.order):
+                see_through, self.mono = inked, True
         if SEE_THROUGH and see_through.is_file() and spelled_here.is_file():
             wanted, words, self.transparent = see_through, spelled_here, True
         elif palette().colour:
@@ -497,7 +528,10 @@ class FilmSheet(QtWidgets.QWidget):
         black = palette().dark
         found: dict[str, Reel] = {}
         for name in self.order:
-            path = tile_path(folder, name, black)
+            # Asked the old way when the menu is coloured, so anything standing in for tile_path with
+            # the old signature keeps working; the line-art ask is the only one that names mono.
+            path = (tile_path(folder, name, black, mono=True) if getattr(self, "mono", False)
+                    else tile_path(folder, name, black))
             if not path.is_file():
                 return {}
             image = QtGui.QImageReader(str(path)).read()

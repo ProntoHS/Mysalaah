@@ -55,9 +55,21 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def no_system_keyboard() -> None:
+    """3.17: the Pi's own pop-up keyboard sometimes opened by itself when a popup appeared.
+
+    The mat has its own keyboard (keys.py) and nothing in the app asks the system for one. Qt on
+    Wayland tells the desktop "a text field has focus" through its input-method plugin, and the
+    desktop answers by raising its keyboard. Naming the plain "compose" plugin, which does no
+    such telling, stops the app asking. Forced rather than defaulted, because the desktop session
+    may set its own."""
+    os.environ["QT_IM_MODULE"] = "compose"
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
+    no_system_keyboard()
     app = QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("Salaah")
     content = load(ASSETS)

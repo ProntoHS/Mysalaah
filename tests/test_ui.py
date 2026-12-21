@@ -36373,6 +36373,12 @@ class TheTransparentMenusOf310UiTest(unittest.TestCase):
     """3.10. One see-through film per menu in every theme; the black screen plays the black set; the
     words are the mat's own, in the theme's ink; the painted overlays are not drawn over it."""
 
+    def setUp(self):
+        # These pin which COLOURED film is chosen; the line-art choice has tests of its own.
+        import salaah.filmsheet as fs
+        fs.MONO = False
+        self.addCleanup(setattr, fs, "MONO", True)
+
     def window(self, theme, lang="en"):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme=theme, recitation=False, place="Bury", lang=lang),
@@ -36462,6 +36468,12 @@ class TheTransparentMenusOf310UiTest(unittest.TestCase):
 
 
 class TheExactSizeMenusOf310UiTest(unittest.TestCase):
+    def setUp(self):
+        # These pin which COLOURED film is chosen; the line-art choice has tests of its own.
+        import salaah.filmsheet as fs
+        fs.MONO = False
+        self.addCleanup(setattr, fs, "MONO", True)
+
     def test_the_words_are_scaled_once_to_the_size_they_are_drawn_at(self):
         from salaah.filmsheet import FilmSheet
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
@@ -36541,6 +36553,12 @@ class TheExactSizeMenusOf310UiTest(unittest.TestCase):
 
 class TheTileFilmsOf311Test(unittest.TestCase):
     """3.11: a menu plays one small film per tile, two at a time, the rest resting on frame 1."""
+
+    def setUp(self):
+        # These pin which COLOURED film is chosen; the line-art choice has tests of its own.
+        import salaah.filmsheet as fs
+        fs.MONO = False
+        self.addCleanup(setattr, fs, "MONO", True)
 
     def open(self, theme="light", corner="duas", lang="en", missing=None):
         import salaah.filmsheet as fs
@@ -37192,3 +37210,115 @@ class ThePostureTwinsOf315Test(unittest.TestCase):
         image = pix.toImage()
         self.assertTrue(image.hasAlphaChannel())
         self.assertEqual(0, image.pixelColor(2, 2).alpha(), "a black box is still behind the figure")
+
+
+class TheMonoMenusOf317Test(unittest.TestCase):
+    """3.17. The light and dark themes show one-ink line drawings of the menus, the colour theme
+    keeps the coloured ones, and a menu that lacks any of the new files keeps the coloured set."""
+
+    MENUS = ("knowledge", "knowledge-menu", "duas-menu", "hadith-menu", "children")
+
+    def window(self, theme):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_every_menu_has_both_inks_for_the_film_and_every_tile(self):
+        from salaah.filmsheet import tile_path, mono_suffix
+        for menu in self.MENUS:
+            folder = ASSETS / menu
+            names = sorted(p.name[:-5] for p in (folder / "tiles").glob("*.webp")
+                           if not p.name.endswith(("-black.webp", "-mono.webp", "-mono-white.webp")))
+            self.assertTrue(names, menu)
+            for dark in (False, True):
+                with self.subTest(menu=menu, dark=dark):
+                    self.assertTrue((folder / f"menu-transparent{mono_suffix(dark)}.webp").is_file())
+                    for name in names:
+                        self.assertTrue(tile_path(folder, name, dark, mono=True).is_file(), name)
+
+    def test_the_mono_drawings_use_one_ink_only(self):
+        from PIL import Image
+        for name, ink in (("menu-transparent-mono.webp", (0, 0, 0)),
+                          ("menu-transparent-mono-white.webp", (255, 255, 255))):
+            with self.subTest(name):
+                im = Image.open(ASSETS / "knowledge" / name)
+                im.seek(5)
+                px = im.convert("RGBA")
+                inks = {p[:3] for p in px.getdata() if p[3] > 0}
+                self.assertEqual({ink}, inks)
+
+    def test_light_and_dark_wear_the_line_drawings_and_colour_keeps_the_colour_ones(self):
+        import salaah.filmsheet as fs
+        fs.TILED = False
+        self.addCleanup(setattr, fs, "TILED", False)
+        for theme, mono, name in (("light", True, "-mono.webp"), ("dark", True, "-mono-white.webp"),
+                                  ("colour", False, "")):
+            with self.subTest(theme):
+                sheet = self.window(theme).side.corner.sheet
+                self.assertEqual(mono, sheet.mono)
+                played = sheet.film.fileName()
+                if mono:
+                    self.assertTrue(played.endswith(name), played)
+                    self.assertEqual(1, int(played.endswith("-mono-white.webp")) + int(played.endswith("-mono.webp")))
+                else:
+                    self.assertNotIn("-mono", played)
+
+    def test_the_tiles_of_the_main_menus_are_the_line_drawings_too(self):
+        import salaah.filmsheet as fs
+        fs.TILED = True
+        self.addCleanup(setattr, fs, "TILED", False)
+        for theme, ink in (("light", "-mono.webp"), ("dark", "-mono-white.webp")):
+            with self.subTest(theme):
+                sheet = self.window(theme).side.corner.sheet
+                self.assertTrue(sheet.tiled)
+                self.assertTrue(sheet.reels)
+                for name, reel in sheet.reels.items():
+                    self.assertTrue(str(reel.path).endswith(ink), (name, reel.path))
+        sheet = self.window("colour").side.corner.sheet
+        for reel in sheet.reels.values():
+            self.assertNotIn("-mono", str(reel.path))
+
+    def test_a_menu_missing_a_mono_tile_keeps_the_coloured_set_in_every_theme(self):
+        import salaah.filmsheet as fs
+        was = fs.tile_path
+
+        def lacking(folder, name, black=False, mono=False):
+            path = was(folder, name, black, mono)
+            return path.with_name("not-there.webp") if mono and name == "radio" else path
+        fs.tile_path = lacking
+        self.addCleanup(setattr, fs, "tile_path", was)
+        for theme in ("light", "dark"):
+            with self.subTest(theme):
+                self.assertFalse(self.window(theme).side.corner.sheet.mono)
+
+    def test_the_switch_turns_the_line_drawings_off(self):
+        import salaah.filmsheet as fs
+        fs.MONO = False
+        self.addCleanup(setattr, fs, "MONO", True)
+        self.assertFalse(self.window("light").side.corner.sheet.mono)
+
+
+class TheSystemKeyboardStaysAwayTest(unittest.TestCase):
+    def test_the_app_names_the_plain_input_method_before_it_starts(self):
+        import os
+        from salaah import main as m
+        was = os.environ.get("QT_IM_MODULE")
+        self.addCleanup(lambda: os.environ.pop("QT_IM_MODULE", None) if was is None
+                        else os.environ.__setitem__("QT_IM_MODULE", was))
+        os.environ["QT_IM_MODULE"] = "qtvirtualkeyboard"
+        m.no_system_keyboard()
+        self.assertEqual("compose", os.environ["QT_IM_MODULE"])
+
+    def test_main_calls_it_before_the_application_exists(self):
+        import inspect
+        from salaah import main as m
+        src = inspect.getsource(m.main)
+        self.assertLess(src.index("no_system_keyboard()"), src.index("QApplication("))
