@@ -327,6 +327,7 @@ class SurahList(QtWidgets.QWidget):
 
         arabic = QtWidgets.QLabel(surah.arabic)
         arabic.setObjectName("surahArabic")
+        arabic.setProperty("quran", True)     # the stylesheet makes these bigger and bolder (3.20)
         arabic.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         lay.addWidget(arabic)
         return b

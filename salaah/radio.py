@@ -72,6 +72,12 @@ LOGO_WIDE = 0.86
 LOGO_TALL = 0.74
 
 
+# THE FILL OF A STATION THAT IS NOT PLAYING, IN COLOUR (3.20). Near-black warmed towards the
+# page's ink teal (#20463F), as Harry asked in the mock-up: dark enough that the thin marks
+# (Mishary's line portrait, Radio Seerah's mosque, Inspire FM) keep the contrast black gave them.
+CARD_FILL = "#13231F"
+
+
 class StationBox(QtWidgets.QAbstractButton):
     """One station: a square with a bold white border and the station's mark in the middle.
 
@@ -176,7 +182,7 @@ class StationBox(QtWidgets.QAbstractButton):
         pen.setWidthF(edge)
         p.setPen(pen)
         if card:
-            idle = QtGui.QColor("#333333" if self.isDown() else "#000000")
+            idle = QtGui.QColor("#333333" if self.isDown() else CARD_FILL)
         else:
             idle = QtGui.QColor(c.pressed if self.isDown() else c.paper)
         p.setBrush(QtGui.QColor(BRICK) if self.isChecked() else idle)

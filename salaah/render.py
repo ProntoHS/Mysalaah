@@ -1294,12 +1294,36 @@ class ParallelText(QtWidgets.QWidget):
             p.setFont(latin_font)
             p.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.meaning_rtl
                                  else Qt.LayoutDirection.LeftToRight)
-            lit_words = set(self.lit_meaning(n)) | self.read_meaning(n)
+            now = set(self.lit_meaning(n))
+            lit_words = now | self.read_meaning(n)
+            big_font = self.current_font(latin_font)
             for i, word in enumerate(meaning):
                 p.setPen(red if i in lit_words else ink)
-                p.drawText(QtCore.QRect(meaning_x + word.x, y + meaning_dy + word.y,
-                                        word.width + 2, word.height), flags, word.text)
+                box = QtCore.QRect(meaning_x + word.x, y + meaning_dy + word.y,
+                                   word.width + 2, word.height)
+                if i in now:
+                    # THE WORD WHOSE TURN IT IS (3.20), bigger and bolder than the rest, centred
+                    # on the place it has so nothing moves; it goes back when its turn is over.
+                    # Harry: "it will help visually following the words on screen".
+                    p.setFont(big_font)
+                    wide = QtGui.QFontMetrics(big_font).horizontalAdvance(word.text) + 4
+                    box = QtCore.QRect(box.center().x() - wide // 2, box.y(), wide, box.height())
+                    p.drawText(box, int(Qt.AlignmentFlag.AlignHCenter)
+                               | int(Qt.AlignmentFlag.AlignVCenter), word.text)
+                    p.setFont(latin_font)
+                else:
+                    p.drawText(box, flags, word.text)
             y += height + int(px * self.ROW_GAP)
+
+    #: How much bigger the word being recited is drawn in the left column, and how bold.
+    CURRENT_GROW = 1.14
+    CURRENT_WEIGHT = 700
+
+    def current_font(self, base: QtGui.QFont) -> QtGui.QFont:
+        font = QtGui.QFont(base)
+        font.setPixelSize(max(base.pixelSize() + 1, int(round(base.pixelSize() * self.CURRENT_GROW))))
+        font.setWeight(QtGui.QFont.Weight(self.CURRENT_WEIGHT))
+        return font
 
     @staticmethod
     def across(rows) -> int:

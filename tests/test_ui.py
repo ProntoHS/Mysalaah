@@ -32728,7 +32728,9 @@ class TheEditsOf280Test(unittest.TestCase):
                 # A gap between words, or the end of a verse, must not take the trail away.
                 spread.highlight_at(1, None)
                 settle(2)
-                self.assertGreaterEqual(int((self.red_mask(spread) & ~before).sum()), sizes[3],
+                # 3.20: the word in its turn is drawn bigger and bolder, so the red is a little
+                # less once its turn is over; the trail has to stay, not stay the same size.
+                self.assertGreaterEqual(int((self.red_mask(spread) & ~before).sum()), sizes[3] * 0.9,
                                         "the trail went when the voice paused")
 
     def test_the_verses_before_it_are_red_all_through(self):
@@ -37545,3 +37547,165 @@ class TheEditsOf319Test(unittest.TestCase):
         for named in ("menu", "game", "prayer steps", "globe"):
             self.assertIn(named, art.what, "the art credit still reads as the Knowledge section only")
             self.assertIn(named, art.note)
+
+
+class TheEditsOf320Test(unittest.TestCase):
+    """3.20. Harry, 21 December 2026: teal radio tiles in colour; the after-prayer page no longer
+    shows the last page through it in colour; the word being recited is bigger and bolder in the
+    translation; space between the rows of buttons in the prayer day; larger Arabic surah names."""
+
+    def window(self, theme="colour", side=(600, 1024)):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(*side)
+        w.side.show()
+        w.tick()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    # radio
+
+    def tile_fill(self, w, playing=False):
+        w.radio_screen.reachable = True
+        w.radio_screen.ask_the_network = lambda: None
+        w.open_corner("radio")
+        settle(8)
+        box = w.radio_screen.boxes[0] if hasattr(w.radio_screen, "boxes") else \
+            [b for b in w.radio_screen.findChildren(QtWidgets.QAbstractButton)
+             if type(b).__name__ == "StationBox"][0]
+        box.setChecked(playing)
+        settle(3)
+        shot = box.grab().toImage()
+        return QtGui.QColor(shot.pixel(box.width() // 2, 22)).getRgb()[:3]
+
+    def test_a_station_that_is_not_playing_is_deep_teal_in_colour(self):
+        self.assertEqual((0x13, 0x23, 0x1F), self.tile_fill(self.window("colour")))
+
+    def test_a_playing_station_is_still_red_in_colour(self):
+        from salaah.ui import BRICK
+        c = QtGui.QColor(BRICK).getRgb()[:3]
+        self.assertEqual(c, self.tile_fill(self.window("colour"), playing=True))
+
+    def test_light_and_dark_tiles_are_as_they_were(self):
+        self.assertEqual((255, 255, 255), self.tile_fill(self.window("light")))
+        self.assertEqual((0, 0, 0), self.tile_fill(self.window("dark")))
+
+    # the after-prayer page
+
+    def test_the_pages_over_a_prayer_page_hide_it_in_colour(self):
+        w = self.window("colour")
+        for name in ("tasbih", "done", "ask"):
+            panel = getattr(w.slide, name)
+            with self.subTest(name):
+                panel.show()
+                settle(3)
+                shot = panel.grab().toImage()
+                self.assertEqual(255, shot.pixelColor(5, 5).alpha(),
+                                 f"the {name} page is see-through in colour: the last prayer "
+                                 "page shows through it")
+                self.assertEqual(255, shot.pixelColor(shot.width() - 6, shot.height() - 6).alpha())
+                panel.hide()
+
+    # the word whose turn it is
+
+    def text(self):
+        from salaah.render import Fonts, ParallelText
+        t = ParallelText(Fonts.arabic(), Fonts.english_family)
+        t.resize(1000, 300)
+        t.set_lines(["الحمد لله رب العالمين"], ["Praise be to Allah, Lord of all the worlds"])
+        return t
+
+    @staticmethod
+    def ink(widget):
+        shot = widget.grab().toImage()
+        bg = shot.pixelColor(2, 2)
+        return sum(1 for y in range(0, shot.height()) for x in range(0, shot.width() // 2)
+                   if shot.pixelColor(x, y) != bg)
+
+    def test_the_translation_word_in_its_turn_is_bigger_and_bolder(self):
+        t = self.text()
+        base = QtGui.QFont(t.meaning_family)
+        base.setPixelSize(20)
+        big = t.current_font(base)
+        self.assertGreaterEqual(big.pixelSize(), 22, "not clearly bigger")
+        self.assertGreaterEqual(big.weight(), 700)
+
+    def test_the_word_is_drawn_bigger_in_its_turn_and_goes_back_after(self):
+        t = self.text()
+        t.show()
+        settle(3)
+        plain = self.ink(t)
+        t.set_highlight((0, 0))
+        settle(2)
+        lit = self.ink(t)
+        t.set_highlight(None)
+        settle(2)
+        after = self.ink(t)
+        self.assertGreater(lit, plain, "the word in its turn is no bigger or bolder")
+        self.assertEqual(plain, after, "the word did not go back to normal after its turn")
+
+    def test_the_words_already_read_are_not_enlarged(self):
+        t = self.text()
+        t.show()
+        settle(3)
+        t.set_highlight((0, 3))
+        t.set_progress((0, 3))
+        settle(2)
+        one = self.ink(t)
+        t.set_highlight(None)
+        settle(2)
+        # only the trail of read words is left (red, normal size): fewer ink pixels than with
+        # the current word enlarged
+        self.assertLess(self.ink(t), one)
+
+    # the prayer day's panel
+
+    def test_the_prayer_day_rows_are_apart(self):
+        from salaah.prayer_day_journey import CONTROL_ROW_GAP
+        w = self.window("dark", side=(1080, 1920))
+        w.open_a_game("game")
+        settle()
+        screen = w.games["game"]
+        panel = screen.companion
+        panel.resize(1080, 1920)
+        settle(3)
+        top = screen.difficulty_button.mapTo(panel, QtCore.QPoint(0, 0)).y() + \
+            screen.difficulty_button.height()
+        below = screen.new_button.mapTo(panel, QtCore.QPoint(0, 0)).y()
+        self.assertGreaterEqual(below - top, w.side_px(CONTROL_ROW_GAP) + w.side_px(10),
+                                "no more room between the mode/level row and new game/exit "
+                                "than between any two buttons")
+        self.assertGreaterEqual(CONTROL_ROW_GAP, 30)
+
+    # the surah names
+
+    def test_the_arabic_surah_names_in_the_quran_list_are_bigger_and_bolder(self):
+        w = self.window("light")
+        w.open_corner("quran")
+        settle(8)
+        names = [x for x in w.findChildren(QtWidgets.QLabel)
+                 if x.objectName() == "surahArabic" and x.property("quran")]
+        self.assertEqual(114, len(names))
+        self.assertGreaterEqual(names[0].font().pixelSize(), 40)
+        self.assertGreaterEqual(names[0].font().weight(), 700)
+
+    def test_the_du_a_lists_are_not_changed_by_it(self):
+        w = self.window("light")
+        for section in ("duas", "kalima", "hadith"):
+            listing = w.section_lists[section]
+            w.corner_screen.setCurrentWidget(listing)
+            listing.show_only(None)
+            settle(8)
+            names = [x for x in listing.findChildren(QtWidgets.QLabel)
+                     if x.objectName() == "surahArabic"]
+            self.assertTrue(names, f"no rows on the {section} list to look at")
+            self.check_not_quran(names)
+
+    def check_not_quran(self, names):
+        for x in names:
+            self.assertFalse(x.property("quran"))
+            self.assertEqual(34, x.font().pixelSize())

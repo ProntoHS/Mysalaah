@@ -1807,6 +1807,23 @@ class TopBar(QtWidgets.QWidget):
         self.place_centre()         # which places the ring too
 
 
+class Cover(QtWidgets.QWidget):
+    """A panel that lies over a page and must hide it. In colour the stylesheet's paper is
+    transparent, so such a panel has to paint the parchment itself or the page shows through."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+
+    def paintEvent(self, ev):
+        if theme.is_colour():
+            p = QtGui.QPainter(self)
+            parchment.paint(p, self.rect(), parchment.MAIN)
+            p.end()
+            return
+        super().paintEvent(ev)
+
+
 class PrayerPage(QtWidgets.QWidget):
     """The prayer screen: Arabic above English on the left, posture figure on the right.
     Tapping or clicking the start third goes back, the rest goes forward."""
@@ -1872,10 +1889,10 @@ class PrayerPage(QtWidgets.QWidget):
         self.dim.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.dim.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.dim.hide()
-        self.done = QtWidgets.QWidget(self)
+        self.done = Cover(self)
         self.done.setObjectName("done")
         self.done.hide()
-        self.ask = QtWidgets.QWidget(self)
+        self.ask = Cover(self)
         self.ask.setObjectName("done")
         self.ask.hide()
         # A fardh prayer ends on the counted dhikr. Nothing else ends on anything.
@@ -3418,6 +3435,11 @@ class MainWindow(QtWidgets.QWidget):
             QLabel#surahMeaning {{ font-size:{px(20 * grew)}px; color:{c.stone}; }}
             QLabel#surahArabic {{ font-family:'{Fonts.arabic(self.settings.arabic_font)}';
                                   font-size:{px(34 * grew)}px; color:{c.strong}; }}
+            /* THE ARABIC SURAH NAMES IN THE QUR'AN LIST, bigger and bolder (3.20). Harry, 21 Dec
+               2026: "a little too small, make them just a little bigger & bolder". Only the
+               Qur'an's rows, which say so with the property; the du'a and hadith lists share
+               the rule above and were not asked about. 34 -> 40, bold. */
+            QLabel#surahArabic[quran="true"] {{ font-size:{px(40 * grew)}px; font-weight:bold; }}
             /* A THIN BORDER ROUND THE SURAH'S NAME since 2.74 -- Harry, 9 December 2026:
                "the surah name should have a thin border around it." The ink colour, so it
                turns white with the words after dark; two pixels, the page's thin line. */

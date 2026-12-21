@@ -40,6 +40,8 @@ ANSWER_TALL = 81
 #: question wraps to a third line -- against 341px in English and 411 in Urdu. Measured in all
 #: ten, at the hardest level, rather than looked at in one.
 ANSWER_GAP = 22
+#: Extra height between the mode/level row and the new game/exit row, at 1080p panel pixels.
+CONTROL_ROW_GAP = 34
 #: And the lettering on them, likewise half again -- 30 lands on the same 56px every other
 #: panel's buttons use, so the number is both what was asked for and what already works.
 ANSWER_FONT = 30
@@ -485,6 +487,11 @@ class Screen(QtWidgets.QWidget):
         self.difficulty_button.clicked.connect(self.cycle_difficulty)
         selectors.addWidget(self.difficulty_button, 1)
         layout.addLayout(selectors)
+        # SPACE BETWEEN THE MODE AND LEVEL BUTTONS AND THE NEW GAME AND EXIT BELOW THEM (3.20).
+        # Harry, 21 Dec 2026: "give some vertical space between [them] and the buttons below",
+        # a wrong press being easy where two rows sit 10 px apart. It comes on top of the
+        # layout's own spacing.
+        layout.addSpacing(self.win.side_px(CONTROL_ROW_GAP))
 
         controls = QtWidgets.QHBoxLayout()
         controls.setSpacing(self.win.side_px(10))

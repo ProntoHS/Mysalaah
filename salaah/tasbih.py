@@ -177,6 +177,19 @@ class TasbihScreen(QtWidgets.QWidget):
         lay.addWidget(self.beads, 8)
         lay.addWidget(self.tahlil, 3)
 
+    def paintEvent(self, ev):
+        """IN COLOUR THE PAPER IS TRANSPARENT (the window paints the parchment behind every
+        page), and this screen lies over the last prayer page, so the last page showed through
+        it: Harry, 21 Dec 2026, "visually its a mix of the last page & the new page". So here
+        it paints the parchment itself, over what is under it. Light and dark are filled."""
+        if palette().colour:
+            from . import parchment
+            p = QtGui.QPainter(self)
+            parchment.paint(p, self.rect(), parchment.MAIN)
+            p.end()
+            return
+        super().paintEvent(ev)
+
     def follow_theme(self) -> None:
         pal = self.palette()
         pal.setColor(QtGui.QPalette.ColorRole.Window, paper())
