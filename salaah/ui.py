@@ -5173,6 +5173,13 @@ class MainWindow(QtWidgets.QWidget):
         """
         if not self.settings.azaan:
             return
+        # 3.18: NO CALL WHILE AN UPDATE IS BEING INSTALLED. One sounded during an install once.
+        # It did no harm, but the install owns this thread and the screen, and a call opening its
+        # own box and sound over "Installing update..." is one more thing in the way. Nothing is
+        # marked as called, so if the update fails the call still goes out inside the grace
+        # period and is skipped, as any late call is, after it.
+        if self.updating:
+            return
         now = datetime.now()
         times = self.prayer_times(now)
         for prayer in PRAYERS:
@@ -5188,13 +5195,16 @@ class MainWindow(QtWidgets.QWidget):
                 self.call_to_prayer(prayer)
                 return
 
+    #: True from the moment an update starts downloading until it has failed or the app restarts.
+    updating = False
+
     def call_to_prayer(self, prayer: str) -> None:
         """Wake the mat, say whose time it is, and give the call.
 
         Nothing happens if somebody is already praying. A call over the top of the prayer it is
         calling for would be absurd, and it is the one moment when an interruption is worst.
         """
-        if self.playing:
+        if self.playing or self.updating:
             return
         # Wherever it was -- asleep, in Settings, at the front door -- the call takes it to the
         # mosque. Waking on its own now comes back at the front door, so this can no longer
@@ -8341,6 +8351,11 @@ class MainWindow(QtWidgets.QWidget):
         the whole update path, including the swap, assumes it owns the app.
         """
         from .update import Refused, install
+        # 3.18: no call to prayer from here until the update has failed or the app has restarted;
+        # and one already sounding is stopped, so nothing talks over the install.
+        self.updating = True
+        if self.call_box is not None or self.call.playing:
+            self.end_the_call()
         self.say(self.t("update.downloading", number=release.version))
         # THE HOURGLASS IS TURNED BY THE DOWNLOAD ITSELF. Nothing of ours can move while
         # install() has this thread, so a timer-driven spinner would be frozen for the whole
@@ -8364,6 +8379,7 @@ class MainWindow(QtWidgets.QWidget):
         except Refused as why:
             # Nothing has been changed: install() only swaps once everything has checked out.
             self.put_the_glass_away()
+            self.updating = False
             return self.done_saying(self.t("update.failed", why=str(why)))
         # NOTHING IS TURNING IT FROM HERE ON, so it goes. A still hourglass over "could not
         # update" or "starting the new version" is the frozen-spinner fault this was built to

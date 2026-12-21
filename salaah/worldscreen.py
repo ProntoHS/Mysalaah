@@ -41,6 +41,9 @@ from .globe import Globe, KAABA
 from .qt import QtCore, QtGui, QtWidgets, Qt
 from .theme import palette
 
+#: 3.18: the line-art globes for the light and dark themes, when their files are there.
+MONO = True
+
 
 @dataclass(frozen=True)
 class Mat:
@@ -119,7 +122,7 @@ class TurningWorld(QtWidgets.QWidget):
         """
         if not self.globe.there:
             return
-        wanted = film_now(self.globe.film)
+        wanted = self.film_for_now()
         movie = QtGui.QMovie(str(wanted))
         if not movie.isValid() or movie.frameCount() < 2:
             return
@@ -138,14 +141,30 @@ class TurningWorld(QtWidgets.QWidget):
             was.setParent(None)
             was.deleteLater()
         movie.jumpToFrame(0)
-        self.turns = how_it_turns(movie.currentPixmap())
+        # The line drawings are already drawn in the right ink for their theme (black for light,
+        # white for dark), so they are never turned inside out as the black-on-white film was.
+        self.turns = KEEP if wanted.name.startswith("globe-mono") else how_it_turns(movie.currentPixmap())
         self.showing_colour = palette().colour
+        self.showing_dark = palette().dark
         if self.isVisible():
             movie.start()
 
+    def film_for_now(self) -> Path:
+        """3.18: the colour theme turns the painted earth; light turns a black line drawing of
+        it and dark a white one. The line drawings are rendered with the SAME geometry as the
+        painting (globe.json), so the line to the Kaaba lands on the badge in all three. A mat
+        without the new files keeps the painting."""
+        if MONO and not palette().colour:
+            inked = self.globe.folder / ("globe-mono-white.webp" if palette().dark
+                                         else "globe-mono.webp")
+            if inked.is_file():
+                return inked
+        return film_now(self.globe.film)
+
     def follow_theme(self) -> None:
-        """The colour theme turns a different earth; light and dark share one."""
-        if self.showing_colour != palette().colour:
+        """The colour theme turns the painted earth; light and dark each turn a line drawing."""
+        if (self.showing_colour != palette().colour
+                or getattr(self, "showing_dark", None) != palette().dark):
             self.open_film()
         self.update()
 

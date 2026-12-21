@@ -15297,6 +15297,12 @@ class TheGlobeOf300Test(unittest.TestCase):
     others on the mat."
     """
 
+    def setUp(self):
+        # These pin the PAINTED earth; the line-art globes have tests of their own (3.18).
+        import salaah.worldscreen as ws
+        ws.MONO = False
+        self.addCleanup(setattr, ws, "MONO", True)
+
     def screen(self, theme="light"):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
                        Settings(theme=theme, place="Bury", latitude=53.593, longitude=-2.298),
@@ -15699,6 +15705,9 @@ class WorldScreenTest(unittest.TestCase):
         """3.00: the globe is drawn in colour, so the dark screen no longer turns it inside out
         (the black and white one was inverted there). Light and dark show the same picture,
         and it is a picture of the world on both, not a grey wash."""
+        import salaah.worldscreen as ws
+        ws.MONO = False      # 3.18: this is about the painted earth; the line drawings differ by design
+        self.addCleanup(setattr, ws, "MONO", True)
         seen = {}
         for theme in ("dark", "light"):
             w = self.window(theme=theme)
@@ -29004,7 +29013,9 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         import numpy as np
         # 3.00: the globe is one coloured film for every theme (it was black and white on light and
         # dark), so the sea is blue on all three and none of them turns it over.
-        for mode, wanted in (("light", True), ("dark", True), ("colour", True)):
+        # 3.18: light and dark now turn a one-ink line drawing (hardly any colour on it but the
+        # mat's red line); only the colour theme turns the painted earth.
+        for mode, wanted in (("light", False), ("dark", False), ("colour", True)):
             with self.subTest(mode):
                 w = self.mat(mode, size=(1280, 720))
                 w.open_world()
@@ -37322,3 +37333,137 @@ class TheSystemKeyboardStaysAwayTest(unittest.TestCase):
         from salaah import main as m
         src = inspect.getsource(m.main)
         self.assertLess(src.index("no_system_keyboard()"), src.index("QApplication("))
+
+
+class TheLineArtGlobeOf318Test(unittest.TestCase):
+    """3.18: light turns a black line drawing of the earth, dark a white one, colour the painting."""
+
+    def screen(self, theme):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, place="Bury", latitude=53.593, longitude=-2.298),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1024, 600)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        w.tick()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        w.open_world()
+        settle(4)
+        globe = w.world_screen.world
+        globe.film.stop()
+        return w, globe
+
+    def test_each_theme_turns_its_own_earth(self):
+        for theme, name in (("light", "globe-mono.webp"), ("dark", "globe-mono-white.webp"),
+                            ("colour", "globe-parchment.webp")):
+            with self.subTest(theme):
+                _w, globe = self.screen(theme)
+                played = Path(globe.film.fileName()).name
+                if theme == "colour":
+                    self.assertNotIn("globe-mono", played)
+                else:
+                    self.assertEqual(name, played)
+                    self.assertEqual("keep", globe.turns, "a drawing in its own ink is not turned over")
+                self.assertEqual(120, globe.film.frameCount())
+
+    def test_the_two_films_are_one_ink_each_and_the_same_drawing(self):
+        from PIL import Image
+        black = Image.open(ASSETS / "world" / "globe-mono.webp")
+        white = Image.open(ASSETS / "world" / "globe-mono-white.webp")
+        for at in (0, 60, 119):
+            black.seek(at)
+            white.seek(at)
+            b, w = black.convert("RGBA"), white.convert("RGBA")
+            self.assertEqual((600, 600), b.size)
+            self.assertEqual(b.getchannel("A").tobytes(), w.getchannel("A").tobytes())
+            self.assertEqual({(0, 0, 0)}, {p[:3] for p in b.getdata() if p[3]})
+            self.assertEqual({(255, 255, 255)}, {p[:3] for p in w.getdata() if p[3]})
+
+    def test_changing_between_light_and_dark_while_the_globe_is_up_swaps_the_film(self):
+        w, globe = self.screen("light")
+        self.assertEqual("globe-mono.webp", Path(globe.film.fileName()).name)
+        w.set_theme("dark")
+        settle(3)
+        self.assertEqual("globe-mono-white.webp", Path(globe.film.fileName()).name)
+
+    def test_a_mat_without_the_new_films_keeps_the_painting(self):
+        import salaah.worldscreen as ws
+        ws.MONO = False
+        self.addCleanup(setattr, ws, "MONO", True)
+        _w, globe = self.screen("light")
+        self.assertEqual("globe.gif", Path(globe.film.fileName()).name)
+        self.assertEqual("keep", globe.turns)
+
+
+class NoCallToPrayerDuringAnUpdateTest(unittest.TestCase):
+    """3.18: the call is not given while an update is installing."""
+
+    def window(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en", azaan=True),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1024, 600)
+        w.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def test_a_call_asked_for_during_an_update_does_nothing(self):
+        w = self.window()
+        w.updating = True
+        w.call_to_prayer("fajr")
+        self.assertFalse(w.calling)
+        self.assertFalse(w.call.playing)
+
+    def test_the_hour_check_leaves_the_prayer_uncalled_while_updating(self):
+        from datetime import datetime, time
+        w = self.window()
+        now = datetime.now()
+        w.prayer_times = lambda _n: {"fajr": time(now.hour, now.minute, 0)}
+        w.called = {}
+        w.updating = True
+        w.check_the_hour()
+        self.assertEqual({}, w.called, "the call was marked as made though it was not given")
+
+    def test_a_call_is_given_again_when_no_update_is_running(self):
+        w = self.window()
+        self.assertFalse(w.updating)
+        w.call_to_prayer("fajr")
+        self.assertTrue(w.calling)
+
+    def test_a_failed_update_lets_the_call_through_again(self):
+        from salaah import update as updater
+        w = self.window()
+
+        def refuse(*a, **k):
+            raise updater.Refused("no")
+        was = updater.install
+        updater.install = refuse
+        self.addCleanup(setattr, updater, "install", was)
+
+        class R:
+            version, bytes, notes = "9.99", 0, ""
+        w.apply_update(R())
+        self.assertFalse(w.updating)
+
+    def test_starting_an_update_sets_the_flag_and_stops_a_call_that_is_sounding(self):
+        from salaah import update as updater
+        w = self.window()
+        w.call_to_prayer("fajr")
+        self.assertTrue(w.calling)
+        seen = {}
+
+        def install(*a, **k):
+            seen["updating"] = w.updating
+            seen["calling"] = w.calling
+            raise updater.Refused("stop here")
+        was = updater.install
+        updater.install = install
+        self.addCleanup(setattr, updater, "install", was)
+
+        class R:
+            version, bytes, notes = "9.99", 0, ""
+        w.apply_update(R())
+        self.assertEqual({"updating": True, "calling": False}, seen)
