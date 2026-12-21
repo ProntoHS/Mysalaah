@@ -37620,21 +37620,23 @@ class TheEditsOf320Test(unittest.TestCase):
         return t
 
     @staticmethod
-    def ink(widget):
+    def ink(widget, side="arabic"):
+        """Pixels that are not the page, in the Arabic half (right) or the translation (left)."""
         shot = widget.grab().toImage()
         bg = shot.pixelColor(2, 2)
-        return sum(1 for y in range(0, shot.height()) for x in range(0, shot.width() // 2)
-                   if shot.pixelColor(x, y) != bg)
+        half = shot.width() // 2
+        xs = range(half, shot.width()) if side == "arabic" else range(0, half)
+        return sum(1 for y in range(0, shot.height()) for x in xs if shot.pixelColor(x, y) != bg)
 
-    def test_the_translation_word_in_its_turn_is_bigger_and_bolder(self):
+    def test_the_arabic_word_in_its_turn_has_a_bigger_bolder_face(self):
         t = self.text()
-        base = QtGui.QFont(t.meaning_family)
-        base.setPixelSize(20)
+        base = QtGui.QFont(t.arabic_family)
+        base.setPixelSize(50)
         big = t.current_font(base)
-        self.assertGreaterEqual(big.pixelSize(), 22, "not clearly bigger")
-        self.assertGreaterEqual(big.weight(), 700)
+        self.assertGreaterEqual(big.pixelSize(), 55, "not clearly bigger")
+        self.assertGreater(big.weight(), 700, "not bolder than the Arabic already is")
 
-    def test_the_word_is_drawn_bigger_in_its_turn_and_goes_back_after(self):
+    def test_the_arabic_word_is_drawn_bigger_in_its_turn_and_goes_back_after(self):
         t = self.text()
         t.show()
         settle(3)
@@ -37645,21 +37647,33 @@ class TheEditsOf320Test(unittest.TestCase):
         t.set_highlight(None)
         settle(2)
         after = self.ink(t)
-        self.assertGreater(lit, plain, "the word in its turn is no bigger or bolder")
+        self.assertGreater(lit, plain, "the Arabic word in its turn is no bigger or bolder")
         self.assertEqual(plain, after, "the word did not go back to normal after its turn")
 
-    def test_the_words_already_read_are_not_enlarged(self):
+    def test_the_translation_is_not_enlarged(self):
+        """Harry: "i didnt want the translation of the word to get bigger, just the arabic"."""
         t = self.text()
         t.show()
         settle(3)
-        t.set_highlight((0, 3))
-        t.set_progress((0, 3))
+        plain = self.ink(t, "translation")
+        for word in range(4):
+            t.set_highlight((0, word))
+            settle(2)
+            # red and ink antialias a little differently, so not to the pixel; enlarged and bold
+            # would be a quarter more
+            self.assertAlmostEqual(plain, self.ink(t, "translation"), delta=plain * 0.02,
+                                   msg=f"the translation changed size while Arabic word {word} was lit")
+
+    def test_the_arabic_words_already_read_are_not_enlarged(self):
+        t = self.text()
+        t.show()
+        settle(3)
+        t.set_highlight((0, 2))
+        t.set_progress((0, 2))
         settle(2)
         one = self.ink(t)
         t.set_highlight(None)
         settle(2)
-        # only the trail of read words is left (red, normal size): fewer ink pixels than with
-        # the current word enlarged
         self.assertLess(self.ink(t), one)
 
     # the prayer day's panel
