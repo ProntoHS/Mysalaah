@@ -226,13 +226,19 @@ class DuaBoard(QtWidgets.QWidget):
         head.addWidget(self.balance)
         head.addStretch(1)
         self.title = QtWidgets.QLabel("")
-        self.title.setObjectName("namePlate")
+        # THE HEADING WEARS THE KALIMA'S (3.19): no white plate, a thin ring in the theme's ink on
+        # the page itself. Harry, 21 December 2026: "in any hadith or du'a page, its topic is
+        # headed in black in a white text box. I don't want the white, it should be a transparent
+        # background and black box like, give it the same style as the headings in the kalima
+        # pages". #boardHead is #readerTitle's rule; see stylesheet() in ui.py.
+        self.title.setObjectName("boardHead")
         self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        head.addWidget(self.title)
+        head.addWidget(self.title, 0, Qt.AlignmentFlag.AlignVCenter)
         head.addStretch(1)
         pair = QtWidgets.QHBoxLayout()
         pair.setContentsMargins(0, 0, 0, 0)
-        pair.setSpacing(window.px(14))
+        # 12, as between the pair on a kalima page's own bar.
+        pair.setSpacing(window.px(12))
         pair.addWidget(self.earlier)
         pair.addWidget(self.later)
         head.addLayout(pair)
@@ -240,9 +246,20 @@ class DuaBoard(QtWidgets.QWidget):
         # du'aa menu, move <> button to right edge as possible." Only the pair's side gives its
         # margin up; the heading is centred on what is left, and the cards below keep theirs. In
         # Urdu the pair is at the left and the margin that gives is the left one.
-        margins = [window.px(20), window.px(10), window.px(20), 0]
+        #
+        # THE PAIR IS THE KALIMA PAGE'S, IN SIZE AND PLACE (3.19). Harry, 21 December 2026: "the
+        # <> buttons for both should be same size and location as the individual kalima pages."
+        # Size is the reading bar's 64 (ui.py, BOARD_ARROW); place is the same top margin and a
+        # row as tall as that page's bar, which is as tall as its play button, RECITE_SHARE of
+        # the arrows, with the arrows centred in it.
+        margins = [window.px(20), window.px(8), window.px(20), 0]
         margins[0 if window.pack.rtl else 2] = edge_px(window)
         head.setContentsMargins(*margins)
+        from .reading import READING_TEXT_SIZE_PX, RECITE_SHARE
+        self.bar_height = int(window.px(READING_TEXT_SIZE_PX) * RECITE_SHARE)
+        head.addSpacerItem(QtWidgets.QSpacerItem(0, self.bar_height,
+                                                 QtWidgets.QSizePolicy.Policy.Fixed,
+                                                 QtWidgets.QSizePolicy.Policy.Fixed))
         outer.addLayout(head)
 
         self.scroll = QtWidgets.QScrollArea()
@@ -341,7 +358,7 @@ class DuaBoard(QtWidgets.QWidget):
         # The blank that keeps the heading in the middle of the screen is whatever the pair
         # of arrows takes up. Asked of them rather than worked out, so it stays right at any
         # size, and set here because this runs whenever the pair might have changed.
-        wide = self.earlier.sizeHint().width() + self.later.sizeHint().width() + self.win.px(14)
+        wide = self.earlier.sizeHint().width() + self.later.sizeHint().width() + self.win.px(12)
         self.balance.setFixedWidth(wide)
 
     def show_only(self, cat: str | None, heading: str = "") -> None:

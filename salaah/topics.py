@@ -143,7 +143,7 @@ def name_at(grid: dict | None, x: float, y: float, pad: int = 8) -> int | None:
     In the PICTURE's own pixels, not the screen's: the screen scales the picture to its width,
     so the caller turns a touch into picture pixels first and this is the same question on every
     screen. [pad] makes each tile a little larger than its border, into the gap between tiles
-    (which is 18 px), so a finger that lands on the edge still counts; it is under half the gap,
+    (which is 20 px), so a finger that lands on the edge still counts; it is under half the gap,
     so no touch can belong to two names.
     """
     if not grid:

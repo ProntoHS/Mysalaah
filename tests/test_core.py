@@ -11613,7 +11613,7 @@ class TheTilesOf287Test(unittest.TestCase):
         from PIL import Image
         grid = self.index()["all"]
         wide, high = Image.open(self.long_picture()).size
-        self.assertEqual((1920, 4806), (wide, high))
+        self.assertEqual((2058, 5394), (wide, high))
         self.assertEqual([wide, high], grid["size"])
         self.assertEqual(5, len(grid["cols"]))
         self.assertEqual(20, len(grid["rows"]))

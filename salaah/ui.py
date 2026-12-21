@@ -643,10 +643,10 @@ DOT_PX = 80
 #: keeping the same air above and below -- the type sizes beside it in stylesheet() are the
 #: same step, applied by hand so each one lands on a whole pixel.
 BIGGER_ON_THE_PRAYER_STRIP = 7 / 6
-# The pair of chevrons that walks a board's cards, at 1080p. Bigger than the reading bar's
-# 64, which is what Harry asked for -- a board is read standing in front of it, where the
-# reading bar is a bar on a screen you are already close to.
-BOARD_ARROW = 88
+# The pair of chevrons that walks a board's cards, at 1080p. It was 88, bigger than the reading
+# bar's 64 ("a board is read standing in front of it"). Harry, 21 December 2026: "the <> buttons
+# for both should be same size and location as the individual kalima pages" -- so the same 64.
+BOARD_ARROW = READING_TEXT_SIZE_PX
 STONE = "#6B737A"
 LINE = "#D9DCD6"
 MINT = "#3C8D6B"
@@ -3180,6 +3180,11 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#keyDone {{ background:{LAPIS}; color:white; border:none;
                                    border-radius:{px(10)}px; font-size:{px(32)}px;
                                    font-weight:bold; }}
+            /* The du'a and hadith boards' heading (3.19): the kalima page's ring, on the page. */
+            QLabel#boardHead {{ font-size:{px(30)}px; font-weight:bold; color:{c.strong};
+                                background:transparent;
+                                border:{px(2)}px solid {c.ink}; border-radius:{px(10)}px;
+                                padding:{px(6)}px {px(16)}px; }}
             QLabel#namePlate {{ background:white; color:black; font-size:{px(52)}px;
                               font-weight:bold; padding:{px(14)}px {px(48)}px; }}
             /* The same plate as a frame, for the prayer names, which need two fonts on it:
@@ -3469,6 +3474,9 @@ class MainWindow(QtWidgets.QWidget):
                instead of grey". The chevron inside is drawn: see ArrowButton. */
             QPushButton#turnBoard {{ background:{BRICK}; color:white; border:none;
                                      border-radius:{px(10)}px;
+                                     /* The type is #turnPage's, because it is the type that
+                                        gives that button its width (3.19). */
+                                     font-size:{px(36)}px; font-weight:bold;
                                      min-width:{px(BOARD_ARROW)}px;
                                      min-height:{px(BOARD_ARROW)}px;
                                      padding:0px {px(16)}px; }}

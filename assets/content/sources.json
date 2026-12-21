@@ -12,7 +12,13 @@
    "what": "Hadith of Sahih al-Bukhari and Sahih Muslim",
    "publisher": "the hadith-api dataset",
    "where": "github.com/fawazahmed0/hadith-api",
-   "note": "Public domain (Unlicense). Arabic and English matched to each other by hadith number."
+   "note": "Public domain (Unlicense). Arabic and English matched to each other by hadith number. The English is the translation that circulates with these collections."
+  },
+  {
+   "what": "The sayings in the Du'as section, in Arabic",
+   "publisher": "the 'hadith' package, nine collections",
+   "licence": "MIT",
+   "note": "The Arabic was lifted from this package and then found again in the hadith-api dataset above, which had no part in the lift. The English is a plain rendering written for this app, not a published translation. A draft: it has not been reviewed by a scholar."
   },
   {
    "what": "Arabic faces: Scheherazade New, Noto Naskh Arabic, Amiri",
@@ -52,9 +58,9 @@
    "note": "Voice Fahad, on a paid ElevenLabs plan. Pronunciation has not been reviewed by anyone qualified. See assets/audio/README.md."
   },
   {
-   "what": "The pictures and little films in the Knowledge section",
+   "what": "The pictures and little films throughout the mat: the Knowledge section, every menu, the children's games, the prayer steps, the call to prayer and the world globe",
    "publisher": "Made for MySalaah by Phantom Interactive with AI image and animation tools",
-   "note": "The name pictures, the kalima pictures, the pillars and the animated pictures beside the life of the Prophet and Ramadan and fasting."
+   "note": "The name pictures, the kalima pictures, the pillars and the animated pictures beside the life of the Prophet and Ramadan and fasting, and the menus, games, prayer steps, muezzin and globe. Some are painted and some are line drawings of the same pictures, one for each theme."
   },
   {
    "what": "Faces for Bengali, Hindi and Chinese: Noto Sans Bengali, Devanagari and SC",

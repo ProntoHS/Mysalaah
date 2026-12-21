@@ -10681,17 +10681,15 @@ class AzaanScreenTest(unittest.TestCase):
             missing = [lang for lang in langs if not line.get("text", {}).get(lang, "").strip()]
             self.assertEqual([], missing, f"{line['key']} has no meaning in {missing}")
 
-    def test_the_call_covers_the_screen_but_for_the_strip(self):
+    def test_the_call_covers_the_whole_screen(self):
         """It was 88% by 92% -- a box on top of the mat with prayer times showing round the
-        edge. The call is not a message about something else happening; it is what the mat is
-        doing, so it takes the screen. All but the strip across the top, which Harry asked to
-        keep in 1.69: during the call that is the one thing worth seeing behind it."""
+        edge, then (1.69) all but the strip across the top. Since 3.19 the strip goes too:
+        Harry, 21 December 2026, "make it full screen completely"."""
         w = self.window()
         b = self.box(w)
-        strip = w.banner_height()
-        self.assertEqual(QtCore.QSize(w.width(), w.height() - strip), b.size(),
-                         "the call is still a box in the middle of the screen")
-        self.assertEqual(QtCore.QPoint(w.x(), w.y() + strip), b.pos())
+        self.assertEqual(QtCore.QSize(w.width(), w.height()), b.size(),
+                         "the call is not the whole screen")
+        self.assertEqual(QtCore.QPoint(w.x(), w.y()), b.pos())
 
     def test_stop_is_the_update_rectangle_in_the_top_corner(self):
         """REWRITTEN AT 2.74. It was "a big square"; Harry, 9 December 2026: "make stop button
@@ -15284,7 +15282,7 @@ class CalledWordsTest(unittest.TestCase):
         parent, and a fraction is the kind of thing that works at one size and not another."""
         b = self.box(1024, 600)
         self.assertEqual(1024, b.width())
-        self.assertEqual(600 - b.parentWidget().banner_height(), b.height(),
+        self.assertEqual(600, b.height(),
                          "a small screen does not get the same treatment as the mat's own")
 
 
@@ -18322,7 +18320,7 @@ class SayingsMenuTest(unittest.TestCase):
         w.open_saying_category("hereafter")
         settle()
         self.assertEqual(w.t("saying.hereafter"), w.hadith_board.title.text())
-        self.assertEqual("namePlate", w.hadith_board.title.objectName())
+        self.assertEqual("boardHead", w.hadith_board.title.objectName())
 
     def test_backing_out_of_a_saying_returns_to_the_heading_it_came_from(self):
         w = self.window()
@@ -21688,8 +21686,9 @@ class DrawnChevronTest(unittest.TestCase):
                                        f"{name}: the mark is {tall}px tall in a "
                                        f"{button.height()}px button")
 
-    def test_the_boards_pair_is_red_and_bigger_than_the_reading_bars(self):
-        """Harry: "they should also be in a red box instead of grey"."""
+    def test_the_boards_pair_is_red_and_the_reading_bars_size(self):
+        """Harry: "they should also be in a red box instead of grey". 3.19: and the same size as
+        the kalima page's arrows, which were what he pointed at (the board's were bigger)."""
         from salaah.ui import BRICK
         w = self.window()
         pairs = self.pairs(w)
@@ -21699,8 +21698,10 @@ class DrawnChevronTest(unittest.TestCase):
                 red = self.ink(live, BRICK)
                 self.assertGreater(red, live.width() * live.height() * 0.5,
                                    f"{name}: the box is not red")
-                self.assertGreater(live.height(), w.reader.later.height(),
-                                   f"{name}: no bigger than the reading bar's")
+                self.assertEqual(live.height(), w.reader.later.height(),
+                                 f"{name}: not the reading bar's size")
+                self.assertEqual(live.width(), w.reader.later.width(),
+                                 f"{name}: not the reading bar's width")
 
     def test_a_dead_arrow_is_grey_and_a_live_one_is_not(self):
         """The same rule as everywhere else: shown and dead rather than taken away, and
@@ -21805,8 +21806,9 @@ class UpdateButtonInTheCornerTest(unittest.TestCase):
                          "these languages scroll the settings page on a 1080 screen")
 
 
-class CallKeepsTheStripTest(unittest.TestCase):
-    """Harry: "i want the pop up to be full screen BUT retain the top banner only"."""
+class CallCoversTheScreenTest(unittest.TestCase):
+    """Harry, 1.69: "i want the pop up to be full screen BUT retain the top banner only". Reversed
+    at 3.19 (21 December 2026): "make it full screen completely"."""
 
     def window(self):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
@@ -21827,41 +21829,18 @@ class CallKeepsTheStripTest(unittest.TestCase):
         self.addCleanup(w.let_go_of_the_box)
         return box
 
-    def test_it_covers_everything_below_the_strip_and_nothing_of_it(self):
+    def test_it_covers_the_whole_screen_with_no_banner_peeking_out(self):
+        """3.19. It used to leave the strip across the top showing (1.69). Harry, 21 December
+        2026: "I can see some of the top banner peeking out, make it full screen completely"."""
         from salaah.call import CallBox
         w = self.window()
         box = self.called(w)
         self.assertIsInstance(box, CallBox, "the plain notice came up, not the call")
-        strip = w.banner_height()
-        self.assertGreater(strip, 0)
-        self.assertEqual(strip, box.y(), "the call does not start at the foot of the strip")
+        self.assertGreater(w.banner_height(), 0, "this window has a banner for the call to cover")
+        self.assertEqual(0, box.y(), "the call does not start at the top of the screen")
         self.assertEqual(0, box.x())
         self.assertEqual(w.width(), box.width(), "it does not reach both edges")
-        self.assertEqual(w.height() - strip, box.height(),
-                         "it does not reach the bottom of the screen")
-
-    def test_the_strip_is_still_there_to_be_read(self):
-        """Not just uncovered -- showing the place and the times, which is the point of
-        leaving it: during the call it is the one thing worth seeing behind it."""
-        w = self.window()
-        self.called(w)
-        # The call goes home, and home is the front door, which has carried no strip since
-        # 1.76 -- so the mat is walked through it to the mosque, which is the screen the strip
-        # is actually read off.
-        w.leave_welcome()
-        w.veil.stop()
-        settle()
-        page = w.stack.currentWidget()
-        bar = next(c for c in page.findChildren(QtWidgets.QWidget)
-                   if c.objectName() == "banner")
-        said = next(c for c in bar.findChildren(QtWidgets.QLabel)
-                    if c.objectName() == "bannerText")
-        self.assertTrue(said.isVisible())
-        self.assertIn(":", said.text(), "the strip above the call has no times on it")
-        self.assertIn("Bury", said.text())
-        self.assertGreaterEqual(bar.mapTo(w, QtCore.QPoint(0, 0)).y(), 0)
-        self.assertLessEqual(bar.height(), w.call_box.y(),
-                             "the call is drawn over the bottom of the strip")
+        self.assertEqual(w.height(), box.height(), "it does not reach the bottom of the screen")
 
     def test_it_follows_the_screen_when_the_window_changes_size(self):
         w = self.window()
@@ -21870,9 +21849,9 @@ class CallKeepsTheStripTest(unittest.TestCase):
         settle()
         box.fit()
         settle()
-        self.assertEqual(w.banner_height(), box.y())
+        self.assertEqual(0, box.y())
         self.assertEqual(w.width(), box.width())
-        self.assertEqual(w.height() - w.banner_height(), box.height())
+        self.assertEqual(w.height(), box.height())
 # Appended to tests/test_ui.py at 1.89. Two new games and the registry behind the children's
 # menu. Everything here either recomputes a shipped number from first principles or plays the
 # rules hundreds of times; nothing checks a value against the thing that produced it.
@@ -33376,10 +33355,10 @@ class TheEditsOf285Test(unittest.TestCase):
             self.assertTrue(str(path).endswith("names/99-names.png"), (theme, lang, path))
         self.assertIsNone(picture_for(ASSETS, {"images": "names", "picture": "nothing-here"}, "dark", "en"))
 
-    def test_every_picture_is_one_tall_1920_wide_image(self):
+    def test_every_picture_is_one_tall_2058_wide_image(self):
         from PIL import Image
         w, h = Image.open(ASSETS / "content" / "topics" / "names" / "99-names.png").size
-        self.assertEqual((1920, 4806), (w, h))
+        self.assertEqual((2058, 5394), (w, h))
 
     def test_the_picture_is_scaled_to_the_screens_width(self):
         w = self.window()
@@ -33857,10 +33836,10 @@ class TheEditsOf287Test(unittest.TestCase):
         scale = label.width() / screen.scroller.source.width()
         grid = self.grid(w)
         for name, (x, y) in {
-            "the heading": (900, 100),
-            "between two columns": (393, grid["rows"][2][0] + 100),
-            "between two rows": (200, grid["rows"][2][0] + 216 + 9),
-            "the fifth place of the last row": (1700, grid["rows"][19][0] + 108),
+            "the heading": (900, 150),
+            "between two columns": (434, grid["rows"][2][0] + 100),
+            "between two rows": (200, grid["rows"][2][0] + 230 + 10),
+            "the fifth place of the last row": (1800, grid["rows"][19][0] + 115),
         }.items():
             with self.subTest(name):
                 tap(label, int(x * scale), int(y * scale))
@@ -37467,3 +37446,102 @@ class NoCallToPrayerDuringAnUpdateTest(unittest.TestCase):
             version, bytes, notes = "9.99", 0, ""
         w.apply_update(R())
         self.assertEqual({"updating": True, "calling": False}, seen)
+
+
+class TheEditsOf319Test(unittest.TestCase):
+    """3.19. Harry, 21 December 2026: the call fills the screen completely; Where the words come
+    from stays accurate; the du'a and hadith boards' heading wears the kalima's ring and their
+    arrows are the kalima page's; the 99 names main page is his new one."""
+
+    def window(self, theme="light", lang="en"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang=lang),
+                       scale=1.0, save_settings=False, aspect=None)
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def reader_arrows(self, w):
+        w.open_passage("kalima", 0)
+        settle(8)
+        page = [x for x in w.findChildren(QtWidgets.QWidget)
+                if x.objectName() == "passageReader" and x.isVisible()][0]
+        return page.earlier, page.later
+
+    @staticmethod
+    def where(b, root):
+        p = b.mapTo(root, QtCore.QPoint(0, 0))
+        return (p.x(), p.y(), b.width(), b.height())
+
+    # 3. the boards' heading and arrows
+
+    def test_the_boards_arrows_are_the_kalima_pages_in_size_and_place(self):
+        for theme in ("light", "dark"):
+            for opener in ("open_dua_category", "open_saying_category"):
+                with self.subTest(theme=theme, board=opener):
+                    w = self.window(theme)
+                    earlier, later = self.reader_arrows(w)
+                    want = (self.where(earlier, w), self.where(later, w))
+                    getattr(w, opener)("travel" if opener == "open_dua_category" else "family")
+                    settle(8)
+                    board = w.dua_board if opener == "open_dua_category" else w.hadith_board
+                    self.assertEqual(want, (self.where(board.earlier, w), self.where(board.later, w)))
+
+    def test_the_boards_heading_is_a_ring_on_the_page_not_a_white_plate(self):
+        for theme in ("light", "dark"):
+            with self.subTest(theme):
+                w = self.window(theme)
+                w.open_dua_category("travel")
+                settle(8)
+                board = w.dua_board
+                head = board.title
+                self.assertEqual("boardHead", head.objectName())
+                shot = board.grab().toImage()
+                at = head.mapTo(board, QtCore.QPoint(0, 0))
+                row = at.y() + head.height() // 2
+                inside = QtGui.QColor(shot.pixel(at.x() + 9, row)).getRgb()[:3]
+                page = QtGui.QColor(shot.pixel(40, row)).getRgb()[:3]
+                self.assertEqual(page, inside, f"the heading's ground is {inside}, not the page's {page}")
+                ring = [QtGui.QColor(shot.pixel(at.x() + k, row)).getRgb()[:3] for k in range(0, 4)]
+                self.assertTrue(any(c != inside for c in ring), "no ring round the heading")
+
+    def test_the_boards_heading_has_the_kalima_headings_type_and_ring(self):
+        w = self.window("light")
+        w.open_dua_category("travel")
+        settle(8)
+        _earlier, _later = self.reader_arrows(w)
+        page = [x for x in w.findChildren(QtWidgets.QWidget)
+                if x.objectName() == "passageReader" and x.isVisible()][0]
+        self.assertEqual("readerTitle", page.title.objectName())
+        w.open_dua_category("travel")
+        settle(8)
+        mine = w.dua_board.title
+        self.assertEqual(page.title.font().pixelSize(), mine.font().pixelSize())
+        self.assertEqual(page.title.font().bold(), mine.font().bold())
+        self.assertEqual(page.title.height(), mine.height())
+
+    # 4. the 99 names page
+
+    def test_the_new_main_page_is_the_picture_and_the_grid_agrees_with_it(self):
+        from PIL import Image
+        im = Image.open(ASSETS / "content" / "topics" / "names" / "99-names.png")
+        self.assertEqual((2058, 5394), im.size)
+        grid = json.loads((ASSETS / "content" / "topics" / "names" / "tiles.json")
+                          .read_text(encoding="utf-8"))["all"]
+        self.assertEqual([2058, 5394], grid["size"])
+
+    # 2. where the words come from
+
+    def test_where_the_words_come_from_names_the_du_a_hadith_package_and_the_wider_pictures(self):
+        from salaah import sources
+        by = {c.what: c for c in sources.rest(ASSETS)}
+        mine = [c for c in by.values() if "Du'as section" in c.what]
+        self.assertEqual(1, len(mine), "the du'a hadith's Arabic has no credit")
+        self.assertIn("MIT", mine[0].line())
+        self.assertIn("hadith", mine[0].line())
+        art = [c for c in by.values() if "pictures and little films" in c.what][0]
+        for named in ("menu", "game", "prayer steps", "globe"):
+            self.assertIn(named, art.what, "the art credit still reads as the Knowledge section only")
+            self.assertIn(named, art.note)
