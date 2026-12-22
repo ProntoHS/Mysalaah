@@ -469,7 +469,21 @@
   "lightletters.over": "Bien essayé. Rejouer ?",
   "lightletters.level.beginner": "Débutant",
   "lightletters.level.medium": "Moyen",
-  "lightletters.level.expert": "Expert"
+  "lightletters.level.expert": "Expert",
+  "starrally.title": "Le duel des étoiles",
+  "starrally.instruction": "Fais glisser un doigt de haut en bas de ton côté.",
+  "starrally.serve": "Touche pour servir",
+  "starrally.rally": "Échange : {n}",
+  "starrally.longest": "Plus long échange : {n}",
+  "starrally.left_wins": "Le côté gauche gagne !",
+  "starrally.right_wins": "Le côté droit gagne !",
+  "starrally.you_win": "Tu as gagné !",
+  "starrally.computer_wins": "L’ordinateur gagne. Réessaie !",
+  "starrally.players.1": "1 joueur",
+  "starrally.players.2": "2 joueurs",
+  "starrally.level.easy": "Facile",
+  "starrally.level.medium": "Moyen",
+  "starrally.level.hard": "Difficile"
  },
  "version": 0
 }

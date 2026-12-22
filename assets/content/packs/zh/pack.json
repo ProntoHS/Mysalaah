@@ -469,7 +469,21 @@
   "lightletters.over": "不错的尝试。再玩一次？",
   "lightletters.level.beginner": "初级",
   "lightletters.level.medium": "中级",
-  "lightletters.level.expert": "高级"
+  "lightletters.level.expert": "高级",
+  "starrally.title": "星星对打",
+  "starrally.instruction": "在自己这一边上下滑动手指。",
+  "starrally.serve": "点一下开球",
+  "starrally.rally": "回合：{n}",
+  "starrally.longest": "最长回合：{n}",
+  "starrally.left_wins": "左边胜！",
+  "starrally.right_wins": "右边胜！",
+  "starrally.you_win": "你胜了！",
+  "starrally.computer_wins": "电脑胜了。再试一次！",
+  "starrally.players.1": "1 人",
+  "starrally.players.2": "2 人",
+  "starrally.level.easy": "简单",
+  "starrally.level.medium": "中等",
+  "starrally.level.hard": "困难"
  },
  "version": 0
 }

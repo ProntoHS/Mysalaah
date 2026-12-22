@@ -26274,7 +26274,7 @@ class EveryGamePanelCanBeReadTest(unittest.TestCase):
             # Salaah stopped being the two that never used the second screen. If this ever
             # finds fewer, the loop below is quietly checking less than it claims and would
             # pass by doing nothing.
-            self.assertEqual(7, len(playing), f"found panels for {playing}")
+            self.assertEqual(8, len(playing), f"found panels for {playing}")
             for tile in playing:
                 win.open_a_game(tile)
                 APP.processEvents()
@@ -26316,7 +26316,7 @@ class EveryGamePanelCanBeReadTest(unittest.TestCase):
             # Salaah stopped being the two that never used the second screen. If this ever
             # finds fewer, the loop below is quietly checking less than it claims and would
             # pass by doing nothing.
-            self.assertEqual(7, len(playing), f"found panels for {playing}")
+            self.assertEqual(8, len(playing), f"found panels for {playing}")
             for tile in playing:
                 win.open_a_game(tile)
                 APP.processEvents()
@@ -26695,11 +26695,11 @@ class TheChildrensSheetAgreesWithItsGamesTest(unittest.TestCase):
         boxes = json.loads((root / "assets" / "children"
                             / "menu.json").read_text(encoding="utf-8"))["tiles"]
         self.assertEqual(set(boxes), {"game", "qiblaquest", "jigsaw", "build", "pillars",
-                                      "mosque", "lightletters"})
+                                      "mosque", "lightletters", "starrally"})
         titles = {"game": "prayer_day.title", "qiblaquest": "qiblaquest.title",
                   "jigsaw": "journey_jigsaw.title", "build": "builder.title",
                   "pillars": "pillar_match.title", "mosque": "mosque_maze.title",
-                  "lightletters": "lightletters.title"}
+                  "lightletters": "lightletters.title", "starrally": "starrally.title"}
         packs = root / "assets" / "content" / "packs"
         ui = json.loads((packs / "en" / "pack.json").read_text(encoding="utf-8"))["ui"]
         # What each box is DRAWN as comes from the checker's own record, so this and
@@ -27158,7 +27158,7 @@ class MoreGamesTest(unittest.TestCase):
                          "delete it again or delete this test")
         self.assertIsNotNone(win.children_menu, "the children's menu did not build")
         self.assertTrue(win.children_menu.ready)
-        self.assertEqual(len(win.children_menu.tiles), 7)
+        self.assertEqual(len(win.children_menu.tiles), 8)
 
     def test_the_children_and_knowledge_menus_both_built(self):
         """Not skipped when they did not: on a machine with the assets, they must be there."""
@@ -27285,14 +27285,14 @@ class EightMoreGamesTest(unittest.TestCase):
         w.show()
         APP.processEvents()
         self.addCleanup(lambda: shut(w))
-        self.assertEqual(7, len(w.game_builders), f"can build only {sorted(w.game_builders)}")
+        self.assertEqual(8, len(w.game_builders), f"can build only {sorted(w.game_builders)}")
         self.assertIsNotNone(w.children_menu, "the children's menu did not build")
         self.assertEqual(sorted(w.game_builders),
                          sorted(t.name for t in w.children_menu.tiles))
         for name in sorted(w.game_builders):
             w.open_a_game(name)
             self.assertIs(w.game_in_front, w.games[name], f"{name} did not come to the front")
-        self.assertEqual(7, len(w.games), "a game was opened and not kept")
+        self.assertEqual(8, len(w.games), "a game was opened and not kept")
 
     # test_every_string_the_two_ask_for_exists_in_every_pack WAS HERE and has gone into
     # EveryGameStringIsInEveryPackTest, which asks the same question of all six games rather
@@ -28409,9 +28409,18 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
             screen._end.stop()
             screen._announce()
             return game.won
+        if name == "star_rally":
+            # The seventh point, scored by sending the star past the right-hand paddle.
+            game.score = [6, 0]
+            game.serve()
+            game.x, game.y, game.vx, game.vy = 1700.0, 100.0, 900.0, 0.0
+            game.move(1, 900)
+            for _ in range(20):
+                screen.advance(0.033)
+            return game.finished
         raise AssertionError(f"no way to finish {name}")
 
-    def test_each_of_the_seven_emits_won_exactly_once(self):
+    def test_each_of_the_eight_emits_won_exactly_once(self):
         win = self.window()
         for tile in sorted(win.game_builders):
             win.open_a_game(tile)
@@ -37740,28 +37749,13 @@ class TheEditsOf322Test(unittest.TestCase):
         settle(5)
         return w, w.children_menu.sheet
 
-    def test_the_children_menu_has_seven_games_and_one_empty_box_in_every_theme(self):
+    def test_the_children_menu_has_eight_games_and_no_empty_box_in_every_theme(self):
         for theme in ("light", "dark", "colour"):
             with self.subTest(theme):
                 _, sheet = self.children(theme)
                 self.assertTrue(sheet.tiled)
-                self.assertEqual(7, len(sheet.tiles))
-                self.assertEqual({"spare2"}, set(sheet.spare_cards))   # 3.23 filled the first
-
-    def test_the_empty_boxes_are_drawn(self):
-        _, sheet = self.children("dark")
-        image = QtGui.QImage(sheet.size(), QtGui.QImage.Format.Format_ARGB32)
-        image.fill(QtGui.QColor("black"))
-        sheet.render(image, flags=QtWidgets.QWidget.RenderFlag.DrawChildren)
-        box = sheet.on_screen(sheet.spare_boxes["spare2"])
-        lit = sum(1 for y in range(box.top(), box.bottom(), 3) for x in range(box.left(), box.right())
-                  if image.pixelColor(x, y).lightness() > 128)
-        self.assertGreater(lit, 100, "there is no frame where the empty box should be")
-
-    def test_pressing_an_empty_box_does_nothing(self):
-        w, sheet = self.children("colour")
-        middle = sheet.on_screen(sheet.spare_boxes["spare2"]).center()
-        self.assertIsNone(sheet.childAt(middle), "there is a button on an empty box")
+                self.assertEqual(8, len(sheet.tiles))   # 3.24 filled the last
+                self.assertEqual(set(), set(sheet.spare_cards))
 
     def test_the_prophet_cards_are_teal_in_colour_and_the_radios_own_teal(self):
         from salaah.radio import CARD_FILL
@@ -37777,6 +37771,167 @@ from salaah.buttons import BACK, NEXT  # noqa: E402
 from salaah.light_letters import NAMES as _NAMES  # noqa: E402
 NAMES_IN_LATIN = _NAMES["latin"]
 from salaah.render import Fonts  # noqa: E402
+
+
+class TheStarRallyAndTheRingOf324Test(unittest.TestCase):
+    """3.24: Harry, 22 December 2026: "how about a 2 player pong style game, old skool", "maybe the
+    game goes full screen and no top banner at all?", and of the ring in Light the Letters, "uses up
+    & down buttons to move the lamp instead"."""
+
+    def window(self, lang="en"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=True, place="Bury", lang=lang),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        return w
+
+    def game(self, name="starrally", lang="en"):
+        w = self.window(lang)
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == name).click()
+        settle(5)
+        g = w.games[name]
+        g._timer.stop()                      # the test moves time itself
+        return w, g
+
+    @staticmethod
+    def at(g, x, y):
+        s, ox, oy = g.layout_of()
+        return QtCore.QPoint(int(ox + x * s), int(oy + y * s))
+
+    def touch(self, g, kind, *points):
+        """A touch event as Qt hands it over: (finger, what it did, x, y) for each finger. Made by
+        hand, because PyQt6 cannot make a real one with more than one place in it."""
+        states = {"down": QtGui.QEventPoint.State.Pressed, "moved": QtGui.QEventPoint.State.Updated,
+                  "still": QtGui.QEventPoint.State.Stationary, "up": QtGui.QEventPoint.State.Released}
+        made = [types.SimpleNamespace(
+                    id=lambda n=n: n, state=lambda how=how: states[how],
+                    position=lambda x=x, y=y: QtCore.QPointF(self.at(g, x, y)))
+                for n, how, x, y in points]
+        event = types.SimpleNamespace(type=lambda: getattr(QtCore.QEvent.Type, kind),
+                                      points=lambda: made, accept=lambda: None)
+        self.assertTrue(g.event(event))
+
+    def test_the_tile_opens_it_with_its_panel_and_the_eighth_box_is_filled(self):
+        w, g = self.game()
+        self.assertIs(w.game_in_front, g)
+        self.assertIs(w.side.stack.currentWidget(), g.companion)
+        self.assertEqual("Star Rally", g.title.text())
+        self.assertEqual("Touch to serve", g.status.text())
+        self.assertEqual(8, len(w.children_menu.tiles))
+
+    def test_it_takes_the_whole_screen_and_the_banner_comes_back_on_leaving(self):
+        w, g = self.game()
+        self.assertFalse(w.corner_banner.isVisible())
+        self.assertEqual(1080, g.height())
+        g.exit_button.click()
+        settle(3)
+        self.assertTrue(w.corner_banner.isVisible())
+
+    def test_the_other_games_keep_the_banner(self):
+        w, _g = self.game("lightletters")
+        self.assertTrue(w.corner_banner.isVisible())
+
+    def test_two_fingers_move_two_paddles_at_once(self):
+        from salaah import star_rally as sr
+        w, g = self.game()
+        self.touch(g, "TouchBegin", (0, "down", 300, 540))
+        self.touch(g, "TouchUpdate", (0, "still", 300, 540), (1, "down", 1600, 540))
+        self.touch(g, "TouchUpdate", (0, "moved", 300, 250), (1, "moved", 1600, 800))
+        self.assertAlmostEqual(250, g.game.paddles[sr.LEFT], delta=2)
+        self.assertAlmostEqual(800, g.game.paddles[sr.RIGHT], delta=2)
+        self.assertTrue(g.game.started)
+        # a finger keeps the paddle it started on, even across the net
+        self.touch(g, "TouchUpdate", (0, "moved", 1500, 400), (1, "still", 1600, 800))
+        self.assertAlmostEqual(400, g.game.paddles[sr.LEFT], delta=2)
+        self.assertAlmostEqual(800, g.game.paddles[sr.RIGHT], delta=2)
+        self.touch(g, "TouchEnd", (0, "up", 1500, 400), (1, "up", 1600, 800))
+        self.assertEqual({}, g.fingers)
+
+    def test_with_one_player_the_right_half_is_the_computers(self):
+        from salaah import star_rally as sr
+        w, g = self.game()
+        g.players_button.click()
+        self.assertEqual("1 player", g.players_button.text())
+        before = g.game.paddles[sr.RIGHT]
+        self.touch(g, "TouchBegin", (0, "down", 1600, 150))
+        self.assertEqual(before, g.game.paddles[sr.RIGHT])
+
+    def test_a_win_puts_up_well_done_and_says_which_side(self):
+        w, g = self.game()
+        g.game.score = [6, 2]
+        g.game.serve()
+        g.game.x, g.game.y, g.game.vx, g.game.vy = 1700.0, 100.0, 900.0, 0.0
+        g.game.move(1, 900)
+        for _ in range(30):
+            g.advance(0.033)
+        settle(3)
+        self.assertIsNotNone(w.praise_box)
+        self.assertEqual("Left wins!", g.status.text())
+        self.assertEqual("7", g.left_score.text())
+
+    def test_leaving_stops_the_clock(self):
+        w, g = self.game()
+        g._run()
+        self.assertTrue(g._timer.isActive())
+        g.exit_button.click()
+        settle(3)
+        self.assertFalse(g._timer.isActive())
+
+    def test_up_and_down_move_the_paddle_for_one_player_and_are_volume_for_two(self):
+        from salaah.buttons import LOUDER, QUIETER
+        from salaah import star_rally as sr
+        w, g = self.game()
+        loud = w.settings.volume
+        w.on_button(QUIETER)
+        self.assertNotEqual(loud, w.settings.volume)
+        g.change_players()
+        g._timer.stop()
+        loud, at = w.settings.volume, g.game.paddles[sr.LEFT]
+        w.on_button(LOUDER)
+        self.assertEqual(at - sr.RING_STEP, g.game.paddles[sr.LEFT])
+        w.on_button(QUIETER)
+        self.assertEqual(at, g.game.paddles[sr.LEFT])
+        self.assertEqual(loud, w.settings.volume)
+
+    def test_up_and_down_move_the_lamp_a_column_and_the_middle_fires(self):
+        from salaah.buttons import LOUDER, QUIETER, NEXT
+        w, g = self.game("lightletters")
+        loud = w.settings.volume
+        g.game.move(g.game.x + 75)                        # under the first column
+        w.on_button(LOUDER)
+        self.assertEqual(1, g.game.locked)
+        w.on_button(LOUDER)
+        self.assertEqual(2, g.game.locked)
+        w.on_button(QUIETER)
+        self.assertEqual(1, g.game.locked)
+        self.assertAlmostEqual(g.game.x + 75 + 170, g.game.lamp)
+        for _ in range(9):
+            w.on_button(QUIETER)
+        self.assertEqual(0, g.game.locked)                 # it stops at the end, not round
+        w.on_button(NEXT)
+        self.assertEqual(1, len(g.game.beams))
+        self.assertEqual(loud, w.settings.volume)
+
+    def test_left_right_left_right_in_a_game_does_not_ask_to_shut_down(self):
+        from salaah.buttons import LOUDER, QUIETER
+        w, g = self.game("lightletters")
+        for action in (LOUDER, QUIETER, LOUDER, QUIETER, LOUDER):
+            w.on_button(action)
+        self.assertFalse(w.answering_the_shutdown)
+
+    def test_a_finished_game_gives_the_volume_back(self):
+        from salaah.buttons import QUIETER
+        w, g = self.game("lightletters")
+        g.game.lost = True
+        loud = w.settings.volume
+        w.on_button(QUIETER)
+        self.assertNotEqual(loud, w.settings.volume)
 
 
 class TheLettersAndTheAngelsOf323Test(unittest.TestCase):

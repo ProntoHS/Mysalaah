@@ -75,6 +75,9 @@ def main(menu: str, name: str, slot: str, tiles: str, labels: str) -> None:
         k = LABEL_SCALE[menu]
         im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         im = im.crop(im.getchannel("A").getbbox())      # the slack round the words grows too
+        room = x1 - x0 - 30                  # a long name (3.24, Russian) stays inside its box
+        if im.width > room:
+            im = im.resize((room, round(im.height * room / im.width)), Image.LANCZOS)
         return im.getchannel("A"), ((x0 + x1 - im.width) // 2, y1 - LABEL_UP[menu] - im.height // 2)
 
     for lang in sorted(meta["films"]):

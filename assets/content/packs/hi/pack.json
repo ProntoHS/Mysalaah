@@ -469,7 +469,21 @@
   "lightletters.over": "अच्छी कोशिश। फिर खेलें?",
   "lightletters.level.beginner": "आसान",
   "lightletters.level.medium": "मध्यम",
-  "lightletters.level.expert": "कठिन"
+  "lightletters.level.expert": "कठिन",
+  "starrally.title": "सितारों का मुक़ाबला",
+  "starrally.instruction": "अपनी तरफ़ उंगली ऊपर-नीचे सरकाओ।",
+  "starrally.serve": "शुरू करने के लिए छुओ",
+  "starrally.rally": "रैली: {n}",
+  "starrally.longest": "सबसे लंबी रैली: {n}",
+  "starrally.left_wins": "बाईं तरफ़ जीती!",
+  "starrally.right_wins": "दाईं तरफ़ जीती!",
+  "starrally.you_win": "तुम जीत गए!",
+  "starrally.computer_wins": "कंप्यूटर जीता। फिर कोशिश करो!",
+  "starrally.players.1": "1 खिलाड़ी",
+  "starrally.players.2": "2 खिलाड़ी",
+  "starrally.level.easy": "आसान",
+  "starrally.level.medium": "मध्यम",
+  "starrally.level.hard": "कठिन"
  },
  "version": 0
 }

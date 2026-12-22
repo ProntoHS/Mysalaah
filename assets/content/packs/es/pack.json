@@ -469,7 +469,21 @@
   "lightletters.over": "Buen intento. ¿Jugar otra vez?",
   "lightletters.level.beginner": "Principiante",
   "lightletters.level.medium": "Intermedio",
-  "lightletters.level.expert": "Experto"
+  "lightletters.level.expert": "Experto",
+  "starrally.title": "Duelo de estrellas",
+  "starrally.instruction": "Desliza un dedo arriba y abajo en tu lado.",
+  "starrally.serve": "Toca para sacar",
+  "starrally.rally": "Peloteo: {n}",
+  "starrally.longest": "Peloteo más largo: {n}",
+  "starrally.left_wins": "¡Gana la izquierda!",
+  "starrally.right_wins": "¡Gana la derecha!",
+  "starrally.you_win": "¡Has ganado!",
+  "starrally.computer_wins": "Gana el ordenador. ¡Inténtalo otra vez!",
+  "starrally.players.1": "1 jugador",
+  "starrally.players.2": "2 jugadores",
+  "starrally.level.easy": "Fácil",
+  "starrally.level.medium": "Medio",
+  "starrally.level.hard": "Difícil"
  },
  "version": 0
 }

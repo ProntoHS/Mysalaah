@@ -164,6 +164,30 @@ class Rules:
         self.locked = after[0] if after else cols[0]
         self.follow()
 
+    def nudge(self, way: int) -> None:
+        """The ring's up and down: one column along (1 right, -1 left), and stay under it. It
+        stops at the last column rather than going round."""
+        if self.finished:
+            return
+        if self.boss:
+            self.locked = 0
+            self.follow()
+            return
+        cols = [p.col for p in self.lowest()]
+        if not cols:
+            return
+        if self.locked is None:
+            # From wherever a finger left it, to the next column that way.
+            here = (self.lamp - self.x - PLATE / 2) / GAP
+        else:
+            here = self.locked
+        onward = [c for c in cols if (c - here) * way > 0.05]
+        if onward:
+            self.locked = min(onward) if way > 0 else max(onward)
+        else:
+            self.locked = max(cols) if way > 0 else min(cols)
+        self.follow()
+
     def follow(self) -> None:
         if self.locked is None:
             return
@@ -563,10 +587,17 @@ class Screen(QtWidgets.QWidget):
         self.game.level = (self.game.level + 1) % len(LEVELS)
         self.start_again()
 
+    def takes_the_arrows(self) -> bool:
+        """The ring's up and down move the lamp while a game is on, and are volume after it."""
+        return not self.game.finished
+
     def press(self, action="") -> None:
-        """The ring: one button sends light, the other steps the lamp to the next column."""
-        from .buttons import BACK
-        if action == BACK:
+        """The ring: the middle sends light, up and down move the lamp a column right or left.
+        A button that only has "back" steps to the next column, as before."""
+        from .buttons import BACK, LOUDER, QUIETER
+        if action in (LOUDER, QUIETER):
+            self.game.nudge(1 if action == LOUDER else -1)
+        elif action == BACK:
             self.game.hop()
         elif str(action).lower() in ("exit", "escape"):
             self.leave.emit()

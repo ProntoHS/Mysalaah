@@ -469,7 +469,21 @@
   "lightletters.over": "ভালো চেষ্টা। আবার খেলবে?",
   "lightletters.level.beginner": "সহজ",
   "lightletters.level.medium": "মাঝারি",
-  "lightletters.level.expert": "কঠিন"
+  "lightletters.level.expert": "কঠিন",
+  "starrally.title": "তারার লড়াই",
+  "starrally.instruction": "নিজের দিকে আঙুল উপরে-নিচে সরাও।",
+  "starrally.serve": "শুরু করতে ছোঁও",
+  "starrally.rally": "র‍্যালি: {n}",
+  "starrally.longest": "দীর্ঘতম র‍্যালি: {n}",
+  "starrally.left_wins": "বাঁ দিক জিতেছে!",
+  "starrally.right_wins": "ডান দিক জিতেছে!",
+  "starrally.you_win": "তুমি জিতেছ!",
+  "starrally.computer_wins": "কম্পিউটার জিতেছে। আবার চেষ্টা করো!",
+  "starrally.players.1": "১ জন খেলোয়াড়",
+  "starrally.players.2": "২ জন খেলোয়াড়",
+  "starrally.level.easy": "সহজ",
+  "starrally.level.medium": "মাঝারি",
+  "starrally.level.hard": "কঠিন"
  },
  "version": 0
 }

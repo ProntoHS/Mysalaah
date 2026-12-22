@@ -37,6 +37,7 @@ from .build_the_salaah import BuildTheSalaahScreen
 from .pillar_match import Screen as PillarMatchScreen
 from .journey_jigsaw import Screen as JourneyJigsawScreen
 from .light_letters import Screen as LightLettersScreen
+from .star_rally import Screen as StarRallyScreen
 from .mosque_maze import Screen as MosqueMazeScreen
 from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
@@ -3058,7 +3059,8 @@ class MainWindow(QtWidgets.QWidget):
         corner_lay = QtWidgets.QVBoxLayout(self.corner_page)
         corner_lay.setContentsMargins(0, 0, 0, 0)
         corner_lay.setSpacing(0)
-        corner_lay.addWidget(self.make_banner(gear=True, home=True))
+        self.corner_banner = self.make_banner(gear=True, home=True)
+        corner_lay.addWidget(self.corner_banner)
         corner_lay.addWidget(self.corner_screen, 1)
         screens = [self.home, self.pick, self.player, self.settings_screen, self.timing_screen,
                    self.corner_page]
@@ -4457,7 +4459,8 @@ class MainWindow(QtWidgets.QWidget):
                             ("build", BuildTheSalaahScreen),
                             ("pillars", PillarMatchScreen),
                             ("mosque", MosqueMazeScreen),
-                            ("lightletters", LightLettersScreen)):
+                            ("lightletters", LightLettersScreen),
+                            ("starrally", StarRallyScreen)):
             playable = getattr(build, "playable", None)
             if playable is not None and not playable(self.assets):
                 continue
@@ -5867,6 +5870,13 @@ class MainWindow(QtWidgets.QWidget):
         the reader is not the shown page of a shown stack, which covers leaving by the back
         button, the home button, another corner, a prayer starting, or the mat going to sleep.
         """
+        # A GAME THAT WANTS THE WHOLE SCREEN HAS IT (3.24): Harry, 22 December 2026: "maybe the
+        # game goes full screen and no top banner at all?". Asked of whatever is in front, so
+        # the banner is back the moment anything else is.
+        bar = getattr(self, "corner_banner", None)
+        if bar is not None and not sip_deleted(bar):
+            front = self.corner_screen.currentWidget()
+            bar.setVisible(not getattr(front, "full_screen", False))
         reader = getattr(self, "reader", None)
         if reader is None or sip_deleted(reader):
             return
@@ -6842,6 +6852,18 @@ class MainWindow(QtWidgets.QWidget):
         # others is a broken volume button. The ring's top and bottom are volume wherever you
         # are; only its middle is the press the screens below read.
         if action in (LOUDER, QUIETER):
+            # UP AND DOWN STEER, IN A GAME THAT ASKS FOR THEM (3.24). Harry, 22 December 2026: "the
+            # up & down buttons turn the volume up & down which is what it is primarily used for.
+            # maybe when this game plays the ring changes and uses up & down buttons to move the
+            # lamp instead." Only while the game is being played: a finished game, or any other
+            # screen, has the volume back. They are not counted towards the shutdown question,
+            # or left-right-left-right in a game would ask it. The call to prayer keeps them.
+            steering = self.game_in_front
+            if (not self.calling and steering is not None
+                    and getattr(steering, "takes_the_arrows", lambda: False)()):
+                self.volume_sequence.reset()
+                steering.press(action)
+                return
             # FOUR VOLUME PRESSES IN A ROW, each the opposite of the last, ask the question the
             # front button asks when it is held -- since 2.76. See buttons.SEQUENCE_PRESSES for
             # why it is not a hold (the ring cannot say one: a press is a finished swipe and

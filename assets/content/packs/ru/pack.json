@@ -469,7 +469,21 @@
   "lightletters.over": "Хорошая попытка. Ещё раз?",
   "lightletters.level.beginner": "Лёгкий",
   "lightletters.level.medium": "Средний",
-  "lightletters.level.expert": "Трудный"
+  "lightletters.level.expert": "Трудный",
+  "starrally.title": "Звёздный поединок",
+  "starrally.instruction": "Води пальцем вверх и вниз на своей стороне.",
+  "starrally.serve": "Коснись, чтобы подать",
+  "starrally.rally": "Розыгрыш: {n}",
+  "starrally.longest": "Самый длинный: {n}",
+  "starrally.left_wins": "Победил левый!",
+  "starrally.right_wins": "Победил правый!",
+  "starrally.you_win": "Ты победил!",
+  "starrally.computer_wins": "Победил компьютер. Попробуй ещё!",
+  "starrally.players.1": "1 игрок",
+  "starrally.players.2": "2 игрока",
+  "starrally.level.easy": "Легко",
+  "starrally.level.medium": "Средне",
+  "starrally.level.hard": "Сложно"
  },
  "version": 0
 }

@@ -12978,6 +12978,147 @@ class TheProphetsYunusAndDawudOf308Test(unittest.TestCase):
         self.assertEqual([], missing, "empty boxes on a mat with no CJK font: " + "".join(missing))
 
 
+class TheStarRallyOf324Test(unittest.TestCase):
+    """3.24: the rules of the two-player game, without a screen."""
+
+    def rules(self, level=0, players=2, seed=1):
+        import random
+        from salaah.star_rally import Rules
+        return Rules(random.Random(seed), level, players)
+
+    def run_for(self, g, seconds, follow=()):
+        happened = []
+        for _ in range(int(seconds / 0.016)):
+            for side in follow:
+                g.move(side, g.y)
+            happened += g.step(0.016)
+        return happened
+
+    def test_nothing_is_served_until_somebody_is_ready(self):
+        g = self.rules()
+        self.run_for(g, 5)
+        self.assertTrue(g.serving)
+        g.ready()
+        self.run_for(g, 1.5)
+        self.assertFalse(g.serving)
+
+    def test_two_paddles_that_keep_up_keep_the_star_in_play(self):
+        g = self.rules(level=2)
+        g.ready()
+        happened = self.run_for(g, 30, follow=(0, 1))
+        self.assertEqual([0, 0], g.score)
+        self.assertGreater(g.rally, 10)
+        self.assertEqual(g.rally, g.longest)
+        self.assertTrue(any(e[0] == "hit" for e in happened))
+
+    def test_each_hit_is_quicker_but_only_so_far(self):
+        import math
+        from salaah import star_rally as sr
+        g = self.rules()
+        g.serve()
+        first = g.speed
+        self.run_for(g, 1.5, follow=(0, 1))
+        self.assertGreater(g.speed, first)
+        self.run_for(g, 90, follow=(0, 1))
+        self.assertAlmostEqual(sr.LEVELS[0][2] * sr.FASTEST, math.hypot(g.vx, g.vy), delta=1)
+
+    def test_a_miss_is_a_point_to_the_other_side_and_is_served_to_the_loser(self):
+        from salaah import star_rally as sr
+        g = self.rules()
+        g.serve()
+        g.x, g.y, g.vx, g.vy, g.rally = 200.0, 100.0, -900.0, 0.0, 4
+        g.move(0, 900)
+        happened = self.run_for(g, 0.5)
+        self.assertIn(("point", 1), happened)
+        self.assertEqual([0, 1], g.score)
+        self.assertEqual(0, g.rally)
+        self.assertEqual(-1, g.toward)
+        self.assertEqual((sr.WIDE / 2, sr.TALL / 2), (g.x, g.y))
+
+    def test_the_tip_of_a_paddle_sends_the_star_steeper_than_its_middle(self):
+        angles = []
+        for off in (0.0, 0.9):
+            g = self.rules()
+            g.serve()
+            g.x, g.y, g.vx, g.vy = 200.0, 500.0, -900.0, 0.0
+            g.move(0, 500 - off * g.paddle / 2)
+            self.run_for(g, 0.2)
+            self.assertGreater(g.vx, 0)
+            angles.append(g.vy / g.vx)
+        self.assertAlmostEqual(0.0, angles[0], delta=0.01)
+        self.assertGreater(angles[1], 0.8)
+
+    def test_the_star_bounces_off_top_and_bottom(self):
+        from salaah import star_rally as sr
+        g = self.rules()
+        g.serve()
+        g.x, g.y, g.vx, g.vy = 900.0, 40.0, 100.0, -600.0
+        self.run_for(g, 0.1)
+        self.assertGreater(g.vy, 0)
+        g.y, g.vy = sr.TALL - 40.0, 600.0
+        self.run_for(g, 0.1)
+        self.assertLess(g.vy, 0)
+
+    def test_a_fast_star_does_not_pass_through_a_paddle_on_a_slow_frame(self):
+        g = self.rules()
+        g.serve()
+        # On a slow frame the star is well past the paddle's end by the end of it, though it met
+        # the paddle on the way: judged in small steps, it is a hit.
+        g.x, g.y, g.vx, g.vy, g.speed = 200.0, 500.0, -900.0, 900.0, 1270.0
+        g.move(0, 415)
+        g.step(0.1)
+        self.assertGreater(g.vx, 0)
+
+    def test_seven_wins_and_nothing_moves_after(self):
+        from salaah import star_rally as sr
+        g = self.rules()
+        g.score = [sr.TO_WIN - 1, 0]
+        g.serve()
+        g.x, g.y, g.vx, g.vy = 1700.0, 100.0, 900.0, 0.0
+        g.move(1, 900)
+        happened = self.run_for(g, 0.5)
+        self.assertIn(("won", 0), happened)
+        self.assertEqual(0, g.winner)
+        self.assertEqual([], g.step(1.0))
+
+    def test_the_paddles_stay_on_the_pitch(self):
+        from salaah import star_rally as sr
+        g = self.rules()
+        g.move(0, -500)
+        g.move(1, 5000)
+        self.assertEqual(g.paddle / 2 + sr.CAP, g.paddles[0])
+        self.assertEqual(sr.TALL - g.paddle / 2 - sr.CAP, g.paddles[1])
+
+    def test_the_computer_takes_the_right_only_with_one_player_and_can_be_beaten(self):
+        g = self.rules(players=2)
+        g.serve()
+        g.move(1, 900)
+        self.run_for(g, 1.0, follow=(0,))
+        self.assertEqual(900, g.paddles[1])              # a second child's paddle is left alone
+        for level in range(3):
+            missed = hit = 0
+            for seed in range(12):
+                g = self.rules(level=level, players=1, seed=seed)
+                g.ready()
+                for event in self.run_for(g, 60, follow=(0,)):
+                    hit += event[:2] == ("hit", 1)
+                    missed += event == ("point", 0)
+            self.assertGreater(hit, 3 * missed, level)
+            self.assertGreater(missed, 0, level)
+
+    def test_every_language_but_arabic_has_the_words(self):
+        import json
+        packs = Path(__file__).resolve().parent.parent / "assets" / "content" / "packs"
+        keys = {k for k in json.loads((packs / "en" / "pack.json").read_text(encoding="utf-8"))["ui"]
+                if k.startswith("starrally.")}
+        self.assertEqual(14, len(keys))
+        for lang in ("fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
+            ui = json.loads((packs / lang / "pack.json").read_text(encoding="utf-8"))["ui"]
+            self.assertEqual(keys, {k for k in ui if k.startswith("starrally.")}, lang)
+        ui = json.loads((packs / "ar" / "pack.json").read_text(encoding="utf-8"))["ui"]
+        self.assertFalse([k for k in ui if k.startswith("starrally.")])
+
+
 class TheLightLettersOf323Test(unittest.TestCase):
     """3.23: the rules of the seventh children's game, without a screen."""
 

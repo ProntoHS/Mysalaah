@@ -49,9 +49,7 @@ EXPECTED = {
         # pass rather than fail.
         "mosque": "journey to the mosque",
         "lightletters": "light the letters",
-        # spare1 is a drawn outline with nothing written in it, waiting for the next game.
-        # It is deliberately not listed: a name that is not here is reported as unchecked
-        # rather than passed, and an empty tile has no word to check.
+        "starrally": "star rally",
     },
     # The 7in main menu. The folder is called "knowledge" for historical reasons -- it was the
     # Knowledge Corner before it was the main menu -- and at 1.89 one of its own TILES is also

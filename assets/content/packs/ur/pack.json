@@ -469,7 +469,21 @@
   "lightletters.over": "اچھی کوشش۔ دوبارہ کھیلیں؟",
   "lightletters.level.beginner": "آسان",
   "lightletters.level.medium": "درمیانہ",
-  "lightletters.level.expert": "مشکل"
+  "lightletters.level.expert": "مشکل",
+  "starrally.title": "ستاروں کا مقابلہ",
+  "starrally.instruction": "اپنی طرف انگلی اوپر نیچے سلائیڈ کریں۔",
+  "starrally.serve": "شروع کرنے کے لیے چھوئیں",
+  "starrally.rally": "باریاں: {n}",
+  "starrally.longest": "سب سے لمبی باری: {n}",
+  "starrally.left_wins": "بائیں طرف جیت گئی!",
+  "starrally.right_wins": "دائیں طرف جیت گئی!",
+  "starrally.you_win": "آپ جیت گئے!",
+  "starrally.computer_wins": "کمپیوٹر جیت گیا۔ دوبارہ کوشش کریں!",
+  "starrally.players.1": "1 کھلاڑی",
+  "starrally.players.2": "2 کھلاڑی",
+  "starrally.level.easy": "آسان",
+  "starrally.level.medium": "درمیانہ",
+  "starrally.level.hard": "مشکل"
  },
  "version": 0
 }
