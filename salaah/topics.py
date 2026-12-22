@@ -1137,7 +1137,13 @@ class TopicScreen(QtWidgets.QWidget):
         """Back, one step up: out of a name to the long picture, out of a pillar's or an article's
         page to the picture of them, and from there out of the topic."""
         self.stop_the_tour()
-        if self.viewing:
+        # ONE PRESS OUT WHILE THE NAMES ARE ON THE SMALL SCREEN (3.22). Harry: "you have to press
+        # back twice to go back to knowledge menu, make it once". The long picture never left the
+        # big screen, so there is nothing to step back to: give back the side and go.
+        if self.aside and (self.viewing or self.titled):
+            self.leave_the_tile() if self.viewing else self.leave_the_title()
+            self.back.emit()
+        elif self.viewing:
             self.leave_the_tile()
         elif self.titled:
             self.leave_the_title()

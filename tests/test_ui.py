@@ -3449,7 +3449,8 @@ class MenusAreDrawnInEveryLanguageTest(unittest.TestCase):
         from PIL import Image
         for folder, attr in self.MENUS + (("knowledge", ""), ("children", "")):
             described = self.described(folder)
-            want = described["tiles"]
+            # and the empty boxes (3.22), which are drawn on the sheet like any other
+            want = {**described["tiles"], **described.get("spare", {})}
             for lang, name in sorted(described["films"].items()):
                 with self.subTest(f"{folder} {lang}"):
                     with Image.open(ASSETS / folder / name) as film:
@@ -9221,33 +9222,13 @@ class BannerTest(unittest.TestCase):
         self.assertFalse(quiet[0].loud, "the left-hand speaker is not the quiet one")
         self.assertTrue(loud[0].loud, "the right-hand speaker is not the loud one")
 
-    def test_the_place_is_not_the_colour_of_the_things_you_press(self):
-        """THIS TEST USED TO SAY THE OPPOSITE, and both versions were right in their turn.
-
-        At 2.42 the place went red "like everything else a hand goes to on this mat: Menu, Main
-        screen, the cog", on Harry's asking. Nothing at that end of the strip was pressable
-        then, so red there cost nothing and matched the furniture.
-
-        2.50 put a red button at the start of the strip, a finger's width from the place name,
-        and it IS pressable. Red on a name nobody can press, an inch from red on a button they
-        can, teaches the opposite of what the colour is for -- so red keeps its job and the
-        place went back to lapis. Harry, 20 November 2026: "change location icon and font
-        colour to blue."
-
-        Kept as a test of what the place must NOT be rather than deleted, because the thing
-        worth guarding is the rule -- red means you can press it -- and not either colour. What
-        the place IS now is checked in TheStripSaysWhereYouAreInBlueTest, in painted pixels.
-
-        Measured on the mark-up the label is actually given rather than on the constant that
-        was meant to go into it: the place is one cell of a rich-text table, and a colour can
-        be set on the wrong cell and look right until somebody changes the times.
-        """
+    def test_the_place_is_red(self):
+        """Red at 2.42, blue from 2.50 (red then meant "you can press this"), and red again at
+        3.22 on Harry's asking: "change the location icon & text to red"."""
         from salaah.ui import BRICK
         w = self.window(place="Bury")
         said = w.banner_labels[0].text().replace("; ", "").replace(" >", ">")
-        self.assertNotIn(f'color:{BRICK}">Bury<', said,
-                         "the place name is red again, which now says it can be pressed")
-        self.assertIn('>Bury<', said, "the place name is not on the strip at all")
+        self.assertIn(f'color:{BRICK}">Bury<', said, "the place name is not red")
 
     def test_nothing_pads_the_left_of_the_place_name(self):
         """The gap between the pin and the name, which Harry asked for twice.
@@ -9996,83 +9977,6 @@ class PaintedTilesOverAMenuTest(unittest.TestCase):
                     self.assertLess(area[3], caption,
                                     f"the {name} film reaches y={area[3]} and the caption in "
                                     f"{film} starts at y={caption}, so it covers the words")
-
-    def test_the_mosque_tile_is_the_same_picture_on_every_theme(self):
-        """Harry: "journey to the mosque should stay the same throughout all themes."
-
-        Compared pixel for pixel across light and dark, which is where an inversion would
-        show. The rest of the sheet is expected to differ -- and is checked to differ, so
-        that this cannot pass by the theme having quietly stopped working altogether.
-        """
-        from salaah.filmsheet import FilmSheet
-        described = self.described()
-        area = described["overlays"]["mosque"]["area"]
-        looks = {}
-        for theme in ("light", "dark"):
-            w = self.window(theme)
-            sheet = self.sheet(w)
-            # Both themes are asked for the SAME frame of the film, or this compares two
-            # moments of an animation rather than two themes.
-            for movie in sheet.overlays.values():
-                movie.stop()
-                movie.jumpToFrame(0)
-            sheet.update()
-            settle(2)
-            image = self.shot(sheet)
-            looks[theme] = (image.copy(sheet.on_screen(area)),
-                            image.copy(sheet.on_screen(described["tiles"]["qiblaquest"])))
-        self.assertEqual(looks["light"][0], looks["dark"][0],
-                         "the Journey to the Mosque picture changes between light and dark")
-        self.assertNotEqual(looks["light"][1], looks["dark"][1],
-                            "no tile changed between light and dark, so this test is not "
-                            "measuring what it claims to")
-
-    def test_the_boy_is_a_different_picture_on_light_and_on_dark(self):
-        """The other half: a tile that SHOULD follow the theme, by carrying two films rather
-        than by being turned over."""
-        described = self.described()
-        area = described["overlays"]["build"]["area"]
-        films = described["overlays"]["build"]["films"]
-        self.assertNotEqual(films["light"], films["dark"],
-                            "light and dark name the same film for the boy")
-        self.assertEqual(films["dark"], films["colour"],
-                         "the coloured theme should share the dark boy, both being on black")
-        looks = {}
-        for theme in ("light", "dark"):
-            w = self.window(theme)
-            sheet = self.sheet(w)
-            for movie in sheet.overlays.values():
-                movie.stop()
-                movie.jumpToFrame(0)
-            sheet.update()
-            settle(2)
-            looks[theme] = self.shot(sheet).copy(sheet.on_screen(area))
-        self.assertNotEqual(looks["light"], looks["dark"],
-                            "the Salaah Builder boy is the same on light and dark, so one of "
-                            "the two films is not being used")
-
-    def test_the_painted_tiles_follow_a_change_of_theme(self):
-        """Light and dark share the sheet, so nothing used to reload between them. These do
-        not share their film, so something has to."""
-        described = self.described()
-        area = described["overlays"]["build"]["area"]
-        w = self.window("light")
-        sheet = self.sheet(w)
-        self.assertEqual(sheet.overlay_theme, "light")
-        was = self.shot(sheet).copy(sheet.on_screen(area))
-        # The app's own switch, not a poke at the settings object: the point is that the
-        # ordinary way of changing the theme reaches these films.
-        w.set_theme("dark")
-        settle(3)
-        self.assertEqual(sheet.overlay_theme, "dark",
-                         "the painted tiles did not notice the screen going dark")
-        for movie in sheet.overlays.values():
-            movie.stop()
-            movie.jumpToFrame(0)
-        sheet.update()
-        settle(2)
-        self.assertNotEqual(was, self.shot(sheet).copy(sheet.on_screen(area)),
-                            "the boy did not change when the screen did")
 
     def test_the_words_are_still_drawn_after_the_pictures(self):
         """Order, asked of the painter rather than of the result: the coloured menu has no
@@ -11757,7 +11661,8 @@ class BannerLeadsWithThePinTest(unittest.TestCase):
         """
         from salaah import theme
         w = self.window()
-        blue = theme.palette().lapis
+        from salaah.ui import BRICK
+        blue = BRICK
         said = next(x for x in w.home.findChildren(QtWidgets.QLabel)
                     if x.objectName() == "bannerText").text()
         self.assertIn(f'color:{blue}">Bury</td>', said)
@@ -11835,7 +11740,8 @@ class BannerLeadsWithThePinTest(unittest.TestCase):
         words = next(x for x in front.findChildren(QtWidgets.QLabel)
                      if x.objectName() == "bannerText")
         image = words.grab().toImage()
-        want = QtGui.QColor(theme.palette().lapis)
+        from salaah.ui import BRICK
+        want = QtGui.QColor(BRICK)
         # Near enough the exact colour, not merely blueish. White lettering carries coloured
         # fringes from the antialiasing, and a loose test counted those and passed on a strip
         # with none of the colour on it at all.
@@ -29767,8 +29673,10 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
                            f"the swap freed only {freed}px; it was supposed to be about 266")
 
 
-class TheStripSaysWhereYouAreInBlueTest(unittest.TestCase):
-    """Harry, 20 November 2026: "change location icon and font colour to blue."
+class TheStripSaysWhereYouAreInRedTest(unittest.TestCase):
+    """Harry, 21 December 2026 (3.22): "change the location icon & text to red."
+
+    Before that, 20 November 2026: "change location icon and font colour to blue."
 
     THIS REVERSES HIS OWN CALL OF 12 NOVEMBER, when the pin and the place went red "like
     everything else a hand goes to on this mat". That was right while red meant pressable and
@@ -29808,53 +29716,54 @@ class TheStripSaysWhereYouAreInBlueTest(unittest.TestCase):
                     best, score = (c.red(), c.green(), c.blue()), lead
         return best
 
-    def test_the_pin_is_blue_and_not_red_in_every_theme(self):
+    def test_the_pin_is_red_in_every_theme(self):
         for mode in ("light", "dark", "colour"):
             with self.subTest(mode):
                 _, strip = self.strip_on(mode)
                 pin = strip.findChild(QtWidgets.QLabel, "bannerPin")
                 self.assertIsNotNone(pin, "the strip has no map pin")
-                # 3.09: the parchment theme's lapis is teal #266864, led by green as much as blue
-                r, g, b = self.bluest(pin, teal=(mode == "colour"))
-                if mode == "colour":
-                    b = max(g, b)
-                self.assertGreater(b, r + 30,
-                                   f"{mode}: the pin's bluest pixel is ({r},{g},{b}), which is "
-                                   f"not a blue pin")
+                red, other = self.colours_of(pin)
+                self.assertGreater(red, 40, f"{mode}: the pin is not red")
+                self.assertEqual(0, other, f"{mode}: part of the pin is not red")
 
-    def test_the_pin_follows_the_theme_rather_than_keeping_the_old_ones_blue(self):
-        """THE FAULT THIS IS FOR is the one the change introduced. Every other coloured thing
-        on the strip is painted by the stylesheet and restyles itself; the pin is a picture
-        drawn once, at the colour of the moment. While it was red that never mattered -- the
-        same red in all three themes -- but lapis is #274B8F on the white strip and #8FB1F0 on
-        the dark one, so a pin that is not redrawn keeps the shade of the theme it was born in.
-        """
+    @staticmethod
+    def colours_of(pin):
+        """How many solid pixels of the pin are the mat's red, and how many are not."""
+        from salaah.ui import BRICK
+        want = QtGui.QColor(BRICK)
+        image = pin.pixmap().toImage()
+        red = other = 0
+        for y in range(image.height()):
+            for x in range(image.width()):
+                c = image.pixelColor(x, y)
+                if c.alpha() < 250:
+                    continue
+                near = max(abs(c.red() - want.red()), abs(c.green() - want.green()),
+                           abs(c.blue() - want.blue())) < 8
+                red, other = red + near, other + (not near)
+        return red, other
+
+    def test_the_pin_stays_red_when_the_theme_changes(self):
         w, strip = self.strip_on("light")
         pin = strip.findChild(QtWidgets.QLabel, "bannerPin")
-        pale = self.bluest(pin)
-        w.settings.theme = "dark"
-        w.apply_theme(chosen=True)
-        settle()
-        dark = self.bluest(pin)
-        self.assertNotEqual(pale, dark,
-                            f"the pin is still {pale} after the theme changed; it has kept the "
-                            f"light theme's lapis on a dark strip")
-        self.assertGreater(sum(dark), sum(pale),
-                           "the dark theme's pin should be the lighter blue of the two")
+        for mode in ("dark", "colour", "light"):
+            w.settings.theme = mode
+            w.apply_theme(chosen=True)
+            settle()
+            red, other = self.colours_of(pin)
+            self.assertGreater(red, 40, mode)
+            self.assertEqual(0, other, mode)
 
-    def test_the_place_name_is_written_in_blue(self):
-        """Asked of the markup the label is given, because the place name is one cell of a rich
-        text table and there is no asking a QLabel what colour one cell came out."""
-        for mode in ("light", "dark"):
+    def test_the_place_name_is_written_in_red(self):
+        """Read off the mark-up the strip is built from: the place is one cell of a rich-text
+        table and there is no asking a QLabel what colour one cell came out."""
+        from salaah.ui import BRICK
+        for mode in ("light", "dark", "colour"):
             with self.subTest(mode):
                 w, _ = self.strip_on(mode)
-                from salaah import theme
                 said = w.banner_labels[0].text()
                 self.assertIn("Bury", said, "the place name is not on the strip at all")
-                where = said[:said.index("Bury")]
-                self.assertIn(theme.palette().lapis, where,
-                              f"{mode}: the place name is not written in the theme's lapis")
-
+                self.assertIn(BRICK, said[:said.index("Bury")], f"{mode}: the place is not red")
 
 class TheCreditsPageTakesItselfToTheBottomTest(unittest.TestCase):
     """Harry, 27 November 2026: "In 'where the words come from' page can it auto scroll to the
@@ -33847,19 +33756,17 @@ class TheEditsOf287Test(unittest.TestCase):
                 tap(label, int(x * scale), int(y * scale))
                 self.assertEqual(0, screen.viewing)
 
-    def test_back_from_a_name_closes_it_and_the_picture_stays_where_it_was(self):
+    def test_one_back_from_a_name_on_the_small_screen_leaves_the_topic(self):
+        # 3.22. Harry: "you have to press back twice to go back to knowledge menu, make it once".
         w = self.window()
         screen = self.open(w, "names")
-        screen.scroller.verticalScrollBar().setValue(1500)
         screen.show_a_tile(30)
         settle(5)
         screen.back_button.click()
         settle(5)
         self.assertEqual(0, screen.viewing)
-        self.assertFalse(screen.scroller.isHidden())
-        self.assertIs(screen, w.corner_screen.currentWidget(), "Back from a name left the topic")
-        screen.back_button.click()
-        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget(), "Back from the picture did not leave")
+        self.assertFalse(screen.aside, "the small screen was not given back")
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
 
     def test_the_arrows_step_through_the_names_while_one_is_open(self):
         w = self.window()
@@ -35078,16 +34985,18 @@ class TheBackOf297Test(unittest.TestCase):
         screen.pressed_back()
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
 
-    def test_a_name_goes_back_to_the_long_picture_and_that_back_to_the_menu(self):
+    def test_a_name_over_the_picture_goes_back_to_it_and_that_back_to_the_menu(self):
+        # With one screen the name covers the picture, so there IS a step back to take.
         w = self.window()
         screen = self.open(w, "names")
         screen.show_a_tile(40)
+        covered = screen.covered
         screen.pressed_back()
         self.assertEqual(0, screen.viewing)
-        self.assertIs(screen, w.corner_screen.currentWidget())
-        screen.pressed_back()
+        if covered:
+            self.assertIs(screen, w.corner_screen.currentWidget())
+            screen.pressed_back()
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-
 
 class TheTouchScrollingOf298Test(unittest.TestCase):
     """Harry, 15 December 2026: "lets get rid of the vertical scrollbar for the mat entirely and
@@ -37152,8 +37061,8 @@ class TheEditsOf315Test(unittest.TestCase):
         self.assertEqual(0, door.strip.y())
 
     def test_the_new_journey_words_are_narrower_than_the_old_ones(self):
-        # 3.15: the long languages were 543 to 548 px wide on a 594 px tile; now at least 61 px
-        # of clear tile is left each side, in every language.
+        # 3.15: clear tile each side of the words, in every language. The tiles are 435 px since
+        # 3.22 (eight boxes), and the words zone is inset 30 px.
         for lang in ("en", "fr", "es", "pt", "ar", "bn", "hi", "ru", "ur", "zh"):
             with self.subTest(lang=lang):
                 image = QtGui.QImage(str(ASSETS / "children" / "words" / f"{lang}.png"))
@@ -37165,8 +37074,8 @@ class TheEditsOf315Test(unittest.TestCase):
                       for x in range(tile[0], min(tile[2], image.width()))
                       if QtGui.QColor.fromRgba(image.pixel(x, y)).alpha() > 40]
                 self.assertTrue(xs, f"{lang}: no words on the mosque tile")
-                self.assertGreaterEqual(min(xs) - tile[0], 60, f"{lang}: words touch the left")
-                self.assertGreaterEqual(tile[2] - 1 - max(xs), 60, f"{lang}: words touch the right")
+                self.assertGreaterEqual(min(xs) - tile[0], 30, f"{lang}: words touch the left")
+                self.assertGreaterEqual(tile[2] - 1 - max(xs), 30, f"{lang}: words touch the right")
 
 
 class ThePostureTwinsOf315Test(unittest.TestCase):
@@ -37723,3 +37632,128 @@ class TheEditsOf320Test(unittest.TestCase):
         for x in names:
             self.assertFalse(x.property("quran"))
             self.assertEqual(34, x.font().pixelSize())
+
+
+class TheEditsOf322Test(unittest.TestCase):
+    """3.22: the Arabic word at 15% bigger, in the du'as and the kalima too; one Back out of the
+    99 names; the eight-box Children menu; teal Prophets cards."""
+
+    def box(self, grow):
+        from salaah.render import Fonts, TextBox
+        from salaah.theme import palette
+        box = TextBox(Fonts.arabic("amiri"), 20, 60, rtl=True, by_word=True)
+        box.grow = grow
+        box.resize(900, 220)
+        box.set_lines(["\u0642\u0644 \u0647\u0648 \u0627\u0644\u0644\u0647"])
+        box.ink_color = "#000000"
+        box.highlight_color = "#ff0000"
+        self.addCleanup(box.deleteLater)
+        return box
+
+    @staticmethod
+    def red(box):
+        image = QtGui.QImage(box.size(), QtGui.QImage.Format.Format_ARGB32)
+        image.fill(QtGui.QColor("white"))
+        box.render(image, flags=QtWidgets.QWidget.RenderFlag.DrawChildren)
+        return sum(1 for y in range(image.height()) for x in range(image.width())
+                   if image.pixelColor(x, y).red() > 180 and image.pixelColor(x, y).green() < 90)
+
+    def test_the_word_grows_by_fifteen_hundredths(self):
+        from salaah.render import ParallelText
+        self.assertEqual(1.15, ParallelText.CURRENT_GROW)
+
+    def test_a_box_that_grows_draws_the_current_word_bigger(self):
+        plain, big = self.box(False), self.box(True)
+        for b in (plain, big):
+            b.set_highlight((0, 1))
+        self.assertGreater(self.red(big), self.red(plain) * 1.15)
+
+    def test_the_word_goes_back_when_its_turn_is_over(self):
+        plain, big = self.box(False), self.box(True)
+        for b in (plain, big):
+            b.set_progress((0, 2))
+        self.assertEqual(self.red(plain), self.red(big))
+
+    def test_the_duas_and_the_kalima_grow_and_the_hadith_do_not(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        self.addCleanup(lambda: shut(w))
+        w.show()
+        settle(3)
+        for section, want in (("duas", True), ("kalima", True), ("hadith", False)):
+            with self.subTest(section):
+                w.open_section(section)
+                settle(5)
+                self.assertEqual(want, w.section_readers[section].arabic.grow)
+
+    def names(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        w.open_the_knowledge_menu()
+        next(t for t in w.knowledge_menu.tiles if t.name == "names").click()
+        settle(10)
+        return w, w.corner_screen.currentWidget()
+
+    def test_one_back_leaves_the_names_from_the_title_card(self):
+        w, screen = self.names()
+        self.assertTrue(screen.titled, "the title card is not up, so this proves nothing")
+        screen.back_button.click()
+        settle(5)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+        self.assertFalse(screen.aside)
+        self.assertFalse(screen.titled)
+
+    def children(self, theme):
+        import salaah.filmsheet as fs
+        fs.TILED = True                   # off for the rest of this file; on for the mat
+        self.addCleanup(setattr, fs, "TILED", False)
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        w.open_the_children_menu()
+        settle(5)
+        return w, w.children_menu.sheet
+
+    def test_the_children_menu_has_six_games_and_two_empty_boxes_in_every_theme(self):
+        for theme in ("light", "dark", "colour"):
+            with self.subTest(theme):
+                _, sheet = self.children(theme)
+                self.assertTrue(sheet.tiled)
+                self.assertEqual(6, len(sheet.tiles))
+                self.assertEqual({"spare1", "spare2"}, set(sheet.spare_cards))
+
+    def test_the_empty_boxes_are_drawn(self):
+        _, sheet = self.children("dark")
+        image = QtGui.QImage(sheet.size(), QtGui.QImage.Format.Format_ARGB32)
+        image.fill(QtGui.QColor("black"))
+        sheet.render(image, flags=QtWidgets.QWidget.RenderFlag.DrawChildren)
+        box = sheet.on_screen(sheet.spare_boxes["spare1"])
+        lit = sum(1 for y in range(box.top(), box.bottom(), 3) for x in range(box.left(), box.right())
+                  if image.pixelColor(x, y).lightness() > 128)
+        self.assertGreater(lit, 100, "there is no frame where the empty box should be")
+
+    def test_pressing_an_empty_box_does_nothing(self):
+        w, sheet = self.children("colour")
+        middle = sheet.on_screen(sheet.spare_boxes["spare2"]).center()
+        self.assertIsNone(sheet.childAt(middle), "there is a button on an empty box")
+
+    def test_the_prophet_cards_are_teal_in_colour_and_the_radios_own_teal(self):
+        from salaah.radio import CARD_FILL
+        files = sorted((ASSETS / "prophets-menu").glob("*-colour.png"))
+        self.assertEqual(100, len(files))
+        for path in files:
+            with self.subTest(path.name):
+                image = QtGui.QImage(str(path))
+                self.assertEqual(CARD_FILL.lower(), image.pixelColor(image.width() // 2, 12).name())

@@ -2360,7 +2360,7 @@ class MainWindow(QtWidgets.QWidget):
         home.setIconSize(picture.size())
 
     def colour_the_pins(self) -> None:
-        """Draw every strip's map pin again in the theme's own lapis.
+        """Draw every strip's map pin again (red since 3.22, in every theme).
 
         DROPS THE PINS WHOSE PAGE HAS GONE first, the same way show_volume and
         forget_the_strips_that_have_gone do, and for the same reason: a strip is rebuilt every
@@ -2370,9 +2370,9 @@ class MainWindow(QtWidgets.QWidget):
         exactly that, one list along.
         """
         self.banner_pins = [p for p in getattr(self, "banner_pins", ()) if not sip_deleted(p)]
-        lapis = QtGui.QColor(theme.palette().lapis)
+        red = QtGui.QColor(BRICK)
         for pin in self.banner_pins:
-            pin.setPixmap(trim_sides(map_pin(self.px(30), lapis)))
+            pin.setPixmap(trim_sides(map_pin(self.px(30), red)))
         # AND THE BRIGHTNESS SUN, for the same reason and with the same dropping of the dead.
         # It is drawn in the page's ink, which is the one colour that is certain to change
         # when the theme does -- white on the dark page, black on the light one -- so a sun
@@ -4174,7 +4174,9 @@ class MainWindow(QtWidgets.QWidget):
         # colour -- so one fixed blue cannot serve both: #274B8F is unreadable on the dark
         # strip and the dark theme's #8FB1F0 is washed out on the white one. palette() already
         # carries the right one for each.
-        pin.setPixmap(trim_sides(map_pin(self.px(30), QtGui.QColor(strip.lapis))))
+        # RED AGAIN SINCE 3.22, AND THIS REVERSES 2.50. Harry, 21 December 2026: "change the
+        # location icon & text to red". One red, the same in all three themes.
+        pin.setPixmap(trim_sides(map_pin(self.px(30), QtGui.QColor(BRICK))))
         # KEPT, BECAUSE A PIXMAP DOES NOT FOLLOW A STYLESHEET. Every other coloured thing on
         # this strip is painted by the sheet and restyles itself when the theme changes; the
         # pin is a picture drawn once at the colour of the moment. While it was BRICK that
@@ -5556,7 +5558,7 @@ class MainWindow(QtWidgets.QWidget):
             # And if the boxed prayer is the FIRST one -- which it is every day at fajr -- the
             # cell before it is the place name, so the place pays for that gap instead.
             first = f"padding-right:{gap}px;" if shown[:1] == [boxed] else ""
-            cells = [f'<td style="{first}color:{band.lapis}">{where}</td>']
+            cells = [f'<td style="{first}color:{BRICK}">{where}</td>']
             for n, name in enumerate(shown):
                 said = f'{self.t(f"prayer.{name}")} {times[name].strftime("%H:%M")}'
                 after = shown[n + 1] if n + 1 < len(shown) else None

@@ -125,6 +125,7 @@ class KalimaFrame(QtWidgets.QWidget):
         self.arabic.scale = window.s
         self.arabic.ink_color = FRAME_INK
         self.arabic.highlight_color = FRAME_RED
+        self.arabic.grow = True
         self.said = QtWidgets.QLabel(self)
         self.said.setObjectName("passageSaid")
         self.said.setWordWrap(True)
@@ -576,6 +577,7 @@ class PassageReader(QtWidgets.QWidget):
             self.arabic = TextBox(Fonts.arabic(self.win.settings.arabic_font),
                                   ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
             self.arabic.scale = self.win.s
+            self.arabic.grow = passages.section == "duas"      # not the hadith: not asked for
             body.addWidget(self.arabic, 3)
             self.body = body
 

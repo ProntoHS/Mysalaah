@@ -351,6 +351,8 @@ class FilmSheet(QtWidgets.QWidget):
         self.overlay_transparent = False
         self.playing_key = None
         self.overlay_folder = Path(window.assets) / folder
+        self.spare_boxes: dict = {}
+        self.spare_cards: dict = {}
 
         where = Path(window.assets) / folder
         try:
@@ -361,6 +363,8 @@ class FilmSheet(QtWidgets.QWidget):
         if wide < 2 or tall < 2:
             return
         self.shape = QtCore.QSize(int(wide), int(tall))
+        #: Boxes drawn on the sheet that are not tiles: no name, no button (3.22).
+        self.spare_boxes = {k: tuple(v) for k, v in (described.get("spare") or {}).items()}
         self.boxes = {k: tuple(v) for k, v in (described.get("tiles") or {}).items()}
         # Every name the menu asked for must have a box. A sheet redrawn with a tile missing
         # would otherwise show the film with one square that does nothing, which looks like the
@@ -453,6 +457,7 @@ class FilmSheet(QtWidgets.QWidget):
         if TILED and self.transparent and words is not None:
             reels = self.open_reels(sheet.parent)
             if reels:
+                self.spare_cards = self.open_spares(sheet.parent)
                 self.words = tinted(QtGui.QPixmap(str(words)), palette().ink)
                 self.playing_key = (self.transparent, palette().dark, palette().colour,
                                     palette().ink)
@@ -540,6 +545,17 @@ class FilmSheet(QtWidgets.QWidget):
             found[name] = Reel(self, path, QtGui.QPixmap.fromImage(image), name)
             found[name].changed.connect(self.tile_changed)
             found[name].done.connect(self.reel_done)
+        return found
+
+    def open_spares(self, folder: Path) -> dict:
+        """The picture of each empty box named under "spare" in menu.json, for the theme now."""
+        black, found = palette().dark, {}
+        for name in self.spare_boxes:
+            path = (tile_path(folder, name, black, mono=True) if getattr(self, "mono", False)
+                    else tile_path(folder, name, black))
+            image = QtGui.QImageReader(str(path)).read() if path.is_file() else QtGui.QImage()
+            if not image.isNull():
+                found[name] = QtGui.QPixmap.fromImage(image)
         return found
 
     def stop_reels(self) -> None:
@@ -779,6 +795,11 @@ class FilmSheet(QtWidgets.QWidget):
         """Draw the tiles that touch the dirty rectangle, and the part of the words inside it."""
         box = self.placement()[0]
         dirty = self.rect() if dirty is None else dirty
+        # The empty boxes (3.22): still pictures with no button and no film.
+        for name, card in self.spare_cards.items():
+            at = self.on_screen(self.spare_boxes[name], box)
+            if at.intersects(dirty):
+                p.drawPixmap(at, card)
         for name, reel in self.reels.items():
             at = self.on_screen(self.boxes[name], box)
             if at.intersects(dirty):

@@ -830,6 +830,9 @@ def centre_lines(placed: list[PlacedWord], width: int) -> list[PlacedWord]:
 class TextBox(QtWidgets.QWidget):
     """Draws a few lines of text, as large as will fit, centred in the box."""
 
+    #: Whether the word being said is drawn bigger and bolder (3.22).
+    grow = False
+
     def __init__(self, family: str, min_px: int, max_px: int, rtl: bool = False, weight: int = 400,
                  slack: float = 0.88, by_word: bool = False, gap: float = LINE_GAP,
                  one_line: bool = False):
@@ -1000,8 +1003,20 @@ class TextBox(QtWidgets.QWidget):
                 lit = self.highlight == (word.line, n) or (
                     self.progress is not None and (word.line, n) <= self.progress)
                 p.setPen(lit_ink if lit else ink)
-                p.drawText(QtCore.QRect(word.x, top + word.y, word.width + 2, word.height),
-                           int(Qt.AlignmentFlag.AlignLeft) | int(Qt.AlignmentFlag.AlignVCenter), word.text)
+                box = QtCore.QRect(word.x, top + word.y, word.width + 2, word.height)
+                if self.grow and self.highlight == (word.line, n):
+                    # THE ARABIC WORD WHOSE TURN IT IS (3.22: the du'as and the kalima too), as on
+                    # the Qur'an pages: bigger and bolder, centred on the place it has.
+                    big = ParallelText.current_font(ParallelText, font)
+                    wide = QtGui.QFontMetrics(big).horizontalAdvance(word.text) + 4
+                    box = QtCore.QRect(box.center().x() - wide // 2, box.y(), wide, box.height())
+                    p.setFont(big)
+                    p.drawText(box, int(Qt.AlignmentFlag.AlignHCenter)
+                               | int(Qt.AlignmentFlag.AlignVCenter), word.text)
+                    p.setFont(font)
+                else:
+                    p.drawText(box, int(Qt.AlignmentFlag.AlignLeft)
+                               | int(Qt.AlignmentFlag.AlignVCenter), word.text)
             return
         if self.one_line:               # a line on its own reads best in the middle of the box
             flags = int(Qt.AlignmentFlag.AlignHCenter)
@@ -1316,7 +1331,7 @@ class ParallelText(QtWidgets.QWidget):
             y += height + int(px * self.ROW_GAP)
 
     #: How much bigger the Arabic word being recited is drawn, and how bold.
-    CURRENT_GROW = 1.12
+    CURRENT_GROW = 1.15
     CURRENT_WEIGHT = 900
 
     def current_font(self, base: QtGui.QFont) -> QtGui.QFont:
