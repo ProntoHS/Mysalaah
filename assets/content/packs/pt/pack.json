@@ -456,7 +456,20 @@
   "wudu.head": "Passar na cabeça e orelhas",
   "wudu.mouth": "Enxaguar a boca",
   "wudu.nose": "Lavar o nariz",
-  "sleep.title": "ENTRANDO EM SUSPENSÃO"
+  "sleep.title": "ENTRANDO EM SUSPENSÃO",
+  "lightletters.title": "Ilumine as letras",
+  "lightletters.instruction": "Deslize a lâmpada até a letra e solte.",
+  "lightletters.question": "Qual é a letra",
+  "lightletters.wave": "Onda {at} de {of}",
+  "lightletters.boss": "Lanterna grande: {at} de {of}",
+  "lightletters.right": "Sim! Uma estrela para você.",
+  "lightletters.wrong": "Essa não. Tente outra vez.",
+  "lightletters.flame": "As letras chegaram à lâmpada. Tente outra vez.",
+  "lightletters.all_lit": "Você iluminou todas as letras!",
+  "lightletters.over": "Boa tentativa. Jogar de novo?",
+  "lightletters.level.beginner": "Iniciante",
+  "lightletters.level.medium": "Médio",
+  "lightletters.level.expert": "Avançado"
  },
  "version": 0
 }

@@ -456,7 +456,20 @@
   "wudu.head": "سر اور کانوں کا مسح",
   "wudu.mouth": "کلی کریں",
   "wudu.nose": "ناک صاف کریں",
-  "sleep.title": "سلیپ موڈ شروع ہو رہا ہے"
+  "sleep.title": "سلیپ موڈ شروع ہو رہا ہے",
+  "lightletters.title": "حروف روشن کرو",
+  "lightletters.instruction": "چراغ کو حرف کے نیچے لے جائیں، پھر چھوڑ دیں۔",
+  "lightletters.question": "یہ حرف کہاں ہے",
+  "lightletters.wave": "لہر {at} از {of}",
+  "lightletters.boss": "بڑی لالٹین: {at} از {of}",
+  "lightletters.right": "شاباش! آپ کو ایک ستارہ۔",
+  "lightletters.wrong": "یہ نہیں۔ دوبارہ کوشش کریں۔",
+  "lightletters.flame": "حروف چراغ تک پہنچ گئے۔ پھر کوشش کریں۔",
+  "lightletters.all_lit": "آپ نے سب حروف روشن کر دیے!",
+  "lightletters.over": "اچھی کوشش۔ دوبارہ کھیلیں؟",
+  "lightletters.level.beginner": "آسان",
+  "lightletters.level.medium": "درمیانہ",
+  "lightletters.level.expert": "مشکل"
  },
  "version": 0
 }

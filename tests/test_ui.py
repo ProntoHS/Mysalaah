@@ -26274,7 +26274,7 @@ class EveryGamePanelCanBeReadTest(unittest.TestCase):
             # Salaah stopped being the two that never used the second screen. If this ever
             # finds fewer, the loop below is quietly checking less than it claims and would
             # pass by doing nothing.
-            self.assertEqual(6, len(playing), f"found panels for {playing}")
+            self.assertEqual(7, len(playing), f"found panels for {playing}")
             for tile in playing:
                 win.open_a_game(tile)
                 APP.processEvents()
@@ -26316,7 +26316,7 @@ class EveryGamePanelCanBeReadTest(unittest.TestCase):
             # Salaah stopped being the two that never used the second screen. If this ever
             # finds fewer, the loop below is quietly checking less than it claims and would
             # pass by doing nothing.
-            self.assertEqual(6, len(playing), f"found panels for {playing}")
+            self.assertEqual(7, len(playing), f"found panels for {playing}")
             for tile in playing:
                 win.open_a_game(tile)
                 APP.processEvents()
@@ -26695,10 +26695,11 @@ class TheChildrensSheetAgreesWithItsGamesTest(unittest.TestCase):
         boxes = json.loads((root / "assets" / "children"
                             / "menu.json").read_text(encoding="utf-8"))["tiles"]
         self.assertEqual(set(boxes), {"game", "qiblaquest", "jigsaw", "build", "pillars",
-                                      "mosque"})
+                                      "mosque", "lightletters"})
         titles = {"game": "prayer_day.title", "qiblaquest": "qiblaquest.title",
                   "jigsaw": "journey_jigsaw.title", "build": "builder.title",
-                  "pillars": "pillar_match.title", "mosque": "mosque_maze.title"}
+                  "pillars": "pillar_match.title", "mosque": "mosque_maze.title",
+                  "lightletters": "lightletters.title"}
         packs = root / "assets" / "content" / "packs"
         ui = json.loads((packs / "en" / "pack.json").read_text(encoding="utf-8"))["ui"]
         # What each box is DRAWN as comes from the checker's own record, so this and
@@ -27091,7 +27092,7 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday"], named)
+                          "hajj", "friday", "angels"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -27157,7 +27158,7 @@ class MoreGamesTest(unittest.TestCase):
                          "delete it again or delete this test")
         self.assertIsNotNone(win.children_menu, "the children's menu did not build")
         self.assertTrue(win.children_menu.ready)
-        self.assertEqual(len(win.children_menu.tiles), 6)
+        self.assertEqual(len(win.children_menu.tiles), 7)
 
     def test_the_children_and_knowledge_menus_both_built(self):
         """Not skipped when they did not: on a machine with the assets, they must be there."""
@@ -27284,14 +27285,14 @@ class EightMoreGamesTest(unittest.TestCase):
         w.show()
         APP.processEvents()
         self.addCleanup(lambda: shut(w))
-        self.assertEqual(6, len(w.game_builders), f"can build only {sorted(w.game_builders)}")
+        self.assertEqual(7, len(w.game_builders), f"can build only {sorted(w.game_builders)}")
         self.assertIsNotNone(w.children_menu, "the children's menu did not build")
         self.assertEqual(sorted(w.game_builders),
                          sorted(t.name for t in w.children_menu.tiles))
         for name in sorted(w.game_builders):
             w.open_a_game(name)
             self.assertIs(w.game_in_front, w.games[name], f"{name} did not come to the front")
-        self.assertEqual(6, len(w.games), "a game was opened and not kept")
+        self.assertEqual(7, len(w.games), "a game was opened and not kept")
 
     # test_every_string_the_two_ask_for_exists_in_every_pack WAS HERE and has gone into
     # EveryGameStringIsInEveryPackTest, which asks the same question of all six games rather
@@ -28395,9 +28396,22 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
                 screen._choose(game.choices.index(game.answer_key))
                 screen._next()
             return game.done
+        if name == "light_letters":
+            # Through the big lantern's third light. The real box waits a moment for the lantern
+            # to be seen to go out; a test does not.
+            game._bring_the_boss([])
+            game.boss_hits = 2
+            game.boss_clock = game.boss_letters.index(game.target) * 1.8 + 0.1
+            game.move(game.boss_x)
+            screen._fire()
+            for _ in range(20):
+                screen.advance(0.033)
+            screen._end.stop()
+            screen._announce()
+            return game.won
         raise AssertionError(f"no way to finish {name}")
 
-    def test_each_of_the_six_emits_won_exactly_once(self):
+    def test_each_of_the_seven_emits_won_exactly_once(self):
         win = self.window()
         for tile in sorted(win.game_builders):
             win.open_a_game(tile)
@@ -32557,7 +32571,7 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday"],
+                          "hajj", "friday", "angels"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -33370,11 +33384,11 @@ class TheEditsOf283Test(unittest.TestCase):
         settle(15)
         return w.topic_screen
 
-    def test_the_knowledge_menu_has_ten_tiles_and_each_topic_opens_its_screen(self):
+    def test_the_knowledge_menu_has_eleven_tiles_and_each_topic_opens_its_screen(self):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(10, len(w.knowledge_menu.tiles))   # fifteen until the Prophets menu (3.06) took seven of them
+                self.assertEqual(11, len(w.knowledge_menu.tiles))   # fifteen until the Prophets menu (3.06) took seven; Angels, 3.23
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -37726,20 +37740,20 @@ class TheEditsOf322Test(unittest.TestCase):
         settle(5)
         return w, w.children_menu.sheet
 
-    def test_the_children_menu_has_six_games_and_two_empty_boxes_in_every_theme(self):
+    def test_the_children_menu_has_seven_games_and_one_empty_box_in_every_theme(self):
         for theme in ("light", "dark", "colour"):
             with self.subTest(theme):
                 _, sheet = self.children(theme)
                 self.assertTrue(sheet.tiled)
-                self.assertEqual(6, len(sheet.tiles))
-                self.assertEqual({"spare1", "spare2"}, set(sheet.spare_cards))
+                self.assertEqual(7, len(sheet.tiles))
+                self.assertEqual({"spare2"}, set(sheet.spare_cards))   # 3.23 filled the first
 
     def test_the_empty_boxes_are_drawn(self):
         _, sheet = self.children("dark")
         image = QtGui.QImage(sheet.size(), QtGui.QImage.Format.Format_ARGB32)
         image.fill(QtGui.QColor("black"))
         sheet.render(image, flags=QtWidgets.QWidget.RenderFlag.DrawChildren)
-        box = sheet.on_screen(sheet.spare_boxes["spare1"])
+        box = sheet.on_screen(sheet.spare_boxes["spare2"])
         lit = sum(1 for y in range(box.top(), box.bottom(), 3) for x in range(box.left(), box.right())
                   if image.pixelColor(x, y).lightness() > 128)
         self.assertGreater(lit, 100, "there is no frame where the empty box should be")
@@ -37757,3 +37771,180 @@ class TheEditsOf322Test(unittest.TestCase):
             with self.subTest(path.name):
                 image = QtGui.QImage(str(path))
                 self.assertEqual(CARD_FILL.lower(), image.pixelColor(image.width() // 2, 12).name())
+
+
+from salaah.buttons import BACK, NEXT  # noqa: E402
+from salaah.light_letters import NAMES as _NAMES  # noqa: E402
+NAMES_IN_LATIN = _NAMES["latin"]
+from salaah.render import Fonts  # noqa: E402
+
+
+class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
+    """3.23: Light the Letters, the seventh children's game, and the Angels in Knowledge."""
+
+    def window(self, theme="light", lang="en"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, recitation=False, place="Bury", lang=lang),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        return w
+
+    def game(self, theme="light", lang="en"):
+        w = self.window(theme, lang)
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == "lightletters").click()
+        settle(5)
+        g = w.games["lightletters"]
+        g._timer.stop()                      # the test moves time itself
+        return w, g
+
+    @staticmethod
+    def aim(g):
+        plate = next(p for p in g.game.lowest() if p.letter == g.game.target)
+        g.game.move(g.game.centre(plate)[0])
+        g.game.reload = 0.0
+        return plate
+
+    def fly(self, g, frames=20):
+        for _ in range(frames):
+            g.advance(0.033)
+
+    def test_the_tile_opens_the_game_with_its_panel_on_the_small_screen(self):
+        w, g = self.game()
+        self.assertIs(w.game_in_front, g)
+        self.assertIs(w.side.stack.currentWidget(), g.companion)
+        self.assertEqual("Light the Letters", g.title.text())
+        self.assertEqual(g.letter_name(g.game.target), g.name_shown.text())
+        self.assertTrue(g.name_shown.text())
+
+    def test_the_timer_runs_while_it_is_up_and_stops_when_it_is_left(self):
+        w, g = self.game()
+        g._run()
+        self.assertTrue(g._timer.isActive())
+        w.open_the_children_menu()
+        settle(2)
+        self.assertFalse(g._timer.isActive())
+
+    def test_letting_go_on_the_board_moves_the_lamp_there_and_sends_light(self):
+        _, g = self.game()
+        s, ox, _oy = g.layout_of()
+        where = QtCore.QPointF(ox + 700 * s, g.height() - 40)
+        for kind in (QtCore.QEvent.Type.MouseButtonPress, QtCore.QEvent.Type.MouseButtonRelease):
+            QtWidgets.QApplication.sendEvent(g, QtGui.QMouseEvent(
+                kind, where, g.mapToGlobal(where), Qt.MouseButton.LeftButton,
+                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+        self.assertAlmostEqual(700, g.game.lamp, delta=2)
+        self.assertEqual(1, len(g.game.beams))
+
+    def test_the_right_letter_scores_and_the_panel_says_so(self):
+        _, g = self.game()
+        before = len(g.game.plates)
+        self.aim(g)
+        g._fire()
+        self.fly(g)
+        self.assertEqual(before - 1, len(g.game.plates))
+        self.assertEqual("1", g.score_shown.text())
+        self.assertEqual(g.win.t("lightletters.right"), g.status.text())
+
+    def test_the_ring_sends_light_and_steps_along_and_never_throws_a_child_out(self):
+        w, g = self.game()
+        g.press(BACK)
+        first = g.game.lamp
+        g.press(BACK)
+        self.assertGreater(g.game.lamp, first)
+        g.press(NEXT)
+        self.assertEqual(1, len(g.game.beams))
+        self.assertIs(w.game_in_front, g)
+
+    def test_winning_says_well_done_once(self):
+        w, g = self.game()
+        g.game._bring_the_boss([])
+        g.game.boss_hits = 2
+        g.game.boss_clock = g.game.boss_letters.index(g.game.target) * 1.8 + 0.1
+        g.game.move(g.game.boss_x)
+        g._fire()
+        self.fly(g, 14)
+        self.assertTrue(g.game.won)
+        self.assertEqual("", g.name_shown.text())
+        said = []
+        g.won.connect(lambda: said.append(1))
+        self.assertIsNone(w.praise_box, "the box came before the lantern was seen to go out")
+        until = time.monotonic() + 3
+        while not said and time.monotonic() < until:        # by itself, a moment later
+            APP.processEvents()
+            time.sleep(0.02)
+        self.assertEqual([1], said, "nothing said it was won")
+        g._announce()                                       # and a second look says nothing more
+        self.assertEqual([1], said)
+        self.assertIsNotNone(w.praise_box)
+        w.play_a_game_again(g)
+        self.assertFalse(g.game.finished)
+        self.assertEqual(0, g.game.score)
+
+    def test_the_level_button_goes_round_the_three_and_starts_again(self):
+        _, g = self.game()
+        self.aim(g)
+        g._fire()
+        self.fly(g)
+        for level, plates, word in ((1, 12, "Medium"), (2, 18, "Expert"), (0, 6, "Beginner")):
+            g.level_button.click()
+            g._timer.stop()
+            self.assertEqual(level, g.game.level)
+            self.assertEqual(plates, len(g.game.plates))
+            self.assertEqual(word, g.level_button.text())
+            self.assertEqual(0, g.game.score)
+
+    def test_the_sky_and_the_plates_are_drawn_in_every_theme(self):
+        for theme, ground in (("colour", None), ("light", 255), ("dark", 0)):
+            with self.subTest(theme):
+                _, g = self.game(theme)
+                image = QtGui.QImage(g.size(), QtGui.QImage.Format.Format_RGB32)
+                g.render(image)
+                s, ox, oy = g.layout_of()
+                if ground is not None:
+                    self.assertEqual(ground, image.pixelColor(20, 500).lightness())
+                cx, cy = g.game.centre(g.game.plates[0])
+                seen = {image.pixelColor(int(ox + (cx + dx) * s), int(oy + (cy + dy) * s)).lightness()
+                        for dx in range(-40, 41, 2) for dy in range(-40, 41, 2)}
+                self.assertGreater(max(seen) - min(seen), 150, "no letter on the plate")
+
+    def test_a_letter_sits_in_the_middle_of_its_plate(self):
+        _, g = self.game()
+        for letter in ("ب", "ا", "ي", "ل"):
+            with self.subTest(letter):
+                picture = g.glyph(letter, 108).toImage()
+                lit = [(x, y) for y in range(picture.height()) for x in range(picture.width())
+                       if picture.pixelColor(x, y).alpha() > 100]
+                xs, ys = [p[0] for p in lit], [p[1] for p in lit]
+                self.assertAlmostEqual((picture.width() - 1) / 2, (min(xs) + max(xs)) / 2, delta=1.5)
+                self.assertAlmostEqual((picture.height() - 1) / 2, (min(ys) + max(ys)) / 2, delta=1.5)
+
+    def test_the_arabic_mat_plays_it_in_english_words(self):
+        _, g = self.game(lang="ar")
+        self.assertEqual("Light the Letters", g.title.text())
+        self.assertIn(g.name_shown.text(), NAMES_IN_LATIN)
+
+    def test_urdu_is_written_in_a_face_that_joins_its_letters(self):
+        _, g = self.game(lang="ur")
+        for name in ("title", "question", "new_button", "level_button"):
+            with self.subTest(name):
+                self.assertEqual(Fonts.arabic("noto"), getattr(g, name).font().family())
+        self.assertIn(g.name_shown.text(), NAMES_IN_LATIN)
+
+    def test_the_angels_tile_opens_ten_pages(self):
+        w = self.window()
+        w.open_the_knowledge_menu()
+        next(t for t in w.knowledge_menu.tiles if t.name == "angels").click()
+        settle(8)
+        screen = w.corner_screen.currentWidget()
+        self.assertEqual("angels", screen.topic)
+        self.assertEqual(10, len(screen.pages))
+        screen.back_button.click()
+        settle(3)
+        self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+

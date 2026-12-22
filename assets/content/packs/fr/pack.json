@@ -456,7 +456,20 @@
   "wudu.head": "Essuyer la tête et les oreilles",
   "wudu.mouth": "Rincer la bouche",
   "wudu.nose": "Rincer le nez",
-  "sleep.title": "MISE EN VEILLE"
+  "sleep.title": "MISE EN VEILLE",
+  "lightletters.title": "Allume les lettres",
+  "lightletters.instruction": "Glisse la lampe sous la lettre, puis lâche.",
+  "lightletters.question": "Quelle est la lettre",
+  "lightletters.wave": "Vague {at} sur {of}",
+  "lightletters.boss": "Grande lanterne : {at} sur {of}",
+  "lightletters.right": "Oui ! Une étoile pour toi.",
+  "lightletters.wrong": "Pas celle-là. Essaie encore.",
+  "lightletters.flame": "Les lettres ont atteint la lampe. Essaie encore.",
+  "lightletters.all_lit": "Tu as allumé toutes les lettres !",
+  "lightletters.over": "Bien essayé. Rejouer ?",
+  "lightletters.level.beginner": "Débutant",
+  "lightletters.level.medium": "Moyen",
+  "lightletters.level.expert": "Expert"
  },
  "version": 0
 }

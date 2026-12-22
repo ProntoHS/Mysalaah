@@ -456,7 +456,20 @@
   "wudu.head": "মাথা ও কান মাসেহ করা",
   "wudu.mouth": "কুলি করা",
   "wudu.nose": "নাক পরিষ্কার করা",
-  "sleep.title": "স্লিপ মোডে যাচ্ছে"
+  "sleep.title": "স্লিপ মোডে যাচ্ছে",
+  "lightletters.title": "অক্ষর জ্বালাও",
+  "lightletters.instruction": "প্রদীপটি অক্ষরের নিচে নিয়ে ছেড়ে দাও।",
+  "lightletters.question": "কোনটি এই অক্ষর",
+  "lightletters.wave": "ঢেউ {at} / {of}",
+  "lightletters.boss": "বড় লণ্ঠন: {at} / {of}",
+  "lightletters.right": "হ্যাঁ! তোমার জন্য একটি তারা।",
+  "lightletters.wrong": "এটি নয়। আবার চেষ্টা করো।",
+  "lightletters.flame": "অক্ষরগুলো প্রদীপে পৌঁছে গেছে। আবার চেষ্টা করো।",
+  "lightletters.all_lit": "তুমি সব অক্ষর জ্বালিয়েছ!",
+  "lightletters.over": "ভালো চেষ্টা। আবার খেলবে?",
+  "lightletters.level.beginner": "সহজ",
+  "lightletters.level.medium": "মাঝারি",
+  "lightletters.level.expert": "কঠিন"
  },
  "version": 0
 }

@@ -45,7 +45,7 @@ def main() -> None:
         save(name, [Image.alpha_composite(f, ink) for f in line])
     pairs = [("menu-transparent-mono-white.webp", "menu-transparent-black.webp"),
              ("menu-transparent-1848x1008-mono-white.webp", "menu-transparent-1848x1008-black.webp")]
-    for tile in ("game", "qiblaquest", "jigsaw", "build", "pillars", "mosque", "spare1", "spare2"):
+    for tile in ("game", "qiblaquest", "jigsaw", "build", "pillars", "mosque", "lightletters", "spare2"):
         pairs.append((f"tiles/{tile}-mono-white.webp", f"tiles/{tile}-black.webp"))
     for was, now in pairs:
         shutil.copyfile(HERE / was, HERE / now)

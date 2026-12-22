@@ -456,7 +456,20 @@
   "wudu.head": "抹头和耳",
   "wudu.mouth": "漱口",
   "wudu.nose": "洗鼻",
-  "sleep.title": "即将进入睡眠模式"
+  "sleep.title": "即将进入睡眠模式",
+  "lightletters.title": "点亮字母",
+  "lightletters.instruction": "把灯滑到字母下面，然后松手。",
+  "lightletters.question": "哪个字母是",
+  "lightletters.wave": "第 {at} 波，共 {of} 波",
+  "lightletters.boss": "大灯笼：{at} / {of}",
+  "lightletters.right": "对了！送你一颗星。",
+  "lightletters.wrong": "不是这个。再试一次。",
+  "lightletters.flame": "字母到了灯前。再试一次。",
+  "lightletters.all_lit": "你点亮了所有字母！",
+  "lightletters.over": "不错的尝试。再玩一次？",
+  "lightletters.level.beginner": "初级",
+  "lightletters.level.medium": "中级",
+  "lightletters.level.expert": "高级"
  },
  "version": 0
 }

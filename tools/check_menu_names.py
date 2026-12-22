@@ -48,6 +48,7 @@ EXPECTED = {
         # the Mosque" and so does mosque_maze.title, which is why this line makes the check
         # pass rather than fail.
         "mosque": "journey to the mosque",
+        "lightletters": "light the letters",
         # spare1 is a drawn outline with nothing written in it, waiting for the next game.
         # It is deliberately not listed: a name that is not here is reported as unchecked
         # rather than passed, and an empty tile has no word to check.
@@ -65,6 +66,7 @@ EXPECTED = {
     # The Knowledge submenu: one tile on a sheet drawn for eighteen.
     "knowledge-menu": {
         "wudu": "wu'du", "umrah": "umrah", "hajj": "hajj", "friday": "friday",
+        "angels": "angels",
     },
 }
 

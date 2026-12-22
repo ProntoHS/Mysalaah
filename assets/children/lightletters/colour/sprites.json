@@ -1,0 +1,151 @@
+{
+ "lamp-idle": {
+  "file": "lamp-idle.png",
+  "frame_width": 180,
+  "frame_height": 200,
+  "frames": 4,
+  "fps": 12,
+  "loop": true,
+  "flame_tip": [
+   90,
+   16
+  ]
+ },
+ "lamp-fire": {
+  "file": "lamp-fire.png",
+  "frame_width": 180,
+  "frame_height": 200,
+  "frames": 3,
+  "fps": 12,
+  "loop": false,
+  "flame_tip": [
+   90,
+   16
+  ]
+ },
+ "lamp-hurt": {
+  "file": "lamp-hurt.png",
+  "frame_width": 180,
+  "frame_height": 200,
+  "frames": 4,
+  "fps": 8,
+  "loop": false,
+  "flame_tip": [
+   90,
+   16
+  ]
+ },
+ "beam": {
+  "file": "beam.png",
+  "frame_width": 28,
+  "frame_height": 1000,
+  "frames": 3,
+  "fps": 12,
+  "loop": true
+ },
+ "plate-idle": {
+  "file": "plate-idle.png",
+  "frame_width": 150,
+  "frame_height": 150,
+  "frames": 4,
+  "fps": 6,
+  "loop": true,
+  "clear_centre": {
+   "x": 75,
+   "y": 75,
+   "diameter": 108
+  }
+ },
+ "plate-hit-right": {
+  "file": "plate-hit-right.png",
+  "frame_width": 150,
+  "frame_height": 150,
+  "frames": 6,
+  "fps": 12,
+  "loop": false,
+  "clear_centre": {
+   "x": 75,
+   "y": 75,
+   "diameter": 108
+  }
+ },
+ "plate-hit-wrong": {
+  "file": "plate-hit-wrong.png",
+  "frame_width": 150,
+  "frame_height": 150,
+  "frames": 4,
+  "fps": 12,
+  "loop": false,
+  "clear_centre": {
+   "x": 75,
+   "y": 75,
+   "diameter": 108
+  }
+ },
+ "star": {
+  "file": "star.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "frames": 6,
+  "fps": 12,
+  "loop": true
+ },
+ "boss-idle": {
+  "file": "boss-idle.png",
+  "frame_width": 330,
+  "frame_height": 330,
+  "frames": 4,
+  "fps": 6,
+  "loop": true,
+  "clear_centre": {
+   "x": 165,
+   "y": 174,
+   "diameter": 202
+  }
+ },
+ "boss-hit-wrong": {
+  "file": "boss-hit-wrong.png",
+  "frame_width": 330,
+  "frame_height": 330,
+  "frames": 4,
+  "fps": 12,
+  "loop": false,
+  "clear_centre": {
+   "x": 165,
+   "y": 174,
+   "diameter": 202
+  }
+ },
+ "boss-defeated": {
+  "file": "boss-defeated.png",
+  "frame_width": 330,
+  "frame_height": 330,
+  "frames": 8,
+  "fps": 12,
+  "loop": false
+ },
+ "icon-flame-full": {
+  "file": "icon-flame-full.png",
+  "frame_width": 56,
+  "frame_height": 56,
+  "frames": 1,
+  "fps": 1,
+  "loop": false
+ },
+ "icon-flame-empty": {
+  "file": "icon-flame-empty.png",
+  "frame_width": 56,
+  "frame_height": 56,
+  "frames": 1,
+  "fps": 1,
+  "loop": false
+ },
+ "icon-star": {
+  "file": "icon-star.png",
+  "frame_width": 56,
+  "frame_height": 56,
+  "frames": 1,
+  "fps": 1,
+  "loop": false
+ }
+}

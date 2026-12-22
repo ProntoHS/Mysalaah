@@ -2702,7 +2702,7 @@ class TheKalimaTileMovedTest(unittest.TestCase):
         self.assertNotIn("spare7", meta["tiles"])
         self.assertNotIn("spare8", meta["tiles"])
         self.assertNotIn("spare9", meta["tiles"])
-        self.assertIn("spare10", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertNotIn("spare10", meta["tiles"])   # 3.23: the angels
         self.assertIn("spare11", meta["tiles"])   # 3.06: a freed prophet box
         self.assertIn("spare12", meta["tiles"])   # 3.06: a freed prophet box
         self.assertIn("spare13", meta["tiles"])   # 3.06: a freed prophet box
@@ -11382,7 +11382,7 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus", "angels")
     #: the boxes on the Knowledge sheet that hold a tile: the prophets are one tile, Prophets, since 3.06
     TILES = ("wudu", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
@@ -11894,7 +11894,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj", "friday", "spare10", "spare11", "spare12", "spare13", "spare14"], list(meta["tiles"])[6:15])
+        self.assertEqual(["names", "umrah", "hajj", "friday", "angels", "spare11", "spare12", "spare13", "spare14"], list(meta["tiles"])[6:15])
         names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
@@ -12373,7 +12373,7 @@ class ThePropheIsaOf301Test(unittest.TestCase):
         """3.06: the prophets are not tiles of the Knowledge menu any more; their five boxes are empty again."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         self.assertNotIn("isa", meta["tiles"])
-        self.assertEqual("spare10", list(meta["tiles"])[10])
+        self.assertEqual("angels", list(meta["tiles"])[10])   # 3.23 took the first of them
         self.assertFalse((ASSETS / "knowledge-menu" / "isa.png").exists())
         self.assertEqual(set(self.LANGS) | {"ar"}, set(meta["films"]))
 
@@ -12502,7 +12502,7 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
         """3.06: Nuh and Musa are no longer tiles of the Knowledge menu: their boxes are empty."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(["spare10", "spare11", "spare12", "spare13"], list(meta["tiles"])[10:14])
+        self.assertEqual(["angels", "spare11", "spare12", "spare13"], list(meta["tiles"])[10:14])
         for name in ("nuh", "musa"):
             self.assertNotIn(name, meta["tiles"])
             self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists())
@@ -12720,8 +12720,8 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
 
     def test_the_knowledge_menu_has_one_prophets_tile_and_no_prophet_tiles(self):
         from salaah.ui import KNOWLEDGE_TILES
-        self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday"),
-                         KNOWLEDGE_TILES)
+        self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday",
+                          "angels"), KNOWLEDGE_TILES)
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         for name in self.ORDER:
             self.assertNotIn(name, meta["tiles"])
@@ -12737,7 +12737,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
                     f.seek(k)
                     frame = f.convert("RGB")
                     ref = frame.crop(tuple(meta["tiles"]["spare15"]))
-                    for n in ("spare10", "spare11", "spare12", "spare13", "spare14", "spare16", "spare17"):
+                    for n in ("spare11", "spare12", "spare13", "spare14", "spare16", "spare17"):
                         with self.subTest(f"{film}/{k}/{n}"):
                             self.assertIsNone(ImageChops.difference(ref, frame.crop(tuple(meta["tiles"][n]))).getbbox())
 
@@ -12976,6 +12976,208 @@ class TheProphetsYunusAndDawudOf308Test(unittest.TestCase):
         self.assertGreater(len(used), 500)
         missing = sorted(c for c in used if ord(c) not in cmap and not c.isspace())
         self.assertEqual([], missing, "empty boxes on a mat with no CJK font: " + "".join(missing))
+
+
+class TheLightLettersOf323Test(unittest.TestCase):
+    """3.23: the rules of the seventh children's game, without a screen."""
+
+    def rules(self, level=0, seed=1):
+        import random
+        from salaah.light_letters import Rules
+        return Rules(random.Random(seed), level)
+
+    def run_for(self, g, seconds):
+        happened = []
+        for _ in range(int(seconds / 0.02)):
+            happened += g.step(0.02)
+        return happened
+
+    def shoot(self, g, plate):
+        g.move(g.centre(plate)[0])
+        g.reload = 0.0
+        self.assertTrue(g.fire())
+        return self.run_for(g, 0.8)
+
+    def test_every_script_names_all_twenty_eight_letters_and_never_with_the_letter(self):
+        from salaah.light_letters import LETTERS, NAMES
+        self.assertEqual(28, len(set(LETTERS)))
+        for script, names in NAMES.items():
+            with self.subTest(script):
+                self.assertEqual(28, len(names))
+                self.assertEqual(28, len(set(names)), "two letters are called the same")
+                self.assertFalse([n for n in names if set(n) & set(LETTERS)])
+
+    def test_each_level_meets_the_whole_alphabet_in_order(self):
+        from salaah.light_letters import LETTERS
+        for level, size, waves in ((0, 6, 5), (1, 12, 3), (2, 18, 2)):
+            with self.subTest(level):
+                g = self.rules(level)
+                self.assertEqual((size, waves), (g.per_wave, g.waves))
+                self.assertEqual(sorted(LETTERS[:size]), sorted(p.letter for p in g.plates))
+                self.assertEqual(set(LETTERS), {c for w in range(waves) for c in g.letters_of(w)})
+
+    def test_only_a_letter_that_can_be_reached_is_ever_asked_for(self):
+        for seed in range(30):
+            g = self.rules(2, seed)
+            while g.plates and not g.boss and g.wave == 0:
+                self.assertIn(g.target, [p.letter for p in g.lowest()])
+                self.shoot(g, next(p for p in g.lowest() if p.letter == g.target))
+
+    def test_a_wrong_letter_shakes_and_stays(self):
+        g = self.rules()
+        wrong = next(p for p in g.lowest() if p.letter != g.target)
+        happened = self.shoot(g, wrong)
+        self.assertIn("wrong", [e[0] for e in happened])
+        self.assertIn(wrong, g.plates)
+        self.assertEqual((0, 3), (g.score, g.flames))
+
+    def test_light_reaches_only_the_lowest_plate_of_a_column(self):
+        g = self.rules(2)
+        above = next(p for p in g.plates if p.col == 0 and p.row == 0)
+        below = next(p for p in g.plates if p.col == 0 and p.row == 2)
+        g.target = above.letter
+        self.shoot(g, above)
+        self.assertIn(above, g.plates)
+        self.assertGreater(below.shake + 1, 1.0 - 1e-9)
+
+    def test_light_cannot_be_sent_faster_than_twice_a_second(self):
+        g = self.rules()
+        g.move(100)
+        self.assertTrue(g.fire())
+        self.assertFalse(g.fire())
+        self.run_for(g, 0.5)
+        self.assertTrue(g.fire())
+
+    def test_the_plates_step_down_at_the_side_and_turn(self):
+        g = self.rules()
+        y, way = g.y, g.way
+        while g.way == way:
+            g.step(0.02)
+        self.assertEqual(y + 40, g.y)
+
+    def test_three_flames_and_the_lit_letters_stay_lit(self):
+        g = self.rules()
+        self.shoot(g, next(p for p in g.lowest() if p.letter == g.target))
+        for flames in (2, 1):
+            g.y = 900.0
+            self.assertIn(("flame",), g.step(0.001))
+            self.assertEqual(flames, g.flames)
+            self.assertEqual(5, len(g.plates))
+            self.assertEqual(185.0, g.y)
+        g.y = 900.0
+        g.step(0.001)
+        self.assertTrue(g.lost and g.finished)
+        self.assertFalse(g.fire())
+
+    def test_the_last_wave_brings_the_big_lantern_and_three_right_lights_win(self):
+        from salaah.light_letters import BOSS_HELD
+        g = self.rules()
+        while not g.boss:
+            self.shoot(g, next(p for p in g.lowest() if p.letter == g.target))
+        self.assertEqual(30, g.score)
+        for hits in (1, 2, 3):
+            self.assertIn(g.target, g.boss_letters)
+            self.assertEqual(4, len(set(g.boss_letters)))
+            wrong = next(i for i, c in enumerate(g.boss_letters) if c != g.target)
+            g.boss_clock = wrong * BOSS_HELD
+            g.move(g.boss_x + g.way * 30)
+            g.reload = 0.0
+            g.fire()
+            self.run_for(g, 0.6)
+            self.assertEqual(hits - 1, g.boss_hits, "a wrong letter counted")
+            g.boss_clock = g.boss_letters.index(g.target) * BOSS_HELD
+            g.move(g.boss_x + g.way * 30)
+            g.reload = 0.0
+            g.fire()
+            self.run_for(g, 0.6)
+            self.assertEqual(hits, g.boss_hits)
+        self.assertTrue(g.won)
+
+    def test_the_ring_steps_from_column_to_column_and_stays_under_it(self):
+        g = self.rules()
+        seen = []
+        for _ in range(7):
+            g.hop()
+            seen.append(g.locked)
+        self.assertEqual([0, 1, 2, 3, 4, 5, 0], seen)
+        self.run_for(g, 1.0)
+        self.assertAlmostEqual(g.centre(g.lowest()[0])[0], g.lamp, places=6)
+        g.move(500)
+        self.assertIsNone(g.locked)
+
+    def test_every_strip_of_the_artwork_is_the_size_it_says(self):
+        from PIL import Image
+        for theme in ("colour", "light", "dark"):
+            folder = ASSETS / "children" / "lightletters" / theme
+            sheets = json.loads((folder / "sprites.json").read_text(encoding="utf-8"))
+            for name, m in sheets.items():
+                with self.subTest(f"{theme}/{name}"):
+                    with Image.open(folder / m["file"]) as im:
+                        self.assertEqual((m["frame_width"] * m["frames"], m["frame_height"]), im.size)
+
+    def test_nine_packs_have_the_words_and_the_arabic_pack_none(self):
+        def ui(lang):
+            return json.loads((ASSETS / "content" / "packs" / lang / "pack.json")
+                              .read_text(encoding="utf-8"))["ui"]
+        keys = {k for k in ui("en") if k.startswith("lightletters.")}
+        self.assertEqual(13, len(keys))
+        for lang in ("fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
+            with self.subTest(lang):
+                self.assertEqual(keys, {k for k in ui(lang) if k.startswith("lightletters.")})
+                for k in ("wave", "boss"):
+                    self.assertIn("{at}", ui(lang)["lightletters." + k])
+                    self.assertIn("{of}", ui(lang)["lightletters." + k])
+        self.assertFalse([k for k in ui("ar") if k.startswith("lightletters.")])
+
+
+class TheAngelsOf323Test(unittest.TestCase):
+    """3.23: the Angels section, and the two new tiles on their menus."""
+
+    def data(self):
+        return json.loads((ASSETS / "content" / "topics" / "angels.json").read_text(encoding="utf-8"))
+
+    def test_ten_pages_with_sources_and_no_arabic_strings(self):
+        data = self.data()
+        self.assertEqual(10, len(data["items"]))
+        for i, item in enumerate(data["items"]):
+            with self.subTest(i):
+                self.assertTrue(item["ref"])
+                for key in ("head", "body"):
+                    self.assertEqual(set("en fr es pt ru ur hi bn zh".split()), set(item[key]))
+        self.assertNotIn("page about comfort", data["items"][5]["body"]["en"])
+
+    def test_ten_films_the_size_of_the_other_topics(self):
+        from PIL import Image
+        films = sorted((ASSETS / "content" / "topics" / "angels" / "films").glob("*.webp"))
+        self.assertEqual([f"{n:02d}.webp" for n in range(1, 11)], [f.name for f in films])
+        for path in films:
+            with self.subTest(path.name):
+                with Image.open(path) as im:
+                    self.assertEqual(((1280, 580), 72), (im.size, im.n_frames))
+
+    def test_both_new_tiles_are_drawn_in_their_boxes_on_every_whole_menu_picture(self):
+        from PIL import Image
+        for menu, name in (("knowledge-menu", "angels"), ("children", "lightletters")):
+            where = ASSETS / menu
+            box = json.loads((where / "menu.json").read_text(encoding="utf-8"))["tiles"][name]
+            for sheet in sorted(where.glob("menu-transparent*.webp")):
+                k = 1848 / 1980 if "1848" in sheet.name else 1.0
+                with self.subTest(f"{menu}/{sheet.name}"):
+                    with Image.open(sheet) as im:
+                        alpha = im.convert("RGBA").crop(tuple(round(v * k) for v in box)).getchannel("A")
+                    self.assertGreater(sum(1 for v in alpha.getdata() if v > 200), 5000)
+            for words in sorted((where / "words").glob("*.png")):
+                with self.subTest(f"{menu}/words/{words.name}"):
+                    with Image.open(words) as im:
+                        ink = im.convert("RGBA").crop(tuple(box)).getchannel("A")
+                    self.assertGreater(sum(1 for v in ink.getdata() if v > 100), 200)
+            for suffix in ("", "-black", "-mono", "-mono-white"):
+                with self.subTest(f"{menu}/tiles/{name}{suffix}"):
+                    with Image.open(where / "tiles" / f"{name}{suffix}.webp") as im:
+                        self.assertEqual(36, im.n_frames)
+
+    def test_the_sources_page_counts_the_angels_among_the_explanations(self):
+        self.assertIn("the angels", (ASSETS / "content" / "sources.json").read_text(encoding="utf-8"))
 
 
 class TheParchmentOf309Test(unittest.TestCase):

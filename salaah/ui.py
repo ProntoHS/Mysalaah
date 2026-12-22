@@ -36,6 +36,7 @@ from .duamenu import DuaMenu, SAYINGS, SAYINGS_ACROSS
 from .build_the_salaah import BuildTheSalaahScreen
 from .pillar_match import Screen as PillarMatchScreen
 from .journey_jigsaw import Screen as JourneyJigsawScreen
+from .light_letters import Screen as LightLettersScreen
 from .mosque_maze import Screen as MosqueMazeScreen
 from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
@@ -732,7 +733,7 @@ ARABIC_ONLY = "ar"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                   "hajj", "friday")
+                   "hajj", "friday", "angels")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -4455,7 +4456,8 @@ class MainWindow(QtWidgets.QWidget):
                             ("jigsaw", JourneyJigsawScreen),
                             ("build", BuildTheSalaahScreen),
                             ("pillars", PillarMatchScreen),
-                            ("mosque", MosqueMazeScreen)):
+                            ("mosque", MosqueMazeScreen),
+                            ("lightletters", LightLettersScreen)):
             playable = getattr(build, "playable", None)
             if playable is not None and not playable(self.assets):
                 continue

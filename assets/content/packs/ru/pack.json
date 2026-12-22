@@ -456,7 +456,20 @@
   "wudu.head": "Протереть голову и уши",
   "wudu.mouth": "Прополоскать рот",
   "wudu.nose": "Промыть нос",
-  "sleep.title": "ПЕРЕХОД В СПЯЩИЙ РЕЖИМ"
+  "sleep.title": "ПЕРЕХОД В СПЯЩИЙ РЕЖИМ",
+  "lightletters.title": "Зажги буквы",
+  "lightletters.instruction": "Подведи лампу под букву и отпусти.",
+  "lightletters.question": "Где буква",
+  "lightletters.wave": "Волна {at} из {of}",
+  "lightletters.boss": "Большой фонарь: {at} из {of}",
+  "lightletters.right": "Да! Тебе звезда.",
+  "lightletters.wrong": "Не эта. Попробуй ещё.",
+  "lightletters.flame": "Буквы дошли до лампы. Попробуй ещё.",
+  "lightletters.all_lit": "Ты зажёг все буквы!",
+  "lightletters.over": "Хорошая попытка. Ещё раз?",
+  "lightletters.level.beginner": "Лёгкий",
+  "lightletters.level.medium": "Средний",
+  "lightletters.level.expert": "Трудный"
  },
  "version": 0
 }

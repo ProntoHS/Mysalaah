@@ -456,7 +456,20 @@
   "wudu.head": "सिर और कानों का मसह",
   "wudu.mouth": "कुल्ली करें",
   "wudu.nose": "नाक साफ़ करें",
-  "sleep.title": "स्लीप मोड शुरू हो रहा है"
+  "sleep.title": "स्लीप मोड शुरू हो रहा है",
+  "lightletters.title": "अक्षर जगाओ",
+  "lightletters.instruction": "चिराग़ को अक्षर के नीचे ले जाओ, फिर छोड़ दो।",
+  "lightletters.question": "यह अक्षर कहाँ है",
+  "lightletters.wave": "लहर {at} / {of}",
+  "lightletters.boss": "बड़ी लालटेन: {at} / {of}",
+  "lightletters.right": "शाबाश! आपको एक सितारा।",
+  "lightletters.wrong": "यह नहीं। फिर कोशिश करो।",
+  "lightletters.flame": "अक्षर चिराग़ तक पहुँच गए। फिर कोशिश करो।",
+  "lightletters.all_lit": "आपने सारे अक्षर जगा दिए!",
+  "lightletters.over": "अच्छी कोशिश। फिर खेलें?",
+  "lightletters.level.beginner": "आसान",
+  "lightletters.level.medium": "मध्यम",
+  "lightletters.level.expert": "कठिन"
  },
  "version": 0
 }
