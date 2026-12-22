@@ -150,6 +150,12 @@ class Settings:
     #: replaces salaah/ and assets/ and never touches this file, so the records survive every
     #: future version without anything being done about it.
     maze_records: dict = field(default_factory=dict)
+    #: Challenge mode (3.25): playing somebody on another mat. BOTH OFF until a grown-up has
+    #: chosen a PIN and turned them on, from Settings.
+    online_play: bool = False
+    online_find: bool = False  # "Find a player": whoever else is waiting, not only a friend
+    parent_pin: str = ""       # salted and hashed; empty it over SSH if it is forgotten
+    challenge_url: str = ""    # empty uses the one built in; for testing
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

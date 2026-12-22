@@ -364,7 +364,7 @@ class Screen(QtWidgets.QWidget):
         self.new_button.setText(new_game)
         self.exit_button.setText(exit_game)
 
-        title_font = QtGui.QFont(Fonts.for_text(title))
+        title_font = QtGui.QFont(Fonts.for_panel(title))
         title_font.setPixelSize(self.win.px(38))
         title_font.setWeight(QtGui.QFont.Weight.Bold)
         self.title.setFont(title_font)
@@ -372,7 +372,7 @@ class Screen(QtWidgets.QWidget):
                               (self.difficulty_button, difficulty),
                               (self.new_button, new_game),
                               (self.exit_button, exit_game)):
-            button_font = QtGui.QFont(Fonts.for_text(words))
+            button_font = QtGui.QFont(Fonts.for_panel(words))
             button_font.setPixelSize(self.win.px(27))
             button_font.setWeight(QtGui.QFont.Weight.Bold)
             button.setFont(button_font)

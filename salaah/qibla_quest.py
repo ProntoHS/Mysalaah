@@ -307,7 +307,7 @@ class DirectionBox(QtWidgets.QAbstractButton):
         p.setPen(QtGui.QPen(QtGui.QColor(edge), thick))
         p.setBrush(fill)
         p.drawRoundedRect(box, radius, radius)
-        font = QtGui.QFont(Fonts.for_text(self.text()))
+        font = QtGui.QFont(Fonts.for_panel(self.text()))
         font.setPixelSize(max(12, self.px(self.WORDS_PX)))
         font.setWeight(QtGui.QFont.Weight.Bold)
         p.setFont(font)
@@ -704,7 +704,7 @@ class QiblaQuestScreen(QtWidgets.QWidget):
         """In the PANEL'S pixels. pillar_match sizes these in the main screen's and is saved
         by its stylesheet; sizing them right here means the two agree instead of one quietly
         overriding the other."""
-        font = QtGui.QFont(Fonts.for_text(words))
+        font = QtGui.QFont(Fonts.for_panel(words))
         font.setPixelSize(max(12, self.win.side_px(size)))
         if bold:
             font.setWeight(QtGui.QFont.Weight.Bold)

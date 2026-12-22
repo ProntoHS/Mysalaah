@@ -3,6 +3,7 @@ import itertools
 import json
 import math
 import os
+import random
 import re
 import signal
 import subprocess
@@ -14,10 +15,12 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
+from salaah import challenge, challenge_ui
 from salaah.buttons import BACK, NEXT, PressFilter
 from salaah.content import PRAYERS, available_packs, load, UnitEntry
 from salaah.pages import build_pages, posture_image
 from salaah.qt import QtWidgets
+from salaah.settings import Settings
 from salaah.session import Debouncer, PrayerSession, assign_rakats
 from salaah.validator import check
 
@@ -2065,6 +2068,277 @@ class GestureRingTest(unittest.TestCase):
         g.event(EV_ABS, ABS_Y, 1904)
         self.assertEqual(NEXT, g.event(EV_KEY, BTN_TOUCH, 0),
                          "the abandoned swipe was spent on the next press")
+
+
+class _Relay:
+    """The service, as far as two mats can tell, with a line that takes [lag] seconds each way."""
+
+    def __init__(self, lag=0.0):
+        self.lag, self.now, self.ends, self.queue = lag, 0.0, [], []
+
+    def link(self):
+        relay = self
+
+        class Link:
+            def __init__(self):
+                self.inbox, self.sent, self.closed = [("open",)], [], False
+
+            def send(self, text):
+                self.sent.append(json.loads(text))
+                for other in relay.ends:
+                    if other is not self:
+                        relay.queue.append((relay.now + relay.lag, other, ("text", text)))
+
+            def poll(self):
+                got, self.inbox = self.inbox, []
+                return got
+
+            def close(self):
+                self.closed = True
+
+        self.ends.append(Link())
+        return self.ends[-1]
+
+    def step(self, dt):
+        self.now += dt
+        due = [q for q in self.queue if q[0] <= self.now]
+        self.queue = [q for q in self.queue if q[0] > self.now]
+        for _, end, item in due:
+            end.inbox.append(item)
+
+
+class TheChallengeOf325Test(unittest.TestCase):
+    """3.25: two mats play Star Rally. Each shows itself on the left and judges only itself."""
+
+    def two(self, lag=0.0, level=0):
+        relay = _Relay(lag)
+        a = challenge.Match(relay.link(), "host", level=level, rng=random.Random(1))
+        b = challenge.Match(relay.link(), "join", "123456", rng=random.Random(2))
+        a.step(0), b.step(0)
+        relay.queue.clear()
+        a.link.inbox.append(("text", '{"t":"matched","host":true,"how":"friend"}'))
+        b.link.inbox.append(("text", '{"t":"matched","host":false,"how":"friend"}'))
+        a.step(0), b.step(0)
+        return relay, a, b
+
+    def run_for(self, relay, a, b, seconds, keep=(True, True), until=None):
+        for _ in range(int(seconds / 0.016)):
+            relay.step(0.016)
+            for m, up in zip((a, b), keep):
+                if not m.over:
+                    y = m.rules.y if up else (100 if m.rules.y > 540 else 980)
+                    m.rules.move(0, y)
+                m.step(0.016)
+            if until and until():
+                return True
+        return False
+
+    def test_the_host_presses_play_and_both_begin_at_its_level(self):
+        relay, a, b = self.two(level=2)
+        self.assertEqual(("ready", "ready"), (a.state, b.state))
+        b.play()
+        self.run_for(relay, a, b, 0.1)
+        self.assertEqual("ready", b.state)                     # the guest cannot start it
+        a.play()
+        self.run_for(relay, a, b, 0.1)
+        self.assertEqual(("playing", 2, 2), (b.state, b.level, b.rules.level))
+
+    def test_a_rally_goes_back_and_forth_over_a_slow_line(self):
+        for lag in (0.0, 0.15, 0.4):
+            with self.subTest(lag=lag):
+                relay, a, b = self.two(lag)
+                a.play()
+                self.run_for(relay, a, b, 30)
+                self.assertGreaterEqual(a.rules.longest, 6)
+                self.assertLessEqual(abs(a.rules.rally - b.rules.rally), 1)
+                self.assertEqual(([0, 0], [0, 0]), (a.rules.score, b.rules.score))
+                self.assertAlmostEqual(2 * lag, a.rules.rtt, delta=0.08)
+
+    def test_the_two_agree_on_the_score_to_the_end(self):
+        for lag, weak in ((0.0, 0), (0.25, 1)):
+            with self.subTest(lag=lag, weak=weak):
+                relay, a, b = self.two(lag)
+                a.play()
+                keep = (weak != 0, weak != 1)
+                done = self.run_for(relay, a, b, 120, keep,
+                                    until=lambda: a.rules.finished and b.rules.finished)
+                self.assertTrue(done)
+                self.assertEqual(a.rules.score, b.rules.score[::-1])
+                self.assertEqual(7, max(a.rules.score))
+                self.assertEqual(a.rules.winner, 1 - b.rules.winner)
+
+    def test_the_star_waits_at_their_paddle_and_is_not_scored_by_guesswork(self):
+        relay, a, b = self.two()
+        a.play()
+        self.run_for(relay, a, b, 0.1)
+        rules = a.rules
+        rules.x, rules.y, rules.vx, rules.vy, rules.speed = 1500, 500, 650.0, 0.0, 650.0
+        rules.move(1, 100)                                      # nowhere near it
+        for _ in range(200):
+            rules.step(0.016)
+        self.assertEqual((1808 - 26, [0, 0]), (rules.x, rules.score))
+        rules.their_miss()
+        self.assertEqual([1, 0], rules.score)
+
+    def test_the_star_stands_still_at_their_paddle(self):
+        rules = challenge.OnlineRules()
+        rules.restart()
+        rules.started = True
+        rules.x, rules.y, rules.vx, rules.vy, rules.speed = 1700, 500, 650.0, 300.0, 650.0
+        for _ in range(60):
+            rules.step(0.016)
+        there = (rules.x, rules.y)
+        for _ in range(60):
+            rules.step(0.016)
+        self.assertEqual(there, (rules.x, rules.y))
+
+    def test_a_tap_from_the_side_that_is_not_serving_launches_nothing(self):
+        relay, a, b = self.two()
+        a.play()
+        b.begin(0)
+        b.rules.serve()
+        self.assertEqual((0, []), (b.rules.vx, b.rules.outbox))
+        a.rules.serve()
+        self.assertNotEqual(0, a.rules.vx)
+
+    def test_a_star_going_away_is_shown_slower_by_the_time_the_answer_takes(self):
+        rules = challenge.OnlineRules()
+        rules.vx, rules.rtt = 848.0, 0.5
+        self.assertAlmostEqual(2.0 / 2.5, rules.stretch)
+        rules.vx = -848.0
+        self.assertEqual(1.0, rules.stretch)
+
+    def test_only_the_side_that_missed_serves_the_next(self):
+        relay, a, b = self.two()
+        a.play()
+        self.run_for(relay, a, b, 20, keep=(True, False), until=lambda: a.rules.score[0] == 1)
+        sent = [m for m in a.link.sent if m["t"] == "serve"]
+        self.run_for(relay, a, b, 2, keep=(True, False), until=lambda: b.rules.vx != 0)
+        self.assertEqual(len(sent), len([m for m in a.link.sent if m["t"] == "serve"]))
+        self.assertLess(b.rules.vx, 0)                          # towards whoever missed
+
+    def test_nonsense_from_a_stranger_is_ignored(self):
+        relay, a, b = self.two()
+        a.play()
+        self.run_for(relay, a, b, 0.1)
+        before = (a.rules.x, a.rules.score[:], a.rules.paddles[1], a.state)
+        for bad in ('x', '[]', '7', 'null', '{}', '{"t":"p","y":"up"}', '{"t":"p","y":NaN}',
+                    '{"t":"hit","x":1}', '{"t":"serve","x":0,"y":0,"vx":0,"vy":0,"speed":0}',
+                    '{"t":"start","level":99}', '{"t":"p","y":true}'):
+            a.heard(bad)
+        self.assertEqual(before, (a.rules.x, a.rules.score[:], a.rules.paddles[1], a.state))
+        a.heard('{"t":"p","y":99999}')
+        self.assertLess(a.rules.paddles[1], 1080)
+
+    def test_ten_seconds_of_silence_ends_it(self):
+        relay, a, b = self.two()
+        a.play()
+        self.run_for(relay, a, b, 0.1)
+        relay.queue.clear()
+        for _ in range(int(9.5 / 0.05)):
+            a.step(0.05)
+        self.assertEqual("playing", a.state)
+        for _ in range(20):
+            a.step(0.05)
+        self.assertEqual(("over", "lost"), (a.state, a.why))
+        self.assertTrue(a.link.closed)
+
+    def test_why_the_friend_went_is_said(self):
+        for why, shown in (("pray", "friend_pray"), ("quit", "friend_quit"), ("lost", "friend_lost")):
+            relay, a, b = self.two()
+            a.link.inbox.append(("text", json.dumps({"t": "gone", "why": why})))
+            a.step(0.016)
+            self.assertEqual(("over", shown), (a.state, a.why))
+
+    def test_waiting_gives_up_in_its_own_time_and_tells_the_service(self):
+        for how, state, seconds, why in (("host", "code", 300, "expired"),
+                                         ("find", "finding", 60, "nobody")):
+            link = _Relay().link()
+            m = challenge.Match(link, how)
+            m.step(0)
+            if how == "host":
+                m.heard('{"t":"code","code":"654321"}')
+            m.step(seconds - 1)
+            self.assertEqual(state, m.state)
+            m.step(2)
+            self.assertEqual(("over", why, "bye"), (m.state, m.why, link.sent[-1]["t"]))
+
+    def test_no_network_is_a_message_and_never_a_wait_for_ever(self):
+        link = _Relay().link()
+        link.inbox = [("closed",)]
+        m = challenge.Match(link, "host")
+        m.step(0.016)
+        self.assertEqual(("over", "unreachable"), (m.state, m.why))
+
+    def test_the_client_talks_to_a_real_socket_and_hangs_up(self):
+        import base64, hashlib, socket, threading, time
+        from salaah import wsclient
+        server = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(server.close)
+        heard = []
+
+        def serve():
+            c, _ = server.accept()
+            request = c.recv(2048).decode()
+            key = request.split("Sec-WebSocket-Key: ")[1].split("\r\n")[0]
+            accept = base64.b64encode(hashlib.sha1(
+                (key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+            c.sendall(("HTTP/1.1 101 x\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: "
+                       + accept + "\r\n\r\n").encode() + b"\x81\x02hi" + b"\x81")
+            time.sleep(0.05)
+            c.sendall(b"\x03two")                               # a frame that arrives in halves
+            data = b""
+            while True:
+                more = c.recv(1024)
+                if not more:
+                    break
+                data += more
+            heard.append(data)
+            c.close()
+
+        t = threading.Thread(target=serve, daemon=True)
+        t.start()
+        client = wsclient.Client("ws://127.0.0.1:%d/play" % server.getsockname()[1])
+        got, end = [], time.time() + 5
+        while len(got) < 3 and time.time() < end:
+            got += client.poll()
+            time.sleep(0.01)
+        self.assertEqual([("open",), ("text", "hi"), ("text", "two")], got)
+        client.send("yo")
+        client.close()
+        t.join(5)
+        data = heard[0]
+        self.assertEqual(0x81, data[0])
+        self.assertEqual(0x80 | 2, data[1])                     # masked, as a client must
+        self.assertEqual(b"yo", bytes(b ^ data[2 + i % 4] for i, b in enumerate(data[6:8])))
+        self.assertIn(0x88, data)
+
+    def test_the_services_own_tests_pass(self):
+        import shutil, subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("no node here")
+        folder = Path(__file__).parent.parent / "tools" / "challenge-worker"
+        done = subprocess.run([node, "--test", "test_rooms.mjs"], cwd=folder,
+                              capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, done.returncode, done.stdout[-3000:])
+
+    def test_the_service_keeps_nothing(self):
+        folder = Path(__file__).parent.parent / "tools" / "challenge-worker"
+        for name in ("worker.js", "rooms.js"):
+            code = (folder / name).read_text()
+            self.assertNotRegex(code, r"\.storage\b|\bKV\b|console\.log")
+
+    def test_the_pin_is_not_kept_as_typed_and_opens_only_itself(self):
+        sealed = challenge_ui.seal("4821")
+        self.assertNotIn("4821", sealed)
+        self.assertTrue(challenge_ui.opens("4821", sealed))
+        self.assertFalse(challenge_ui.opens("4822", sealed))
+        self.assertFalse(challenge_ui.opens("4821", ""))
+
+    def test_it_is_off_until_somebody_turns_it_on(self):
+        s = Settings()
+        self.assertEqual((False, False, ""), (s.online_play, s.online_find, s.parent_pin))
 
 
 if __name__ == "__main__":

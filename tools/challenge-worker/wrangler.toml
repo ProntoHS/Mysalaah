@@ -1,0 +1,13 @@
+# The Challenge mode service. From this folder:  npx wrangler deploy
+name = "salaah-play"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+# SQLite-backed, the only kind the free plan allows. The service stores nothing in it.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lobby"]

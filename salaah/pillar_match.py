@@ -828,7 +828,7 @@ class Screen(QtWidgets.QWidget):
         return panel
 
     def _font(self, words, size, bold=False):
-        font = QtGui.QFont(Fonts.for_text(words))
+        font = QtGui.QFont(Fonts.for_panel(words))
         font.setPixelSize(self.win.px(size))
         if bold:
             font.setWeight(QtGui.QFont.Weight.Bold)

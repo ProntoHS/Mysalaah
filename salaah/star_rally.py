@@ -219,6 +219,13 @@ class Screen(QtWidgets.QWidget):
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._timer.setInterval(FRAME)
         self._timer.timeout.connect(self._tick)
+        # Challenge mode (3.25): the other mat, when there is one. ``connect`` makes the
+        # connection, so that a test can stand in for the network.
+        self.match = None
+        self.alone: Rules = self.game
+        self.connect_to = None
+        self._heard = ("", "")
+        self.overlay = None
         self.companion = self._build_companion()
         self.changed.connect(self.retell)
         self.follow_theme()
@@ -269,6 +276,9 @@ class Screen(QtWidgets.QWidget):
             w.clicked.connect(press)
             return w
 
+        self.challenge_button = button(self.open_challenge)
+        layout.addWidget(self.challenge_button)
+        layout.addSpacing(side(10))
         self.players_button = button(self.change_players)
         layout.addWidget(self.players_button)
         layout.addSpacing(side(10))
@@ -286,6 +296,10 @@ class Screen(QtWidgets.QWidget):
 
     def said(self) -> str:
         t, game = self.win.t, self.game
+        if self.match is not None:
+            if not game.finished:
+                return ""
+            return t("challenge.you_win" if game.winner == LEFT else "challenge.friend_wins")
         if game.finished:
             if game.players == 1:
                 return t("starrally.you_win" if game.winner == LEFT else "starrally.computer_wins")
@@ -295,7 +309,8 @@ class Screen(QtWidgets.QWidget):
     def retell(self) -> None:
         t, game = self.win.t, self.game
         self.title.setText(t("starrally.title"))
-        self.instruction.setText(t("starrally.instruction"))
+        match = self.match
+        self.instruction.setText(t("challenge.you" if match else "starrally.instruction"))
         self.left_score.setText(str(game.score[LEFT]))
         self.right_score.setText(str(game.score[RIGHT]))
         self.rally_shown.setText(t("starrally.rally", n=str(game.rally)))
@@ -305,10 +320,18 @@ class Screen(QtWidgets.QWidget):
         self.level_button.setText(t("starrally.level." + LEVELS[game.level][0]))
         self.new_button.setText(t("mosque_maze.new_game"))
         self.exit_button.setText(t("mosque_maze.exit"))
+        self.challenge_button.setText(t("challenge.button"))
+        self.challenge_button.setVisible(match is None and bool(self.win.settings.online_play))
+        self.players_button.setVisible(match is None)
+        self.level_button.setVisible(match is None)
+        self.new_button.setVisible(match is None or (match.host and game.finished))
+        if match is not None:
+            self.new_button.setText(t("challenge.again"))
         for w, size, bold in ((self.title, 40, True), (self.instruction, 26, False),
                               (self.left_score, 120, True), (self.dash, 80, True),
                               (self.right_score, 120, True), (self.rally_shown, 30, False),
                               (self.longest_shown, 30, False), (self.status, 30, True),
+                              (self.challenge_button, 30, True),
                               (self.players_button, 30, True), (self.level_button, 30, True),
                               (self.new_button, 28, True), (self.exit_button, 28, True)):
             # Urdu needs a face that can join its letters; the Latin face's stand-in does not.
@@ -338,6 +361,11 @@ class Screen(QtWidgets.QWidget):
 
     # ---------------------------------------------------------------- playing
     def start_again(self) -> None:
+        if self.match is not None:
+            if self.game.finished:
+                self.match.play()
+                self.after_challenge([])
+            return
         self.game.restart()
         self.fingers.clear()
         self.trail = []
@@ -358,6 +386,10 @@ class Screen(QtWidgets.QWidget):
     def takes_the_arrows(self) -> bool:
         """Whether the ring's up and down belong to the game just now rather than to the volume:
         only with one player, who has the left paddle. Two children have two fingers."""
+        if self._menu_up():
+            return False
+        if self.match is not None:
+            return self.match.state == "playing" and not self.game.finished
         return self.game.players == 1 and not self.game.finished
 
     def press(self, action="") -> None:
@@ -365,20 +397,131 @@ class Screen(QtWidgets.QWidget):
         if str(action).lower() in ("back", "exit", "escape") or action == BACK:
             self.leave.emit()
             return
-        if self.game.finished:
+        if self._menu_up() or self.game.finished:
             return
         if action in (LOUDER, QUIETER):
             self.game.ready()
             self.game.move(LEFT, self.game.paddles[LEFT] + (-RING_STEP if action == LOUDER else RING_STEP))
-        else:
+        elif self.match is None:
             self.game.serve()
         self.changed.emit()
         self.update()
 
+    # ---------------------------------------------------------------- another mat (3.25)
+    def open_challenge(self) -> None:
+        from .challenge_ui import Overlay
+        if not self.win.settings.online_play:
+            return
+        if self.overlay is None:
+            self.overlay = Overlay(self)
+        self._timer.stop()
+        self.fingers.clear()
+        self.overlay.show_page("choose")
+
+    def _challenge(self, how: str, code: str = "") -> None:
+        from . import challenge
+        from .wsclient import Client
+        self.end_challenge("quit")
+        connect = self.connect_to or Client
+        address = getattr(self.win.settings, "challenge_url", "") or challenge.SERVICE
+        level = self.alone.level
+        self.match = challenge.Match(connect(address), how, code, level)
+        self.game = self.match.rules
+        self.trail, self.glows = [], [0.0, 0.0]
+        self._heard = ("", "")
+        self.after_challenge([])
+        self._elapsed.restart()
+        self._timer.start()
+
+    def make_a_code(self) -> None:
+        self._challenge("host")
+
+    def join_with(self, code: str) -> None:
+        self._challenge("join", code)
+
+    def find_a_player(self) -> None:
+        if self.win.settings.online_find:
+            self._challenge("find")
+
+    def play_the_friend(self) -> None:
+        if self.match is not None:
+            self.match.play()
+            self.after_challenge([])
+
+    def end_challenge(self, why: str = "quit") -> None:
+        """Hang up, if there is anything to hang up, and go back to the game on this mat."""
+        match, self.match = self.match, None
+        if match is None:
+            return
+        match.leave(why)
+        self.game = self.alone
+        self.fingers.clear()
+        self.trail, self.glows = [], [0.0, 0.0]
+
+    def interrupted(self, why: str) -> None:
+        """The call to prayer, or sleep: nothing of a challenge is left on this mat."""
+        if self.overlay is not None:
+            self.overlay.close_page()
+        if self.match is not None:
+            self._timer.stop()
+            self.end_challenge(why)
+            self.game.restart()
+            self.changed.emit()
+
+    def close_challenge(self) -> None:
+        self.end_challenge("quit")
+        if self.overlay is not None:
+            self.overlay.close_page()
+        self.start_again()
+
+    def play_the_computer(self) -> None:
+        self.alone.players = 1
+        self.close_challenge()
+
+    def after_challenge(self, happened: list) -> None:
+        """Bring the screens up to date with where the match has got to."""
+        match, overlay = self.match, self.overlay
+        if match is None:
+            return
+        now = (match.state, match.why if match.over else match.code)
+        if now != self._heard:
+            self._heard = now
+            state = match.state
+            if state == "connecting":
+                overlay.show_page("connecting")
+            elif state == "joining":
+                overlay.show_page("connecting")
+            elif state == "code":
+                overlay.show_page("code", match.code)
+            elif state == "finding":
+                overlay.show_page("finding")
+            elif state == "ready":
+                overlay.show_page("joined_host" if match.host else "joined_guest")
+                self.win.stir()
+            elif state == "playing":
+                overlay.close_page()
+                self.trail, self.glows = [], [0.0, 0.0]
+                announce_if_won(self, False)
+                self.win.stir()
+            elif state == "over":
+                why = match.why
+                self._timer.stop()
+                self.end_challenge()
+                self.game.restart()
+                if why != "left":
+                    overlay.show_page("over", why)
+            self.changed.emit()
+        elif happened:
+            self.changed.emit()
+
     def _run(self) -> None:
-        if self.isVisible() and not self.game.finished:
+        if self.isVisible() and self.match is None and not self._menu_up() \
+                and not self.game.finished:
             self._elapsed.restart()
             self._timer.start()
+
+    def _menu_up(self) -> bool:
+        return self.overlay is not None and bool(self.overlay.page)
 
     def _tick(self) -> None:
         dt = min(0.05, self._elapsed.restart() / 1000.0)
@@ -387,7 +530,14 @@ class Screen(QtWidgets.QWidget):
 
     def advance(self, dt: float) -> None:
         """One step of the game. The timer calls it; so can a test."""
-        happened = self.game.step(dt)
+        match = self.match
+        if match is None:
+            happened = self.game.step(dt)
+        else:
+            happened = match.step(dt)
+            if match.state in ("connecting", "joining", "code", "finding"):
+                self.win.stir()          # somebody is waiting at the mat
+
         self.glows = [max(0.0, g - dt) for g in self.glows]
         for event in happened:
             if event[0] == "hit":
@@ -401,9 +551,12 @@ class Screen(QtWidgets.QWidget):
         if happened:
             self.changed.emit()
         if self.game.finished:
-            self._timer.stop()
+            if self.match is None:
+                self._timer.stop()
             self.trail = []
-            announce_if_won(self, True)
+            announce_if_won(self, self.match is None or self.game.winner == LEFT)
+        if match is not None:
+            self.after_challenge(happened)
         self.update()
 
     def showEvent(self, event):
@@ -411,7 +564,14 @@ class Screen(QtWidgets.QWidget):
         super().showEvent(event)
         self._run()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self._menu_up():
+            self.overlay.show_page(self.overlay.page, self.overlay.detail)
+
     def hideEvent(self, event):
+        # Left the game, by whatever road: the other mat is told and nothing stays waiting.
+        self.interrupted("quit")
         self._timer.stop()
         self.fingers.clear()
         super().hideEvent(event)
@@ -428,11 +588,13 @@ class Screen(QtWidgets.QWidget):
         return (point.x() - ox) / s, (point.y() - oy) / s
 
     def side_of(self, x: float) -> int:
+        if self.match is not None:         # one child here, and the whole pitch is theirs
+            return LEFT
         return LEFT if x < WIDE / 2 else RIGHT
 
     def finger(self, side: int, y: float) -> None:
         """A finger at height [y] in one half of the pitch. The computer's half is not to be had."""
-        if self.game.finished or (self.game.players == 1 and side == RIGHT):
+        if self._menu_up() or self.game.finished or (self.game.players == 1 and side == RIGHT):
             return
         first = not self.game.started
         self.game.ready()
@@ -455,7 +617,7 @@ class Screen(QtWidgets.QWidget):
     def event(self, event):
         kinds = (QtCore.QEvent.Type.TouchBegin, QtCore.QEvent.Type.TouchUpdate,
                  QtCore.QEvent.Type.TouchEnd, QtCore.QEvent.Type.TouchCancel)
-        if event.type() in kinds:
+        if event.type() in kinds and not self._menu_up():
             if event.type() == QtCore.QEvent.Type.TouchCancel:
                 self.fingers.clear()
             for point in event.points():

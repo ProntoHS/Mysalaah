@@ -494,7 +494,7 @@ class RakahBoard(QtWidgets.QFrame):
                 p.drawPixmap(int(picture.center().x() - pix.width() / 2),
                              int(picture.bottom() - pix.height()), pix)
         words = self.win.t(f"builder.action.{action}")
-        font = QtGui.QFont(Fonts.for_text(words))
+        font = QtGui.QFont(Fonts.for_panel(words))
         font.setPixelSize(max(11, self.win.px(25)))
         font.setWeight(QtGui.QFont.Weight.Bold)
         p.setFont(font)
@@ -646,7 +646,7 @@ class PostureStrip(QtWidgets.QWidget):
                     p.drawPixmap(int(inner.center().x() - pix.width() / 2),
                                  int(inner.center().y() - pix.height() / 2), pix)
             else:
-                font = QtGui.QFont(Fonts.for_text(str(n + 1)))
+                font = QtGui.QFont(Fonts.for_panel(str(n + 1)))
                 font.setPixelSize(max(12, int(frame.height() * 0.3)))
                 font.setWeight(QtGui.QFont.Weight.Bold)
                 p.setFont(font)
@@ -812,7 +812,7 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
         return panel
 
     def _font(self, words, size, bold=False):
-        font = QtGui.QFont(Fonts.for_text(words))
+        font = QtGui.QFont(Fonts.for_panel(words))
         font.setPixelSize(max(12, self.win.side_px(size)))
         if bold:
             font.setWeight(QtGui.QFont.Weight.Bold)

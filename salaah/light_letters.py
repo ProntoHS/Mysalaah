@@ -549,7 +549,7 @@ class Screen(QtWidgets.QWidget):
                               (self.new_button, 28, True), (self.exit_button, 28, True)):
             # Urdu needs a face that can join its letters; the Latin face's stand-in does not.
             urdu = self.win.pack.lang == "ur" and w is not self.name_shown
-            font = QtGui.QFont(Fonts.arabic("noto") if urdu else Fonts.for_text(w.text()))
+            font = QtGui.QFont(Fonts.arabic("noto") if urdu else Fonts.for_panel(w.text()))
             font.setPixelSize(self.win.side_px(size))
             font.setBold(bold)
             w.setFont(font)
@@ -728,7 +728,7 @@ class Screen(QtWidgets.QWidget):
         key = (letter, round(diameter), theme)
         if key not in self._glyphs:
             ink = {"colour": "#0F2A33", "light": "#000000", "dark": "#FFFFFF"}[theme]
-            font = QtGui.QFont(Fonts.families.get("arabic") or Fonts.for_text(letter))
+            font = QtGui.QFont(Fonts.families.get("arabic") or Fonts.for_panel(letter))
             font.setPixelSize(max(4, int(diameter * 0.66)))
             font.setBold(True)
             path = QtGui.QPainterPath()

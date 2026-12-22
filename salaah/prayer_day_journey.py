@@ -292,7 +292,7 @@ class SceneCanvas(QtWidgets.QFrame):
             painter.setBrush(QtGui.QColor(c.panel))
             painter.drawEllipse(badge)
             words = str(index + 1)
-            font = QtGui.QFont(Fonts.for_text(words))
+            font = QtGui.QFont(Fonts.for_panel(words))
             font.setPixelSize(self.win.px(28))
             font.setWeight(QtGui.QFont.Weight.Bold)
             painter.setFont(font)
@@ -518,7 +518,7 @@ class Screen(QtWidgets.QWidget):
         Maze's is 75, and its hint at 24 against the maze's 52. One game's panel looked right
         and the other did not, for a reason nowhere near where anyone was looking.
         """
-        font = QtGui.QFont(Fonts.for_text(words))
+        font = QtGui.QFont(Fonts.for_panel(words))
         font.setPixelSize(self.win.side_px(size))
         if bold:
             font.setWeight(QtGui.QFont.Weight.Bold)

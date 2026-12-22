@@ -601,6 +601,16 @@ class Fonts:
         return cls.families.get(key) or cls.families.get(DEFAULT_FONT) or "serif"
 
     @classmethod
+    def for_panel(cls, text: str) -> str:
+        """``for_text``, for a game's panel, where Urdu has to be given a face that can join its
+        letters (3.25). The Latin face has some of them and not others, and a word put together a
+        letter at a time from two faces comes apart. Not folded into ``for_text``: the Arabic face
+        is taller, and it made the Urdu Settings page scroll."""
+        if any("\u0600" <= ch <= "\u06ff" and ch.isalpha() for ch in text):
+            return cls.arabic("noto")
+        return cls.for_text(text)
+
+    @classmethod
     def for_text(cls, text: str) -> str:
         """The face to write this text in.
 

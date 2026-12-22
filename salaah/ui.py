@@ -2742,6 +2742,7 @@ class MainWindow(QtWidgets.QWidget):
             box.slept = False                       # the power button got there first
             box.reject()
         self.asleep = True
+        self.end_any_challenge("sleep")
         # THE LIGHT GOES OUT FIRST, before anything is darkened or powered down. Harry's brief
         # asks for it immediately before sleep, and before is the useful order: if a screen
         # then fails to blank, the light is already saying "asleep" and the mat's state is
@@ -3165,9 +3166,20 @@ class MainWindow(QtWidgets.QWidget):
             open_ground, open_ink, open_chosen = c.paper, c.strong, c.pale
         choice, knob, knob_round = px(SET_CHOICE), px(SET_KNOB), px(SET_KNOB // 2 + 3)
         pill_text, pill_pad = px(SET_PILL), px(SET_PILL_PAD)
+        # URDU ON A GAME'S PANEL NEEDS A FACE THAT JOINS ITS LETTERS (3.25). A rule here rather
+        # than setFont on each label, because the family named on QWidget below beats setFont.
+        # The panels only: the Arabic face is taller, and everywhere makes Settings scroll.
+        joins = ""
+        if self.pack.lang == "ur":
+            panels = ("buildTheSalaah", "journeyJigsaw", "lightLetters", "mosqueMaze", "pillarMatch",
+                      "prayerDay", "qiblaQuest", "starRally")
+            joins = (", ".join(f"QWidget#{n}Companion QLabel, QWidget#{n}Companion QPushButton"
+                              for n in panels)
+                     + f" {{ font-family:'{Fonts.arabic('noto')}'; }}")
         return f"""
             QWidget {{ background:{c.paper}; color:{c.ink}; font-size:{px(24)}px;
                        font-family:'{self.pack_face()}'; }}
+            {joins}
             QPushButton#big {{ background:{c.paper}; border:{px(2)}px solid {c.line}; border-radius:{px(18)}px; }}
             QPushButton#big:pressed {{ background:{c.pale}; border-color:{c.lapis}; }}
             QPushButton#link {{ background:transparent; border:none; color:{c.lapis}; font-size:{px(28)}px;
@@ -5254,6 +5266,8 @@ class MainWindow(QtWidgets.QWidget):
         radio = getattr(self, "radio_screen", None)
         if radio is not None:
             radio.stop()
+        # A match with another mat ends, and the friend is told why (3.25).
+        self.end_any_challenge("pray")
         self.go_home()
         # Fajr has its own recording, because the call at dawn says something the others do
         # not. If a prayer has no recording the notice still appears on its own, so the mat
@@ -8057,7 +8071,15 @@ class MainWindow(QtWidgets.QWidget):
         self.sources_button = no_focus(QtWidgets.QPushButton(self.t("sources.title")))
         self.sources_button.setObjectName("pill")
         self.sources_button.clicked.connect(self.open_sources)
-        left.addWidget(self.sources_button)
+        # BESIDE IT RATHER THAN UNDER IT: the page has no room for another row (3.25).
+        self.online_button = no_focus(QtWidgets.QPushButton(self.t("challenge.online")))
+        self.online_button.setObjectName("pill")
+        self.online_button.clicked.connect(self.open_online_play)
+        pair = QtWidgets.QHBoxLayout()
+        pair.setSpacing(self.px(12))
+        pair.addWidget(self.sources_button, 1)
+        pair.addWidget(self.online_button, 1)
+        left.addLayout(pair)
 
         # RESET HIGH SCORES. Harry, 28 November 2026: "an option in settings should be added
         # to 'reset high scores'."
@@ -8915,6 +8937,22 @@ class MainWindow(QtWidgets.QWidget):
         self.persist()
         if not self.settings.azaan and self.call_box is not None:
             self.call_box.accept()       # turned off while it was calling: stop calling
+
+    def open_online_play(self) -> None:
+        """Settings' "Online play": behind the grown-ups' PIN (salaah/challenge_ui.py)."""
+        from .challenge_ui import GrownUps
+        box = GrownUps(self, self.px)
+        self.online_box = box
+        box.open()
+
+    def end_any_challenge(self, why: str) -> None:
+        """Nothing interrupts a prayer, and nothing waits on a sleeping mat (3.25)."""
+        box = getattr(self, "online_box", None)
+        if box is not None and not sip_deleted(box):
+            box.reject()                 # the grown-ups' PIN box must not sit over the call
+        game = getattr(self, "games", {}).get("starrally")
+        if game is not None and not sip_deleted(game):
+            game.interrupted(why)
 
     def set_on_the_map(self, yes: bool) -> None:
         """Agree, or stop agreeing, to this mat appearing on the community map.

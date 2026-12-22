@@ -25,6 +25,7 @@ _fs311.TILED = False
 from salaah.qt import API, QtCore, QtGui, QtWidgets, Qt  # noqa: E402
 from salaah.render import MIN_ARABIC_PX  # noqa: E402
 from salaah.settings import Settings  # noqa: E402
+from salaah.buttons import LOUDER, NEXT  # noqa: E402
 from salaah.knowledge import TILES as KNOWLEDGE_TILES  # noqa: E402
 from salaah.topics import PROPHETS as PROPHETS_ALL  # noqa: E402
 from salaah.ui import AskWhoDidIt, Countdown, MainWindow, SET_PICKER_TALL, VOLUME_WIDTH  # noqa: E402
@@ -1409,6 +1410,258 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
                 w.chose_from_the_knowledge_menu("prophets")
                 settle(10)
                 self.assertIn(want, w.prophets_menu.banner.title.text())
+
+
+class TheChallengeScreensOf325Test(unittest.TestCase):
+    """3.25: the other mat, as the child meets it."""
+
+    def game(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "place": "Bury", "online_play": True,
+                                   "online_find": True, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == "starrally").click()
+        settle(5)
+        g = w.games["starrally"]
+        g._timer.stop()
+        links = []
+
+        class Link:
+            def __init__(self, url):
+                self.url, self.inbox, self.sent, self.closed = url, [("open",)], [], False
+                links.append(self)
+
+            def send(self, text):
+                self.sent.append(json.loads(text))
+
+            def poll(self):
+                got, self.inbox = self.inbox, []
+                return got
+
+            def close(self):
+                self.closed = True
+
+        g.connect_to = Link
+        return w, g, links
+
+    def hear(self, g, links, **message):
+        links[-1].inbox.append(("text", json.dumps(message)))
+        g.advance(0.016)
+        g._timer.stop()
+
+    def playing(self, host=True, **settings):
+        w, g, links = self.game(**settings)
+        g.challenge_button.click()
+        g.overlay.buttons["host" if host else "find"].click()
+        self.hear(g, links, t="matched", host=host, how="friend")
+        if host:
+            g.overlay.buttons["play"].click()
+        else:
+            self.hear(g, links, t="start", level=0)
+        g._timer.stop()
+        return w, g, links
+
+    def test_well_done_is_for_winning_and_not_for_losing(self):
+        for winner, cheers in ((1, 0), (0, 1)):
+            w, g, links = self.playing()
+            won = []
+            g.won.connect(lambda: won.append(1))
+            g.game.score[winner] = 7
+            g.game.winner = winner
+            g.advance(0.016)
+            self.assertEqual(cheers, len(won), winner)
+
+    def test_waiting_for_a_friend_keeps_the_mat_awake(self):
+        w, g, links = self.game()
+        g.challenge_button.click()
+        g.overlay.buttons["host"].click()
+        stirred = []
+        w.stir = lambda: stirred.append(1)
+        self.hear(g, links, t="code", code="111111")
+        stirred.clear()
+        g.advance(0.016)
+        g._timer.stop()
+        self.assertEqual([1], stirred)
+
+    def test_the_pin_box_does_not_sit_over_the_call_or_a_sleeping_mat(self):
+        for interrupt in (lambda w: w.call_to_prayer("asr"), lambda w: w.sleep()):
+            w, g, _ = self.game()
+            w.open_online_play()
+            settle(3)
+            box = w.online_box
+            self.assertTrue(box.isVisible())
+            interrupt(w)
+            settle(3)
+            self.assertFalse(box.isVisible())
+
+    def test_no_button_until_a_grown_up_allows_it(self):
+        w, g, _ = self.game(online_play=False)
+        self.assertFalse(g.challenge_button.isVisible())
+        g.open_challenge()
+        self.assertIsNone(g.overlay)
+
+    def test_find_a_player_has_its_own_switch(self):
+        w, g, _ = self.game(online_find=False)
+        g.challenge_button.click()
+        self.assertEqual(["host", "join", "back"], list(g.overlay.buttons))
+        g.find_a_player()
+        self.assertIsNone(g.match)
+
+    def test_a_code_is_shown_and_typed(self):
+        w, g, links = self.game()
+        g.challenge_button.click()
+        g.overlay.buttons["host"].click()
+        self.assertTrue(links[-1].url.startswith("wss://salaah-play."))
+        self.hear(g, links, t="code", code="482915")
+        self.assertEqual(("code", "482915"), (g.overlay.page, g.overlay.detail))
+        self.assertIn("482 915", [x.text() for x in g.overlay.findChildren(QtWidgets.QLabel)])
+        g.overlay.buttons["cancel"].click()
+        self.assertEqual(({"t": "bye", "why": "quit"}, True), (links[-1].sent[-1], links[-1].closed))
+        g.challenge_button.click()
+        g.overlay.buttons["join"].click()
+        for d in "1234567":
+            g.overlay.pad.press(d)
+        g.overlay.pad.press("ok")
+        g.advance(0.016)
+        g._timer.stop()
+        self.assertEqual({"t": "join", "v": 1, "code": "123456"}, links[-1].sent[0])
+        self.hear(g, links, t="no", why="code")
+        self.assertEqual(("over", "code"), (g.overlay.page, g.overlay.detail))
+        self.assertIsNone(g.match)
+
+    def test_in_a_match_the_whole_pitch_and_the_ring_move_my_own_paddle(self):
+        w, g, links = self.playing()
+        self.assertFalse(g.overlay.isVisible())
+        for hidden in (g.challenge_button, g.players_button, g.level_button, g.new_button):
+            self.assertFalse(hidden.isVisible())
+        was = g.game.paddles[1]
+        g.finger(g.side_of(1800), 500)
+        self.assertEqual((500, was), tuple(g.game.paddles))
+        volume = w.settings.volume
+        w.on_button(LOUDER)
+        self.assertEqual((350, volume), (g.game.paddles[0], w.settings.volume))
+
+    def test_behind_a_menu_nothing_moves_and_the_ring_is_the_volume(self):
+        w, g, _ = self.game()
+        g.alone.players = 1
+        g.challenge_button.click()
+        where = list(g.game.paddles)
+        g.finger(0, 100)
+        g.press(NEXT)
+        self.assertEqual((where, False, False), (g.game.paddles, g.takes_the_arrows(), g.game.started))
+        self.assertFalse(g.testAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents))
+        g.overlay.buttons["back"].click()
+        self.assertTrue(g.testAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents))
+
+    def test_the_call_to_prayer_ends_it_and_says_why(self):
+        for waiting in (True, False):
+            with self.subTest(waiting=waiting):
+                if waiting:
+                    w, g, links = self.game()
+                    g.challenge_button.click()
+                    g.overlay.buttons["find"].click()
+                    g.advance(0.016)
+                    g._timer.stop()
+                else:
+                    w, g, links = self.playing()
+                w.call_to_prayer("asr")
+                settle(3)
+                self.assertEqual({"t": "bye", "why": "pray"}, links[-1].sent[-1])
+                self.assertEqual((None, True, ""), (g.match, links[-1].closed, g.overlay.page))
+                if w.call_box is not None:
+                    w.call_box.accept()
+
+    def test_sleeping_and_leaving_end_it(self):
+        for how, why in (("sleep", "sleep"), ("exit", "quit")):
+            with self.subTest(how):
+                w, g, links = self.playing()
+                w.sleep() if how == "sleep" else g.exit_button.click()
+                settle(3)
+                self.assertEqual({"t": "bye", "why": why}, links[-1].sent[-1])
+                self.assertIsNone(g.match)
+                self.assertIs(g.game, g.alone)
+
+    def test_a_match_that_ends_shows_why_and_the_game_is_ordinary_again(self):
+        w, g, links = self.playing(host=False)
+        self.hear(g, links, t="gone", why="pray")
+        self.assertEqual(("over", "friend_pray"), (g.overlay.page, g.overlay.detail))
+        g.overlay.buttons["back"].click()
+        self.assertIs(g.game, g.alone)
+        self.assertTrue(g.players_button.isVisible())
+
+    def test_nobody_waiting_offers_the_computer(self):
+        w, g, links = self.game()
+        g.challenge_button.click()
+        g.overlay.buttons["find"].click()
+        g.advance(0.016)
+        g.advance(61)
+        g._timer.stop()
+        self.assertEqual("nobody", g.overlay.detail)
+        g.overlay.buttons["computer"].click()
+        self.assertEqual((1, None, ""), (g.game.players, g.match, g.overlay.page))
+
+    def test_the_grown_ups_box_asks_for_a_pin_twice_then_only_the_right_one(self):
+        w, g, _ = self.game(online_play=False, online_find=False)
+        w.open_online_play()
+        box = w.online_box
+        def type_(pin):
+            for d in pin:
+                box.pad.press(d)
+            box.pad.press("ok")
+        box.flip("online_play")
+        self.assertFalse(w.settings.online_play)                # not before the PIN
+        type_("1234"), type_("1235")
+        self.assertEqual(("new", ""), (box.page, w.settings.parent_pin))
+        type_("1234"), type_("1234")
+        self.assertEqual("switches", box.page)
+        self.assertFalse(box.switches["online_find"].isVisible())
+        box.switches["online_play"].click()
+        box.switches["online_find"].click()
+        self.assertEqual((True, True), (w.settings.online_play, w.settings.online_find))
+        box.accept()
+        w.open_online_play()
+        box = w.online_box
+        for _ in range(5):
+            type_("0000")
+        type_("1234")
+        self.assertEqual("enter", box.page)                     # locked for a minute
+        box.locked_until = 0
+        type_("1234")
+        self.assertEqual("switches", box.page)
+        box.accept()
+
+    def test_settings_has_the_button_and_still_does_not_scroll(self):
+        for lang in ("en", "ur", "zh", "ru", "fr", "bn"):
+            with self.subTest(lang):
+                w, g, _ = self.game(lang=lang)
+                w.open_settings()
+                settle(5)
+                self.assertTrue(w.online_button.isVisible())
+                area = w.stack.currentWidget().findChild(QtWidgets.QScrollArea) \
+                    if not isinstance(w.stack.currentWidget(), QtWidgets.QScrollArea) \
+                    else w.stack.currentWidget()
+                self.assertIsNotNone(area)
+                self.assertEqual(0, area.verticalScrollBar().maximum())
+                self.assertEqual(0, area.horizontalScrollBar().maximum())
+
+    def test_urdu_on_every_game_panel_is_set_in_a_face_that_joins(self):
+        from salaah.render import Fonts
+        self.assertEqual(Fonts.arabic("noto"), Fonts.for_panel("باہر جائیں"))
+        self.assertNotEqual(Fonts.arabic("noto"), Fonts.for_panel("Exit"))
+        for name in ("build_the_salaah", "journey_jigsaw", "pillar_match", "prayer_day_journey",
+                     "qibla_quest", "mosque_maze", "light_letters"):
+            code = (Path(__file__).parent.parent / "salaah" / f"{name}.py").read_text()
+            self.assertNotIn("Fonts.for_text(", code, name)
+        for lang, there in (("ur", True), ("en", False)):
+            w, g, _ = self.game(lang=lang)
+            self.assertEqual(there, "QWidget#pillarMatchCompanion QLabel" in w.side.styleSheet(), lang)
 
 
 if __name__ == "__main__":
