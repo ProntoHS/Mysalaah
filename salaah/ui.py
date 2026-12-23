@@ -3241,7 +3241,7 @@ class MainWindow(QtWidgets.QWidget):
             QFrame#worldRail {{ background:{c.line}; border:none; }}
             QLabel#worldTallyHead {{ font-size:{px(34)}px; font-weight:bold; color:{c.ink}; }}
             QLabel#worldTally {{ font-size:{px(120)}px; font-weight:bold; color:{theme.palette().green}; }}
-            QLabel#worldWho {{ font-size:{px(26)}px; color:{c.ink}; }}
+            QLabel#worldWho {{ font-size:{px(31)}px; color:{c.ink}; }}
             QFrame#duaCard {{ background:{c.paper}; border:{px(2)}px solid {c.line};
                               border-radius:{px(10)}px; }}
             QLabel#duaCardName {{ font-size:{px(38)}px; font-weight:bold; color:{c.strong};
@@ -5602,11 +5602,15 @@ class MainWindow(QtWidgets.QWidget):
             # And if the boxed prayer is the FIRST one -- which it is every day at fajr -- the
             # cell before it is the place name, so the place pays for that gap instead.
             first = f"padding-right:{gap}px;" if shown[:1] == [boxed] else ""
-            cells = [f'<td style="{first}color:{BRICK}">{where}</td>']
+            # THE BOX'S TOP LINE PUSHES ITS WORDS DOWN BY ITS OWN THICKNESS, so every cell
+            # without one is pushed down by the same (3.29). Harry: "the text drops down
+            # slightly compared to the rest of the prayer names. it shouldn't".
+            level = f"padding-top:{self.px(2) + edge}px;" if boxed else ""
+            cells = [f'<td style="{first}{level}color:{BRICK}">{where}</td>']
             for n, name in enumerate(shown):
                 said = f'{self.t(f"prayer.{name}")} {times[name].strftime("%H:%M")}'
                 after = shown[n + 1] if n + 1 < len(shown) else None
-                style = "" if name == boxed else f"padding-left:{gap}px;"
+                style = "" if name == boxed else f"{level}padding-left:{gap}px;"
                 if after == boxed:
                     style += f"padding-right:{gap}px;"
                 if name == boxed:
@@ -8139,20 +8143,7 @@ class MainWindow(QtWidgets.QWidget):
         self.about_button = no_focus(QtWidgets.QPushButton(self.t("settings.about")))
         self.about_button.setObjectName("pill")
         self.about_button.clicked.connect(self.open_about)
-        # GAME SOUNDS SHARES ABOUT'S ROW (3.27): a heading and a switch of its own would have
-        # made the page scroll in Chinese, Hindi and Bengali. The knob says on or off.
-        self.sounds_switch = Switch(self.settings.game_sounds, scale=self.s)
-        self.sounds_switch.setObjectName("gameSoundsSwitch")
-        self.sounds_switch.toggled.connect(self.set_game_sounds)
-        self.sounds_label = QtWidgets.QLabel(self.t("settings.game_sounds"))
-        self.sounds_label.setObjectName("settingValue")
-        sounds = QtWidgets.QHBoxLayout()
-        sounds.setSpacing(self.px(14))
-        self.about_button.setProperty("paired", True)
-        sounds.addWidget(self.about_button, 1)
-        sounds.addWidget(self.sounds_switch)
-        sounds.addWidget(self.sounds_label)
-        left.addLayout(sounds)
+        left.addWidget(self.about_button)
         left.addStretch(1)
 
         # Right column
@@ -8219,6 +8210,23 @@ class MainWindow(QtWidgets.QWidget):
                                         lambda yes: self.set_on_the_map(yes),
                                         "onTheMapSwitch"))
 
+        # GAME SOUNDS, under the map switch since 3.29. Harry: "move game sounds text & option
+        # button to the right hand side of screen underneath show this mat on the map".
+        # ONE LINE, the words beside the switch where "On" or "Off" would be: a heading of its
+        # own made the page scroll in Chinese, Hindi and Bengali. The knob says which it is.
+        right.addSpacing(self.px(6))
+        sounds = QtWidgets.QHBoxLayout()
+        sounds.setSpacing(self.px(14))
+        knob = Switch(self.settings.game_sounds, scale=self.s)
+        knob.setObjectName("gameSoundsSwitch")
+        knob.toggled.connect(self.set_game_sounds)
+        words = QtWidgets.QLabel(self.t("settings.game_sounds"))
+        words.setObjectName("settingValue")      # as "On" and "Off" are set
+        sounds.addWidget(knob)
+        sounds.addWidget(words)
+        sounds.addStretch(1)
+        right.addLayout(sounds)
+
         if QIBLA:
             self.qibla_settings(right, section)
 
@@ -8242,7 +8250,7 @@ class MainWindow(QtWidgets.QWidget):
         # is a heading with its control under it; this one has no heading, so without a gap of
         # its own the first row reads as though it belonged to the setting above it -- which on
         # the first render was "Mouse pointer", with a green circle apparently answering it.
-        right.addSpacing(self.px(24))
+        right.addSpacing(self.px(12))
         self.attached = QtWidgets.QGridLayout()
         self.attached.setContentsMargins(0, 0, 0, 0)
         self.attached.setHorizontalSpacing(self.px(14))

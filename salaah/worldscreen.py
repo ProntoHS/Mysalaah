@@ -356,7 +356,8 @@ class WorldScreen:
         #
         # It costs the globe nothing: the globe is sized by the HEIGHT of the page, so the
         # extra hundred pixels come out of the black that used to sit to its left.
-        self.column.setFixedWidth(window.px(300))
+        # 380 since 3.29, when the names went up a fifth: the same names need a fifth more room.
+        self.column.setFixedWidth(window.px(380))
         across.addWidget(self.column)
         lay.addLayout(across, 1)
 
@@ -461,10 +462,10 @@ class WorldScreen:
             # Only this mat is named. A remote one gets the dot and nothing else.
             name = QtWidgets.QLabel(mat.name if mat.mine else "")
             name.setObjectName("worldWho")
-            row.addWidget(name, 0, Qt.AlignmentFlag.AlignVCenter)
+            name.setWordWrap(True)       # a very long town takes a second line, not the edge
+            row.addWidget(name, 1, Qt.AlignmentFlag.AlignVCenter)
             # Every row left aligned against a shared indent, so the dots line up in a line
             # whether the row beside them carries a name or not.
-            row.addStretch(1)
             self.who.addLayout(row)
             self.pips.append((pip, mat))
         self.world.show_mats(mats)

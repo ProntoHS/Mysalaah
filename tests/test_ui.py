@@ -1919,8 +1919,11 @@ class TheGameSoundsOf327Test(unittest.TestCase):
         a_moment()
         self.assertEqual(1, len(said))
 
-    def test_the_switch_in_settings_turns_them_off_without_adding_a_row(self):
-        for lang in ("zh", "hi", "bn"):
+    def test_the_switch_sits_under_the_map_switch_and_turns_them_off(self):
+        """3.29. Harry: "move game sounds text & option button to the right hand side of
+        screen underneath show this mat on the map. the about button can now be the same size
+        as where the words come from button"."""
+        for lang in ("en", "zh", "hi", "bn"):
             with self.subTest(lang):
                 w = self.mat(lang=lang, online_play=True, parent_pin="x",
                              maze_records={"beginner": {"times": [30.0], "names": ["A"]}})
@@ -1928,9 +1931,18 @@ class TheGameSoundsOf327Test(unittest.TestCase):
                 settle(4)
                 for area in [a for a in w.findChildren(QtWidgets.QScrollArea) if a.isVisible()]:
                     self.assertEqual(0, area.verticalScrollBar().maximum())
-                knob, about = w.sounds_switch, w.about_button
+                page = w.stack.currentWidget()
+                knob = page.findChild(QtWidgets.QAbstractButton, "gameSoundsSwitch")
+                above = page.findChild(QtWidgets.QAbstractButton, "onTheMapSwitch")
+
+                def at(widget):
+                    return widget.mapTo(page, QtCore.QPoint(0, 0))
+
                 self.assertTrue(knob.isVisible())
-                self.assertLess(abs(knob.geometry().center().y() - about.geometry().center().y()), 4)
+                self.assertEqual(at(above).x(), at(knob).x())
+                self.assertGreater(at(knob).y(), at(above).y() + above.height())
+                self.assertEqual(w.sources_button.size(), w.about_button.size())
+                self.assertEqual(at(w.sources_button).x(), at(w.about_button).x())
                 self.assertTrue(knob.isChecked())
                 knob.click()
                 self.assertFalse(w.settings.game_sounds)
@@ -2137,6 +2149,138 @@ class TheSoundsInTheOtherGamesOf328Test(unittest.TestCase):
         game.touch_to = touch
         g._trace_to(QtCore.QPointF(g.width() / 2, g.height() / 2))
         self.assertEqual(["collect"], self.heard)
+
+class TheLayoutEditsOf329Test(unittest.TestCase):
+    """3.29: the boxed prayer on the strip, and the check-in names on the world screen."""
+
+    def mat(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", place="Bury", **settings),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1200)
+        w.show()
+        settle(5)
+        return w
+
+    def test_the_boxed_prayer_sits_level_with_the_others(self):
+        from datetime import datetime
+        w = self.mat()
+        w.stack.setCurrentWidget(w.home)
+        settle(8)
+        for hour, boxed in ((13, "Dhuhr"), (7, "Fajr"), (22, "Isha")):
+            with self.subTest(boxed):
+                when = datetime(2026, 12, 23, hour, 0)
+                w.tick = lambda: None
+                w.write_the_times(when, w.prayer_times(when))
+                settle(5)
+                label = next(x for x in w.banner_labels if x.isVisible())
+                picture = label.grab().toImage()
+
+                def rgb(x, y):
+                    c = picture.pixelColor(x, y)
+                    return c.red(), c.green(), c.blue()
+
+                wide, high = picture.width(), picture.height()
+                green = [(x, y) for x in range(wide) for y in range(high)
+                         if rgb(x, y)[1] > rgb(x, y)[0] + 60]
+                left, right = min(x for x, _ in green), max(x for x, _ in green)
+                top, bottom = min(y for _, y in green), max(y for _, y in green)
+                inset = w.px(3) + 2
+                inside = max(y for x, y in green
+                             if right - w.px(60) < x < right - inset and top + inset < y < bottom - inset)   # digits: the j of Fajr hangs lower
+                # The last characters of the row are digits, so their foot is the baseline.
+                black = [(x, y) for x in range(wide - w.px(60), wide) for y in range(high)
+                         if sum(rgb(x, y)) < 200]
+                if boxed == "Isha":                    # the box is at the end of the row
+                    black = [(x, y) for x in range(left - w.px(90), left - w.px(10))
+                             for y in range(high) if sum(rgb(x, y)) < 200]
+                beside = max(y for _, y in black)
+                self.assertLessEqual(abs(inside - beside), 1, (inside, beside))
+
+    def test_the_check_in_names_are_a_fifth_bigger_and_long_ones_stay_on_the_page(self):
+        for town in ("Bury", "Stoke-on-Trent", "Thiruvananthapuram",
+                     "Pakistan Employees Cooperative Housing Society"):
+            with self.subTest(town):
+                w = self.mat(on_the_map=True)
+                w.settings.place = town
+                w.open_world()
+                settle(6)
+                screen = w.world_screen
+                name = next(x for x in screen.column.findChildren(QtWidgets.QLabel)
+                            if x.objectName() == "worldWho" and x.text() == town)
+                self.assertEqual(w.px(31), name.fontInfo().pixelSize())
+                metrics = name.fontMetrics()
+                self.assertGreaterEqual(name.width(),
+                                        max(metrics.horizontalAdvance(t) for t in town.split()))
+                self.assertGreaterEqual(name.height(), name.heightForWidth(name.width()))
+                if metrics.horizontalAdvance(town) > name.width():      # it takes more lines
+                    self.assertGreater(name.height(), 1.5 * metrics.height(), "cut off")
+                right = name.mapTo(screen.column, QtCore.QPoint(name.width(), 0)).x()
+                self.assertLessEqual(right, screen.column.width())
+
+
+class ThePrayerTitlesOf329Test(unittest.TestCase):
+    """3.29: the prayer's name in calligraphy above the muezzin, one for each theme."""
+
+    def call(self, prayer="isha", theme="light", lang="en"):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme=theme, place="Bury", lang=lang),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1200)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        w.call.play = lambda sound: False
+        w.call_to_prayer(prayer)
+        settle(10)
+        self.addCleanup(w.let_go_of_the_box)
+        return w, w.call_box
+
+    def test_each_prayer_and_theme_has_its_own_picture(self):
+        from PIL import Image
+        from salaah.prayer_times import PRAYERS
+        inks = {"light": (0, 0, 0), "dark": (255, 255, 255), "colour": (32, 70, 63)}
+        for prayer in PRAYERS:
+            for theme, ink in inks.items():
+                with self.subTest(prayer=prayer, theme=theme):
+                    path = ASSETS / "azaan" / "titles" / f"title-{prayer}-{theme}.png"
+                    picture = Image.open(path).convert("RGBA")
+                    self.assertEqual((1136, 360), picture.size)
+                    self.assertEqual(0, picture.getpixel((0, 0))[3])
+                    solid = {p[:3] for p in picture.getdata() if p[3] == 255}
+                    self.assertIn(ink, solid)
+
+    def test_the_call_shows_the_picture_for_the_prayer_and_the_theme(self):
+        for prayer, theme in (("fajr", "light"), ("asr", "dark"), ("isha", "colour")):
+            with self.subTest(prayer=prayer, theme=theme):
+                w, box = self.call(prayer, theme)
+                art = box.title_art
+                self.assertIsNotNone(art)
+                self.assertTrue(art.isVisible())
+                wanted = QtGui.QPixmap(str(ASSETS / "azaan" / "titles" /
+                                           f"title-{prayer}-{theme}.png")).toImage()
+                self.assertEqual(wanted, art.picture.toImage())
+                self.assertAlmostEqual(art.width() * 360 / 1136, art.height(), delta=2)
+                self.assertGreater(art.width(), box.companion.width() * 0.9)
+
+    def test_the_name_is_written_under_it_and_the_muezzin_under_that(self):
+        for lang in ("en", "ur", "bn"):
+            with self.subTest(lang):
+                w, box = self.call(lang=lang)
+                name = box.companion.findChild(QtWidgets.QLabel, "callCompanionName")
+                self.assertEqual(w.t("prayer.isha"), name.text())
+                self.assertEqual(w.px(56), name.fontInfo().pixelSize())
+                self.assertGreaterEqual(name.y(), box.title_art.geometry().bottom())
+                self.assertGreaterEqual(box.companion_drawing.y(), name.geometry().bottom())
+                self.assertGreater(box.companion_drawing.height(), box.companion.height() // 2)
+
+    def test_in_arabic_the_name_is_not_said_twice(self):
+        w, box = self.call(lang="ar")
+        self.assertIsNotNone(box.title_art)
+        self.assertEqual([], box.companion.findChildren(QtWidgets.QLabel))
 
 
 
@@ -11288,7 +11432,12 @@ class AzaanScreenTest(unittest.TestCase):
         self.assertGreaterEqual(said.font().pixelSize(), w.px(40))
 
     def test_the_prayer_title_on_the_small_screen_is_three_times_the_size_and_bold(self):
-        """2.84: 44px became 132px, shrunk only where a name would not fit, never below 44."""
+        """2.84: 44px became 132px, shrunk only where a name would not fit, never below 44.
+        Since 3.29 this is what shows where there is no title picture for the prayer."""
+        from salaah import call
+        real = call.title_picture
+        call.title_picture = lambda assets, prayer: Path("/nowhere.png")
+        self.addCleanup(setattr, call, "title_picture", real)
         seen = []
         for lang in sorted(full_packs(available_packs(ASSETS))):
             w = self.two_screens(lang=lang)
@@ -11297,6 +11446,7 @@ class AzaanScreenTest(unittest.TestCase):
             label = box.companion_title
             size = box.companion_title_px
             seen.append(size)
+            self.assertIsNone(box.title_art)
             self.assertGreaterEqual(size, w.px(44), lang)
             self.assertLessEqual(size, w.px(132), lang)
             self.assertIn("bold", label.styleSheet(), lang)
@@ -16100,8 +16250,8 @@ class WorldScreenTest(unittest.TestCase):
         # read back later: setFixedWidth keeps the pixels it was given, and px() answers for
         # the window's size NOW, so the two disagree the moment a window is resized.
         indent = screen.who.contentsMargins().left()      # px(40) when the column was built
-        self.assertEqual(round(indent * 300 / 40), screen.column.width(),
-                         "the column is no longer half as wide again")
+        self.assertEqual(round(indent * 380 / 40), screen.column.width(),      # 380 since 3.29
+                         "the column is no longer the width the names need")
         self.assertGreater(globe.width(), screen.column.width(),
                            "the globe has been shrunk to pay for the column")
 
@@ -17582,10 +17732,9 @@ class TheLayoutEditsOf274Test(unittest.TestCase):
             if candidate.indexOf(reset) >= 0:
                 lay = candidate
         self.assertIsNotNone(lay)
-        # 3.27: About shares its row with the games' sound switch, so it is the row that is under.
-        under = lay.itemAt(lay.indexOf(reset) + 1).layout()
-        self.assertIsNotNone(under)
-        self.assertGreaterEqual(under.indexOf(about), 0, "About is not directly under")
+        # 3.29: the sound switch has left this row, so About is a box of its own again.
+        self.assertIs(about, lay.itemAt(lay.indexOf(reset) + 1).widget(), "not directly under")
+        self.assertEqual(reset.size(), about.size())
         about.click()
         settle()
         self.assertIs(w.about_page, w.stack.currentWidget(), "About did not open its page")
@@ -31296,8 +31445,12 @@ class ResettingTheHighScoresTest(unittest.TestCase):
                 self.assertTrue(w.reset_scores_button.isVisible())
                 body = w.settings_scroll.widget()
                 room = w.settings_scroll.viewport().height()
-                self.assertLessEqual(body.sizeHint().height(), room,
+                # At the width the page HAS. sizeHint wraps the words at a narrower one, and
+                # from 3.29 that counts a line in Chinese the screen never draws.
+                settle()
+                self.assertLessEqual(body.layout().heightForWidth(body.width()), room,
                                      f"settings scrolls in {lang} once the reset is showing")
+                self.assertEqual(0, w.settings_scroll.verticalScrollBar().maximum(), lang)
 
 
 class TheCountdownOnTheUpdateBoxTest(unittest.TestCase):

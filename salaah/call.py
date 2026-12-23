@@ -22,7 +22,7 @@ from pathlib import Path
 from .filmsheet import film_now
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts, TextBox
-from .theme import palette
+from .theme import COLOUR, palette
 
 # The called words are the point of the box, and they were coming out at eighteen pixels on the
 # 7" screen -- readable at arm's length and not from across a room, which is where somebody
@@ -49,6 +49,36 @@ def call_colours() -> tuple[str, str, str]:
     """
     c = palette()
     return c.paper, c.ink, c.soft
+
+
+#: The size the prayer's title is drawn at (3.29): the artwork brief's own.
+TITLE_ART = (1136, 360)
+
+#: The name in the mat's own language, under the calligraphy.
+NAME_PX = 56
+
+
+def title_picture(assets, prayer: str) -> Path:
+    """The prayer's name in calligraphy, drawn for the theme the mat is on."""
+    c = palette()
+    mode = "dark" if c.dark else "colour" if c is COLOUR else "light"
+    return Path(assets) / "azaan" / "titles" / f"title-{prayer}-{mode}.png"
+
+
+class TitleArt(QtWidgets.QWidget):
+    """The title picture, as large as the space it is given and never out of shape."""
+
+    def __init__(self, picture: QtGui.QPixmap):
+        super().__init__()
+        self.picture = picture
+
+    def paintEvent(self, _):
+        fitted = self.picture.size().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+        p.drawPixmap(QtCore.QRect((self.width() - fitted.width()) // 2,
+                                  (self.height() - fitted.height()) // 2,
+                                  fitted.width(), fitted.height()), self.picture)
 
 
 class Adhan:
@@ -504,20 +534,38 @@ class CallBox(QtWidgets.QDialog):
             QWidget#callCompanion {{ background:{ground}; }}
             QWidget#callCompanion QLabel {{ color:{ink}; background:transparent; }}
             QLabel#callCompanionTitle {{ font-size:{px(TITLE_TIMES * 44)}px; font-weight:bold; }}
+            QLabel#callCompanionName {{ font-size:{px(NAME_PX)}px; font-weight:bold; }}
         """)
         column = QtWidgets.QVBoxLayout(panel)
         column.setContentsMargins(px(16), px(14), px(16), px(16))
         column.setSpacing(px(10))
 
-        said = QtWidgets.QLabel(self.win.t(f"prayer.{prayer}"))
-        said.setObjectName("callCompanionTitle")
-        said.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        said.setWordWrap(True)
-        column.addWidget(said, 0)
-        self.companion_title = said
+        # THE TITLE IS A PICTURE since 3.29: Harry, "i wanto create a set of 5 titles, one for
+        # each prayer and for the 3 themes". The calligraphy says which prayer it is in Arabic
+        # and the mat's own language says it underneath. Without the picture, the name in
+        # large type, as it was.
+        art = QtGui.QPixmap(str(title_picture(self.win.assets, prayer)))
+        self.title_art = None if art.isNull() else TitleArt(art)
+        self.companion_title = None
         self.companion_title_px = 0
-        # Fitted whenever the panel's size is known or changes: three times the size is wider
-        # than some names in some languages are allowed to be.
+        name = self.win.t(f"prayer.{prayer}")
+        if self.title_art is not None:
+            column.addWidget(self.title_art, 0)
+            if getattr(self.win.pack, "lang", "en") != "ar":      # or it says it twice
+                under = QtWidgets.QLabel(name)
+                under.setObjectName("callCompanionName")
+                under.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                under.setWordWrap(True)
+                column.addWidget(under, 0)
+        else:
+            said = QtWidgets.QLabel(name)
+            said.setObjectName("callCompanionTitle")
+            said.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            said.setWordWrap(True)
+            column.addWidget(said, 0)
+            self.companion_title = said
+        # Fitted whenever the panel's size is known or changes: the picture to its width, and
+        # three times the old type is wider than some names in some languages are allowed.
         self.companion_watch = _Watch(lambda: self.fit_the_companion_title())
         panel.installEventFilter(self.companion_watch)
 
@@ -534,7 +582,14 @@ class CallBox(QtWidgets.QDialog):
         take more than a third of the small screen or break a word across two lines."""
         label = getattr(self, "companion_title", None)
         panel = getattr(self, "companion", None)
-        if label is None or panel is None or panel.width() <= 0:
+        if panel is None or panel.width() <= 0:
+            return
+        art = getattr(self, "title_art", None)
+        if art is not None:
+            width = max(1, panel.width() - self.win.px(32))
+            art.setFixedHeight(min(round(width * TITLE_ART[1] / TITLE_ART[0]),
+                                   max(1, panel.height() // 4)))
+        if label is None:
             return
         text = label.text()
         width = max(1, panel.width() - self.win.px(32))
