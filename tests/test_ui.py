@@ -1831,6 +1831,128 @@ class TheEditsOf326Test(unittest.TestCase):
         below = new.mapTo(g.companion, new.rect().topLeft()).y()
         self.assertGreater(below - above, level.height())
 
+class TheGameSoundsOf327Test(unittest.TestCase):
+    """3.27: the games make their noises, and Settings can stop them."""
+
+    def mat(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "place": "Bury", **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        self.heard = []
+        w.effects.play = lambda name: self.heard.append(name) or True
+        return w
+
+    def game(self, w, name):
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == name).click()
+        settle(5)
+        g = w.games[name]
+        g._timer.stop()
+        return g
+
+    def test_star_rally_blips_on_a_paddle_and_ends_with_the_finish(self):
+        w = self.mat()
+        g = self.game(w, "starrally")
+        for events, expected in (([("hit", 0, 1.0, 1.0)], ["paddle"]), ([("point", 0)], []),
+                                 ([("point", 0), ("won", 0)], ["finish"])):
+            del self.heard[:]
+            g.game.step = lambda dt, events=events: events
+            g.advance(0.01)
+            self.assertEqual(expected, self.heard, events)
+
+    def test_light_the_letters_has_a_shot_a_right_and_a_wrong(self):
+        w = self.mat()
+        g = self.game(w, "lightletters")
+        g._fire()
+        self.assertEqual(["laser"], self.heard)
+        del self.heard[:]
+        g._fire()                                     # still reloading: no shot, no noise
+        self.assertEqual([], self.heard)
+        for event, expected in ((("right", "x", 1.0, 1.0), "right"), (("boss-right", "x", 1.0, 1.0), "right"),
+                                (("wrong", "x", 1.0, 1.0), "wrong")):
+            del self.heard[:]
+            g.game.step = lambda dt, event=event: [event]
+            g.advance(0.01)
+            self.assertEqual([expected], self.heard, event)
+
+    def test_light_the_letters_ends_with_the_finish_once(self):
+        w = self.mat()
+        g = self.game(w, "lightletters")
+
+        def last(dt):
+            g.game.flames, g.game.lost = 0, True
+            return [("flame",)]
+
+        g.game.step = last
+        g.advance(0.01)
+        g.game.step = lambda dt: []
+        g.advance(0.01)
+        self.assertTrue(g.game.finished)
+        self.assertEqual(["finish"], self.heard)
+
+    def test_the_praise_waits_for_the_end_sound(self):
+        w = self.mat()
+        g = self.game(w, "starrally")
+        said = []
+        w.praise.play = lambda sound: said.append(sound)
+        w.effects.wait_for_finish = lambda: 120
+
+        def a_moment():
+            end = time.monotonic() + 0.3
+            while time.monotonic() < end:
+                QtWidgets.QApplication.processEvents()
+                time.sleep(0.01)
+
+        w.say_well_done(g)
+        self.assertEqual([], said)
+        a_moment()
+        self.assertEqual(1, len(said))
+        w.let_go_of_the_praise_box()
+        w.say_well_done(g)
+        w.let_go_of_the_praise_box()                  # gone before its turn came
+        a_moment()
+        self.assertEqual(1, len(said))
+
+    def test_the_switch_in_settings_turns_them_off_without_adding_a_row(self):
+        for lang in ("zh", "hi", "bn"):
+            with self.subTest(lang):
+                w = self.mat(lang=lang, online_play=True, parent_pin="x",
+                             maze_records={"beginner": {"times": [30.0], "names": ["A"]}})
+                w.open_settings()
+                settle(4)
+                for area in [a for a in w.findChildren(QtWidgets.QScrollArea) if a.isVisible()]:
+                    self.assertEqual(0, area.verticalScrollBar().maximum())
+                knob, about = w.sounds_switch, w.about_button
+                self.assertTrue(knob.isVisible())
+                self.assertLess(abs(knob.geometry().center().y() - about.geometry().center().y()), 4)
+                self.assertTrue(knob.isChecked())
+                knob.click()
+                self.assertFalse(w.settings.game_sounds)
+
+    def test_the_call_to_prayer_stops_them(self):
+        w = self.mat()
+        stopped = []
+        w.effects.stop = lambda: stopped.append(True)
+        w.call.play = lambda sound: False
+        w.call_to_prayer("dhuhr")
+        self.assertTrue(stopped)
+        w.let_go_of_the_box()
+
+    def test_coming_up_a_game_readies_the_volume(self):
+        w = self.mat()
+        armed = []
+        w.effects.arm = lambda: armed.append(True)
+        for name in ("starrally", "lightletters"):
+            del armed[:]
+            self.game(w, name)
+            self.assertTrue(armed, name)
+
 
 
 if __name__ == "__main__":
@@ -9504,7 +9626,7 @@ class SwitchTest(unittest.TestCase):
         from salaah.render import Switch
         return {s.objectName(): s for s in w.settings_screen.findChildren(Switch)}
 
-    def test_the_three_that_are_yes_or_no_have_a_switch(self):
+    def test_the_four_that_are_yes_or_no_have_a_switch(self):
         """Three, then two, and three again.
 
         It was three until 2.14, when the mouse pointer row came off the page at Harry's
@@ -9515,10 +9637,12 @@ class SwitchTest(unittest.TestCase):
         The list is written out in full on purpose. A switch is the shape a page uses to ask
         a yes-or-no question, and one appearing here that nobody meant to add is worth being
         told about -- particularly now that one of the three is a consent.
+
+        Four since 3.27: the games' sounds.
         """
         w = self.window()
-        self.assertEqual({"azaanSwitch", "recitationSwitch", "onTheMapSwitch"},
-                         set(self.switches(w)))
+        self.assertEqual({"azaanSwitch", "recitationSwitch", "onTheMapSwitch",
+                          "gameSoundsSwitch"}, set(self.switches(w)))
 
     def test_each_switch_shows_where_the_setting_actually_is(self):
         w = self.window(azaan=True, recitation=True)
@@ -17273,7 +17397,10 @@ class TheLayoutEditsOf274Test(unittest.TestCase):
             if candidate.indexOf(reset) >= 0:
                 lay = candidate
         self.assertIsNotNone(lay)
-        self.assertEqual(lay.indexOf(reset) + 1, lay.indexOf(about), "About is not directly under")
+        # 3.27: About shares its row with the games' sound switch, so it is the row that is under.
+        under = lay.itemAt(lay.indexOf(reset) + 1).layout()
+        self.assertIsNotNone(under)
+        self.assertGreaterEqual(under.indexOf(about), 0, "About is not directly under")
         about.click()
         settle()
         self.assertIs(w.about_page, w.stack.currentWidget(), "About did not open its page")

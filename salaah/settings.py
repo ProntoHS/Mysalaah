@@ -156,6 +156,7 @@ class Settings:
     online_find: bool = False  # "Find a player": whoever else is waiting, not only a friend
     parent_pin: str = ""       # salted and hashed; empty it over SSH if it is forgotten
     challenge_url: str = ""    # empty uses the one built in; for testing
+    game_sounds: bool = True   # the noises the games make (3.27)
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

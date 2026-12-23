@@ -541,11 +541,14 @@ class Screen(QtWidgets.QWidget):
         self.glows = [max(0.0, g - dt) for g in self.glows]
         for event in happened:
             if event[0] == "hit":
+                self.win.effects.play("paddle")
                 self.glows[event[1]] = 0.18
                 if self.fingers:          # fingers held still are still somebody playing
                     self.win.stir()
             elif event[0] == "point":
                 self.trail = []
+            elif event[0] == "won":
+                self.win.effects.play("finish")
         if not self.game.serving:
             self.trail = (self.trail + [(self.game.x, self.game.y)])[-9:]
         if happened:
@@ -560,6 +563,7 @@ class Screen(QtWidgets.QWidget):
         self.update()
 
     def showEvent(self, event):
+        self.win.effects.arm()
         self.follow_theme()
         super().showEvent(event)
         self._run()

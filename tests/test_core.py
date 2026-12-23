@@ -2379,6 +2379,90 @@ class TheEditsOf326Test(unittest.TestCase):
         g = Rules(level=2)
         self.assertLess(g.block_width, WIDE - 100)
 
+class TheGameSoundsOf327Test(unittest.TestCase):
+    """3.27. Harry: sound effects for Star Rally and Light the Letters."""
+
+    def setUp(self):
+        from types import SimpleNamespace
+        from salaah import effects
+        self.effects_module = effects
+        self.settings = SimpleNamespace(game_sounds=True, recitation=True, volume=60)
+        self.win = SimpleNamespace(settings=self.settings, call_box=None, asleep=False)
+        self.fx = effects.Effects(self.win, ASSETS, player="pw-play")
+        self.started = []
+
+        class Process:
+            def __init__(inner, command, **_):
+                inner.command, inner.done = command, None
+                self.started.append(inner)
+
+            def poll(inner):
+                return inner.done
+
+            def terminate(inner):
+                inner.done = -15
+
+        self.real = effects.subprocess.Popen
+        effects.subprocess.Popen = Process
+        self.addCleanup(setattr, effects.subprocess, "Popen", self.real)
+
+    def test_every_sound_is_there_and_is_short(self):
+        import wave
+        for name in self.effects_module.NAMES:
+            with self.subTest(name), wave.open(str(ASSETS / "sfx" / f"{name}.wav"), "rb") as w:
+                seconds = w.getnframes() / w.getframerate()
+                self.assertTrue(0.03 < seconds <= self.effects_module.FINISH_SECONDS, seconds)
+
+    def test_it_plays_at_the_mats_volume(self):
+        self.assertTrue(self.fx.play("paddle"))
+        self.assertEqual("--volume=0.60", self.started[0].command[1])
+        self.assertTrue(self.started[0].command[2].endswith("paddle.wav"))
+
+    def test_it_is_not_turned_down_twice_when_the_output_carries_the_level(self):
+        from types import SimpleNamespace
+        from salaah import audio
+        was, audio.THE_OUTPUT = audio.THE_OUTPUT, SimpleNamespace(carrying=True)
+        self.addCleanup(setattr, audio, "THE_OUTPUT", was)
+        self.fx.play("paddle")
+        self.assertEqual("--volume=1.00", self.started[0].command[1])
+
+    def test_everything_that_silences_it(self):
+        for name, thing, value in (("switch off", "game_sounds", False), ("bar silent", "recitation", False),
+                                   ("volume at nothing", "volume", 0), ("the call is up", "call_box", object()),
+                                   ("asleep", "asleep", True)):
+            with self.subTest(name):
+                holder = self.settings if hasattr(self.settings, thing) else self.win
+                was = getattr(holder, thing)
+                setattr(holder, thing, value)
+                self.assertFalse(self.fx.play("laser"))
+                setattr(holder, thing, was)
+        self.assertEqual([], self.started)
+
+    def test_there_is_a_limit_but_the_end_is_always_heard(self):
+        for _ in range(20):
+            self.fx.play("laser")
+        self.assertEqual(self.effects_module.AT_ONCE, len(self.started))
+        self.assertTrue(self.fx.play("finish"))
+        for p in self.started:
+            p.done = 0
+        self.assertTrue(self.fx.play("laser"))
+
+    def test_stopping_ends_them_and_forgets_the_wait(self):
+        self.fx.play("finish")
+        self.assertGreater(self.fx.wait_for_finish(), 500)
+        self.fx.stop()
+        self.assertEqual(-15, self.started[0].done)
+        self.assertEqual(0, self.fx.wait_for_finish())
+
+    def test_the_setting_is_on_from_the_start(self):
+        from salaah.settings import Settings
+        self.assertTrue(Settings().game_sounds)
+
+    def test_every_language_but_arabic_names_the_switch(self):
+        for lang in ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
+            pack = json.loads((ASSETS / "content" / "packs" / lang / "pack.json").read_text(encoding="utf-8"))
+            self.assertIn('"settings.game_sounds"', json.dumps(pack), lang)
+
 
 
 if __name__ == "__main__":

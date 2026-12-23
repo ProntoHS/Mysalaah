@@ -16,6 +16,7 @@ from .backlight import Backlight
 from . import audio
 from .audio import Call, Recitation, Timings, clamp_volume
 from .audio import Span
+from .effects import Effects
 from .content import PRAYERS, Content, LanguagePack, StepRef, UnitEntry
 from .filmsheet import KEEP, STAMP, film_now, how_it_turns, turn_inside_out
 from .mosque import ArchButton, ArchShape, GearButton, MosqueScreen, ZoomVeil
@@ -2157,6 +2158,7 @@ class MainWindow(QtWidgets.QWidget):
         #: from Recitation. It plays a whole short file and stops.
         self.praise = Call(volume=settings.volume)
         self.praise_box = None                     # the WELL DONE notice, while it is up
+        self.effects = Effects(self, self.assets)  # the games' short noises (3.27)
         #: WHERE THE ROTATION LIVES. On the window rather than in a game, so the three phrases
         #: take their turn across all six games rather than each game having its own count and
         #: a child hearing the first phrase six times. It starts again at the first phrase when
@@ -5059,8 +5061,15 @@ class MainWindow(QtWidgets.QWidget):
         box.show()
         sound = self.next_praise()
         if sound is not None:
-            self.praise.volume = self.settings.volume
-            self.praise.play(sound)
+            def speak() -> None:
+                if self.praise_box is box:       # not if the box has gone in the meantime
+                    self.praise.volume = self.settings.volume
+                    self.praise.play(sound)
+            wait = self.effects.wait_for_finish()   # after the game's own end sound (3.27)
+            if wait:
+                QtCore.QTimer.singleShot(wait, speak)
+            else:
+                speak()
 
     def let_go_of_the_praise_box(self) -> None:
         box, self.praise_box = self.praise_box, None
@@ -5274,6 +5283,7 @@ class MainWindow(QtWidgets.QWidget):
             radio.stop()
         # A match with another mat ends, and the friend is told why (3.25).
         self.end_any_challenge("pray")
+        self.effects.stop()          # nothing of a game sounds over the call (3.27)
         self.go_home()
         # Fajr has its own recording, because the call at dawn says something the others do
         # not. If a prayer has no recording the notice still appears on its own, so the mat
@@ -8120,7 +8130,20 @@ class MainWindow(QtWidgets.QWidget):
         self.about_button = no_focus(QtWidgets.QPushButton(self.t("settings.about")))
         self.about_button.setObjectName("pill")
         self.about_button.clicked.connect(self.open_about)
-        left.addWidget(self.about_button)
+        # GAME SOUNDS SHARES ABOUT'S ROW (3.27): a heading and a switch of its own would have
+        # made the page scroll in Chinese, Hindi and Bengali. The knob says on or off.
+        self.sounds_switch = Switch(self.settings.game_sounds, scale=self.s)
+        self.sounds_switch.setObjectName("gameSoundsSwitch")
+        self.sounds_switch.toggled.connect(self.set_game_sounds)
+        self.sounds_label = QtWidgets.QLabel(self.t("settings.game_sounds"))
+        self.sounds_label.setObjectName("settingValue")
+        sounds = QtWidgets.QHBoxLayout()
+        sounds.setSpacing(self.px(14))
+        self.about_button.setProperty("paired", True)
+        sounds.addWidget(self.about_button, 1)
+        sounds.addWidget(self.sounds_switch)
+        sounds.addWidget(self.sounds_label)
+        left.addLayout(sounds)
         left.addStretch(1)
 
         # Right column
@@ -8823,6 +8846,12 @@ class MainWindow(QtWidgets.QWidget):
         """One slider moved: tell the app, then bring the others with it."""
         self.set_volume(volume)
         self.show_volume()
+
+    def set_game_sounds(self, yes: bool) -> None:
+        self.settings.game_sounds = bool(yes)
+        if not yes:
+            self.effects.stop()
+        self.persist()
 
     def switch_row(self, on: bool, on_pick, name: str = "") -> QtWidgets.QHBoxLayout:
         """One switch and the word for where it is, instead of two circles to choose between.

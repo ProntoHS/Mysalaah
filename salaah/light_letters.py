@@ -608,6 +608,7 @@ class Screen(QtWidgets.QWidget):
     def _fire(self) -> None:
         if self.game.fire():
             self.fired_at = self.now
+            self.win.effects.play("laser")
 
     def _run(self) -> None:
         if self.isVisible() and not self.game.finished:
@@ -628,6 +629,9 @@ class Screen(QtWidgets.QWidget):
             if kind in ("right", "boss-right"):
                 _, letter, x, y = event
                 self.effects.append(["hit" if kind == "right" else "boss-hit", self.now, x, y, letter])
+                self.win.effects.play("right")
+            elif kind == "wrong":
+                self.win.effects.play("wrong")
             elif kind == "flame":
                 self.hurt_at = self.now
             elif kind == "won":
@@ -636,6 +640,8 @@ class Screen(QtWidgets.QWidget):
         if happened:
             self.changed.emit()
         if self.game.finished:
+            if happened:                     # the step that ended it, won or lost
+                self.win.effects.play("finish")
             self._timer.stop()
             self.effects = [e for e in self.effects if e[0] == "defeated"]
             self._end.start(900)
@@ -645,6 +651,7 @@ class Screen(QtWidgets.QWidget):
         announce_if_won(self, self.game.finished)
 
     def showEvent(self, event):
+        self.win.effects.arm()
         self.follow_theme()
         super().showEvent(event)
         self._run()
