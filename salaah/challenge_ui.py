@@ -23,6 +23,7 @@ CODE_LENGTH = 6
 PIN_LENGTH = 4
 PIN_TRIES = 5
 PIN_LOCK = 60.0
+GROWN_UPS_SIZE = 1.4       # the PIN and switches box in Settings (3.26)
 
 
 def seal(pin: str) -> str:
@@ -249,7 +250,10 @@ class GrownUps(QtWidgets.QDialog):
 
     def __init__(self, window, px, clock=time.monotonic):
         super().__init__(window)
-        self.win, self.px, self.clock = window, px, clock
+        # 40% BIGGER THAN IT WAS FIRST DRAWN (3.26), everything in it together.
+        self.win, self.clock = window, clock
+        outer, px = px, lambda n: outer(n * GROWN_UPS_SIZE)
+        self.px = px
         self.first = ""
         self.tries = 0
         self.locked_until = 0.0

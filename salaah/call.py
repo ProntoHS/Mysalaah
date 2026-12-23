@@ -343,7 +343,7 @@ class CallBox(QtWidgets.QDialog):
             QLabel#callTitle {{ font-size:{px(52)}px; font-weight:bold; }}
             QLabel#callMeaning {{ font-size:{px(meaning)}px; color:{soft}; }}
             QDialog#callBox QPushButton {{ background:{BRICK}; color:#FFFFFF; border:none;
-                                           border-radius:{px(8)}px; font-size:{px(28)}px;
+                                           border-radius:0px; font-size:{px(28)}px;
                                            font-weight:bold; }}
             QDialog#callBox QPushButton:pressed {{ background:#8E342C; }}
             /* STOP WEARS THE UPDATE BUTTON'S METRICS since 2.74 -- Harry, 9 December 2026:
@@ -352,7 +352,7 @@ class CallBox(QtWidgets.QDialog):
                size_the_stop() then takes the width off the real Update button. */
             QDialog#callBox QPushButton#callStop {{ font-size:{px(40)}px;
                                                    padding:{px(8)}px {px(43)}px;
-                                                   border-radius:{px(10)}px;
+                                                   border-radius:0px;
                                                    min-height:{px(90)}px;
                                                    min-width:{px(110)}px; }}
         """)
@@ -445,6 +445,7 @@ class CallBox(QtWidgets.QDialog):
             arabic = TextBox(Fonts.arabic(window.settings.arabic_font),
                              ARABIC_FLOOR, cap, rtl=True, by_word=True, one_line=True)
             arabic.scale = window.s
+            arabic.grow = True          # the word being called is drawn 15% bigger (3.26)
             arabic.set_lines([row.get("arabic", "")])
             arabic.setMinimumHeight(px(52))
             self.boxes[key] = arabic

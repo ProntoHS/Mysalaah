@@ -1022,7 +1022,8 @@ class TextBox(QtWidgets.QWidget):
                     box = QtCore.QRect(box.center().x() - wide // 2, box.y(), wide, box.height())
                     p.setFont(big)
                     p.drawText(box, int(Qt.AlignmentFlag.AlignHCenter)
-                               | int(Qt.AlignmentFlag.AlignVCenter), word.text)
+                               | int(Qt.AlignmentFlag.AlignVCenter)
+                               | int(Qt.TextFlag.TextDontClip), word.text)
                     p.setFont(font)
                 else:
                     p.drawText(box, int(Qt.AlignmentFlag.AlignLeft)

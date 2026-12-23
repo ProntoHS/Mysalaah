@@ -1,0 +1,54 @@
+{
+ "topic": "eidadha",
+ "school": "hanafi",
+ "per_page": 1,
+ "title": {
+  "en": "Eid al-Adha",
+  "fr": "Aïd al-Adha",
+  "es": "Eid al-Adha",
+  "pt": "Eid al-Adha",
+  "ru": "Курбан-байрам",
+  "ur": "عید الاضحیٰ",
+  "hi": "ईद-उल-अज़हा",
+  "bn": "ঈদুল আযহা",
+  "zh": "宰牲节"
+ },
+ "note": {
+  "en": "From the Qur'an and the authentic hadith. For more, ask a scholar.",
+  "fr": "D'après le Coran et les hadiths authentiques. Pour en savoir plus, demandez à un savant.",
+  "es": "Según el Corán y los hadices auténticos. Para saber más, consulte a un erudito.",
+  "pt": "Segundo o Alcorão e os hadiths autênticos. Para saber mais, pergunte a um estudioso.",
+  "ru": "По Корану и достоверным хадисам. Чтобы узнать больше, спросите учёного.",
+  "ur": "قرآن اور صحیح احادیث کے مطابق۔ مزید جاننے کے لیے کسی عالم سے پوچھیں۔",
+  "hi": "क़ुरआन और सही हदीसों के मुताबिक़। और जानने के लिए किसी आलिम से पूछें।",
+  "bn": "কুরআন ও সহিহ হাদিস অনুযায়ী। আরও জানতে কোনো আলেমকে জিজ্ঞেস করুন।",
+  "zh": "依据《古兰经》和可靠的圣训。想了解更多，请咨询学者。"
+ },
+ "items": [
+  {
+   "head": {
+    "en": "Coming soon",
+    "fr": "Bientôt disponible",
+    "es": "Próximamente",
+    "pt": "Em breve",
+    "ru": "Скоро",
+    "ur": "جلد آرہا ہے",
+    "hi": "जल्द आ रहा है",
+    "bn": "শীঘ্রই আসছে",
+    "zh": "即将推出"
+   },
+   "body": {
+    "en": "This page is still being made.",
+    "fr": "Cette page est en cours de préparation.",
+    "es": "Esta página todavía se está preparando.",
+    "pt": "Esta página ainda está sendo preparada.",
+    "ru": "Эта страница ещё готовится.",
+    "ur": "یہ صفحہ ابھی تیار ہو رہا ہے۔",
+    "hi": "यह पन्ना अभी तैयार हो रहा है।",
+    "bn": "এই পাতাটি এখনো তৈরি হচ্ছে।",
+    "zh": "这一页正在准备中。"
+   }
+  }
+ ],
+ "schema": 1
+}

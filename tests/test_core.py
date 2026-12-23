@@ -2341,6 +2341,46 @@ class TheChallengeOf325Test(unittest.TestCase):
         self.assertEqual((False, False, ""), (s.online_play, s.online_find, s.parent_pin))
 
 
+class TheEditsOf326Test(unittest.TestCase):
+    """3.26: the two Eid tiles with their holding pages, and Light the Letters on one row."""
+
+    LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+
+    def test_the_eid_pages_are_holding_pages_in_every_language_but_arabic(self):
+        for name in ("eidfitr", "eidadha"):
+            data = json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
+            with self.subTest(name):
+                self.assertEqual(1, len(data["items"]))
+                for part in (data["title"], data["note"], data["items"][0]["head"], data["items"][0]["body"]):
+                    self.assertEqual(set(self.LANGS), set(part))
+                self.assertEqual("Coming soon", data["items"][0]["head"]["en"])
+
+    def test_the_eid_tiles_are_in_the_menu_and_drawn_in_every_set(self):
+        from PIL import Image
+        from salaah.topics import ORDER
+        from salaah.ui import KNOWLEDGE_TILES
+        know = ASSETS / "knowledge-menu"
+        meta = json.loads((know / "menu.json").read_text(encoding="utf-8"))
+        for name in ("eidfitr", "eidadha"):
+            self.assertIn(name, ORDER)
+            self.assertIn(name, KNOWLEDGE_TILES)
+            self.assertIn(name, meta["tiles"])
+            for kind in ("", "-mono", "-mono-white", "-black"):
+                with Image.open(know / "tiles" / f"{name}{kind}.webp") as film:
+                    self.assertEqual(((284, 275), 36), (film.size, film.n_frames), name + kind)
+
+    def test_each_harder_level_is_one_letter_wider_and_faster(self):
+        from salaah.light_letters import LEVELS
+        self.assertEqual([("beginner", 6, 70.0), ("medium", 7, 70.0 * 1.5), ("expert", 8, 70.0 * 2)],
+                         [tuple(level) for level in LEVELS])
+
+    def test_the_widest_row_still_fits_the_screen_with_room_to_drift(self):
+        from salaah.light_letters import Rules, WIDE
+        g = Rules(level=2)
+        self.assertLess(g.block_width, WIDE - 100)
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -2970,15 +3010,17 @@ class TheKalimaTileMovedTest(unittest.TestCase):
         """spare2 to spare6 became the five topics in 2.83, spare7 and spare8 Umrah and Hajj in
         2.92, spare9 Friday in 2.94, spare10 Prophet Isa in 3.01 and spare11 and spare12 Nuh and
         Musa in 3.02, spare13 and spare14 Adam and Yusuf in 3.03; the rest of the sheet is still empty, and the next
-        topic goes into spare15."""
+        topic goes into spare15.
+
+        3.26: Eid al-Fitr and Eid al-Adha went into spare11 and spare12."""
         meta, names = self.films("knowledge-menu")
         self.assertNotIn("spare2", meta["tiles"])
         self.assertNotIn("spare7", meta["tiles"])
         self.assertNotIn("spare8", meta["tiles"])
         self.assertNotIn("spare9", meta["tiles"])
         self.assertNotIn("spare10", meta["tiles"])   # 3.23: the angels
-        self.assertIn("spare11", meta["tiles"])   # 3.06: a freed prophet box
-        self.assertIn("spare12", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertNotIn("spare11", meta["tiles"])   # 3.26: Eid al-Fitr
+        self.assertNotIn("spare12", meta["tiles"])   # 3.26: Eid al-Adha
         self.assertIn("spare13", meta["tiles"])   # 3.06: a freed prophet box
         self.assertIn("spare14", meta["tiles"])   # 3.06: a freed prophet box
         for name in names:
@@ -11656,7 +11698,7 @@ class TheTopicsOf283Test(unittest.TestCase):
     a language cannot go missing from one page, the 99 cannot become 98, and the scripture on a
     page cannot drift from the Qur'an the app already carries."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus", "angels")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus", "angels", "eidfitr", "eidadha")
     #: the boxes on the Knowledge sheet that hold a tile: the prophets are one tile, Prophets, since 3.06
     TILES = ("wudu", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday")
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
@@ -12168,7 +12210,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj", "friday", "angels", "spare11", "spare12", "spare13", "spare14"], list(meta["tiles"])[6:15])
+        self.assertEqual(["names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha", "spare13", "spare14"], list(meta["tiles"])[6:15])
         names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
@@ -12776,7 +12818,7 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
         """3.06: Nuh and Musa are no longer tiles of the Knowledge menu: their boxes are empty."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(["angels", "spare11", "spare12", "spare13"], list(meta["tiles"])[10:14])
+        self.assertEqual(["angels", "eidfitr", "eidadha", "spare13"], list(meta["tiles"])[10:14])
         for name in ("nuh", "musa"):
             self.assertNotIn(name, meta["tiles"])
             self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists())
@@ -12995,7 +13037,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     def test_the_knowledge_menu_has_one_prophets_tile_and_no_prophet_tiles(self):
         from salaah.ui import KNOWLEDGE_TILES
         self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday",
-                          "angels"), KNOWLEDGE_TILES)
+                          "angels", "eidfitr", "eidadha"), KNOWLEDGE_TILES)
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         for name in self.ORDER:
             self.assertNotIn(name, meta["tiles"])
@@ -13011,7 +13053,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
                     f.seek(k)
                     frame = f.convert("RGB")
                     ref = frame.crop(tuple(meta["tiles"]["spare15"]))
-                    for n in ("spare11", "spare12", "spare13", "spare14", "spare16", "spare17"):
+                    for n in ("spare13", "spare14", "spare16", "spare17"):
                         with self.subTest(f"{film}/{k}/{n}"):
                             self.assertIsNone(ImageChops.difference(ref, frame.crop(tuple(meta["tiles"][n]))).getbbox())
 
@@ -13424,7 +13466,7 @@ class TheLightLettersOf323Test(unittest.TestCase):
 
     def test_each_level_meets_the_whole_alphabet_in_order(self):
         from salaah.light_letters import LETTERS
-        for level, size, waves in ((0, 6, 5), (1, 12, 3), (2, 18, 2)):
+        for level, size, waves in ((0, 6, 5), (1, 7, 4), (2, 8, 4)):
             with self.subTest(level):
                 g = self.rules(level)
                 self.assertEqual((size, waves), (g.per_wave, g.waves))
@@ -13446,14 +13488,14 @@ class TheLightLettersOf323Test(unittest.TestCase):
         self.assertIn(wrong, g.plates)
         self.assertEqual((0, 3), (g.score, g.flames))
 
-    def test_light_reaches_only_the_lowest_plate_of_a_column(self):
-        g = self.rules(2)
-        above = next(p for p in g.plates if p.col == 0 and p.row == 0)
-        below = next(p for p in g.plates if p.col == 0 and p.row == 2)
-        g.target = above.letter
-        self.shoot(g, above)
-        self.assertIn(above, g.plates)
-        self.assertGreater(below.shake + 1, 1.0 - 1e-9)
+    def test_every_level_is_one_row_of_plates(self):
+        """3.26: a harder level is a wider row, never a second one."""
+        for level, size in ((0, 6), (1, 7), (2, 8)):
+            with self.subTest(level):
+                g = self.rules(level)
+                self.assertEqual([0] * size, [p.row for p in g.plates])
+                self.assertEqual(list(range(size)), sorted(p.col for p in g.plates))
+                self.assertEqual(size, len(g.lowest()))
 
     def test_light_cannot_be_sent_faster_than_twice_a_second(self):
         g = self.rules()
@@ -13879,4 +13921,3 @@ class TheTileFilmsOf311Test(unittest.TestCase):
         # 3.17: 32MB, up from 20. The line-art sets (-mono, -mono-white) are 6.1MB of the 21MB;
         # the whole release is about 650MB against a 1GiB cap, so this still guards a runaway.
         self.assertLess(total, 32 * 1024 * 1024, total)
-

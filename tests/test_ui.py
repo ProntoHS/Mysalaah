@@ -1664,6 +1664,175 @@ class TheChallengeScreensOf325Test(unittest.TestCase):
             self.assertEqual(there, "QWidget#pillarMatchCompanion QLabel" in w.side.styleSheet(), lang)
 
 
+class TheEditsOf326Test(unittest.TestCase):
+    """3.26. Harry's "edits to be made": the word in the call, the Settings buttons, the grown-ups
+    box, the square corners and the Light the Letters side screen."""
+
+    def mat(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "place": "Bury", "online_play": True, **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        return w
+
+    @staticmethod
+    def red(widget):
+        image = widget.grab().toImage()
+        xs, ys = [], []
+        for y in range(image.height()):
+            for x in range(image.width()):
+                c = image.pixelColor(x, y)
+                if c.red() > 140 and c.green() < 100 and c.blue() < 100:
+                    xs.append(x)
+                    ys.append(y)
+        return max(xs) - min(xs), max(ys) - min(ys)
+
+    def test_the_word_being_called_is_drawn_bigger_and_goes_back(self):
+        from salaah.call import CallBox
+        w = self.mat()
+        box = CallBox(w, "dhuhr", "azaan.mp3", w.adhan)
+        self.addCleanup(box.close)
+        box.show()
+        settle(3)
+        if box.follow is not None:
+            box.follow.stop()
+        for key, line in box.boxes.items():
+            self.assertTrue(line.grow, key)
+        line = next(iter(box.boxes.values()))
+        line.set_highlight((0, 1))
+        line.grow = False
+        line.update()
+        settle(1)
+        plain = self.red(line)
+        line.grow = True
+        line.update()
+        settle(1)
+        big = self.red(line)
+        self.assertGreater(big[0], plain[0] * 1.08)
+        self.assertGreater(big[1], plain[1] * 1.08)
+
+    def test_reset_sits_beside_online_play_and_the_sources_have_their_own_row(self):
+        for lang in ("en", "ur"):       # Urdu has the longest words for it
+            with self.subTest(lang):
+                w = self.mat(lang=lang, maze_records={"beginner": {"times": [30.0], "names": ["A"]}})
+                w.open_settings()
+                settle(4)
+                reset, online, sources, about = (getattr(w, n) for n in (
+                    "reset_scores_button", "online_button", "sources_button", "about_button"))
+                self.assertTrue(reset.isVisible())
+                self.assertEqual(reset.y(), online.y())
+                self.assertLess(reset.y(), sources.y())
+                self.assertLess(sources.y(), about.y())
+                self.assertGreater(sources.width(), reset.width() * 1.8)
+                self.assertGreaterEqual(reset.width(), reset.sizeHint().width())
+
+    def test_the_settings_buttons_wear_the_border_of_the_drop_downs(self):
+        import re
+        w = self.mat()
+        sheet = w.stylesheet()
+        rule = re.search(r"QWidget#settingsRoot QPushButton#pill \{([^}]*)\}", sheet).group(1)
+        combo = re.search(r"QComboBox#picker \{[^}]*?border:\s*([^;]+);", sheet).group(1)
+        self.assertIn(f"border:{combo}", rule)
+
+    def test_the_grown_ups_box_is_forty_per_cent_bigger(self):
+        from salaah import challenge_ui
+        self.assertEqual(1.4, challenge_ui.GROWN_UPS_SIZE)
+        w = self.mat()
+
+        def size():
+            box = challenge_ui.GrownUps(w, w.px)
+            box.show()
+            settle(3)
+            got = box.width()
+            box.close()
+            return got
+
+        big = size()
+        challenge_ui.GROWN_UPS_SIZE = 1.0
+        try:
+            small = size()
+        finally:
+            challenge_ui.GROWN_UPS_SIZE = 1.4
+        self.assertAlmostEqual(1.4, big / small, delta=0.04)
+
+    def test_every_red_and_blue_button_has_square_corners(self):
+        import re
+        sheet = self.mat().stylesheet()
+        for name in ("#primary", "#keyDone", "#mainScreen", "#volumeKey", "#backButton", "#wayOut",
+                     "#wayOutBlue", "#wayOutPrimary", "#bigBack", "#updateButton", "#readerBack",
+                     "#turnPage", "#turnBoard",
+                     "QWidget#bar QPushButton#mainScreen", "QWidget#bar QPushButton#volumeKey"):
+            with self.subTest(name):
+                lead = "" if " " in name else "QPushButton"
+                found = re.search(r"(?m)^\s*" + re.escape(lead + name) + r"\s*\{([^}]*)\}", sheet)
+                self.assertIsNotNone(found)
+                self.assertIn("border-radius:0px", found.group(1))
+        # The notice dresses itself, so its rule is not in the window's sheet.
+        import inspect
+        from salaah import ui
+        rule = inspect.getsource(ui).split("QDialog#notice QPushButton {{ background")[1].split("\n            QDialog")[0]
+        self.assertIn("border-radius:0px", rule)
+
+    def test_the_stop_on_the_call_has_square_corners(self):
+        import re
+        from salaah.call import CallBox
+        w = self.mat()
+        box = CallBox(w, "dhuhr", "azaan.mp3", w.adhan)
+        self.addCleanup(box.close)
+        for rule in (r"QDialog#callBox QPushButton", r"QDialog#callBox QPushButton#callStop"):
+            found = re.search(rule + r" \{([^}]*)\}", box.styleSheet())
+            self.assertIn("border-radius:0px", found.group(1), rule)
+
+    def test_the_bigger_word_is_not_cut_off_at_its_own_width(self):
+        """Arabic marks hang past the width a word is measured at. Grown, they were trimmed."""
+        from salaah import render
+        from salaah.call import CallBox
+        w = self.mat()
+        box = CallBox(w, "dhuhr", "azaan.mp3", w.adhan)
+        self.addCleanup(box.close)
+        box.show()
+        settle(3)
+        if box.follow is not None:
+            box.follow.stop()
+        line = next(iter(box.boxes.values()))
+        drawn, real = [], render.QtGui.QPainter
+
+        class Spy(real):
+            def drawText(self, *args):
+                if self.font().pixelSize() and len(args) == 3:
+                    drawn.append((self.font().weight(), args[1]))
+                return real.drawText(self, *args)
+
+        line.set_highlight((0, 1))
+        render.QtGui.QPainter = Spy
+        try:
+            line.grab()
+        finally:
+            render.QtGui.QPainter = real
+        heavy = max(weight for weight, _ in drawn)
+        big = [flags for weight, flags in drawn if weight == heavy]
+        self.assertEqual(1, len(big))
+        self.assertTrue(big[0] & int(Qt.TextFlag.TextDontClip))
+
+    def test_the_level_button_sits_higher_on_the_side_screen(self):
+        w = self.mat()
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == "lightletters").click()
+        settle(5)
+        g = w.games["lightletters"]
+        g._timer.stop()
+        level, new = g.level_button, g.new_button
+        above = level.mapTo(g.companion, level.rect().bottomLeft()).y()
+        below = new.mapTo(g.companion, new.rect().topLeft()).y()
+        self.assertGreater(below - above, level.height())
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -17092,10 +17261,11 @@ class TheLayoutEditsOf274Test(unittest.TestCase):
     def test_about_is_the_rectangle_under_reset_and_opens_a_holding_page(self):
         """"an about page ... a rectangle box like reset high scores, place it directly
         underneath it ... this link should point to a new information page - holding page" """
+        # 3.26 swapped Reset with "Where the words come from", so About is under that now.
         w = self.window()
         w.open_settings()
         settle()
-        about, reset = w.about_button, w.reset_scores_button
+        about, reset = w.about_button, w.sources_button
         self.assertEqual(reset.objectName(), about.objectName(), "not the same kind of box")
         column = reset.parentWidget().layout()
         lay = None
@@ -27345,7 +27515,7 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels"], named)
+                          "hajj", "friday", "angels", "eidfitr", "eidadha"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -32833,7 +33003,7 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels"],
+                          "hajj", "friday", "angels", "eidfitr", "eidadha"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -33632,7 +33802,7 @@ class TheEditsOf286Test(unittest.TestCase):
 class TheEditsOf283Test(unittest.TestCase):
     """2.83: the five Knowledge topics, from their tiles, on their own screen."""
 
-    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus")
+    TOPICS = ("wudu", "pillars", "iman", "fasting", "seerah", "names", "umrah", "hajj", "friday", "isa", "nuh", "musa", "adam", "yusuf", "ibrahim", "ayub", "dawud", "yunus", "angels", "eidfitr", "eidadha")
 
     def window(self, **settings):
         # ONE SCREEN, since 2.90: with two, a page with a film has its words on the 7in and the
@@ -33646,11 +33816,11 @@ class TheEditsOf283Test(unittest.TestCase):
         settle(15)
         return w.topic_screen
 
-    def test_the_knowledge_menu_has_eleven_tiles_and_each_topic_opens_its_screen(self):
+    def test_the_knowledge_menu_has_thirteen_tiles_and_each_topic_opens_its_screen(self):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(11, len(w.knowledge_menu.tiles))   # fifteen until the Prophets menu (3.06) took seven; Angels, 3.23
+                self.assertEqual(13, len(w.knowledge_menu.tiles))   # Angels, 3.23; the two Eids, 3.26
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -38299,7 +38469,7 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
         self.aim(g)
         g._fire()
         self.fly(g)
-        for level, plates, word in ((1, 12, "Medium"), (2, 18, "Expert"), (0, 6, "Beginner")):
+        for level, plates, word in ((1, 7, "Medium"), (2, 8, "Expert"), (0, 6, "Beginner")):
             g.level_button.click()
             g._timer.stop()
             self.assertEqual(level, g.game.level)
@@ -38355,4 +38525,3 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
         screen.back_button.click()
         settle(3)
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
-

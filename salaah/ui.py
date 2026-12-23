@@ -734,7 +734,7 @@ ARABIC_ONLY = "ar"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                   "hajj", "friday", "angels")
+                   "hajj", "friday", "angels", "eidfitr", "eidadha")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -1083,7 +1083,7 @@ class Notice(QtWidgets.QDialog):
             QLabel#noticeText {{ font-size:{px(32)}px; }}
             QLabel#noticeNotes {{ font-size:{px(24)}px; color:{soft}; }}
             QDialog#notice QPushButton {{ background:{BRICK}; color:#FFFFFF; border:none;
-                                          border-radius:{px(8)}px; font-size:{px(28)}px;
+                                          border-radius:0px; font-size:{px(28)}px;
                                           font-weight:bold;
                                           padding:{px(14)}px {px(34)}px; }}
             QDialog#notice QPushButton:pressed {{ background:#8E342C; }}
@@ -3187,7 +3187,7 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#pill {{ background:{c.paper}; border:{px(2)}px solid {c.line}; border-radius:{px(14)}px;
                                 font-size:{px(28)}px; padding:{px(14)}px {px(28)}px; min-width:{px(80)}px; }}
             QPushButton#pill:checked {{ border-color:{c.lapis}; color:{c.lapis}; background:{c.pale}; }}
-            QPushButton#primary {{ background:{LAPIS}; color:white; border:none; border-radius:{px(14)}px;
+            QPushButton#primary {{ background:{LAPIS}; color:white; border:none; border-radius:0px;
                                    font-size:{px(34)}px; padding:{px(18)}px {px(48)}px; }}
             QLabel#gameWhere {{ font-size:{px(26)}px; color:{c.stone};
                                 letter-spacing:{px(2)}px; }}
@@ -3210,7 +3210,7 @@ class MainWindow(QtWidgets.QWidget):
                                     border:{px(3)}px solid {c.lapis}; border-radius:{px(10)}px;
                                     font-size:{px(32)}px; font-weight:bold; }}
             QPushButton#keyDone {{ background:{LAPIS}; color:white; border:none;
-                                   border-radius:{px(10)}px; font-size:{px(32)}px;
+                                   border-radius:0px; font-size:{px(32)}px;
                                    font-weight:bold; }}
             /* The du'a and hadith boards' heading (3.19): the kalima page's ring, on the page. */
             QLabel#boardHead {{ font-size:{px(30)}px; font-weight:bold; color:{c.strong};
@@ -3293,8 +3293,14 @@ class MainWindow(QtWidgets.QWidget):
                radio and place screens too, and those have their own room to answer for, so the
                larger size is scoped to this page rather than applied to every pill on the
                mat. */
+            /* AND THE DROP-DOWNS' BORDER, 3.26: "i want them to be all the same as the drop
+               down option border". The padding gives back what the thicker line takes. */
             QWidget#settingsRoot QPushButton#pill {{ font-size:{pill_text}px;
-                                                     padding:{pill_pad}px {px(30)}px; }}
+                                                     border:{px(3)}px solid {c.strong};
+                                                     border-radius:{px(10)}px;
+                                                     padding:{max(0, pill_pad - px(1))}px {px(30)}px; }}
+            QWidget#settingsRoot QPushButton#pill[paired="true"] {{ padding-left:{px(6)}px;
+                                                                    padding-right:{px(6)}px; }}
             /* Square, and no side padding: the width is set in make_banner to match its own
                height, and padding would fight that. Its red and white are deliberately NOT
                the strip's -- it is the one thing on the banner you press, and red is what
@@ -3302,13 +3308,13 @@ class MainWindow(QtWidgets.QWidget):
                NO FONT SIZE SINCE 2.26: it carries a drawn house and no words, and a rule for
                lettering that is not there is a rule the next reader has to work out is idle. */
             QPushButton#mainScreen {{ background:{BRICK}; color:white; border:none;
-                                      border-radius:{px(8)}px; padding:0; }}
+                                      border-radius:0px; padding:0; }}
             QPushButton#mainScreen:pressed {{ background:#8E342C; }}
             /* The speaker at the other end of the strip, and deliberately the same rule as
                the house: the two are a pair of red squares bookending the row, and a second
                set of numbers for the second one is how they stop matching. */
             QPushButton#volumeKey {{ background:{BRICK}; color:white; border:none;
-                                     border-radius:{px(8)}px; padding:0; }}
+                                     border-radius:0px; padding:0; }}
             QPushButton#volumeKey:pressed {{ background:#8E342C; }}
             /* The slider that drops out of it. Painted in the strip's own colours rather than
                the page's, because it belongs to the strip it hangs from and lands over a page
@@ -3324,16 +3330,16 @@ class MainWindow(QtWidgets.QWidget):
                folded into the rule above: the catch-all is doing a real job for the other
                buttons on that bar, and the fix is to say this one is not one of them. */
             QWidget#bar QPushButton#mainScreen {{ background:{BRICK}; color:white; border:none;
-                                                  border-radius:{px(8)}px; padding:0; }}
+                                                  border-radius:0px; padding:0; }}
             QWidget#bar QPushButton#mainScreen:pressed {{ background:#8E342C; }}
             /* The speaker, for exactly the reason above, now that 2.52 has put it on this
                strip too. Rendered without this it is a white speaker on black beside a red
                house -- the same mismatch the house itself had for a release. */
             QWidget#bar QPushButton#volumeKey {{ background:{BRICK}; color:white; border:none;
-                                                 border-radius:{px(8)}px; padding:0; }}
+                                                 border-radius:0px; padding:0; }}
             QWidget#bar QPushButton#volumeKey:pressed {{ background:#8E342C; }}
             QPushButton#backButton {{ background:{BRICK}; color:white; border:none;
-                                      border-radius:{px(8)}px; font-size:{px(28)}px;
+                                      border-radius:0px; font-size:{px(28)}px;
                                       font-weight:bold; padding:{px(12)}px {px(30)}px; }}
             QPushButton#backButton:pressed {{ background:#8E342C; }}
             /* The way OUT of the Wi-Fi and Bluetooth screens, matched to the Update button
@@ -3349,7 +3355,7 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#wayOut {{ background:{BRICK}; color:white; border:none;
                                   font-size:{px(32)}px; font-weight:bold;
                                   padding:{px(13)}px {px(43)}px;
-                                  border-radius:{px(10)}px;
+                                  border-radius:0px;
                                   min-height:{px(110)}px; min-width:{px(110)}px; }}
             QPushButton#wayOut:pressed {{ background:#8E342C; }}
             /* SEARCH AGAIN, since 2.76: Back's type size and floor in the mat's blue, with a narrow
@@ -3359,7 +3365,7 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#wayOutBlue {{ background:{LAPIS}; color:white; border:none;
                                       font-size:{px(32)}px; font-weight:bold;
                                       padding:{px(2)}px {px(14)}px;
-                                      border-radius:{px(10)}px;
+                                      border-radius:0px;
                                       min-height:{px(110)}px; min-width:{px(110)}px; }}
             QPushButton#wayOutBlue:pressed {{ background:#1C3768; }}
             QPushButton#wayOutBlue:disabled {{ background:#8B97B5; color:white; }}
@@ -3369,7 +3375,7 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#wayOutPrimary {{ background:{LAPIS}; color:white; border:none;
                                          font-size:{px(26)}px; font-weight:bold;
                                          padding:{px(8)}px {px(20)}px;
-                                         border-radius:{px(10)}px;
+                                         border-radius:0px;
                                          min-height:{px(110)}px; min-width:{px(110)}px; }}
             QPushButton#wayOutPrimary:pressed {{ background:#1C3768; }}
             /* A station on the radio list. A row rather than a tile: these are names with a
@@ -3394,7 +3400,7 @@ class MainWindow(QtWidgets.QWidget):
                at build time keeps whatever scale happened to be in force then, which is how
                the first attempt at this came out full size on the 7" screen. */
             QPushButton#bigBack {{ background:{BRICK}; color:white; border:none;
-                                   border-radius:{px(8)}px; font-size:{px(28)}px;
+                                   border-radius:0px; font-size:{px(28)}px;
                                    font-weight:bold; padding:{px(12)}px {px(30)}px;
                                    min-height:{px(90)}px; min-width:{px(90)}px; }}
             QPushButton#bigBack:pressed {{ background:#8E342C; }}
@@ -3414,7 +3420,7 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#updateButton {{ background:{BRICK}; color:white; border:none;
                                         font-size:{px(32)}px; font-weight:bold;
                                         padding:{px(13)}px {px(43)}px;
-                                        border-radius:{px(10)}px;
+                                        border-radius:0px;
                                         min-height:{px(110)}px; min-width:{px(110)}px; }}
             QPushButton#updateButton:pressed {{ background:#8E342C; }}
             QPushButton#updateButton:disabled {{ background:#8E342C; color:#E3BDB9; }}
@@ -3468,7 +3474,7 @@ class MainWindow(QtWidgets.QWidget):
                because #backButton is also worn by the radio's Menu, which was not asked about.
                Same red as every other way out. Its size is set in Reader.match_buttons. */
             QPushButton#readerBack {{ background:{BRICK}; color:white; border:none;
-                                      border-radius:{px(10)}px; font-size:{px(28)}px;
+                                      border-radius:0px; font-size:{px(28)}px;
                                       font-weight:bold; padding:0 {px(8)}px; }}
             QPushButton#readerBack:pressed {{ background:#8E342C; }}
             /* Whose translation is on the page. Quieter than the surah's name beside it: it is
@@ -3498,7 +3504,7 @@ class MainWindow(QtWidgets.QWidget):
                to its arrows -- they stay a little wider than they are tall, because an arrow
                in a square is a smaller target for a thumb than an arrow in a pill. */
             QPushButton#turnPage {{ background:{c.chip}; color:white; border:none;
-                                    border-radius:{px(10)}px; font-size:{px(36)}px;
+                                    border-radius:0px; font-size:{px(36)}px;
                                     font-weight:bold; min-width:{px(READING_TEXT_SIZE_PX)}px;
                                     /* No padding up and down: a stylesheet's min-height is
                                        the room INSIDE the padding, so four pixels top and
@@ -3510,7 +3516,7 @@ class MainWindow(QtWidgets.QWidget):
                Harry: "make them angular and bigger too, they should also be in a red box
                instead of grey". The chevron inside is drawn: see ArrowButton. */
             QPushButton#turnBoard {{ background:{BRICK}; color:white; border:none;
-                                     border-radius:{px(10)}px;
+                                     border-radius:0px;
                                      /* The type is #turnPage's, because it is the type that
                                         gives that button its width (3.19). */
                                      font-size:{px(36)}px; font-weight:bold;
@@ -8068,19 +8074,6 @@ class MainWindow(QtWidgets.QWidget):
         # 1920x1080 screen with the reset showing: Chinese had 3px of room at 2.73, About is
         # 81px in Chinese, and the page must not scroll (ResettingTheHighScoresTest). This
         # heading gave back 64 of them and the pills' padding (SET_PILL_PAD) the rest.
-        self.sources_button = no_focus(QtWidgets.QPushButton(self.t("sources.title")))
-        self.sources_button.setObjectName("pill")
-        self.sources_button.clicked.connect(self.open_sources)
-        # BESIDE IT RATHER THAN UNDER IT: the page has no room for another row (3.25).
-        self.online_button = no_focus(QtWidgets.QPushButton(self.t("challenge.online")))
-        self.online_button.setObjectName("pill")
-        self.online_button.clicked.connect(self.open_online_play)
-        pair = QtWidgets.QHBoxLayout()
-        pair.setSpacing(self.px(12))
-        pair.addWidget(self.sources_button, 1)
-        pair.addWidget(self.online_button, 1)
-        left.addLayout(pair)
-
         # RESET HIGH SCORES. Harry, 28 November 2026: "an option in settings should be added
         # to 'reset high scores'."
         #
@@ -8101,9 +8094,25 @@ class MainWindow(QtWidgets.QWidget):
         self.reset_scores_button = no_focus(HoldToBeSure(self.t("settings.reset_scores")))
         self.reset_scores_button.setObjectName("pill")
         self.reset_scores_button.held.connect(self.wipe_the_high_scores)
-        left.addWidget(self.reset_scores_button)
+        # BESIDE IT RATHER THAN UNDER IT: the page has no room for another row (3.25).
+        self.online_button = no_focus(QtWidgets.QPushButton(self.t("challenge.online")))
+        self.online_button.setObjectName("pill")
+        self.online_button.clicked.connect(self.open_online_play)
+        pair = QtWidgets.QHBoxLayout()
+        pair.setSpacing(self.px(12))
+        for each in (self.reset_scores_button, self.online_button):
+            each.setProperty("paired", True)      # half a row each: less room at the sides
+        pair.addWidget(self.reset_scores_button, 1)
+        pair.addWidget(self.online_button, 1)
+        left.addLayout(pair)
         self.refresh_reset()
-        # ABOUT, directly under Reset high scores and the same rectangle. Harry, 9 December
+        # SWAPPED WITH RESET AT 3.26, Harry: "swap 'reset high scores' & 'where the words come
+        # from' text around". Reset now sits beside Online play, and this has its own row.
+        self.sources_button = no_focus(QtWidgets.QPushButton(self.t("sources.title")))
+        self.sources_button.setObjectName("pill")
+        self.sources_button.clicked.connect(self.open_sources)
+        left.addWidget(self.sources_button)
+        # ABOUT, under those and the same rectangle. Harry, 9 December
         # 2026: "there isn't ... an information page, we should have one, an about page, the
         # link for this could be a rectangle box like reset high scores, place it directly
         # underneath it in the same settings page. this link should point to a new information

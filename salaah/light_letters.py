@@ -42,13 +42,13 @@ NAMES = {
 #: Letters that share a shape, for the big lantern to choose its decoys from.
 SHAPES = ("بتثني", "جحخ", "دذ", "رزو", "سش", "صض", "طظ", "عغ", "فق", "كل", "مه", "ال")
 
-#: Letters to a wave, and how fast the plates drift (pixels a second at 1920 wide).
-LEVELS = (("beginner", 6, 70.0), ("medium", 12, 80.0), ("expert", 18, 78.0))
+#: Letters to a wave, and how fast the plates drift (pixels a second at 1920 wide). ONE ROW at every
+#: level since 3.26: medium is one letter more and half as fast again, expert two more and twice.
+LEVELS = (("beginner", 6, 70.0), ("medium", 7, 105.0), ("expert", 8, 140.0))
 
 WIDE, TALL = 1920, 1080
 PLATE = 150
 GAP = 170                  # centre to centre, both ways
-COLUMNS = 6
 TOP = 185                  # the first row's centre
 EDGE = 40                  # how close the block comes to either side before stepping down
 STEP_DOWN = 40
@@ -116,7 +116,7 @@ class Rules:
         letters = list(letters if letters is not None else self.letters_of(self.wave))
         self.rng.shuffle(letters)
         self.total = self.per_wave
-        self.plates = [Plate(c, i % COLUMNS, i // COLUMNS) for i, c in enumerate(letters)]
+        self.plates = [Plate(c, i, 0) for i, c in enumerate(letters)]
         self.x = (WIDE - self.block_width) / 2
         self.y = float(TOP)
         self.way = 1
@@ -126,7 +126,7 @@ class Rules:
 
     @property
     def block_width(self) -> float:
-        return (COLUMNS - 1) * GAP + PLATE
+        return (self.per_wave - 1) * GAP + PLATE
 
     def centre(self, plate: Plate) -> tuple[float, float]:
         return self.x + PLATE / 2 + plate.col * GAP, self.y + plate.row * GAP
@@ -485,7 +485,6 @@ class Screen(QtWidgets.QWidget):
         self.wave_shown = label("gameStatus", False)
         self.status = label("gameStatus")
         self.status.setMinimumHeight(side(70))
-        layout.addStretch(1)
 
         def button(press):
             w = QtWidgets.QPushButton()
@@ -497,7 +496,7 @@ class Screen(QtWidgets.QWidget):
 
         self.level_button = button(self.cycle_level)
         layout.addWidget(self.level_button)
-        layout.addSpacing(side(10))
+        layout.addStretch(1)          # the level sits up off the two below it (3.26)
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(side(14))
         self.new_button = button(self.start_again)
