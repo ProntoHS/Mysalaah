@@ -6,3 +6,9 @@ sfx/finish.wav   the end of Star Rally and of Light the Letters
 sfx/laser.wav    Light the Letters, firing
 sfx/right.wav    Light the Letters, the right letter
 sfx/wrong.wav    Light the Letters, the wrong letter
+
+Added in 3.28, made the same way:
+
+sfx/tile.wav     Islamic Jigsaw, two tiles change places
+sfx/collect.wav  Journey to the Mosque, something picked up
+sfx/jingle.wav   three seconds, a finished jigsaw, salaah, pillar match or journey

@@ -1471,13 +1471,20 @@ class Screen(QtWidgets.QWidget):
                 max(0, int(point.y() * self.game.HEIGHT / self.height())))
         return self.game.nearest_active((x, y))
 
+    def _sound_if_more_than(self, had: int) -> None:
+        """A sound for something picked up (3.28), by a finger's trace or a walked step."""
+        if len(self.game.collected) > had:
+            self.win.effects.play("collect")
+
     def _trace_to(self, point) -> None:
         if self.game.finished or self._move_timer.isActive():
             return
         target = self._cell_at(point)
         if target is None:
             return
+        had = len(self.game.collected)
         result = self.game.touch_to(target)
+        self._sound_if_more_than(had)
         if result != "nothing":
             self.changed.emit()
 
@@ -1527,7 +1534,9 @@ class Screen(QtWidgets.QWidget):
         return super().eventFilter(watched, event)
 
     def _advance(self) -> None:
+        had = len(self.game.collected)
         result = self.game.step()
+        self._sound_if_more_than(had)
         self.changed.emit()
         if result in ("nothing", "finished") or not self.game.route:
             self._move_timer.stop()
@@ -1842,6 +1851,7 @@ class Screen(QtWidgets.QWidget):
                                art, QtCore.QRectF(art.rect()))
 
     def showEvent(self, event):
+        self.win.effects.arm()
         self.retell()
         self.follow_theme()
         # A run that was going when the screen went away keeps going when it comes back; it
@@ -1864,4 +1874,4 @@ class Screen(QtWidgets.QWidget):
 
     def _look_for_a_win(self) -> None:
         """Runs after every change. See salaah/winning.py for why it is once and not always."""
-        announce_if_won(self, self.game.finished)
+        announce_if_won(self, self.game.finished, "jingle")

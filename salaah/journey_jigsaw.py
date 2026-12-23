@@ -480,10 +480,15 @@ class Screen(QtWidgets.QWidget):
         if source is None or target is None:
             self.update()
             return
+        moves = self.game.moves
         if dragged:
             self.game.swap(source, target)
         else:
             self.game.press(target)
+        # A tile that changed places clicks; the one that finishes the picture leaves the
+        # jingle to say it (3.28).
+        if self.game.moves != moves and not self.game.complete:
+            self.win.effects.play("tile")
         self.changed.emit()
 
     def mousePressEvent(self, event):
@@ -616,6 +621,7 @@ class Screen(QtWidgets.QWidget):
         self.hint.setPixmap(shown)
 
     def showEvent(self, event):
+        self.win.effects.arm()
         self.retitle()
         self.follow_theme()
         super().showEvent(event)
@@ -626,4 +632,4 @@ class Screen(QtWidgets.QWidget):
 
     def _look_for_a_win(self) -> None:
         """Runs after every change. See salaah/winning.py for why it is once and not always."""
-        announce_if_won(self, self.game.complete)
+        announce_if_won(self, self.game.complete, "jingle")

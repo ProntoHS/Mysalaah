@@ -17,9 +17,10 @@ from pathlib import Path
 
 from . import audio
 
-NAMES = ("paddle", "finish", "laser", "right", "wrong")
-#: How long the end-of-game sound lasts, so the spoken praise can follow it instead of over it.
-FINISH_SECONDS = 1.0
+NAMES = ("paddle", "finish", "laser", "right", "wrong", "tile", "collect", "jingle")
+#: The sounds that end a game, and how long each lasts, so the spoken praise can follow one
+#: instead of talking over it. "jingle" is the three-second one (3.28).
+ENDINGS = {"finish": 1.0, "jingle": 3.0}
 #: Never more than this many at once, however fast the fire button is pressed.
 AT_ONCE = 6
 
@@ -63,7 +64,7 @@ class Effects:
             return False
         self.running = [p for p in self.running if p.poll() is None]
         # The end of a game is always heard; anything else gives way when there are too many.
-        if len(self.running) >= AT_ONCE and name != "finish":
+        if len(self.running) >= AT_ONCE and name not in ENDINGS:
             return False
         out = audio.THE_OUTPUT
         level = audio.MAX_VOLUME if out is not None and out.carrying else self.win.settings.volume
@@ -73,8 +74,8 @@ class Effects:
                 stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL))
         except OSError:
             return False
-        if name == "finish":
-            self.finish_over = time.monotonic() + FINISH_SECONDS
+        if name in ENDINGS:
+            self.finish_over = time.monotonic() + ENDINGS[name]
         return True
 
     def stop(self) -> None:

@@ -951,10 +951,12 @@ class Screen(QtWidgets.QWidget):
     def _drop(self, which) -> None:
         result = self.game.answer(which)
         if result == "correct":
+            self.win.effects.play("right")
             self.board.drag_position = None
             self.changed.emit()
             self._advance.start(self.SHOWN)
         elif result == "wrong":
+            self.win.effects.play("wrong")
             self.board.reject(which)
             self.changed.emit()
 
@@ -980,6 +982,7 @@ class Screen(QtWidgets.QWidget):
         self.changed.emit()
 
     def showEvent(self, event):
+        self.win.effects.arm()
         self.follow_theme()
         super().showEvent(event)
 
@@ -989,4 +992,4 @@ class Screen(QtWidgets.QWidget):
 
     def _look_for_a_win(self) -> None:
         """Runs after every change. See salaah/winning.py for why it is once and not always."""
-        announce_if_won(self, self.game.done)
+        announce_if_won(self, self.game.done, "jingle")

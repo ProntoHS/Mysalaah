@@ -1953,6 +1953,191 @@ class TheGameSoundsOf327Test(unittest.TestCase):
             self.game(w, name)
             self.assertTrue(armed, name)
 
+class TheTouchOnTheVolumeSliderOf328Test(unittest.TestCase):
+    """3.28. Harry: "using the ring button to control the volume is fine but when trying to use
+    the touch screen slider the app crashes and reboots".
+
+    A finger sends a touch event, which has no globalPosition() of its own as a mouse does. The
+    watcher that shuts the slider asked it for one, on every touch anywhere while it was open.
+    No test had ever handed it anything but a mouse."""
+
+    def mat(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS), Settings(theme="light", place="Bury"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        settle(3)
+        self.key = next(k for k in w.banner_volumes if k.isVisible())
+        w.open_the_volume(self.key)
+        settle(3)
+        return w
+
+    @staticmethod
+    def finger(widget):
+        """A real touch in the middle of [widget], as the mat's screen sends it."""
+        from salaah.qt import QtGui
+        device = QtGui.QPointingDevice(
+            "finger", 1, QtGui.QInputDevice.DeviceType.TouchScreen,
+            QtGui.QPointingDevice.PointerType.Finger, QtGui.QInputDevice.Capability.Position, 10, 0)
+        where = QtCore.QPointF(widget.mapToGlobal(widget.rect().center()))
+        point = QtGui.QEventPoint(0, QtGui.QEventPoint.State.Pressed, where, where)
+        return device, QtGui.QTouchEvent(QtCore.QEvent.Type.TouchBegin, device,
+                                         Qt.KeyboardModifier.NoModifier, [point])
+
+    def test_a_finger_on_the_slider_leaves_it_open_and_nothing_breaks(self):
+        w = self.mat()
+        bar = w.volume_popup.findChild(QtWidgets.QSlider)
+        device, event = self.finger(bar)
+        self.assertFalse(w.volume_popup_watch.eventFilter(bar, event))
+        self.assertTrue(w.volume_popup.isVisible())
+
+    def test_a_finger_elsewhere_shuts_it(self):
+        w = self.mat()
+        popup = w.volume_popup
+        device, event = self.finger(w)
+        self.assertFalse(w.volume_popup_watch.eventFilter(w, event))
+        self.assertFalse(popup.isVisible())
+
+    def test_a_finger_on_the_speaker_shuts_it_and_goes_no_further(self):
+        w = self.mat()
+        popup = w.volume_popup
+        device, event = self.finger(self.key)
+        self.assertTrue(w.volume_popup_watch.eventFilter(self.key, event))
+        self.assertFalse(popup.isVisible())
+
+class TheSoundsInTheOtherGamesOf328Test(unittest.TestCase):
+    """3.28: the jigsaw, Qibla Quest, Build the Salaah, Pillar Match and Journey to the Mosque."""
+
+    def game(self, name):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS), Settings(theme="light", place="Bury"),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        w.side.resize(600, 1024)
+        w.side.show()
+        settle(3)
+        self.heard, self.armed = [], []
+        w.effects.play = lambda sound: self.heard.append(sound) or True
+        w.effects.arm = lambda: self.armed.append(True)
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == name).click()
+        settle(5)
+        self.assertTrue(self.armed, "the volume was not readied")
+        return w, w.games[name]
+
+    def forget(self):
+        del self.heard[:]
+
+    def test_the_jigsaw_clicks_on_a_swap_and_not_on_picking_one_up(self):
+        w, g = self.game("jigsaw")
+        g.game.order = [1, 0] + list(range(2, g.game.piece_count))
+        g.game.order[2], g.game.order[3] = g.game.order[3], g.game.order[2]
+
+        def middle(slot):
+            row, col = divmod(slot, g.game.columns)
+            return QtCore.QPointF((col + 0.5) * g.width() / g.game.columns,
+                                  (row + 0.5) * g.height() / g.game.rows)
+
+        self.forget()
+        g._begin_pointer(middle(0))
+        g._end_pointer(middle(0))
+        self.assertEqual([], self.heard)                  # picked up, nothing moved
+        g._begin_pointer(middle(1))
+        g._end_pointer(middle(1))
+        self.assertEqual(["tile"], self.heard)
+        self.forget()
+        g._begin_pointer(middle(2))                       # dragged, and it finishes the picture
+        g._dragging = True
+        g._end_pointer(middle(3))
+        self.assertTrue(g.game.complete)
+        self.assertEqual(["jingle"], self.heard)
+
+    def test_qibla_quest_says_right_and_wrong(self):
+        w, g = self.game("qiblaquest")
+        for right in (True, False):
+            g.start_again()
+            self.forget()
+            which = g.game.correct if right else (g.game.correct + 1) % 4
+            g.touched(which)
+            self.assertEqual(["right" if right else "wrong"], self.heard)
+            g.touched(which)                              # locked: a second press is silent
+            self.assertEqual(1, len(self.heard))
+            g.waiting.stop()
+
+    def test_build_the_salaah_says_wrong_right_and_ends_with_the_jingle(self):
+        w, g = self.game("build")
+        game = g.game
+
+        def pair(fits):
+            return next((t, s) for t in range(len(game.tray)) for s in range(len(game.row))
+                        if not game.placed(t) and game.slots[s] is None and game.accepts(t, s) == fits)
+
+        self.forget()
+        g._drop(*pair(False))
+        self.assertEqual(["wrong"], self.heard)
+        while True:
+            self.forget()
+            g._drop(*pair(True))
+            g.clearing.stop()
+            if game.done:
+                break
+            self.assertEqual(["right"], self.heard)
+            if game.board_done:
+                g.moving_on.stop()
+                g._next_board()
+        self.assertEqual(["jingle"], self.heard)
+
+    def test_pillar_match_says_wrong_right_and_ends_with_the_jingle(self):
+        w, g = self.game("pillars")
+        game = g.game
+        self.forget()
+        g._drop(next(n for n in range(5) if n not in game.correct_pillars))
+        self.assertEqual(["wrong"], self.heard)
+        while not game.done:
+            self.forget()
+            g._drop(game.correct)
+            self.assertEqual(["right"], self.heard)
+            g._advance.stop()
+            self.forget()
+            g._next()
+        self.assertEqual(["jingle"], self.heard)
+
+    def test_the_journey_sounds_for_each_thing_picked_up_and_ends_with_the_jingle(self):
+        w, g = self.game("mosque")
+        game = g.game
+        self.forget()
+        walked = 0
+        while not game.finished and walked < 5000:
+            target = game.nearest_objective()
+            self.assertTrue(game.walk_to(target))
+            while game.route:
+                had, before = len(game.collected), len(self.heard)
+                g._advance()
+                walked += 1
+                got = self.heard[before:]
+                if len(game.collected) > had:
+                    self.assertEqual("collect", got[0])
+                elif not game.finished:
+                    self.assertEqual([], got)
+        self.assertTrue(game.finished)
+        self.assertEqual(1, self.heard.count("jingle"))
+        self.assertGreater(self.heard.count("collect"), 1)
+
+    def test_a_finger_tracing_the_way_sounds_too(self):
+        w, g = self.game("mosque")
+        game = g.game
+        self.forget()
+
+        def touch(target):
+            game.collected.add(game.items[0])
+            return "collected"
+
+        game.touch_to = touch
+        g._trace_to(QtCore.QPointF(g.width() / 2, g.height() / 2))
+        self.assertEqual(["collect"], self.heard)
+
 
 
 if __name__ == "__main__":

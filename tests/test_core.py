@@ -2411,7 +2411,7 @@ class TheGameSoundsOf327Test(unittest.TestCase):
         for name in self.effects_module.NAMES:
             with self.subTest(name), wave.open(str(ASSETS / "sfx" / f"{name}.wav"), "rb") as w:
                 seconds = w.getnframes() / w.getframerate()
-                self.assertTrue(0.03 < seconds <= self.effects_module.FINISH_SECONDS, seconds)
+                self.assertTrue(0.03 < seconds <= self.effects_module.ENDINGS.get(name, 1.0), seconds)
 
     def test_it_plays_at_the_mats_volume(self):
         self.assertTrue(self.fx.play("paddle"))
@@ -2462,6 +2462,29 @@ class TheGameSoundsOf327Test(unittest.TestCase):
         for lang in ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
             pack = json.loads((ASSETS / "content" / "packs" / lang / "pack.json").read_text(encoding="utf-8"))
             self.assertIn('"settings.game_sounds"', json.dumps(pack), lang)
+
+class TheSoundsOf328Test(unittest.TestCase):
+    """3.28. Harry: sounds in four more games and Journey to the Mosque, and one jingle."""
+
+    def test_the_jingle_is_three_seconds(self):
+        import wave
+        from salaah.effects import ENDINGS
+        with wave.open(str(ASSETS / "sfx" / "jingle.wav"), "rb") as w:
+            self.assertEqual(3.0, w.getnframes() / w.getframerate())
+        self.assertEqual(3.0, ENDINGS["jingle"])
+
+    def test_the_jingle_holds_the_praise_back_and_is_never_dropped(self):
+        from types import SimpleNamespace
+        from salaah import effects
+        win = SimpleNamespace(settings=SimpleNamespace(game_sounds=True, recitation=True, volume=60),
+                              call_box=None, asleep=False)
+        fx = effects.Effects(win, ASSETS, player="pw-play")
+        real, effects.subprocess.Popen = effects.subprocess.Popen, lambda *a, **k: SimpleNamespace(poll=lambda: None)
+        self.addCleanup(setattr, effects.subprocess, "Popen", real)
+        for _ in range(effects.AT_ONCE):
+            fx.play("tile")
+        self.assertTrue(fx.play("jingle"))
+        self.assertGreater(fx.wait_for_finish(), 2500)
 
 
 

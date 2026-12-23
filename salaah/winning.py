@@ -27,7 +27,7 @@ from __future__ import annotations
 ALREADY = "_said_well_done"
 
 
-def announce_if_won(screen, finished: bool) -> bool:
+def announce_if_won(screen, finished: bool, sound: str = "") -> bool:
     """Emit the screen's `won` signal the first time it reports itself finished.
 
     Returns whether it emitted, which is what the tests assert on: a function that silently
@@ -39,5 +39,7 @@ def announce_if_won(screen, finished: bool) -> bool:
     if getattr(screen, ALREADY, False):
         return False
     setattr(screen, ALREADY, True)
+    if sound:            # before the signal, so that the spoken praise knows to wait for it
+        screen.win.effects.play(sound)
     screen.won.emit()
     return True

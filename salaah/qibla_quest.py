@@ -722,6 +722,7 @@ class QiblaQuestScreen(QtWidgets.QWidget):
         if self.game.done:
             self.start_again()
         elif self.game.answer(which) == ANSWERED:
+            self.win.effects.play("right" if self.game.right else "wrong")
             self.settled()
 
     def press(self, action: str = "") -> None:
@@ -882,6 +883,7 @@ class QiblaQuestScreen(QtWidgets.QWidget):
         self.update()
 
     def showEvent(self, event):
+        self.win.effects.arm()
         self.follow_theme()
         super().showEvent(event)
 

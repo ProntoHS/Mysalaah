@@ -165,7 +165,16 @@ class ClosesOnAPressElsewhere(QtCore.QObject):
         watch = self.watch
         if watch is None or sip_deleted(watch) or not watch.isVisible():
             return False
-        where = event.globalPosition().toPoint()
+        # A FINGER IS NOT A MOUSE (3.28). A touch event carries a list of points and no
+        # position of its own, and asking it for one took the whole app down -- Harry: "when
+        # trying to use the touch screen slider the app crashes and reboots".
+        if event.type() == QtCore.QEvent.Type.TouchBegin:
+            points = event.points()
+            if not points:
+                return False
+            where = points[0].globalPosition().toPoint()
+        else:
+            where = event.globalPosition().toPoint()
         if watch.rect().contains(watch.mapFromGlobal(where)):
             return False
         watch.close()

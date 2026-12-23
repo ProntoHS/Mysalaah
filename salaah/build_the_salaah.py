@@ -842,9 +842,12 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
     def _drop(self, tile: int, slot: int) -> None:
         result = self.game.place(tile, slot)
         if result == WRONG:
+            self.win.effects.play("wrong")
             self.board.reject(slot)
             self.clearing.start(self.SHOWN)
         else:
+            if result == PLACED and not self.game.done:     # the last leaves it to the jingle
+                self.win.effects.play("right")
             self.board.reset()
             # A FINISHED RAK'AH IS LEFT ON THE SCREEN FOR A MOMENT before the board clears.
             # Sweeping it away the instant the sixth tile lands would take away the one view
@@ -953,6 +956,7 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
         self.board.update()
 
     def showEvent(self, event):
+        self.win.effects.arm()
         self.follow_theme()
         super().showEvent(event)
 
@@ -962,4 +966,4 @@ class BuildTheSalaahScreen(QtWidgets.QWidget):
 
     def _look_for_a_win(self) -> None:
         """Runs after every change. See salaah/winning.py for why it is once and not always."""
-        announce_if_won(self, self.game.done)
+        announce_if_won(self, self.game.done, "jingle")
