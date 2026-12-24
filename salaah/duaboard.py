@@ -97,6 +97,9 @@ class DuaCard(QtWidgets.QFrame):
         self.arabic = TextBox(Fonts.arabic(window.settings.arabic_font),
                               ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
         self.arabic.scale = window.s
+        # THE WORD BEING SAID IS BIGGER HERE TOO (3.30). Harry: "when there is 2 du'as on screen
+        # and when pressing play the spoken word doesn't increase by 15%".
+        self.arabic.grow = not sayings
         self.arabic.set_lines([item.arabic])
 
         # No transliteration here. Ten of the forty-eight du'as had one and thirty-eight did

@@ -166,8 +166,10 @@ class TasbihScreen(QtWidgets.QWidget):
         def line(minimum: int, maximum: int) -> "TextBox":
             # One line, whole and unbroken, across the width of the screen.
             # Laid out word by word, so the word being recited can turn red.
-            return TextBox(arabic_family, minimum, maximum, rtl=True, weight=700,
-                           slack=0.98, by_word=True, gap=0.18, one_line=True)
+            box = TextBox(arabic_family, minimum, maximum, rtl=True, weight=700,
+                          slack=0.98, by_word=True, gap=0.18, one_line=True)
+            box.grow = True           # the word being said is bigger, as on the steps (3.30)
+            return box
 
         self.salam = line(max(18, MIN_ARABIC_PX // 2), MAX_ARABIC_PX)
         self.tahlil = line(max(18, MIN_ARABIC_PX // 2), MAX_ARABIC_PX)

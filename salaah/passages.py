@@ -521,6 +521,12 @@ class PassageReader(QtWidgets.QWidget):
         self.say_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.say_button.clicked.connect(self.toggle_saying)
         bar.addWidget(self.say_button)
+        # NO PLAY BUTTON ON A HADITH (3.30). Harry: "in hadith pages and on the individual
+        # hadith pages, remove the play button. its not required here." There is no hadith
+        # recording, so it never played anything. The button is still made, hidden, so the bar
+        # is measured the same way on every page that has one.
+        if passages.section == "hadith":
+            self.say_button.hide()
 
         self.title = QtWidgets.QLabel()
         # The du'a and hadith title is plain words on the page, in the theme's ink (3.12); the

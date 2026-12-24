@@ -2209,7 +2209,7 @@ class TheLayoutEditsOf329Test(unittest.TestCase):
                 screen = w.world_screen
                 name = next(x for x in screen.column.findChildren(QtWidgets.QLabel)
                             if x.objectName() == "worldWho" and x.text() == town)
-                self.assertEqual(w.px(31), name.fontInfo().pixelSize())
+                self.assertEqual(w.px(34), name.fontInfo().pixelSize())
                 metrics = name.fontMetrics()
                 self.assertGreaterEqual(name.width(),
                                         max(metrics.horizontalAdvance(t) for t in town.split()))
@@ -2282,6 +2282,50 @@ class ThePrayerTitlesOf329Test(unittest.TestCase):
         self.assertIsNotNone(box.title_art)
         self.assertEqual([], box.companion.findChildren(QtWidgets.QLabel))
 
+class TheEditsOf330Test(unittest.TestCase):
+    """3.30: a bigger countdown, the spoken word growing everywhere, no play on a hadith."""
+
+    def mat(self, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", place="Bury", lang="en", **settings),
+                       scale=1.0, save_settings=False, aspect=None)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1200)
+        w.show()
+        settle(5)
+        return w
+
+    def test_the_countdown_is_fifteen_percent_bigger(self):
+        from salaah import ui
+        self.assertEqual(round(69 * 1.15), ui.COUNTDOWN_SIZE)
+
+    def test_the_word_grows_on_a_dua_card_and_not_on_a_saying(self):
+        w = self.mat()
+        for board, items, want in ((w.dua_board, w.duas, True), (w.hadith_board, w.sayings, False)):
+            with self.subTest(sayings=not want):
+                board.show_only(items.items[0].cats[0], "x")
+                self.assertEqual(2, len(board.cards))
+                for card in board.cards:
+                    self.assertEqual(want, card.arabic.grow)
+                    self.assertTrue(card.arabic.by_word, "only a word-by-word box can grow one")
+
+    def test_the_word_grows_with_the_translation_off_too(self):
+        w = self.mat()
+        boxes = {"prayer steps": w.slide.arabic, "salam": w.slide.tasbih.salam,
+                 "tahlil": w.slide.tasbih.tahlil, "quran left": w.reader.spread.left,
+                 "quran right": w.reader.spread.right}
+        for name, box in boxes.items():
+            with self.subTest(name):
+                self.assertTrue(box.grow)
+                self.assertTrue(box.by_word)
+
+    def test_a_hadith_has_no_play_button(self):
+        w = self.mat()
+        for section, hidden in (("hadith", True), ("duas", False)):
+            with self.subTest(section):
+                w.open_passage(section, 0)
+                settle(8)
+                self.assertEqual(hidden, w.section_readers[section].say_button.isHidden())
 
 
 if __name__ == "__main__":
@@ -16250,7 +16294,7 @@ class WorldScreenTest(unittest.TestCase):
         # read back later: setFixedWidth keeps the pixels it was given, and px() answers for
         # the window's size NOW, so the two disagree the moment a window is resized.
         indent = screen.who.contentsMargins().left()      # px(40) when the column was built
-        self.assertEqual(round(indent * 380 / 40), screen.column.width(),      # 380 since 3.29
+        self.assertEqual(round(indent * 410 / 40), screen.column.width(),      # 410 since 3.30
                          "the column is no longer the width the names need")
         self.assertGreater(globe.width(), screen.column.width(),
                            "the globe has been shrunk to pay for the column")
@@ -33529,6 +33573,10 @@ class TheEditsOf280Test(unittest.TestCase):
                 w.open_surah(1)
                 settle(20)
                 spread = w.reader.spread
+                # This is about the trail. Since 3.30 the word being said is bigger on the
+                # Arabic-only page too, so its shape in its turn is not its shape after;
+                # the growth has its own test (TheEditsOf330Test).
+                spread.left.grow = spread.right.grow = False
                 spread.highlight_at(1, None)
                 settle(2)
                 before = self.red_mask(spread)
@@ -37675,9 +37723,13 @@ class TheSayingPagesOf312Test(unittest.TestCase):
                 r = w.section_readers[which]
                 self.assertEqual(r.back_button.text(), w.t("corner.back").upper())
                 for n, spot in want.items():
+                    if n == "say_button" and which == "hadith":
+                        self.assertTrue(r.say_button.isHidden(), "no play on a hadith since 3.30")
+                        continue
                     self.assertEqual(spot, self.spot(getattr(r, n), w), f"{n} is not the kalima's")
                 self.assertEqual(0, self.spot(r.back_button, w)[0] - self.spot(k.back_button, w)[0])
-                self.assertFalse(r.say_button.icon().isNull(), "the play mark is not drawn")
+                if which != "hadith":
+                    self.assertFalse(r.say_button.icon().isNull(), "the play mark is not drawn")
 
     def test_the_title_is_plain_words_in_the_themes_ink(self):
         from salaah import theme as theme_mod

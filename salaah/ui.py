@@ -241,7 +241,8 @@ class ClosesWhenNobodyTouchesIt(QtCore.QObject):
 
 #: How big the countdown on the Downloading box is drawn, before px() scales it for the
 #: screen. (It was an hourglass until 2.97, drawn at 46 * 1.5; the size is kept.)
-COUNTDOWN_SIZE = round(46 * 1.5)
+#: A further 15% since 3.30: Harry, "in the update box, the countdown timer, make it 15% bigger".
+COUNTDOWN_SIZE = round(46 * 1.5 * 1.15)
 
 #: How much of an update has to be done, and for how long it has been going, before the
 #: countdown dares to say a time. Before that a guess from a few bytes swings wildly.
@@ -1860,6 +1861,9 @@ class PrayerPage(QtWidgets.QWidget):
         self.arabic = TextBox(Fonts.arabic(window.settings.arabic_font), MIN_ARABIC_PX, MAX_ARABIC_PX,
                               rtl=True, weight=700, slack=0.98, by_word=True, gap=0.18)
         self.arabic.scale = window.s
+        # The word being said is bigger with the translation off as well (3.30); with it on,
+        # ParallelText has always done that.
+        self.arabic.grow = True
         # CENTRED, LINE BY LINE, since 2.74 -- the Arabic-only pages and the intention ("I
         # intend to perform...") alike. Harry, 9 December 2026: "in beginning of every prayer
         # and on the page I intend to perform...centre this text on screen", and of the steps,
@@ -3241,7 +3245,7 @@ class MainWindow(QtWidgets.QWidget):
             QFrame#worldRail {{ background:{c.line}; border:none; }}
             QLabel#worldTallyHead {{ font-size:{px(34)}px; font-weight:bold; color:{c.ink}; }}
             QLabel#worldTally {{ font-size:{px(120)}px; font-weight:bold; color:{theme.palette().green}; }}
-            QLabel#worldWho {{ font-size:{px(31)}px; color:{c.ink}; }}
+            QLabel#worldWho {{ font-size:{px(34)}px; color:{c.ink}; }}
             QFrame#duaCard {{ background:{c.paper}; border:{px(2)}px solid {c.line};
                               border-radius:{px(10)}px; }}
             QLabel#duaCardName {{ font-size:{px(38)}px; font-weight:bold; color:{c.strong};

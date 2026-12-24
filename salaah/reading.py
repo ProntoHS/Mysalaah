@@ -367,6 +367,7 @@ class Spread(QtWidgets.QWidget):
                             rtl=True, by_word=True)
         self.right = TextBox(Fonts.arabic(self.win.settings.arabic_font), FLOOR_PX, 200,
                              rtl=True, by_word=True)
+        self.left.grow = self.right.grow = True     # as with the translation on (3.30)
         self.size_the_boxes()
         lay.addWidget(self.parallel, 1)
         lay.addWidget(self.left, 1)

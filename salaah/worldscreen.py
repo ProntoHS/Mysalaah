@@ -356,8 +356,8 @@ class WorldScreen:
         #
         # It costs the globe nothing: the globe is sized by the HEIGHT of the page, so the
         # extra hundred pixels come out of the black that used to sit to its left.
-        # 380 since 3.29, when the names went up a fifth: the same names need a fifth more room.
-        self.column.setFixedWidth(window.px(380))
+        # 410 since 3.30 (380 at 3.29), when the names went up a fifth: the same names need a fifth more room.
+        self.column.setFixedWidth(window.px(410))
         across.addWidget(self.column)
         lay.addLayout(across, 1)
 
