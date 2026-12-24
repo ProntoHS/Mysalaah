@@ -12273,7 +12273,7 @@ class TheFilmsOf288Test(unittest.TestCase):
     FILMS = ASSETS / "content" / "topics"
     # 3.05: these five were swapped for full-colour WebP (the GIFs went); the rest are still GIFs
     # 3.32: the five pillars and Ramadan followed
-    WEBP = ("seerah", "umrah", "hajj", "friday", "isa", "pillars", "fasting")
+    WEBP = ("seerah", "umrah", "hajj", "friday", "isa", "pillars", "fasting", "iman", "wudu")
 
     def ext(self, topic):
         return "webp" if topic in self.WEBP else "gif"
@@ -12549,10 +12549,10 @@ class TheWuduTopicOf295Test(unittest.TestCase):
         self.assertEqual(["Wash Hands", "Rinse Mouth", "Rinse Nose", "Wash Face", "Wash Arms",
                           "Wipe Head", "Wipe Ears", "Wash Feet"], heads)
         for n in range(2, 10):          # 2.98: the menu is film 1, so the steps are 2 to 9
-            film = ASSETS / "content" / "topics" / "wudu" / "films" / f"{n:02d}.gif"
+            film = ASSETS / "content" / "topics" / "wudu" / "films" / f"{n:02d}.webp"
             self.assertTrue(film.is_file(), film.name)
             self.assertGreater(film.stat().st_size, 100_000)
-        self.assertFalse((ASSETS / "content" / "topics" / "wudu" / "films" / "10.gif").exists())
+        self.assertFalse((ASSETS / "content" / "topics" / "wudu" / "films" / "10.webp").exists())
 
     def test_every_page_is_written_in_all_ten_languages_and_the_old_section_is_gone(self):
         for i, item in enumerate(self.items):
@@ -12592,9 +12592,9 @@ class TheWuduTopicOf295Test(unittest.TestCase):
         self.assertEqual("Wu'du", self.data["title"]["en"])
 
     def test_the_eight_films_are_small_enough_to_put_on_a_mat(self):
-        films = sorted((ASSETS / "content" / "topics" / "wudu" / "films").glob("*.gif"))
+        films = sorted((ASSETS / "content" / "topics" / "wudu" / "films").glob("*.webp"))
         self.assertEqual(10, len(films), "the menu and its mirror, and the eight steps")
-        self.assertLess(sum(f.stat().st_size for f in films), 22_000_000)
+        self.assertLess(sum(f.stat().st_size for f in films), 29_500_000)
 
 
 class TheWuduMenuOf298Test(unittest.TestCase):
@@ -12624,7 +12624,7 @@ class TheWuduMenuOf298Test(unittest.TestCase):
 
     def test_the_menu_and_its_mirror_are_1280_by_580_and_move(self):
         from PIL import Image
-        for name in ("01.gif", "01-rtl.gif"):
+        for name in ("01.webp", "01-rtl.webp"):
             im = Image.open(self.TOPIC / "wudu" / "films" / name)
             self.assertEqual((1280, 580), im.size, name)
             self.assertGreater(im.n_frames, 30, name)
@@ -12745,9 +12745,9 @@ class ThePictureTopicsOf296Test(unittest.TestCase):
         from salaah.topics import menu_film
         for name in self.KEYS:
             for lang in ("en", "fr", "zh"):
-                self.assertEqual(f"01.{'webp' if name == 'pillars' else 'gif'}", menu_film(ASSETS, name, lang).name)
+                self.assertEqual("01.webp", menu_film(ASSETS, name, lang).name)
             for lang in ("ar", "ur"):
-                self.assertEqual(f"01-rtl.{'webp' if name == 'pillars' else 'gif'}", menu_film(ASSETS, name, lang).name)
+                self.assertEqual("01-rtl.webp", menu_film(ASSETS, name, lang).name)
 
 
 

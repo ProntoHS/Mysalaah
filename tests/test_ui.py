@@ -36284,7 +36284,7 @@ class TheWuduMenuOf298UiTest(unittest.TestCase):
             screen.at = 0
             self.click(screen, 1)
             self.assertEqual(1, screen.at, lang)
-            self.assertTrue(str(screen.film_panel.path).endswith("02.gif"), screen.film_panel.path)
+            self.assertTrue(str(screen.film_panel.path).endswith("02.webp"), screen.film_panel.path)
 
 
 class TheTouchScrollingOf298SpyTest(unittest.TestCase):
@@ -39110,3 +39110,25 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
 
 
+
+
+class TheArticlesAndWuduFilmsOf333Test(unittest.TestCase):
+    """3.33. Harry, 24 December 2026: the six articles of faith and wu'du films are WebP."""
+
+    def test_only_webp_films_of_the_agreed_size(self):
+        from PIL import Image
+        for topic, count in (("iman", 7), ("wudu", 9)):
+            folder = ASSETS / "content" / "topics" / topic / "films"
+            names = ["01-rtl.webp"] + [f"{n:02d}.webp" for n in range(1, count + 1)]
+            self.assertEqual(sorted(names), sorted(p.name for p in folder.iterdir()), topic)
+            for name in names:
+                with self.subTest(f"{topic}/{name}"):
+                    with Image.open(folder / name) as im:
+                        self.assertEqual(((1280, 580), 72), (im.size, im.n_frames))
+
+    def test_each_menu_picture_is_the_right_way_round(self):
+        from salaah.topics import menu_film
+        for topic in ("iman", "wudu"):
+            for lang, want in (("en", "01.webp"), ("ur", "01-rtl.webp"), ("ar", "01-rtl.webp")):
+                with self.subTest(f"{topic} {lang}"):
+                    self.assertEqual(want, menu_film(ASSETS, topic, lang).name)
