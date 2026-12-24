@@ -12272,7 +12272,8 @@ class TheFilmsOf288Test(unittest.TestCase):
     TOPICS = {"pillars": 6, "iman": 7, "wudu": 9, "seerah": 15, "fasting": 11, "umrah": 10, "hajj": 13, "friday": 10, "isa": 12}
     FILMS = ASSETS / "content" / "topics"
     # 3.05: these five were swapped for full-colour WebP (the GIFs went); the rest are still GIFs
-    WEBP = ("seerah", "umrah", "hajj", "friday", "isa")
+    # 3.32: the five pillars and Ramadan followed
+    WEBP = ("seerah", "umrah", "hajj", "friday", "isa", "pillars", "fasting")
 
     def ext(self, topic):
         return "webp" if topic in self.WEBP else "gif"
@@ -12283,7 +12284,7 @@ class TheFilmsOf288Test(unittest.TestCase):
             data = json.loads((self.FILMS / f"{topic}.json").read_text(encoding="utf-8"))
             want = [f"{i:02d}.{self.ext(topic)}" for i in range(1, pages + 1)]
             if data.get("menu"):            # 2.96: the first page's picture, mirrored for ar and ur
-                want.append("01-rtl.gif")
+                want.append(f"01-rtl.{self.ext(topic)}")
             self.assertEqual(sorted(want), files, topic)
             self.assertEqual(pages, len(data["items"]), f"{topic}: a film a page")
 
@@ -12744,9 +12745,9 @@ class ThePictureTopicsOf296Test(unittest.TestCase):
         from salaah.topics import menu_film
         for name in self.KEYS:
             for lang in ("en", "fr", "zh"):
-                self.assertEqual("01.gif", menu_film(ASSETS, name, lang).name)
+                self.assertEqual(f"01.{'webp' if name == 'pillars' else 'gif'}", menu_film(ASSETS, name, lang).name)
             for lang in ("ar", "ur"):
-                self.assertEqual("01-rtl.gif", menu_film(ASSETS, name, lang).name)
+                self.assertEqual(f"01-rtl.{'webp' if name == 'pillars' else 'gif'}", menu_film(ASSETS, name, lang).name)
 
 
 

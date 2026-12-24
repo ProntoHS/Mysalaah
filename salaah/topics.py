@@ -757,12 +757,17 @@ MENU_RTL = ("ar", "ur")
 
 
 def menu_film(assets: Path, topic: str, lang: str) -> Path | None:
-    """The animated picture that is page 1 of a topic with a "menu": films/01.gif, and 01-rtl.gif
-    (the same picture mirrored, Shahada on the right) for Arabic and Urdu."""
+    """The animated picture that is page 1 of a topic with a "menu": films/01.webp or 01.gif,
+    and 01-rtl (the same picture mirrored, Shahada on the right) for Arabic and Urdu.
+
+    WebP first since 3.32, when the five pillars came as WebP; the kalima and the articles of
+    faith are still GIFs.
+    """
     folder = assets / "content" / "topics" / topic / "films"
-    for name in ((["01-rtl.gif"] if lang in MENU_RTL else []) + ["01.gif"]):
-        if (folder / name).is_file():
-            return folder / name
+    for stem in ((["01-rtl"] if lang in MENU_RTL else []) + ["01"]):
+        for suffix in (".webp", ".gif"):
+            if (folder / (stem + suffix)).is_file():
+                return folder / (stem + suffix)
     return None
 
 

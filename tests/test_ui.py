@@ -2350,6 +2350,49 @@ class TheEidAlFitrPagesOf331OnScreenTest(unittest.TestCase):
             self.assertEqual(f"{i + 1:02d}.webp", story_film(ASSETS, "eidfitr", i).name)
 
 
+class ThePillarsAndRamadanFilmsOf332Test(unittest.TestCase):
+    """3.32. Harry: "i have converted 5 pillars & ramadan gifs into webp, replace them"."""
+
+    FILMS = {"pillars": ["01", "01-rtl", "02", "03", "04", "05", "06"],
+             "fasting": [f"{n:02d}" for n in range(1, 12)]}
+
+    def test_only_the_webp_films_are_there_and_each_is_the_agreed_size(self):
+        from PIL import Image
+        for topic, names in self.FILMS.items():
+            folder = ASSETS / "content" / "topics" / topic / "films"
+            self.assertEqual(sorted(f"{n}.webp" for n in names),
+                             sorted(f.name for f in folder.iterdir()))
+            for name in names:
+                with self.subTest(f"{topic}/{name}"):
+                    with Image.open(folder / f"{name}.webp") as im:
+                        self.assertEqual(((1280, 580), 72), (im.size, im.n_frames))
+
+    def test_the_menu_picture_is_found_as_webp_and_a_gif_menu_still_is_too(self):
+        from salaah.topics import menu_film
+        for topic, lang, want in (("pillars", "en", "01.webp"), ("pillars", "ur", "01-rtl.webp"),
+                                  ("pillars", "ar", "01-rtl.webp"), ("kalima", "en", "01.gif"),
+                                  ("kalima", "ur", "01-rtl.gif")):
+            with self.subTest(f"{topic} {lang}"):
+                self.assertEqual(want, menu_film(ASSETS, topic, lang).name)
+
+    def test_the_pillars_page_opens_with_its_menu_film_playing(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1200)
+        w.show()
+        settle(5)
+        w.open_the_knowledge_menu()
+        settle(10)
+        w.chose_from_the_knowledge_menu("pillars")
+        settle(15)
+        panel = w.topic_screen.film_panel
+        self.assertTrue(panel.isVisible())
+        self.assertEqual("01.webp", panel.path.name)
+        self.assertEqual(5, len(panel.taps))
+
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -35153,7 +35196,7 @@ class TheEditsOf288Test(unittest.TestCase):
             w = self.window(lang=lang, theme=theme)
             screen = self.open(w, "fasting", 6)
             seen.add(screen.film_panel.path.name)
-        self.assertEqual({"07.gif"}, seen)
+        self.assertEqual({"07.webp"}, seen)
 
     def test_showing_the_same_page_again_keeps_the_same_film_instead_of_piling_up_more(self):
         w = self.window()
@@ -35824,7 +35867,7 @@ class ThePictureTopicsOf296Test(unittest.TestCase):
                 w = self.window(lang=lang)
                 screen = self.open(w, "pillars")
                 mirrored = lang != "en"
-                self.assertEqual(mirrored, screen.film_panel.path.name == "01-rtl.gif")
+                self.assertEqual(mirrored, screen.film_panel.path.name == "01-rtl.webp")
                 xs = [t[0] for t in screen.film_panel.taps]
                 self.assertEqual(mirrored, xs[0] > xs[-1], "Shahada's tap is first and on the right")
                 self.click(screen, 1)
@@ -39065,4 +39108,5 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
         screen.back_button.click()
         settle(3)
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+
 
