@@ -2328,6 +2328,29 @@ class TheEditsOf330Test(unittest.TestCase):
                 self.assertEqual(hidden, w.section_readers[section].say_button.isHidden())
 
 
+class TheEidAlFitrPagesOf331OnScreenTest(unittest.TestCase):
+    """3.31: the tile opens ten pages, each with its own film."""
+
+    def test_the_tile_opens_ten_pages_each_with_its_film(self):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", place="Bury", lang="en"),
+                       scale=1.0, save_settings=False, aspect=None)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1200)
+        w.show()
+        settle(5)
+        w.open_the_knowledge_menu()
+        next(t for t in w.knowledge_menu.tiles if t.name == "eidfitr").click()
+        settle(8)
+        screen = w.corner_screen.currentWidget()
+        self.assertEqual("eidfitr", screen.topic)
+        self.assertEqual(10, len(screen.pages))
+        from salaah.topics import story_film
+        for i in range(10):
+            self.assertEqual(f"{i + 1:02d}.webp", story_film(ASSETS, "eidfitr", i).name)
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -39042,3 +39065,4 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
         screen.back_button.click()
         settle(3)
         self.assertIs(w.knowledge_menu, w.corner_screen.currentWidget())
+

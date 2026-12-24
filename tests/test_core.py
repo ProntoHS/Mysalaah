@@ -2346,8 +2346,8 @@ class TheEditsOf326Test(unittest.TestCase):
 
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
 
-    def test_the_eid_pages_are_holding_pages_in_every_language_but_arabic(self):
-        for name in ("eidfitr", "eidadha"):
+    def test_the_eid_adha_page_is_still_a_holding_page(self):
+        for name in ("eidadha",):     # Eid al-Fitr got its ten pages at 3.31
             data = json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
             with self.subTest(name):
                 self.assertEqual(1, len(data["items"]))
@@ -2485,6 +2485,42 @@ class TheSoundsOf328Test(unittest.TestCase):
             fx.play("tile")
         self.assertTrue(fx.play("jingle"))
         self.assertGreater(fx.wait_for_finish(), 2500)
+
+
+class TheEidAlFitrPagesOf331Test(unittest.TestCase):
+    """3.31. Harry: "eid ul fitr is ready to be inserted": ten films and their pages."""
+
+    def data(self):
+        return json.loads((ASSETS / "content" / "topics" / "eidfitr.json").read_text(encoding="utf-8"))
+
+    def test_ten_pages_with_sources_and_no_arabic_strings(self):
+        data = self.data()
+        self.assertEqual(10, len(data["items"]))
+        for i, item in enumerate(data["items"]):
+            with self.subTest(i):
+                self.assertTrue(item["ref"])
+                for key in ("head", "body"):
+                    self.assertEqual(set("en fr es pt ru ur hi bn zh".split()), set(item[key]))
+                    self.assertTrue(all(item[key].values()))
+
+    def test_ten_films_the_size_of_the_other_topics(self):
+        from PIL import Image
+        films = sorted((ASSETS / "content" / "topics" / "eidfitr" / "films").glob("*.webp"))
+        self.assertEqual([f"{n:02d}.webp" for n in range(1, 11)], [f.name for f in films])
+        for path in films:
+            with self.subTest(path.name):
+                with Image.open(path) as im:
+                    self.assertEqual(((1280, 580), 72), (im.size, im.n_frames))
+
+    def test_what_only_scholars_say_is_not_put_in_the_prophets_mouth(self):
+        items = self.data()["items"]
+        self.assertIn("Some scholars say", items[6]["body"]["en"])
+        self.assertIn("Scholars mention", items[7]["body"]["en"])
+        self.assertIn("every people has its festival", items[9]["body"]["en"])
+        self.assertNotIn("happiness and play", items[9]["body"]["en"])
+
+    def test_the_sources_page_counts_eid_among_the_explanations(self):
+        self.assertIn("Eid al-Fitr", (ASSETS / "content" / "sources.json").read_text(encoding="utf-8"))
 
 
 
@@ -14028,3 +14064,4 @@ class TheTileFilmsOf311Test(unittest.TestCase):
         # 3.17: 32MB, up from 20. The line-art sets (-mono, -mono-white) are 6.1MB of the 21MB;
         # the whole release is about 650MB against a 1GiB cap, so this still guards a runaway.
         self.assertLess(total, 32 * 1024 * 1024, total)
+

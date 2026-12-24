@@ -26,27 +26,253 @@
  },
  "items": [
   {
+   "ref": "Sahih al-Bukhari 1909; Sahih Muslim 1080",
    "head": {
-    "en": "Coming soon",
-    "fr": "Bientôt disponible",
-    "es": "Próximamente",
-    "pt": "Em breve",
-    "ru": "Скоро",
-    "ur": "جلد آرہا ہے",
-    "hi": "जल्द आ रहा है",
-    "bn": "শীঘ্রই আসছে",
-    "zh": "即将推出"
+    "en": "The new moon",
+    "fr": "La nouvelle lune",
+    "es": "La luna nueva",
+    "pt": "A lua nova",
+    "ru": "Новый месяц",
+    "ur": "نیا چاند",
+    "hi": "नया चाँद",
+    "bn": "নতুন চাঁদ",
+    "zh": "新月"
    },
    "body": {
-    "en": "This page is still being made.",
-    "fr": "Cette page est en cours de préparation.",
-    "es": "Esta página todavía se está preparando.",
-    "pt": "Esta página ainda está sendo preparada.",
-    "ru": "Эта страница ещё готовится.",
-    "ur": "یہ صفحہ ابھی تیار ہو رہا ہے۔",
-    "hi": "यह पन्ना अभी तैयार हो रहा है।",
-    "bn": "এই পাতাটি এখনো তৈরি হচ্ছে।",
-    "zh": "这一页正在准备中。"
+    "en": "Ramadan ends when the thin new moon of Shawwal is seen. If it is hidden, we complete thirty days. Countries and communities follow their own moon-sighting decision. When Eid comes, we thank Allah for helping us finish the fast.",
+    "fr": "Le Ramadan prend fin quand on aperçoit le fin croissant de Chawwal. S'il est caché, on complète les trente jours. Chaque pays et chaque communauté suit sa propre décision sur l'observation de la lune. Quand vient l'Aïd, nous remercions Allah de nous avoir aidés à terminer le jeûne.",
+    "es": "El Ramadán termina cuando se ve la fina luna nueva de Shawwal. Si está oculta, se completan treinta días. Cada país y cada comunidad sigue su propia decisión sobre el avistamiento. Cuando llega el Eid, damos gracias a Allah por ayudarnos a terminar el ayuno.",
+    "pt": "O Ramadã termina quando se avista a fina lua nova de Shawwal. Se ela estiver encoberta, completam-se trinta dias. Cada país e cada comunidade segue a sua própria decisão sobre o avistamento. Quando chega o Eid, agradecemos a Allah por nos ajudar a concluir o jejum.",
+    "ru": "Рамадан заканчивается, когда виден тонкий молодой месяц Шавваля. Если он скрыт, мы доводим пост до тридцати дней. Каждая страна и община следует своему решению о появлении месяца. Когда приходит праздник, мы благодарим Аллаха за то, что Он помог нам завершить пост.",
+    "ur": "جب شوال کا باریک نیا چاند نظر آتا ہے تو رمضان ختم ہو جاتا ہے۔ اگر وہ چھپا ہو تو ہم تیس دن پورے کرتے ہیں۔ ہر ملک اور برادری چاند دیکھنے کے اپنے فیصلے پر عمل کرتی ہے۔ عید آنے پر ہم اللہ کا شکر ادا کرتے ہیں کہ اس نے روزے پورے کرنے میں ہماری مدد کی۔",
+    "hi": "जब शव्वाल का पतला नया चाँद दिखता है तो रमज़ान ख़त्म होता है। अगर वह छिपा हो तो हम तीस दिन पूरे करते हैं। हर देश और बिरादरी चाँद देखने के अपने फ़ैसले पर चलती है। ईद आने पर हम अल्लाह का शुक्र करते हैं कि उसने रोज़े पूरे करने में हमारी मदद की।",
+    "bn": "শাওয়ালের সরু নতুন চাঁদ দেখা গেলে রমজান শেষ হয়। চাঁদ ঢাকা থাকলে আমরা ত্রিশ দিন পূর্ণ করি। প্রতিটি দেশ ও সমাজ চাঁদ দেখার নিজস্ব সিদ্ধান্ত মেনে চলে। ঈদ এলে আমরা আল্লাহর শুকরিয়া আদায় করি, তিনি আমাদের রোজা পূর্ণ করতে সাহায্য করেছেন।",
+    "zh": "当人们看到闪瓦鲁月纤细的新月时，斋月就结束了。如果新月被遮住看不见，就补足三十天。各国和各社区按照自己的看月决定行事。开斋节到来时，我们感谢真主帮助我们完成了斋戒。"
+   }
+  },
+  {
+   "ref": "Qur'an 2:185",
+   "head": {
+    "en": "Allah is the Greatest",
+    "fr": "Allah est le plus grand",
+    "es": "Allah es el más grande",
+    "pt": "Allah é o maior",
+    "ru": "Аллах Велик",
+    "ur": "اللہ سب سے بڑا ہے",
+    "hi": "अल्लाह सबसे बड़ा है",
+    "bn": "আল্লাহ সর্বশ্রেষ্ঠ",
+    "zh": "真主至大"
+   },
+   "body": {
+    "en": "On the night before Eid and on Eid morning, Muslims say the takbeer, praising Allah for guiding them. It is a happy sound that fills homes and streets, and it reminds us that the joy of Eid begins with thanks to Allah.",
+    "fr": "La veille de l'Aïd et le matin de l'Aïd, les musulmans prononcent le takbir pour glorifier Allah qui les a guidés. C'est un son joyeux qui emplit les maisons et les rues, et il nous rappelle que la joie de l'Aïd commence par la reconnaissance envers Allah.",
+    "es": "La víspera del Eid y la mañana del Eid, los musulmanes pronuncian el takbir, alabando a Allah por haberlos guiado. Es un sonido alegre que llena casas y calles, y nos recuerda que la alegría del Eid empieza con el agradecimiento a Allah.",
+    "pt": "Na véspera e na manhã do Eid, os muçulmanos dizem o takbir, louvando Allah por tê-los guiado. É um som alegre que enche as casas e as ruas, e lembra-nos que a alegria do Eid começa com a gratidão a Allah.",
+    "ru": "Накануне праздника и утром в праздник мусульмане произносят такбир, восхваляя Аллаха за то, что Он наставил их на прямой путь. Этот радостный звук наполняет дома и улицы и напоминает, что радость праздника начинается с благодарности Аллаху.",
+    "ur": "عید کی رات اور عید کی صبح مسلمان تکبیر کہتے ہیں اور ہدایت دینے پر اللہ کی بڑائی بیان کرتے ہیں۔ یہ خوشی کی آواز گھروں اور گلیوں میں گونجتی ہے اور ہمیں یاد دلاتی ہے کہ عید کی خوشی اللہ کے شکر سے شروع ہوتی ہے۔",
+    "hi": "ईद से पहले की रात और ईद की सुबह मुसलमान तकबीर कहते हैं और हिदायत देने पर अल्लाह की बड़ाई करते हैं। यह ख़ुशी की आवाज़ घरों और गलियों में गूँजती है और याद दिलाती है कि ईद की ख़ुशी अल्लाह के शुक्र से शुरू होती है।",
+    "bn": "ঈদের আগের রাতে ও ঈদের সকালে মুসলিমরা তাকবির বলেন এবং হিদায়াত দেওয়ার জন্য আল্লাহর মহিমা ঘোষণা করেন। এই আনন্দধ্বনি ঘর ও রাস্তা ভরিয়ে তোলে, আর মনে করিয়ে দেয় যে ঈদের আনন্দ শুরু হয় আল্লাহর শুকরিয়া দিয়ে।",
+    "zh": "开斋节前夜和节日清晨，穆斯林念诵“塔克比尔”，赞颂真主引导了他们。这欢乐的声音传遍家里和路上，提醒我们：节日的喜悦从感谢真主开始。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1503; Sahih Muslim 984; Sunan Abi Dawud 1609",
+   "head": {
+    "en": "Food for everyone",
+    "fr": "De la nourriture pour tous",
+    "es": "Comida para todos",
+    "pt": "Alimento para todos",
+    "ru": "Пища для каждого",
+    "ur": "سب کے لیے کھانا",
+    "hi": "सबके लिए खाना",
+    "bn": "সবার জন্য খাবার",
+    "zh": "人人有食物"
+   },
+   "body": {
+    "en": "Before the Eid prayer, Muslims who are able give a gift of food to the poor, called Zakat al-Fitr. It cleans our fasting of its mistakes and helps make sure nobody goes hungry on Eid. It must be given before the prayer.",
+    "fr": "Avant la prière de l'Aïd, les musulmans qui en ont les moyens donnent aux pauvres une aumône de nourriture appelée Zakat al-Fitr. Elle purifie notre jeûne de ses fautes et aide à ce que personne n'ait faim le jour de l'Aïd. Il faut la donner avant la prière.",
+    "es": "Antes de la oración del Eid, los musulmanes que pueden dan a los pobres una limosna de alimentos llamada Zakat al-Fitr. Purifica nuestro ayuno de sus faltas y ayuda a que nadie pase hambre en el Eid. Debe entregarse antes de la oración.",
+    "pt": "Antes da oração do Eid, os muçulmanos que podem dão aos pobres uma oferta de alimentos chamada Zakat al-Fitr. Ela purifica o nosso jejum das suas falhas e ajuda a que ninguém passe fome no Eid. Deve ser entregue antes da oração.",
+    "ru": "До праздничной молитвы мусульмане, у которых есть возможность, раздают бедным пищу — это закят аль-фитр. Он очищает наш пост от ошибок и помогает, чтобы никто не остался голодным в праздник. Отдать его нужно до молитвы.",
+    "ur": "عید کی نماز سے پہلے، جو مسلمان استطاعت رکھتے ہیں وہ غریبوں کو کھانے کا حصہ دیتے ہیں جسے زکوٰۃ الفطر کہتے ہیں۔ یہ ہمارے روزوں کو کوتاہیوں سے پاک کرتا ہے اور مدد کرتا ہے کہ عید پر کوئی بھوکا نہ رہے۔ یہ نماز سے پہلے ادا کرنا ضروری ہے۔",
+    "hi": "ईद की नमाज़ से पहले, जो मुसलमान हैसियत रखते हैं वे ग़रीबों को खाने का हिस्सा देते हैं जिसे ज़कातुल-फ़ित्र कहते हैं। यह हमारे रोज़ों को कमियों से पाक करता है और मदद करता है कि ईद पर कोई भूखा न रहे। इसे नमाज़ से पहले देना ज़रूरी है।",
+    "bn": "ঈদের নামাজের আগে সামর্থ্যবান মুসলিমরা গরিবদের খাদ্য দান করেন, যাকে জাকাতুল ফিতর বলে। এটি আমাদের রোজার ভুলত্রুটি পবিত্র করে এবং ঈদের দিন যেন কেউ ক্ষুধার্ত না থাকে তাতে সাহায্য করে। এটি নামাজের আগেই দিতে হয়।",
+    "zh": "在节日礼拜之前，有能力的穆斯林要把食物施舍给穷人，这叫作“开斋捐”。它洗涤我们斋戒中的过失，也帮助大家在节日里不挨饿。开斋捐必须在礼拜之前交出。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 948; Muwatta Malik (Eid prayers)",
+   "head": {
+    "en": "Clean and bright",
+    "fr": "Propres et bien habillés",
+    "es": "Limpios y arreglados",
+    "pt": "Limpos e bem arrumados",
+    "ru": "Чистые и нарядные",
+    "ur": "صاف ستھرے اور سجے ہوئے",
+    "hi": "साफ़-सुथरे और सजे हुए",
+    "bn": "পরিচ্ছন্ন ও পরিপাটি",
+    "zh": "干净整齐"
+   },
+   "body": {
+    "en": "On Eid morning it is recommended to wash, put on our best clothes (they do not have to be new) and, for men and boys, a little perfume. It shows that this is a special day, and we go out to pray and meet our families with joy.",
+    "fr": "Le matin de l'Aïd, il est recommandé de se laver, de mettre ses plus beaux habits (pas forcément neufs) et, pour les hommes et les garçons, un peu de parfum. C'est montrer que ce jour est spécial, et nous allons prier et retrouver nos familles dans la joie.",
+    "es": "La mañana del Eid se recomienda lavarse, ponerse la mejor ropa (no tiene que ser nueva) y, los hombres y los niños, un poco de perfume. Así mostramos que es un día especial, y salimos a rezar y a ver a la familia con alegría.",
+    "pt": "Na manhã do Eid, recomenda-se tomar banho, vestir a melhor roupa (não precisa ser nova) e, para homens e meninos, pôr um pouco de perfume. Assim mostramos que é um dia especial, e saímos para rezar e encontrar a família com alegria.",
+    "ru": "Утром в праздник желательно искупаться, надеть лучшую одежду (не обязательно новую), а мужчинам и мальчикам — немного благовоний. Так мы показываем, что это особенный день, и с радостью идём на молитву и к родным.",
+    "ur": "عید کی صبح غسل کرنا، اپنے بہترین کپڑے پہننا (نئے ہونا ضروری نہیں) اور مردوں اور لڑکوں کے لیے تھوڑی خوشبو لگانا مستحب ہے۔ اس سے ظاہر ہوتا ہے کہ یہ خاص دن ہے، اور ہم خوشی سے نماز پڑھنے اور گھر والوں سے ملنے جاتے ہیں۔",
+    "hi": "ईद की सुबह नहाना, अपने सबसे अच्छे कपड़े पहनना (नए होना ज़रूरी नहीं) और मर्दों व लड़कों के लिए थोड़ी ख़ुशबू लगाना मुस्तहब है। इससे पता चलता है कि यह ख़ास दिन है, और हम ख़ुशी से नमाज़ पढ़ने और घरवालों से मिलने जाते हैं।",
+    "bn": "ঈদের সকালে গোসল করা, নিজের সবচেয়ে ভালো পোশাক পরা (নতুন হতে হবে এমন নয়) এবং পুরুষ ও ছেলেদের জন্য একটু সুগন্ধি লাগানো মুস্তাহাব। এতে বোঝা যায় দিনটি বিশেষ, আর আমরা আনন্দ নিয়ে নামাজে যাই ও পরিবারের সঙ্গে দেখা করি।",
+    "zh": "节日清晨，嘉许的做法是沐浴，穿上自己最好的衣服（不一定要新衣），男子和男孩可以抹一点香水。这表明今天是个特别的日子，我们满怀喜悦地去礼拜、去见家人。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 953",
+   "head": {
+    "en": "Dates before the prayer",
+    "fr": "Des dattes avant la prière",
+    "es": "Dátiles antes de la oración",
+    "pt": "Tâmaras antes da oração",
+    "ru": "Финики перед молитвой",
+    "ur": "نماز سے پہلے کھجوریں",
+    "hi": "नमाज़ से पहले खजूर",
+    "bn": "নামাজের আগে খেজুর",
+    "zh": "礼拜前吃椰枣"
+   },
+   "body": {
+    "en": "On the day of Eid al-Fitr the Prophet, peace be upon him, did not go out to pray until he had eaten some dates, an odd number of them. So we eat before the Eid prayer: Ramadan's fasting is over, and today is not a day of fasting.",
+    "fr": "Le jour de l'Aïd al-Fitr, le Prophète, paix et bénédictions sur lui, ne sortait pas prier avant d'avoir mangé quelques dattes, en nombre impair. Nous mangeons donc avant la prière : le jeûne du Ramadan est fini, et aujourd'hui n'est pas un jour de jeûne.",
+    "es": "El día del Eid al-Fitr, el Profeta, la paz sea con él, no salía a rezar sin haber comido antes unos dátiles, en número impar. Por eso comemos antes de la oración: el ayuno de Ramadán ha terminado y hoy no es día de ayuno.",
+    "pt": "No dia do Eid al-Fitr, o Profeta, que a paz esteja com ele, não saía para rezar sem antes comer algumas tâmaras, em número ímpar. Por isso comemos antes da oração: o jejum do Ramadã acabou e hoje não é dia de jejum.",
+    "ru": "В праздник разговения Пророк, мир ему, не выходил на молитву, пока не съедал несколько фиников — нечётное их число. Поэтому мы едим перед праздничной молитвой: пост Рамадана окончен, и сегодня не день поста.",
+    "ur": "عید الفطر کے دن نبی صلی اللہ علیہ وسلم چند کھجوریں کھائے بغیر نماز کے لیے نہیں نکلتے تھے، اور طاق تعداد میں کھاتے تھے۔ اس لیے ہم عید کی نماز سے پہلے کچھ کھاتے ہیں: رمضان کے روزے پورے ہو چکے اور آج روزے کا دن نہیں۔",
+    "hi": "ईदुल-फ़ित्र के दिन नबी सल्लल्लाहु अलैहि वसल्लम कुछ खजूरें खाए बिना नमाज़ के लिए नहीं निकलते थे, और ताक़ (विषम) तादाद में खाते थे। इसलिए हम ईद की नमाज़ से पहले कुछ खाते हैं: रमज़ान के रोज़े पूरे हो चुके और आज रोज़े का दिन नहीं।",
+    "bn": "ঈদুল ফিতরের দিন নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম কয়েকটি খেজুর না খেয়ে নামাজে বের হতেন না, আর বিজোড় সংখ্যায় খেতেন। তাই আমরা ঈদের নামাজের আগে কিছু খাই: রমজানের রোজা শেষ, আজ রোজার দিন নয়।",
+    "zh": "开斋节那天，先知（愿主赐他平安）总要先吃几颗椰枣，而且吃单数，然后才出去礼拜。所以我们在节日礼拜前先吃点东西：斋月的斋戒已经结束，今天不是封斋的日子。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 956; Sahih Muslim 889",
+   "head": {
+    "en": "Praying together",
+    "fr": "Prier ensemble",
+    "es": "Rezar juntos",
+    "pt": "Rezar juntos",
+    "ru": "Молимся вместе",
+    "ur": "مل کر نماز",
+    "hi": "मिलकर नमाज़",
+    "bn": "একসঙ্গে নামাজ",
+    "zh": "齐聚礼拜"
+   },
+   "body": {
+    "en": "The Eid prayer is two rak'ahs, prayed together in the morning. The Prophet, peace be upon him, went out to an open place of prayer, led the prayer first and then spoke to the people. Young and old gather to share the day.",
+    "fr": "La prière de l'Aïd compte deux rak'ahs, accomplies en commun le matin. Le Prophète, paix et bénédictions sur lui, sortait vers un lieu de prière en plein air, dirigeait d'abord la prière puis s'adressait aux gens. Petits et grands se réunissent pour partager ce jour.",
+    "es": "La oración del Eid tiene dos rak'ahs y se reza en comunidad por la mañana. El Profeta, la paz sea con él, salía a un lugar de oración al aire libre, dirigía primero la oración y luego hablaba a la gente. Pequeños y mayores se reúnen para compartir el día.",
+    "pt": "A oração do Eid tem duas rak'ahs e é feita em conjunto pela manhã. O Profeta, que a paz esteja com ele, saía para um local de oração ao ar livre, primeiro dirigia a oração e depois falava às pessoas. Novos e velhos reúnem-se para partilhar o dia.",
+    "ru": "Праздничная молитва состоит из двух ракаатов и совершается утром всем вместе. Пророк, мир ему, выходил на открытое место для молитвы, сначала совершал молитву, а потом обращался к людям. И стар и млад собираются, чтобы разделить этот день.",
+    "ur": "عید کی نماز دو رکعت ہے جو صبح کے وقت جماعت سے پڑھی جاتی ہے۔ نبی صلی اللہ علیہ وسلم کھلی عیدگاہ تشریف لے جاتے، پہلے نماز پڑھاتے پھر لوگوں سے خطاب فرماتے۔ چھوٹے بڑے سب اس دن میں شریک ہونے کے لیے جمع ہوتے ہیں۔",
+    "hi": "ईद की नमाज़ दो रकअत है जो सुबह जमाअत से पढ़ी जाती है। नबी सल्लल्लाहु अलैहि वसल्लम खुली ईदगाह तशरीफ़ ले जाते, पहले नमाज़ पढ़ाते फिर लोगों से ख़िताब करते। छोटे-बड़े सब इस दिन में शरीक होने के लिए जमा होते हैं।",
+    "bn": "ঈদের নামাজ দুই রাকাত, সকালে জামাতে পড়া হয়। নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম খোলা ঈদগাহে যেতেন, আগে নামাজ পড়াতেন, তারপর মানুষের উদ্দেশে কথা বলতেন। ছোট-বড় সবাই দিনটি ভাগ করে নিতে একত্র হন।",
+    "zh": "节日礼拜共两拜，清晨大家一起完成。先知（愿主赐他平安）前往空旷的礼拜场，先带领礼拜，然后向众人讲话。男女老少聚在一起，共度这一天。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 986",
+   "head": {
+    "en": "Another way home",
+    "fr": "Un autre chemin au retour",
+    "es": "Otro camino de vuelta",
+    "pt": "Outro caminho de volta",
+    "ru": "Домой другой дорогой",
+    "ur": "واپسی کا دوسرا راستہ",
+    "hi": "वापसी का दूसरा रास्ता",
+    "bn": "ফেরার অন্য পথ",
+    "zh": "换一条路回家"
+   },
+   "body": {
+    "en": "On Eid the Prophet, peace be upon him, used to go to the prayer by one road and come back by a different one. Some scholars say this lets us greet more people and carry the joy of Eid to more streets.",
+    "fr": "Le jour de l'Aïd, le Prophète, paix et bénédictions sur lui, se rendait à la prière par un chemin et revenait par un autre. Certains savants disent que cela permet de saluer plus de monde et de porter la joie de l'Aïd dans plus de rues.",
+    "es": "En el Eid, el Profeta, la paz sea con él, iba a la oración por un camino y volvía por otro. Algunos sabios dicen que así saludamos a más gente y llevamos la alegría del Eid a más calles.",
+    "pt": "No Eid, o Profeta, que a paz esteja com ele, ia à oração por um caminho e voltava por outro. Alguns sábios dizem que assim cumprimentamos mais pessoas e levamos a alegria do Eid a mais ruas.",
+    "ru": "В праздник Пророк, мир ему, шёл на молитву одной дорогой, а возвращался другой. Некоторые учёные говорят, что так можно поприветствовать больше людей и принести праздничную радость на большее число улиц.",
+    "ur": "عید کے دن نبی صلی اللہ علیہ وسلم ایک راستے سے نماز کو جاتے اور دوسرے راستے سے واپس آتے تھے۔ بعض علماء کہتے ہیں کہ اس طرح ہم زیادہ لوگوں کو سلام کرتے اور عید کی خوشی زیادہ گلیوں تک پہنچاتے ہیں۔",
+    "hi": "ईद के दिन नबी सल्लल्लाहु अलैहि वसल्लम एक रास्ते से नमाज़ को जाते और दूसरे रास्ते से वापस आते थे। कुछ उलमा कहते हैं कि इस तरह हम ज़्यादा लोगों को सलाम करते और ईद की ख़ुशी ज़्यादा गलियों तक पहुँचाते हैं।",
+    "bn": "ঈদের দিন নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম এক পথে নামাজে যেতেন এবং অন্য পথে ফিরতেন। কোনো কোনো আলেম বলেন, এতে আরও বেশি মানুষকে সালাম দেওয়া যায় এবং ঈদের আনন্দ আরও বেশি রাস্তায় পৌঁছায়।",
+    "zh": "节日那天，先知（愿主赐他平安）去礼拜走一条路，回来走另一条路。一些学者说，这样可以向更多人问好，把节日的喜悦带到更多地方。"
+   }
+  },
+  {
+   "ref": "Fath al-Bari 2:446",
+   "head": {
+    "en": "Eid Mubarak",
+    "fr": "Aïd Moubarak",
+    "es": "Eid Mubarak",
+    "pt": "Eid Mubarak",
+    "ru": "Ид мубарак",
+    "ur": "عید مبارک",
+    "hi": "ईद मुबारक",
+    "bn": "ঈদ মোবারক",
+    "zh": "节日吉庆"
+   },
+   "body": {
+    "en": "On Eid we greet each other with kind words and smiles. Scholars mention that the Companions would say to one another: 'May Allah accept it from us and from you.' Visiting family and neighbours is one of the sweetest parts of the day.",
+    "fr": "Le jour de l'Aïd, nous nous saluons avec des mots aimables et des sourires. Les savants rapportent que les Compagnons se disaient : « Qu'Allah accepte de nous et de vous. » Rendre visite à la famille et aux voisins est l'un des plus doux moments de la journée.",
+    "es": "En el Eid nos saludamos con palabras amables y sonrisas. Los sabios mencionan que los Compañeros se decían: «Que Allah lo acepte de nosotros y de vosotros». Visitar a la familia y a los vecinos es uno de los momentos más dulces del día.",
+    "pt": "No Eid cumprimentamo-nos com palavras amáveis e sorrisos. Os sábios mencionam que os Companheiros diziam uns aos outros: «Que Allah aceite de nós e de vós». Visitar a família e os vizinhos é um dos momentos mais doces do dia.",
+    "ru": "В праздник мы приветствуем друг друга добрыми словами и улыбками. Учёные упоминают, что сподвижники говорили друг другу: «Да примет Аллах от нас и от вас». Навестить родных и соседей — одна из самых приятных частей дня.",
+    "ur": "عید پر ہم ایک دوسرے سے اچھے الفاظ اور مسکراہٹ کے ساتھ ملتے ہیں۔ علماء ذکر کرتے ہیں کہ صحابہ ایک دوسرے سے کہتے تھے: ’اللہ ہم سے اور آپ سے قبول فرمائے۔‘ گھر والوں اور پڑوسیوں سے ملنے جانا اس دن کی سب سے پیاری باتوں میں سے ہے۔",
+    "hi": "ईद पर हम एक-दूसरे से अच्छे बोल और मुस्कान के साथ मिलते हैं। उलमा ज़िक्र करते हैं कि सहाबा एक-दूसरे से कहते थे: \"अल्लाह हमसे और आपसे क़ुबूल फ़रमाए।\" घरवालों और पड़ोसियों से मिलने जाना इस दिन की सबसे प्यारी बातों में से है।",
+    "bn": "ঈদে আমরা সুন্দর কথা ও হাসিমুখে একে অপরকে শুভেচ্ছা জানাই। আলেমগণ উল্লেখ করেন যে সাহাবিরা একে অপরকে বলতেন: ‘আল্লাহ আমাদের ও আপনাদের পক্ষ থেকে কবুল করুন।’ আত্মীয় ও প্রতিবেশীদের বাড়ি যাওয়া দিনটির সবচেয়ে মধুর অংশগুলোর একটি।",
+    "zh": "节日里，我们用亲切的话语和笑容彼此问候。学者们提到，圣门弟子常互相说：“愿真主接受我们和你们的善功。”看望亲人和邻居是这一天最温暖的事之一。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 1990; Sahih Muslim 1137",
+   "head": {
+    "en": "The Eid table",
+    "fr": "La table de l'Aïd",
+    "es": "La mesa del Eid",
+    "pt": "A mesa do Eid",
+    "ru": "Праздничный стол",
+    "ur": "عید کا دسترخوان",
+    "hi": "ईद का दस्तरख़्वान",
+    "bn": "ঈদের দস্তরখান",
+    "zh": "节日餐桌"
+   },
+   "body": {
+    "en": "Eid is a day of eating, not fasting: the Prophet, peace be upon him, forbade fasting on the day of Eid. Families sit together and share sweet and savoury food. We enjoy what Allah has given us, and share it with others.",
+    "fr": "L'Aïd est un jour où l'on mange et non où l'on jeûne : le Prophète, paix et bénédictions sur lui, a interdit de jeûner le jour de l'Aïd. Les familles s'assoient ensemble autour de mets sucrés et salés. Nous profitons de ce qu'Allah nous a donné et le partageons.",
+    "es": "El Eid es un día para comer, no para ayunar: el Profeta, la paz sea con él, prohibió ayunar el día del Eid. Las familias se sientan juntas y comparten platos dulces y salados. Disfrutamos de lo que Allah nos ha dado y lo compartimos con los demás.",
+    "pt": "O Eid é um dia de comer, não de jejuar: o Profeta, que a paz esteja com ele, proibiu o jejum no dia do Eid. As famílias sentam-se juntas e partilham pratos doces e salgados. Desfrutamos do que Allah nos deu e partilhamo-lo com os outros.",
+    "ru": "Праздник — это день угощения, а не поста: Пророк, мир ему, запретил поститься в день праздника. Семьи садятся вместе и делят сладкие и несладкие блюда. Мы радуемся тому, что дал нам Аллах, и делимся этим с другими.",
+    "ur": "عید کھانے پینے کا دن ہے، روزے کا نہیں: نبی صلی اللہ علیہ وسلم نے عید کے دن روزہ رکھنے سے منع فرمایا۔ گھر والے مل بیٹھ کر میٹھے اور نمکین کھانے بانٹتے ہیں۔ ہم اللہ کی دی ہوئی نعمتوں سے لطف اٹھاتے اور دوسروں کو بھی شریک کرتے ہیں۔",
+    "hi": "ईद खाने-पीने का दिन है, रोज़े का नहीं: नबी सल्लल्लाहु अलैहि वसल्लम ने ईद के दिन रोज़ा रखने से मना फ़रमाया। घरवाले मिल-बैठकर मीठे और नमकीन पकवान बाँटते हैं। हम अल्लाह की दी हुई नेमतों का आनंद लेते और दूसरों को भी शरीक करते हैं।",
+    "bn": "ঈদ খাওয়া-দাওয়ার দিন, রোজার নয়: নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম ঈদের দিন রোজা রাখতে নিষেধ করেছেন। পরিবারের সবাই একসঙ্গে বসে মিষ্টি ও ঝাল খাবার ভাগ করে খায়। আল্লাহ যা দিয়েছেন আমরা তা উপভোগ করি এবং অন্যদের সঙ্গে ভাগ করি।",
+    "zh": "开斋节是吃喝的日子，不是封斋的日子：先知（愿主赐他平安）禁止在节日当天封斋。一家人坐在一起，分享甜食和饭菜。我们享用真主赐予的给养，也与他人分享。"
+   }
+  },
+  {
+   "ref": "Sahih al-Bukhari 952; Sahih Muslim 892",
+   "head": {
+    "en": "Joy for the children",
+    "fr": "La joie des enfants",
+    "es": "Alegría para los niños",
+    "pt": "Alegria para as crianças",
+    "ru": "Радость детям",
+    "ur": "بچوں کی خوشی",
+    "hi": "बच्चों की ख़ुशी",
+    "bn": "শিশুদের আনন্দ",
+    "zh": "孩子们的欢乐"
+   },
+   "body": {
+    "en": "The Prophet, peace be upon him, said that every people has its festival, and this is ours. In many countries children wear their best clothes and are given sweets, money or small gifts. That is a kind custom, and part of the joy.",
+    "fr": "Le Prophète, paix et bénédictions sur lui, a dit que chaque peuple a sa fête, et que celle-ci est la nôtre. Dans beaucoup de pays, les enfants mettent leurs plus beaux habits et reçoivent des friandises, de l'argent ou de petits cadeaux. C'est une belle coutume, qui fait partie de la joie.",
+    "es": "El Profeta, la paz sea con él, dijo que cada pueblo tiene su fiesta, y que esta es la nuestra. En muchos países los niños se ponen su mejor ropa y reciben dulces, dinero o pequeños regalos. Es una costumbre bonita, parte de la alegría.",
+    "pt": "O Profeta, que a paz esteja com ele, disse que cada povo tem a sua festa, e esta é a nossa. Em muitos países, as crianças vestem a melhor roupa e recebem doces, dinheiro ou pequenos presentes. É um costume carinhoso, que faz parte da alegria.",
+    "ru": "Пророк, мир ему, сказал, что у каждого народа есть свой праздник, а это — наш. Во многих странах дети надевают лучшую одежду и получают сладости, деньги или небольшие подарки. Это добрый обычай и часть общей радости.",
+    "ur": "نبی صلی اللہ علیہ وسلم نے فرمایا کہ ہر قوم کی ایک عید ہوتی ہے اور یہ ہماری عید ہے۔ بہت سے ملکوں میں بچے اپنے بہترین کپڑے پہنتے ہیں اور انہیں مٹھائی، عیدی یا چھوٹے تحفے ملتے ہیں۔ یہ ایک پیارا رواج ہے اور خوشی کا حصہ ہے۔",
+    "hi": "नबी सल्लल्लाहु अलैहि वसल्लम ने फ़रमाया कि हर क़ौम की एक ईद होती है और यह हमारी ईद है। बहुत से देशों में बच्चे अपने सबसे अच्छे कपड़े पहनते हैं और उन्हें मिठाई, ईदी या छोटे तोहफ़े मिलते हैं। यह एक प्यारा रिवाज है और ख़ुशी का हिस्सा है।",
+    "bn": "নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেছেন, প্রত্যেক জাতির উৎসব আছে, আর এটি আমাদের উৎসব। অনেক দেশে শিশুরা তাদের সবচেয়ে ভালো পোশাক পরে এবং মিষ্টি, ঈদি বা ছোট উপহার পায়। এটি একটি সুন্দর রীতি, আনন্দেরই অংশ।",
+    "zh": "先知（愿主赐他平安）说：每个民族都有自己的节日，这是我们的节日。在许多国家，孩子们穿上最好的衣服，收到甜食、钱或小礼物。这是一个温暖的习俗，也是节日喜悦的一部分。"
    }
   }
  ],
