@@ -1,7 +1,7 @@
-"""The four 3D games: Mosque Explorer (3.34), and Umrah Explorer, Hajj Explorer and Build upon
-Five (3.35).
+"""The six 3D games: Mosque Explorer (3.34); Umrah Explorer, Hajj Explorer and Build upon Five
+(3.35); Time Keeper and the Bridge of Salaah (3.36).
 
-Each game itself is a package (salaah/mosque_explorer/ and the three beside it) that knows nothing
+Each game itself is a package (salaah/mosque_explorer/ and the five beside it) that knows nothing
 about this app. Everything that joins them is here: what each is told when it opens, and every way
 the mat takes the screens back.
 
@@ -233,6 +233,62 @@ class BuildUponFive(Umrah):
         return self.win.children_menu
 
 
+class TimeKeeper(BuildUponFive):
+    """The children's game of the prayer times (3.36). It is told where the mat is, the mat's own
+    times and which school's Asr, and its azaan is held back near a real one, as above."""
+    PACKAGE, GAME, KEPT, NAME = "times_keeper", "TimesKeeper", "time_keeper", "time keeper"
+
+    def asr(self) -> int:
+        """The shadow's length at Asr, in sticks: twice for the Hanafi school, once otherwise."""
+        return 2 if self.win.settings.school == "hanafi" else 1
+
+    def _place(self, game) -> None:
+        """Today's times, every time it opens: the game draws its own sky from the place."""
+        times = self.win.prayer_times()
+        given = {name: times.get(name) for name in ("fajr", "dhuhr", "asr", "maghrib", "isha")}
+        settings = self.win.settings
+        game.set_place(settings.latitude, settings.longitude,
+                       given if all(given.values()) else None)
+
+    def _make(self, pack, lang: str, font: str):
+        self.school = self.asr()
+        game = super()._make(pack, lang, font)
+        self._place(game)
+        return game
+
+    def _again(self, game) -> None:
+        self._place(game)
+
+    def extra(self) -> dict:
+        return {"asr": self.asr()}
+
+    def open(self) -> None:
+        # The school is set when the game is made, so a changed setting means a new one.
+        if self.game is not None and not self.is_open and self.school != self.asr():
+            self.game.deleteLater()
+            self.game = None
+        super().open()
+
+
+class Bridge(BuildUponFive):
+    """The children's game of the order of the prayer (3.36). It has no azaan: it comes before the
+    prayer. The pictures on its stones are of whoever Settings says is praying."""
+    PACKAGE, GAME, KEPT, NAME = "salaah_bridge", "SalaahBridge", "bridge", "bridge of salaah"
+
+    def _make(self, pack, lang: str, font: str):
+        game = getattr(pack, self.GAME)(lang, theme.mode(), font, progress=self.kept(),
+                                        who=self.win.settings.figure, parent=self)
+        game.closed.connect(self._closed)
+        game.view.broke.connect(self._broke)
+        game.progressChanged.connect(self._keep)
+        game.view.set_who(self.win.settings.figure)     # a saved game remembers whose it was
+        return game
+
+    def _again(self, game) -> None:
+        game.view.set_who(self.win.settings.figure)
+
+
 #: The tile that opens each, by the name the menu gives it. "pillars" is the box the old Five
 #: Pillars game had on the children's menu.
-BY_TILE = {"explorer": Explorer, "umrahexplorer": Umrah, "hajjexplorer": Hajj, "pillars": BuildUponFive}
+BY_TILE = {"explorer": Explorer, "umrahexplorer": Umrah, "hajjexplorer": Hajj, "pillars": BuildUponFive,
+           "timekeeper": TimeKeeper, "bridge": Bridge}

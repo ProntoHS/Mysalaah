@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every picture a game names must be on the mat.
 
-    python3 tools/check_game_art.py salaah/build_the_salaah.py
+    python3 tools/check_game_art.py salaah/qibla_quest.py
 
 A game that asks for a file which is not there does not crash and does not fail any test. It
 draws an empty box with a word under it, and the child is asked to choose between a picture and

@@ -1,0 +1,109 @@
+{
+ "title": "Time Keeper",
+ "close": "Close",
+ "back": "Carry on",
+ "found": "{n} of {total}",
+ "start_text": "Long before clocks, mosques had a timekeeper. By day they watched the sun and the shadow of a stick. At night they watched the sky. Now it is your turn.",
+ "modes": {
+  "set": {
+   "name": "Set the sky",
+   "text": "Move the sun to the start of each prayer."
+  },
+  "read": {
+   "name": "Read the sky",
+   "text": "Look at the sky and say which prayer it is time for."
+  },
+  "keep": {
+   "name": "Keep the day",
+   "text": "Watch today go by, and call each prayer on time."
+  }
+ },
+ "go_on": "Carry on",
+ "new": "New game",
+ "more": "Another hint",
+ "hello": "Choose a game on the small screen.",
+ "go": {
+  "set": "Slide your finger left or right to move the sun.",
+  "read": "Look at the light and the shadow. Then tap a lantern.",
+  "keep": "The day is passing. Watch the shadow and the light."
+ },
+ "ask": {
+  "set": "Move the sun to the start of {prayer}",
+  "read": "Which prayer is it time for?",
+  "keep": "Call the prayer when {prayer} begins"
+ },
+ "call": "Call the prayer",
+ "right": "Yes! {prayer} has begun.",
+ "right_read": "Yes! It is time for {prayer}.",
+ "star": "Yes! Right at the start of {prayer}.",
+ "not_that": "Not that one. Read the hint and look again.",
+ "now": {
+  "night": "It is still night. The first light has not come yet.",
+  "morning": "The sun is up, so Fajr has ended. Dhuhr has not begun yet.",
+  "fajr": "This sky is for Fajr.",
+  "dhuhr": "This sky is for Dhuhr.",
+  "asr": "This sky is for Asr.",
+  "maghrib": "This sky is for Maghrib.",
+  "isha": "This sky is for Isha."
+ },
+ "not_yet": "Not yet. Watch a little longer.",
+ "missed": "{prayer} has already begun, so the sun has gone back a little. Try again.",
+ "look": "What to look for",
+ "today": "Today it begins at {time}.",
+ "fard": "{n} fard rak‘ahs",
+ "end": {
+  "set": "You set the whole day!",
+  "read": "You can read the sky!",
+  "keep": "You kept the day!"
+ },
+ "end_text": "Five prayers, from the first light until the sky is dark.",
+ "stars": "Stars: {n} of {total}",
+ "star_help": "A star means you got it at the first try, right at the start of its time.",
+ "star_help_read": "A star means you got it at the first try.",
+ "watch": "Watch the whole day go by.",
+ "way": {
+  "n": "North",
+  "e": "East",
+  "s": "South",
+  "w": "West"
+ },
+ "shadow": "The shadow now, seen from above",
+ "no_shadow": "No sun, so no shadow",
+ "ring_noon": "Its length at noon",
+ "ring_asr": "Asr begins here",
+ "read_hint": "Look at three things: the light, the side of the sky it comes from, and the shadow of the stick.",
+ "prayers": {
+  "fajr": {
+   "name": "Fajr",
+   "sign": "A thin band of light spreads along the edge of the sky in the east.",
+   "more": "Most of the sky is still dark, and the sun has not come up.",
+   "fact": "Fajr begins with the first true light and ends when the sun starts to come up."
+  },
+  "dhuhr": {
+   "name": "Dhuhr",
+   "sign": "The sun has just passed its highest point.",
+   "more": "The shadow is at its shortest, and is just starting to grow past the small ring.",
+   "fact": "Dhuhr begins when the sun starts to go down from its highest point. On Fridays, Jumu‘ah is prayed at this time."
+  },
+  "asr": {
+   "name": "Asr",
+   "sign": "The sun is getting lower, and the shadow has grown long.",
+   "more1": "The tip of the shadow has reached the big gold ring: its noon length, plus the length of the stick.",
+   "more2": "The tip of the shadow has reached the big gold ring: its noon length, plus twice the length of the stick.",
+   "fact1": "Asr begins when a shadow has grown by the height of the thing that makes it. In the Hanafi school it is twice the height.",
+   "fact2": "In the Hanafi school, Asr begins when a shadow has grown by twice the height of the thing that makes it. Other schools say once the height."
+  },
+  "maghrib": {
+   "name": "Maghrib",
+   "sign": "The sun has gone completely below the edge of the sky.",
+   "more": "The west is glowing orange and red, but no part of the sun can be seen.",
+   "fact": "Maghrib begins as soon as the sun has set. Its time is short, so it is prayed early."
+  },
+  "isha": {
+   "name": "Isha",
+   "sign": "The last glow has gone from the west.",
+   "more": "The whole sky is dark, and the stars are bright.",
+   "fact": "Isha begins when the twilight has gone. The night is quiet, and the day’s prayers are complete."
+  }
+ }
+}

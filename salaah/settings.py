@@ -163,6 +163,8 @@ class Settings:
     umrah: dict = field(default_factory=dict)
     hajj: dict = field(default_factory=dict)
     build_five: dict = field(default_factory=dict)
+    time_keeper: dict = field(default_factory=dict)
+    bridge: dict = field(default_factory=dict)
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

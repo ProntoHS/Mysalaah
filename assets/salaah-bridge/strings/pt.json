@@ -1,0 +1,146 @@
+{
+ "title": "A ponte da oração",
+ "close": "Fechar",
+ "start_text": "Cada passo da oração é uma pedra da ponte. Coloca-as por ordem e atravessa até à mesquita.",
+ "modes": {
+  "build": {
+   "name": "Constrói",
+   "text": "Escolhe o passo seguinte, com pistas."
+  },
+  "find": {
+   "name": "Encontra o erro",
+   "text": "Há um passo errado. Consegues vê-lo?"
+  },
+  "memory": {
+   "name": "De memória",
+   "text": "Todos os passos, sem pistas."
+  }
+ },
+ "rakaat": "Quantas rak‘ahs?",
+ "who": "Que desenhos?",
+ "boy": "Menino",
+ "girl": "Menina",
+ "rakat": "Rak‘ah {n}",
+ "count": "{n} rak‘ahs",
+ "go_on": "Continuar",
+ "new": "Novo jogo",
+ "more": "Outra pista",
+ "hello": "Escolhe um jogo no ecrã pequeno.",
+ "go": {
+  "build": "Toca na carta que vem a seguir.",
+  "find": "Desliza para andar pela ponte. Toca no primeiro passo errado.",
+  "memory": "Toca na carta que vem a seguir."
+ },
+ "ask": {
+  "build": "O que vem a seguir?",
+  "find": "Qual é o passo errado?",
+  "memory": "O que vem a seguir?"
+ },
+ "right": "Sim! {step}",
+ "not_that": "Ainda não. Vê a pista e tenta outra vez.",
+ "not_that_memory": "Esse não. Tenta outra vez.",
+ "too_soon": "Está tudo certo até aqui. Procura mais à frente.",
+ "too_far": "O erro está antes deste passo.",
+ "found": "Encontraste!",
+ "missing": "Faltava aqui: {step}.",
+ "extra": "{step} estava aqui uma vez a mais.",
+ "swap": "Estes dois tinham trocado de lugar: {step} e {other}.",
+ "next": "Seguinte",
+ "last": "Colocaste",
+ "said": "O que se diz",
+ "progress": "{n} de {total}",
+ "map": "A oração até agora",
+ "map_find": "Ponte {n} de {total}",
+ "watch": "Agora vê a oração inteira.",
+ "end": {
+  "build": "Construíste a oração!",
+  "find": "Encontraste todos os erros!",
+  "memory": "Sabes a oração de cor!"
+ },
+ "end_text": "{n} rak‘ahs, do primeiro takbir ao salam.",
+ "stars": "Estrelas: {n} de {total}",
+ "star_help": "Uma estrela quer dizer que acertaste à primeira.",
+ "find_hints": [
+  "Anda pela ponte e diz cada passo para ti.",
+  "Procura na rak‘ah {n}."
+ ],
+ "kind": {
+  "missing": "Falta um passo.",
+  "extra": "Há um passo a mais.",
+  "swap": "Dois passos trocaram de lugar."
+ },
+ "steps": {
+  "takbir": {
+   "name": "Takbir de abertura",
+   "hint": "Como começa cada oração?",
+   "more": "Levanta as duas mãos e diz pela primeira vez.",
+   "said": "«Allah é o Maior».",
+   "latin": "Allahu akbar"
+  },
+  "qiyam": {
+   "name": "De pé",
+   "hint1": "A oração começou. Agora é a hora de recitar.",
+   "more1": "Fica de pé com as mãos cruzadas.",
+   "hint": "Esta rak‘ah está completa e há outra para rezar.",
+   "more": "Levanta-te de novo e recita.",
+   "said1": "A súplica de abertura, depois a surata al-Fatiha e outra surata.",
+   "said": "A surata al-Fatiha e depois outra surata.",
+   "said3": "A surata al-Fatiha. Numa oração voluntária, outra surata também.",
+   "latin": ""
+  },
+  "ruku": {
+   "name": "Ruku (inclinação)",
+   "hint": "A recitação acabou. O que vem depois?",
+   "more": "Inclina-te para a frente, com as mãos nos joelhos e as costas direitas.",
+   "said": "«Glória ao meu Senhor, o Imenso». Diz-se três vezes.",
+   "latin": "Subhana rabbiyal-‘adhim"
+  },
+  "itidal": {
+   "name": "Levantar do ruku",
+   "hint": "Não desças logo até ao fim.",
+   "more": "Endireita as costas, com os braços ao lado do corpo.",
+   "said": "«Allah ouve quem O louva. Senhor nosso, Teu é o louvor».",
+   "latin": "Sami‘allahu liman hamidah. Rabbana lakal-hamd"
+  },
+  "sujood": {
+   "name": "Sujud (prostração)",
+   "hint": "Estás bem direito. Agora desce até ao chão.",
+   "more": "A testa, o nariz, as mãos, os joelhos e os dedos dos pés tocam no chão.",
+   "hint2": "Há dois em cada rak‘ah.",
+   "more2": "Desce outra vez, como da vez anterior.",
+   "said": "«Glória ao meu Senhor, o Altíssimo». Diz-se três vezes.",
+   "latin": "Subhana rabbiyal-a‘la"
+  },
+  "jalsa": {
+   "name": "Sentado entre os dois sujud",
+   "hint": "Há um pequeno descanso antes de voltar a descer.",
+   "more": "Levanta a cabeça e senta-te um momento.",
+   "said": "«Meu Senhor, perdoa-me».",
+   "latin": "Rabbighfir li"
+  },
+  "tashahhud": {
+   "name": "Sentado para o tashahhud",
+   "hint1": "Já são duas rak‘ahs. Há algo antes da terceira.",
+   "more1": "Senta-te e recita as palavras que começam por «At-tahiyyatu lillah».",
+   "hint": "Essa foi a última rak‘ah, mas a oração ainda não acabou.",
+   "more": "Senta-te e recita as palavras que começam por «At-tahiyyatu lillah».",
+   "said1": "O tashahhud. Depois levanta-te para a terceira rak‘ah.",
+   "said": "O tashahhud, depois as bênçãos sobre o Profeta ﷺ e depois uma súplica.",
+   "latin": "At-tahiyyatu lillah…"
+  },
+  "salam": {
+   "name": "Salam",
+   "hint": "Só falta uma coisa.",
+   "more": "Vira a cabeça para a direita e depois para a esquerda.",
+   "said": "«A paz e a misericórdia de Allah estejam convosco». Para a direita e depois para a esquerda.",
+   "latin": "As-salamu ‘alaykum wa rahmatullah"
+  },
+  "rakat": {
+   "name": "Uma rak‘ah inteira",
+   "hint": "Ainda há uma rak‘ah para rezar.",
+   "more": "Já conheces estes seis passos. Coloca-os todos de uma vez.",
+   "said": "De pé, ruku, levantar, sujud, sentado, sujud.",
+   "latin": ""
+  }
+ }
+}

@@ -1,0 +1,146 @@
+{
+ "title": "The Bridge of Salaah",
+ "close": "Close",
+ "start_text": "Every step of the prayer is a stone in the bridge. Lay them in order and cross to the mosque.",
+ "modes": {
+  "build": {
+   "name": "Build it",
+   "text": "Choose the next step, with hints."
+  },
+  "find": {
+   "name": "Find the mistake",
+   "text": "One step is wrong. Can you spot it?"
+  },
+  "memory": {
+   "name": "From memory",
+   "text": "Every step, with no hints."
+  }
+ },
+ "rakaat": "How many rakaat?",
+ "who": "Whose pictures?",
+ "boy": "Boy",
+ "girl": "Girl",
+ "rakat": "Rakat {n}",
+ "count": "{n} rakaat",
+ "go_on": "Carry on",
+ "new": "New game",
+ "more": "Another hint",
+ "hello": "Choose a game on the small screen.",
+ "go": {
+  "build": "Tap the card that comes next.",
+  "find": "Slide to walk along the bridge. Tap the first step that is wrong.",
+  "memory": "Tap the card that comes next."
+ },
+ "ask": {
+  "build": "What comes next?",
+  "find": "Which step is wrong?",
+  "memory": "What comes next?"
+ },
+ "right": "Yes! {step}",
+ "not_that": "Not yet. Look at the hint and try again.",
+ "not_that_memory": "Not that one. Try again.",
+ "too_soon": "Everything is right up to here. Look further on.",
+ "too_far": "The mistake comes before this step.",
+ "found": "You found it!",
+ "missing": "{step} was missing here.",
+ "extra": "{step} was here once too often.",
+ "swap": "These two had changed places: {step} and {other}.",
+ "next": "Next",
+ "last": "You laid",
+ "said": "What is said",
+ "progress": "{n} of {total}",
+ "map": "The prayer so far",
+ "map_find": "Bridge {n} of {total}",
+ "watch": "Now watch the whole prayer.",
+ "end": {
+  "build": "You built the prayer!",
+  "find": "You found every mistake!",
+  "memory": "You know the prayer by heart!"
+ },
+ "end_text": "{n} rakaat, from the first takbir to the salaam.",
+ "stars": "Stars: {n} of {total}",
+ "star_help": "A star means you got it at the first try.",
+ "find_hints": [
+  "Walk along the bridge and say each step to yourself.",
+  "Look in rakat {n}."
+ ],
+ "kind": {
+  "missing": "A step is missing.",
+  "extra": "There is one step too many.",
+  "swap": "Two steps have changed places."
+ },
+ "steps": {
+  "takbir": {
+   "name": "Opening takbir",
+   "hint": "How does every prayer begin?",
+   "more": "Raise both hands and say it for the first time.",
+   "said": "“Allah is the Greatest.”",
+   "latin": "Allāhu akbar"
+  },
+  "qiyam": {
+   "name": "Standing",
+   "hint1": "The prayer has begun. Now it is time to recite.",
+   "more1": "Stand with the hands folded.",
+   "hint": "This rakat is complete, and there is another to pray.",
+   "more": "Stand up again and recite.",
+   "said1": "The opening du‘a, then Surah al-Fatihah and another surah.",
+   "said": "Surah al-Fatihah, then another surah.",
+   "said3": "Surah al-Fatihah. In a sunnah prayer, another surah too.",
+   "latin": ""
+  },
+  "ruku": {
+   "name": "Ruku (bowing)",
+   "hint": "The recitation is finished. What comes after it?",
+   "more": "Bend forward, with the hands on the knees and the back straight.",
+   "said": "“Glory be to my Lord, the Almighty.” Said three times.",
+   "latin": "Subḥāna rabbiyal-‘aẓīm"
+  },
+  "itidal": {
+   "name": "Standing up from ruku",
+   "hint": "Do not go straight down yet.",
+   "more": "Straighten the back, with the arms at the sides.",
+   "said": "“Allah hears those who praise Him. Our Lord, praise is Yours.”",
+   "latin": "Sami‘allāhu liman ḥamidah. Rabbanā lakal-ḥamd"
+  },
+  "sujood": {
+   "name": "Sujood (prostration)",
+   "hint": "You are standing up straight. Now go all the way down.",
+   "more": "The forehead, nose, hands, knees and toes touch the ground.",
+   "hint2": "There are two of these in every rakat.",
+   "more2": "Go down again, just like the time before.",
+   "said": "“Glory be to my Lord, the Most High.” Said three times.",
+   "latin": "Subḥāna rabbiyal-a‘lā"
+  },
+  "jalsa": {
+   "name": "Sitting between the two sujood",
+   "hint": "There is a short rest before going down again.",
+   "more": "Lift the head and sit for a moment.",
+   "said": "“My Lord, forgive me.”",
+   "latin": "Rabbighfir lī"
+  },
+  "tashahhud": {
+   "name": "Sitting for the tashahhud",
+   "hint1": "Two rakaat are done. Something comes before the third.",
+   "more1": "Sit, and recite the words that begin “At-taḥiyyātu lillāh”.",
+   "hint": "That was the last rakat, but the prayer is not over yet.",
+   "more": "Sit, and recite the words that begin “At-taḥiyyātu lillāh”.",
+   "said1": "The tashahhud. Then stand up for the third rakat.",
+   "said": "The tashahhud, then the salawat upon the Prophet ﷺ, then a du‘a.",
+   "latin": "At-taḥiyyātu lillāh…"
+  },
+  "salam": {
+   "name": "Salaam",
+   "hint": "Only one thing is left.",
+   "more": "Turn the head to the right, and then to the left.",
+   "said": "“Peace be upon you, and the mercy of Allah.” To the right, then to the left.",
+   "latin": "As-salāmu ‘alaykum wa raḥmatullāh"
+  },
+  "rakat": {
+   "name": "A whole rakat",
+   "hint": "There is still a rakat to pray.",
+   "more": "You know these six steps. Lay them all at once.",
+   "said": "Standing, ruku, standing up, sujood, sitting, sujood.",
+   "latin": ""
+  }
+ }
+}

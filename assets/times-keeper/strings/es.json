@@ -1,0 +1,109 @@
+{
+ "title": "El guardián del tiempo",
+ "close": "Cerrar",
+ "back": "Continuar",
+ "found": "{n} de {total}",
+ "start_text": "Mucho antes de que hubiera relojes, las mezquitas tenían un guardián del tiempo. De día miraba el sol y la sombra de un palo. De noche miraba el cielo. Ahora te toca a ti.",
+ "modes": {
+  "set": {
+   "name": "Pon el cielo",
+   "text": "Mueve el sol al comienzo de cada oración."
+  },
+  "read": {
+   "name": "Lee el cielo",
+   "text": "Mira el cielo y di de qué oración es la hora."
+  },
+  "keep": {
+   "name": "Cuida el día",
+   "text": "Mira pasar el día de hoy y llama a cada oración a su hora."
+  }
+ },
+ "go_on": "Continuar",
+ "new": "Nueva partida",
+ "more": "Otra pista",
+ "hello": "Elige un juego en la pantalla pequeña.",
+ "go": {
+  "set": "Desliza el dedo a la izquierda o a la derecha para mover el sol.",
+  "read": "Mira la luz y la sombra. Luego toca un farol.",
+  "keep": "El día va pasando. Mira la sombra y la luz."
+ },
+ "ask": {
+  "set": "Mueve el sol al comienzo de {prayer}",
+  "read": "¿De qué oración es la hora?",
+  "keep": "Llama a la oración cuando empiece {prayer}"
+ },
+ "call": "Llamar a la oración",
+ "right": "¡Sí! {prayer} ha empezado.",
+ "right_read": "¡Sí! Es la hora de {prayer}.",
+ "star": "¡Sí! Justo al comienzo de {prayer}.",
+ "not_that": "Esa no. Lee la pista y mira otra vez.",
+ "now": {
+  "night": "Todavía es de noche. La primera luz aún no ha llegado.",
+  "morning": "El sol ha salido, así que Fajr ha terminado. Dhuhr aún no ha empezado.",
+  "fajr": "Este cielo es de Fajr.",
+  "dhuhr": "Este cielo es de Dhuhr.",
+  "asr": "Este cielo es de Asr.",
+  "maghrib": "Este cielo es de Maghrib.",
+  "isha": "Este cielo es de Isha."
+ },
+ "not_yet": "Todavía no. Mira un poco más.",
+ "missed": "{prayer} ya ha empezado, así que el sol ha retrocedido un poco. Inténtalo otra vez.",
+ "look": "Qué hay que buscar",
+ "today": "Hoy empieza a las {time}.",
+ "fard": "{n} rak‘as obligatorias",
+ "end": {
+  "set": "¡Has puesto el día entero!",
+  "read": "¡Sabes leer el cielo!",
+  "keep": "¡Has cuidado el día!"
+ },
+ "end_text": "Cinco oraciones, desde la primera luz hasta que el cielo está oscuro.",
+ "stars": "Estrellas: {n} de {total}",
+ "star_help": "Una estrella significa que acertaste a la primera, justo al comienzo de su hora.",
+ "star_help_read": "Una estrella significa que acertaste a la primera.",
+ "watch": "Mira pasar el día entero.",
+ "way": {
+  "n": "Norte",
+  "e": "Este",
+  "s": "Sur",
+  "w": "Oeste"
+ },
+ "shadow": "La sombra ahora, vista desde arriba",
+ "no_shadow": "No hay sol, así que no hay sombra",
+ "ring_noon": "Su largo al mediodía",
+ "ring_asr": "Aquí empieza Asr",
+ "read_hint": "Mira tres cosas: la luz, el lado del cielo de donde viene y la sombra del palo.",
+ "prayers": {
+  "fajr": {
+   "name": "Fajr",
+   "sign": "Una fina franja de luz se extiende por el borde del cielo, al este.",
+   "more": "Casi todo el cielo sigue oscuro y el sol no ha salido.",
+   "fact": "Fajr empieza con la primera luz verdadera y termina cuando el sol empieza a salir."
+  },
+  "dhuhr": {
+   "name": "Dhuhr",
+   "sign": "El sol acaba de pasar su punto más alto.",
+   "more": "La sombra está en su punto más corto y empieza a pasar del círculo pequeño.",
+   "fact": "Dhuhr empieza cuando el sol comienza a bajar de su punto más alto. Los viernes se reza Jumu‘a a esta hora."
+  },
+  "asr": {
+   "name": "Asr",
+   "sign": "El sol está más bajo y la sombra se ha hecho larga.",
+   "more1": "La punta de la sombra ha llegado al gran círculo dorado: su largo del mediodía más el largo del palo.",
+   "more2": "La punta de la sombra ha llegado al gran círculo dorado: su largo del mediodía más dos veces el largo del palo.",
+   "fact1": "Asr empieza cuando una sombra ha crecido lo que mide el objeto que la hace. En la escuela hanafí es el doble.",
+   "fact2": "En la escuela hanafí, Asr empieza cuando una sombra ha crecido el doble de lo que mide el objeto. Otras escuelas dicen una vez."
+  },
+  "maghrib": {
+   "name": "Maghrib",
+   "sign": "El sol se ha ido por completo bajo el borde del cielo.",
+   "more": "El oeste brilla en naranja y rojo, pero ya no se ve nada del sol.",
+   "fact": "Maghrib empieza en cuanto se pone el sol. Su tiempo es corto, por eso se reza pronto."
+  },
+  "isha": {
+   "name": "Isha",
+   "sign": "El último resplandor se ha ido del oeste.",
+   "more": "Todo el cielo está oscuro y las estrellas brillan.",
+   "fact": "Isha empieza cuando se ha ido el crepúsculo. La noche está tranquila y las oraciones del día están completas."
+  }
+ }
+}

@@ -1,0 +1,146 @@
+{
+ "title": "Le pont de la prière",
+ "close": "Fermer",
+ "start_text": "Chaque étape de la prière est une pierre du pont. Pose-les dans l’ordre et traverse jusqu’à la mosquée.",
+ "modes": {
+  "build": {
+   "name": "Construis",
+   "text": "Choisis l’étape suivante, avec des indices."
+  },
+  "find": {
+   "name": "Trouve l’erreur",
+   "text": "Une étape est fausse. La vois-tu ?"
+  },
+  "memory": {
+   "name": "De mémoire",
+   "text": "Toutes les étapes, sans indice."
+  }
+ },
+ "rakaat": "Combien de rak‘as ?",
+ "who": "Quelles images ?",
+ "boy": "Garçon",
+ "girl": "Fille",
+ "rakat": "Rak‘a {n}",
+ "count": "{n} rak‘as",
+ "go_on": "Continuer",
+ "new": "Nouvelle partie",
+ "more": "Autre indice",
+ "hello": "Choisis un jeu sur le petit écran.",
+ "go": {
+  "build": "Touche la carte qui vient ensuite.",
+  "find": "Glisse pour marcher sur le pont. Touche la première étape fausse.",
+  "memory": "Touche la carte qui vient ensuite."
+ },
+ "ask": {
+  "build": "Qu’est-ce qui vient ensuite ?",
+  "find": "Quelle étape est fausse ?",
+  "memory": "Qu’est-ce qui vient ensuite ?"
+ },
+ "right": "Oui ! {step}",
+ "not_that": "Pas encore. Regarde l’indice et réessaie.",
+ "not_that_memory": "Pas celle-là. Réessaie.",
+ "too_soon": "Tout est juste jusqu’ici. Regarde plus loin.",
+ "too_far": "L’erreur est avant cette étape.",
+ "found": "Tu l’as trouvée !",
+ "missing": "Il manquait ici : {step}.",
+ "extra": "{step} était ici une fois de trop.",
+ "swap": "Ces deux étapes avaient échangé leurs places : {step} et {other}.",
+ "next": "Suivant",
+ "last": "Tu as posé",
+ "said": "Ce que l’on dit",
+ "progress": "{n} sur {total}",
+ "map": "La prière jusqu’ici",
+ "map_find": "Pont {n} sur {total}",
+ "watch": "Regarde maintenant toute la prière.",
+ "end": {
+  "build": "Tu as construit la prière !",
+  "find": "Tu as trouvé toutes les erreurs !",
+  "memory": "Tu connais la prière par cœur !"
+ },
+ "end_text": "{n} rak‘as, du premier takbir au salam.",
+ "stars": "Étoiles : {n} sur {total}",
+ "star_help": "Une étoile veut dire : réussi du premier coup.",
+ "find_hints": [
+  "Marche sur le pont et dis chaque étape pour toi.",
+  "Regarde dans la rak‘a {n}."
+ ],
+ "kind": {
+  "missing": "Il manque une étape.",
+  "extra": "Il y a une étape de trop.",
+  "swap": "Deux étapes ont échangé leurs places."
+ },
+ "steps": {
+  "takbir": {
+   "name": "Takbir d’ouverture",
+   "hint": "Comment commence chaque prière ?",
+   "more": "Lève les deux mains et dis-le pour la première fois.",
+   "said": "« Allah est le Plus Grand. »",
+   "latin": "Allahou akbar"
+  },
+  "qiyam": {
+   "name": "Debout",
+   "hint1": "La prière a commencé. C’est le moment de réciter.",
+   "more1": "Tiens-toi debout, les mains croisées.",
+   "hint": "Cette rak‘a est finie, et il en reste une à prier.",
+   "more": "Relève-toi et récite.",
+   "said1": "L’invocation d’ouverture, puis la sourate al-Fatiha et une autre sourate.",
+   "said": "La sourate al-Fatiha, puis une autre sourate.",
+   "said3": "La sourate al-Fatiha. Dans une prière surérogatoire, une autre sourate aussi.",
+   "latin": ""
+  },
+  "ruku": {
+   "name": "Roukou‘ (inclinaison)",
+   "hint": "La récitation est finie. Qu’est-ce qui vient après ?",
+   "more": "Penche-toi en avant, les mains sur les genoux et le dos droit.",
+   "said": "« Gloire à mon Seigneur, l’Immense. » Dit trois fois.",
+   "latin": "Soubhana rabbiyal-‘adhim"
+  },
+  "itidal": {
+   "name": "Se relever du roukou‘",
+   "hint": "Ne descends pas encore tout de suite.",
+   "more": "Redresse le dos, les bras le long du corps.",
+   "said": "« Allah entend ceux qui Le louent. Notre Seigneur, à Toi la louange. »",
+   "latin": "Sami‘allahou liman hamidah. Rabbana lakal-hamd"
+  },
+  "sujood": {
+   "name": "Soujoud (prosternation)",
+   "hint": "Tu es bien droit. Maintenant, descends jusqu’en bas.",
+   "more": "Le front, le nez, les mains, les genoux et les orteils touchent le sol.",
+   "hint2": "Il y en a deux dans chaque rak‘a.",
+   "more2": "Redescends, comme la fois d’avant.",
+   "said": "« Gloire à mon Seigneur, le Très-Haut. » Dit trois fois.",
+   "latin": "Soubhana rabbiyal-a‘la"
+  },
+  "jalsa": {
+   "name": "Assis entre les deux soujoud",
+   "hint": "Il y a un court repos avant de redescendre.",
+   "more": "Relève la tête et assieds-toi un instant.",
+   "said": "« Mon Seigneur, pardonne-moi. »",
+   "latin": "Rabbighfir li"
+  },
+  "tashahhud": {
+   "name": "Assis pour le tachahhoud",
+   "hint1": "Deux rak‘as sont faites. Quelque chose vient avant la troisième.",
+   "more1": "Assieds-toi et récite les paroles qui commencent par « At-tahiyyatou lillah ».",
+   "hint": "C’était la dernière rak‘a, mais la prière n’est pas encore finie.",
+   "more": "Assieds-toi et récite les paroles qui commencent par « At-tahiyyatou lillah ».",
+   "said1": "Le tachahhoud. Puis relève-toi pour la troisième rak‘a.",
+   "said": "Le tachahhoud, puis la prière sur le Prophète ﷺ, puis une invocation.",
+   "latin": "At-tahiyyatou lillah…"
+  },
+  "salam": {
+   "name": "Salam",
+   "hint": "Il ne reste qu’une seule chose.",
+   "more": "Tourne la tête à droite, puis à gauche.",
+   "said": "« Que la paix et la miséricorde d’Allah soient sur vous. » À droite, puis à gauche.",
+   "latin": "As-salamou ‘alaykoum wa rahmatoullah"
+  },
+  "rakat": {
+   "name": "Une rak‘a entière",
+   "hint": "Il reste encore une rak‘a à prier.",
+   "more": "Tu connais ces six étapes. Pose-les toutes d’un coup.",
+   "said": "Debout, roukou‘, redressement, soujoud, assis, soujoud.",
+   "latin": ""
+  }
+ }
+}

@@ -1658,8 +1658,7 @@ class TheChallengeScreensOf325Test(unittest.TestCase):
         from salaah.render import Fonts
         self.assertEqual(Fonts.arabic("noto"), Fonts.for_panel("باہر جائیں"))
         self.assertNotEqual(Fonts.arabic("noto"), Fonts.for_panel("Exit"))
-        for name in ("build_the_salaah", "journey_jigsaw", "pillar_match", "prayer_day_journey",
-                     "qibla_quest", "mosque_maze", "light_letters"):
+        for name in ("journey_jigsaw", "qibla_quest", "mosque_maze", "light_letters"):
             code = (Path(__file__).parent.parent / "salaah" / f"{name}.py").read_text()
             self.assertNotIn("Fonts.for_text(", code, name)
         for lang, there in (("ur", True), ("en", False)):
@@ -2085,43 +2084,7 @@ class TheSoundsInTheOtherGamesOf328Test(unittest.TestCase):
             self.assertEqual(1, len(self.heard))
             g.waiting.stop()
 
-    def test_build_the_salaah_says_wrong_right_and_ends_with_the_jingle(self):
-        w, g = self.game("build")
-        game = g.game
 
-        def pair(fits):
-            return next((t, s) for t in range(len(game.tray)) for s in range(len(game.row))
-                        if not game.placed(t) and game.slots[s] is None and game.accepts(t, s) == fits)
-
-        self.forget()
-        g._drop(*pair(False))
-        self.assertEqual(["wrong"], self.heard)
-        while True:
-            self.forget()
-            g._drop(*pair(True))
-            g.clearing.stop()
-            if game.done:
-                break
-            self.assertEqual(["right"], self.heard)
-            if game.board_done:
-                g.moving_on.stop()
-                g._next_board()
-        self.assertEqual(["jingle"], self.heard)
-
-    def test_pillar_match_says_wrong_right_and_ends_with_the_jingle(self):
-        w, g = self.game("pillars")
-        game = g.game
-        self.forget()
-        g._drop(next(n for n in range(5) if n not in game.correct_pillars))
-        self.assertEqual(["wrong"], self.heard)
-        while not game.done:
-            self.forget()
-            g._drop(game.correct)
-            self.assertEqual(["right"], self.heard)
-            g._advance.stop()
-            self.forget()
-            g._next()
-        self.assertEqual(["jingle"], self.heard)
 
     def test_the_journey_sounds_for_each_thing_picked_up_and_ends_with_the_jingle(self):
         w, g = self.game("mosque")
@@ -18326,33 +18289,6 @@ class TheGameMenusOf274Test(unittest.TestCase):
     def y(self, screen, widget):
         return widget.mapTo(screen.companion, QtCore.QPoint(0, 0)).y()
 
-    def test_journey_answers_are_spaced_equally_and_use_the_room(self):
-        """"the options are too close together, they should be spaced vertically apart
-        equally ... make use of the available screen possible." Every level, because the
-        number of answers changes with it."""
-        w = self.window()
-        screen = self.game(w, "game")
-        for level in range(3):
-            with self.subTest(level=level):
-                if level:
-                    screen.cycle_difficulty()
-                self.assertEqual(level, screen.game.difficulty)
-                screen.retell()
-                settle(10)
-                shown = [b for b in screen.answers if b.isVisibleTo(screen.companion)]
-                self.assertGreaterEqual(len(shown), 2)
-                tops = [self.y(screen, b) for b in shown]
-                gaps = [tops[i + 1] - (tops[i] + shown[i].height()) for i in range(len(shown) - 1)]
-                self.assertLessEqual(max(gaps) - min(gaps), 2, f"uneven gaps {gaps}")
-                self.assertGreater(min(gaps), w.side_px(22) * 2,
-                                   f"the answers are still bunched: {gaps}")
-                # THE ROOM ABOVE THE FIRST AND BELOW THE LAST MATCH TOO. A hidden answer's gap
-                # left behind shows only here -- as twice the room under the last answer --
-                # and a sabotage that left them passed the checks above.
-                box = screen.answer_box
-                top = self.y(screen, shown[0]) - self.y(screen, box)
-                bottom = (self.y(screen, box) + box.height()) - (tops[-1] + shown[-1].height())
-                self.assertLessEqual(abs(top - bottom), 2, f"above {top}, below {bottom}")
 
     def test_jigsaw_name_above_picture_and_level_in_its_place(self):
         """"move the name of the jigsaw game above the picture and move difficulty level
@@ -18380,75 +18316,8 @@ class TheGameMenusOf274Test(unittest.TestCase):
         self.assertLessEqual(abs(above - below), 2, f"above {above}, below {below}")
         self.assertGreaterEqual(below, w.side_px(40), f"the buttons are still crowding it: {below}")
 
-    def test_build_rakaat_boxes_sit_centred_with_room_above_and_below(self):
-        w = self.window()
-        screen = self.game(w, "build")
-        first = next(iter(screen.level_buttons.values()))
-        above_item = screen.said
-        above = self.y(screen, first) - (self.y(screen, above_item) + above_item.height())
-        below = self.y(screen, screen.new_button) - (self.y(screen, first) + first.height())
-        self.assertLessEqual(abs(above - below), 2, f"above {above}, below {below}")
-        self.assertGreaterEqual(below, w.side_px(40), f"the buttons are still crowding it: {below}")
-        self.assertGreaterEqual(above, w.side_px(40), f"the picture is crowding it: {above}")
 
-    def test_build_shows_the_board_as_pictures_not_a_numbered_list(self):
-        """"instead of having it displayed as a list 1. Stand, it should instead be smaller
-        pictures of the salaah" -- "take the postures from the main screen game"."""
-        from salaah.build_the_salaah import PostureStrip, asset_for
-        w = self.window()
-        screen = self.game(w, "build")
-        texts = [x.text() for x in screen.companion.findChildren(QtWidgets.QLabel)]
-        self.assertFalse([t for t in texts if t.startswith("1.")], f"the numbered list is back: {texts}")
-        strip = screen.sequence
-        self.assertIsInstance(strip, PostureStrip)
-        game = screen.game
-        self.assertEqual(game.rounds, len(strip.slots), "one cell per slot on the board")
-        tile = next(t for t in range(len(game.row)) if game.accepts(t, 0))
-        screen._drop(tile, 0)
-        settle()
-        placed = game.posture_in(0)
-        self.assertEqual(placed, strip.slots[0], "the strip did not fill as the board did")
-        asked = []
-        real = w.images.get
-        w.images.get = lambda path, size: (asked.append(str(path)), real(path, size))[1]
-        strip.repaint()
-        self.assertTrue(any(str(asset_for(placed)).split("/")[-1] in a for a in asked),
-                        "the strip did not draw the board's own picture for the posture")
-        gap = w.side_px(PostureStrip.GAP)
-        for cell in strip.cells():
-            self.assertLessEqual(cell.right(), strip.width() + 1, "a cell runs off the panel")
-            # BIG ENOUGH TO TELL APART: never more than four to a row. A strip that put all
-            # seven in one line passed the edge check above.
-            self.assertGreaterEqual(cell.width(), (strip.width() - 3 * gap) / 4 - 1,
-                                    "the pictures are too small to tell apart")
 
-    def test_pillar_progress_bigger_and_lower_and_the_name_under_the_picture(self):
-        """"get rid of first try text ... make 1/17 text bigger and move down where first
-        try text was. also move the name of the hint icon to directly below the picture and
-        move hint text slightly upwards." """
-        from salaah.pillar_match import PROGRESS_SIZE
-        w = self.window()
-        screen = self.game(w, "pillars")
-        # As DRAWN -- QFontInfo of the label after the stylesheet has had its say. The first
-        # attempt at this set a font the stylesheet then overrode, and asserting on the font
-        # that was asked for would have passed it.
-        drawn = QtGui.QFontInfo(screen.progress.font()).pixelSize()
-        status = QtGui.QFontInfo(screen.question.font()).pixelSize()
-        self.assertEqual(w.side_px(PROGRESS_SIZE), drawn)
-        self.assertGreater(drawn, status, "1 / 17 is no bigger than the lines it sat among")
-        gap = self.y(screen, screen.progress) - (self.y(screen, screen.title) + screen.title.height())
-        self.assertGreater(gap, w.side_px(20), "1 / 17 did not move down")
-        # The picture's frame is no taller than the picture needs -- otherwise the name can be
-        # "directly under" an empty band, which is what passed a sabotage of the sizing.
-        preview = screen.preview
-        self.assertLessEqual(preview.height(), preview.heightForWidth(preview.width()) + 1,
-                             "the picture's frame is stretched; the picture floats in it")
-        under = self.y(screen, screen.item_name) - (self.y(screen, screen.preview)
-                                                    + screen.preview.height())
-        self.assertLessEqual(under, w.side_px(12), f"the name is {under}px below the picture")
-        above_buttons = self.y(screen, screen.new_button) - (self.y(screen, screen.feedback)
-                                                            + screen.feedback.height())
-        self.assertGreater(above_buttons, w.side_px(20), "the hint did not move up off the buttons")
 
 
 class TheFrontDoorIsOneFilmTest(unittest.TestCase):
@@ -23960,249 +23829,6 @@ class JourneyJigsawPicturesTest(unittest.TestCase):
             self.assertFalse(Screen.playable(Path(empty)))
 
 
-class PrayerDayJourneyTest(unittest.TestCase):
-    """Two games in one screen: name the prayer from its sky, and put the day in order.
-
-    REPLACES the tests of game.py, the Prayer-Time Sky, which this retires. Same reasoning as
-    the jigsaw above.
-    """
-
-    def game(self):
-        from salaah.prayer_day_journey import Rules
-        return Rules(shuffle=lambda cards: None)
-
-    def test_naming_asks_about_each_of_the_five_prayers_once(self):
-        from salaah.prayer_day_journey import SCENES
-        g = self.game()
-        self.assertEqual(g.mode, g.NAME)
-        self.assertEqual(tuple(g.sequence), SCENES)
-        self.assertEqual(len(set(g.sequence)), 5)
-
-    def test_the_three_levels_offer_three_four_and_five_answers(self):
-        g = self.game()
-        counts = [len(g.choices)]
-        for _ in range(2):
-            g.cycle_difficulty()
-            counts.append(len(g.choices))
-        self.assertEqual(counts, [3, 4, 5])
-
-    def test_a_right_answer_scores_once_however_many_times_it_is_pressed(self):
-        g = self.game()
-        right = g.choices.index(g.answer_key)
-        self.assertEqual(g.answer(right), "answered")
-        self.assertTrue(g.right)
-        self.assertEqual(g.score, 1)
-        self.assertEqual(g.answer(right), "nothing")
-        self.assertEqual(g.score, 1)
-
-    def test_a_wrong_answer_costs_nothing(self):
-        """Deliberate, and worth a test so it cannot drift: this is a five-year-old's game and
-        a wrong press should not take anything away."""
-        g = self.game()
-        wrong = next(i for i, key in enumerate(g.choices) if key != g.answer_key)
-        self.assertEqual(g.answer(wrong), "answered")
-        self.assertFalse(g.right)
-        self.assertEqual(g.score, 0)
-
-    def test_the_five_rounds_finish_only_when_the_last_one_is_moved_on_from(self):
-        g = self.game()
-        for number in range(5):
-            g.answer(g.choices.index(g.answer_key))
-            moved = g.next_round()
-            if number < 4:
-                self.assertEqual(moved, "next")
-                self.assertFalse(g.done)
-            else:
-                self.assertEqual(moved, "complete")
-                self.assertTrue(g.done)
-        self.assertEqual(g.score, 5)
-
-    def test_ordering_starts_out_of_order_at_three_four_and_five_scenes(self):
-        g = self.game()
-        g.cycle_mode()
-        self.assertEqual(g.mode, g.ORDER)
-        self.assertNotEqual(g.order, g.target)
-        self.assertFalse(g.done)
-        lengths = [len(g.order)]
-        for _ in range(2):
-            g.cycle_difficulty()
-            lengths.append(len(g.order))
-        self.assertEqual(lengths, [3, 4, 5])
-
-    def test_two_touches_swap_two_scenes(self):
-        g = self.game()
-        g.cycle_mode()
-        before = list(g.order)
-        self.assertEqual(g.tap_order(0), "selected")
-        g.tap_order(1)
-        self.assertEqual(g.order[0], before[1])
-        self.assertEqual(g.order[1], before[0])
-        self.assertEqual(g.moves, 1)
-
-    def test_the_order_can_be_finished_at_every_level(self):
-        g = self.game()
-        g.cycle_mode()
-        for level in range(3):
-            if level:
-                g.cycle_difficulty()
-            for wanted in range(len(g.target)):
-                where = g.order.index(g.target[wanted])
-                if where != wanted:
-                    g.tap_order(wanted)
-                    g.tap_order(where)
-            self.assertTrue(g.done, f"level {level} could not be finished")
-
-    def test_the_ring_cannot_play_this_any_more(self):
-        """REPLACES test_the_ring_can_do_what_a_touch_can, which asked for the opposite.
-
-        Harry, 17 November 2026: "the prayer day journey is still enabled for ring control,
-        disable it, touch only and space answers apart slightly."
-
-        Both halves of the ring are gone from the rules -- step(), which moved the highlight
-        on by one, and press(), which acted on wherever it had got to -- so this asks that
-        they are not there rather than that they do nothing. A method kept and neutered is a
-        method somebody wires back up.
-        """
-        from salaah.prayer_day_journey import Rules
-        for gone in ("step", "press"):
-            with self.subTest(gone):
-                self.assertFalse(hasattr(Rules, gone),
-                                 f"Rules.{gone} is still there: the ring can still play this")
-
-    def test_nothing_moves_the_highlight_on_its_own(self):
-        """The timer that walked it round the answers every 1.35 seconds. With the ring gone
-        it would be a thing to wait for rather than a thing to use, and it would keep a Pi
-        repainting a panel nobody is pressing."""
-        from salaah.prayer_day_journey import Screen
-        w = self.window()
-        w.open_a_game("game")
-        settle()
-        screen = w.games["game"]
-        self.assertFalse(hasattr(screen, "_scan"), "the scanning timer is still there")
-        self.assertFalse(hasattr(Screen, "CYCLE"), "the scanning interval is still there")
-        running = [t for t in screen.findChildren(QtCore.QTimer) if t.isActive()]
-        self.assertEqual([], running,
-                         f"something is still ticking on this screen: {running}")
-
-    def test_the_ring_only_leaves(self):
-        """BACK still works, as it does from every other game -- the ring is not dead on this
-        screen, only the playing of it. The same arrangement build_the_salaah has."""
-        from salaah.buttons import BACK, NEXT
-        w = self.window()
-        w.open_a_game("game")
-        settle()
-        screen = w.games["game"]
-        left = []
-        screen.leave.connect(lambda: left.append(True))
-        before = (screen.game.at, screen.game.chosen, screen.game.locked)
-        screen.press(NEXT)
-        settle()
-        self.assertEqual(before, (screen.game.at, screen.game.chosen, screen.game.locked),
-                         "a ring press changed the game")
-        self.assertEqual([], left, "a ring press left the game")
-        screen.press(BACK)
-        settle()
-        self.assertEqual([True], left, "BACK no longer leaves the prayer day")
-
-    def test_no_answer_is_marked_before_anybody_touches_one(self):
-        """The lapis border marked where the ring's highlight was resting. With the ring gone
-        it marked the first answer from the moment the round opened -- an edge drawn round one
-        of five answers, meaning nothing, for a child to read as a hint."""
-        w = self.window()
-        w.open_a_game("game")
-        settle()
-        panel = w.games["game"].companion
-        panel.resize(1080, 1920)
-        settle()
-        marked = [b.text() for b in panel.findChildren(QtWidgets.QPushButton, "answerButton")
-                  if b.isVisible() and b.property("answerState") not in (None, "idle")]
-        self.assertEqual([], marked, f"{marked} is marked before anything has been pressed")
-
-    def test_the_answers_are_spaced_apart(self):
-        """"space answers apart slightly". The gap is the panel's own, not whatever the layout
-        had left over, so it is asked of the layout rather than measured off a screenshot."""
-        from salaah.prayer_day_journey import ANSWER_GAP
-        w = self.window()
-        w.open_a_game("game")
-        settle()
-        screen = w.games["game"]
-        self.assertGreaterEqual(ANSWER_GAP, 20,
-                                "the answers are back to the gap they had before 2.44")
-        self.assertEqual(w.side_px(ANSWER_GAP), screen.answer_box.layout().spacing(),
-                         "the answer box is not using the gap it was given")
-
-    def window(self):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(1080, 1920)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        return w
-
-    def test_the_five_skies_are_installed_and_the_game_is_not_offered_without_them(self):
-        import tempfile
-        from salaah.prayer_day_journey import ASSETS, SCENES, Screen
-        root = Path(__file__).resolve().parent.parent / "assets"
-        # Through the module's own map, not by guessing the file name from the scene. They do
-        # not match: the midday prayer is dhuhr here and the drawing is prayer-day-zuhr.png,
-        # because Harry names it Zuhr, which is the same word. A test that built the name
-        # would have reported a missing picture that is sitting right there.
-        self.assertEqual(set(ASSETS), set(SCENES))
-        for scene in SCENES:
-            self.assertTrue((root / "children" / ASSETS[scene]).is_file(),
-                            f"no picture for {scene}")
-        self.assertTrue(Screen.playable(root))
-        with tempfile.TemporaryDirectory() as empty:
-            self.assertFalse(Screen.playable(Path(empty)))
-
-    def test_the_skies_are_full_size_and_tell_each_other_apart(self):
-        """REDRAWN after 1.97, and again at 2.43.
-
-        THE COLOUR CLAUSE IS NOW THE OPPOSITE OF WHAT IT WAS. Up to 2.42 this asked for no
-        colour at all: the mat's every other drawing was monochrome and three of the 1.97 set
-        carried real colour, so a redraw that quietly arrived in colour read as odd beside the
-        rest. Harry replaced them with watercolours at 2.43 and the rest of the mat with them,
-        so the odd one out would now be a grey sky.
-
-        What the GAME needs was never the monochrome -- it is that the five can be told apart,
-        because the question is which prayer a sky belongs to and the sky is the whole of the
-        answer. That was true of the greys and it is what is asked for here, which is a claim
-        worth making about either set: it would have caught two skies drawn the same long
-        before anybody noticed a child could not answer.
-
-        Measured on the top third, which is sky in all five, as the distance between their
-        average colours. Isha's night and Zuhr's noon are 497 apart; the closest pair, Zuhr and
-        Asr -- both blue daylight -- are 55, and that is the number with the least room in it.
-
-        The full size is pinned for the same reason it always was: a half-size picture does not
-        fail loudly, it is simply a bit blurry.
-        """
-        from PIL import Image
-        from salaah.prayer_day_journey import ASSETS as SCENE_FILES, SCENES
-        root = Path(__file__).resolve().parent.parent / "assets" / "children"
-        average = {}
-        for scene in SCENES:
-            with Image.open(root / SCENE_FILES[scene]) as picture:
-                size = picture.size
-                sky = picture.convert("RGB").crop((0, 0, size[0], size[1] // 3))
-            with self.subTest(scene):
-                self.assertEqual((1920, 1080), size, f"{scene} is {size}")
-            pixels = sky.resize((96, 54), Image.LANCZOS).tobytes()
-            bands = [pixels[i::3] for i in range(3)]
-            average[scene] = [sum(band) / len(band) for band in bands]
-        order = list(SCENES)
-        for i, one in enumerate(order):
-            for other in order[i + 1:]:
-                apart = sum(abs(a - b) for a, b in zip(average[one], average[other]))
-                with self.subTest(f"{one} vs {other}"):
-                    self.assertGreater(apart, 30,
-                                       f"{one} and {other} are the same sky to within "
-                                       f"{apart:.0f}: the game's question has two answers")
 
 
 class MosqueMazeTest(unittest.TestCase):
@@ -25247,7 +24873,7 @@ class TwoScreensAreMeasuredSeparatelyTest(unittest.TestCase):
         side_px still fails."""
         from salaah.qt import QtWidgets
         win = self.window(1920, 1200, panel=(1080, 1920))
-        for tile in ("mosque", "pillars", "jigsaw", "game", "build", "qiblaquest"):
+        for tile in ("mosque", "jigsaw", "qiblaquest"):
             win.open_a_game(tile)
             APP.processEvents()
             panel = win.games[tile].companion
@@ -26284,7 +25910,7 @@ class EveryGamePanelUsesTheSameTypeScaleTest(unittest.TestCase):
     def test_every_panels_title_is_the_same_size(self):
         win = self.window()
         sizes = {}
-        for tile in ("game", "mosque", "jigsaw", "pillars", "build", "qiblaquest"):
+        for tile in ("mosque", "jigsaw", "qiblaquest"):
             panel = self.panel(win, tile)
             title = panel.findChild(QtWidgets.QLabel, "gameTitle")
             if title is not None:
@@ -26297,7 +25923,7 @@ class EveryGamePanelUsesTheSameTypeScaleTest(unittest.TestCase):
         """The signature of the fault: a label on the 7in sized by the MAIN screen. At
         side_s 1.875 that is 24px where everything around it is 52 or 75."""
         win = self.window()
-        for tile in ("game", "mosque", "jigsaw", "pillars", "build", "qiblaquest"):
+        for tile in ("mosque", "jigsaw", "qiblaquest"):
             panel = self.panel(win, tile)
             for label in panel.findChildren(QtWidgets.QLabel):
                 if not label.isVisible() or not label.text().strip():
@@ -26307,40 +25933,7 @@ class EveryGamePanelUsesTheSameTypeScaleTest(unittest.TestCase):
                                        f"{tile}: {label.text()[:20]!r} is at the main "
                                        f"screen's size on the 7in panel")
 
-    def test_the_prayer_day_answers_are_spaced_equally_down_the_panel(self):
-        """REVERSED AT 2.74. This said the answers must be "a group not a column down the
-        panel" -- gaps no bigger than a button -- because they had once been strung out with
-        the hint stranded underneath. Harry, 9 December 2026: "the options are too close
-        together, they should be spaced vertically apart equally, a wrong press can be avoided
-        ... make use of the available screen possible." So the spare height is shared between
-        them, equally, and the hint stays above (the test below, unchanged). What is kept from
-        the old rule is that the gaps are EQUAL."""
-        win = self.window()
-        panel = self.panel(win, "game")
-        # The VISIBLE ones: five are built, one per prayer, and a round shows as many as its
-        # difficulty calls for.
-        answers = [b for b in panel.findChildren(QtWidgets.QPushButton, "answerButton")
-                   if b.isVisible()]
-        self.assertGreaterEqual(len(answers), 2, "no answers were on the panel to measure")
-        tops = sorted(b.mapTo(panel, QtCore.QPoint(0, 0)).y() for b in answers)
-        gaps = [b - a - answers[0].height() for a, b in zip(tops, tops[1:])]
-        self.assertLessEqual(max(gaps) - min(gaps), 2, f"the gaps are not equal: {gaps}")
-        self.assertGreater(min(gaps), answers[0].height() // 2,
-                           f"the answers are still bunched: gaps of {gaps}")
 
-    def test_the_hint_sits_above_the_answers(self):
-        """Read in the order a person uses it: what to look for, then the things to press."""
-        win = self.window()
-        panel = self.panel(win, "game")
-        hint = win.games["game"].feedback
-        answers = [b for b in panel.findChildren(QtWidgets.QPushButton, "answerButton")
-                   if b.isVisible()]
-        self.assertTrue(answers, "no answers were on the panel to measure")
-        bottom = hint.mapTo(panel, QtCore.QPoint(0, hint.height())).y()
-        for b in answers:
-            with self.subTest(b.text()):
-                self.assertGreaterEqual(b.mapTo(panel, QtCore.QPoint(0, 0)).y(), bottom,
-                                        "an answer sits above the hint")
 
 
 class TheStripIsTheMatsOwnThemeTest(unittest.TestCase):
@@ -26789,717 +26382,6 @@ class TheStripIsTheMatsOwnThemeTest(unittest.TestCase):
                                 f"on a {lang} mat the button cannot say where it goes")
 
 
-class PillarMatchTest(unittest.TestCase):
-    """Ten things dragged onto the five pillars they belong to.
-
-    REPLACES the Five Pillars Sorter, which asked the same question as a multiple-choice round
-    and is gone. The rules arrived with their own tests, which reached Rules by parsing the
-    module and exec-ing a few of its nodes so that no Qt binding was needed. That trick is not
-    needed here: this suite runs under offscreen Qt and imports the real module, so these
-    exercise the class the mat uses rather than a copy compiled out of the source text.
-    """
-
-    def game(self):
-        from salaah.pillar_match import Rules
-        return Rules(lambda values: None)          # pinned order, so a test can play it
-
-    def test_every_pillar_has_something_that_belongs_to_it(self):
-        """No pillar may be unreachable. It is no longer two each -- Harry's 2.37 set is
-        seventeen and they do not divide by five -- but a pillar with nothing that belongs
-        to it is a pillar a child can only ever be wrong about."""
-        from salaah.pillar_match import ITEMS, PILLARS
-        self.assertEqual(17, len(ITEMS))
-        reachable = {p: sum(p in i.pillars for i in ITEMS) for p in PILLARS}
-        self.assertEqual([], [p for p, n in reachable.items() if n == 0],
-                         f"a pillar nothing belongs to: {reachable}")
-
-    def test_the_things_and_the_pillars_they_belong_to_are_the_ones_agreed(self):
-        """WRITTEN OUT, not read from ITEMS. This is the one thing in the game that a qualified
-        reviewer has to look at -- which object a child is taught belongs with which pillar --
-        and a test that reads the answer out of the same tuple it is checking would agree with
-        whatever that tuple said. The maze's pickup names taught this the hard way.
-
-        None of these has been read by anyone qualified.
-
-        AN ITEM MAY BELONG TO MORE THAN ONE PILLAR since 2.37. Harry: "some objects can &
-        should fall into multiple categories." The two that do are his, with his reasons: a
-        mosque is where zakat is collected, where taraweeh is prayed and where people break
-        their fast; the Qur'an is recited in prayer and was revealed in Ramadan.
-
-        The Kaaba is the pairing worth a reviewer's eye first, and Harry's own principle is
-        now the argument for changing it: it is the direction of every prayer as well as the
-        destination of the pilgrimage. It is left at hajj alone until he says otherwise.
-        """
-        from salaah.pillar_match import ITEMS
-        self.assertEqual(
-            tuple((i.key, i.pillars) for i in ITEMS),
-            (("one_god", ("faith",)), ("declaration", ("faith",)),
-             ("prayer_rug", ("prayer",)), ("prayer_beads", ("prayer",)),
-             ("call_to_prayer", ("prayer",)), ("child_praying", ("prayer",)),
-             ("prayer_times", ("prayer",)),
-             ("zakat_share", ("charity",)), ("cash_and_coins", ("charity",)),
-             ("ramadan_days", ("fasting",)), ("water_at_sunset", ("fasting",)),
-             ("hajj_days", ("hajj",)), ("kaaba", ("hajj",)),
-             ("ihram", ("hajj",)), ("suitcase", ("hajj",)),
-             ("mosque", ("charity", "prayer", "fasting")),
-             ("quran", ("prayer", "fasting"))))
-
-    def test_a_thing_that_belongs_to_several_pillars_is_right_on_any_of_them(self):
-        """The whole of what multi-pillar means, asked of the rules rather than the table.
-
-        Written as "every pillar it belongs to is accepted AND every pillar it does not is
-        refused", because half of that passes on its own: a game that accepted every drop
-        would satisfy the first half and teach nothing at all.
-        """
-        from salaah.pillar_match import ITEMS, PILLARS, Rules
-        many = [i for i in ITEMS if len(i.pillars) > 1]
-        self.assertTrue(many, "nothing belongs to more than one pillar any more")
-        for item in many:
-            belongs = {PILLARS.index(p) for p in item.pillars}
-            for which in range(len(PILLARS)):
-                g = Rules(lambda values: None)
-                g.sequence = [item]
-                g.at = 0
-                got = g.answer(which)
-                self.assertEqual("correct" if which in belongs else "wrong", got,
-                                 f"{item.key} dropped on {PILLARS[which]} gave {got}")
-
-    @staticmethod
-    def a_pillar_it_does_not_belong_to(game):
-        """Somewhere the item in play is genuinely wrong. There is always one: nothing
-        belongs to all five, and test_every_pillar_has_something_that_belongs_to_it would
-        have to pass for something that did."""
-        from salaah.pillar_match import PILLARS
-        for which in range(len(PILLARS)):
-            if which not in game.correct_pillars:
-                return which
-        raise AssertionError(f"{game.item.key} belongs to every pillar; nothing is wrong")
-
-    def test_a_wrong_drop_can_be_tried_again_and_costs_the_first_try_credit(self):
-        g = self.game()
-        self.assertEqual("wrong", g.answer(1))
-        self.assertFalse(g.locked, "a wrong drop must not end the round")
-        self.assertEqual("correct", g.answer(0))
-        self.assertTrue(g.locked)
-        self.assertEqual(0, g.first_try)
-
-    def test_a_right_drop_locks_the_round_and_scores_once(self):
-        g = self.game()
-        self.assertEqual("correct", g.answer(g.correct))
-        self.assertEqual(1, g.first_try)
-        self.assertEqual("nothing", g.answer(g.correct), "it scored twice")
-        self.assertEqual("next", g.next_round())
-        self.assertEqual(1, g.at)
-        self.assertFalse(g.locked)
-
-    def test_a_press_cannot_answer_any_more_only_a_drag_can(self):
-        """REPLACES test_the_ring_reaches_every_pillar_and_plays_by_the_same_rules.
-
-        That test guarded the accessible route: no touch at all, a highlight cycling through
-        the five pillars and a press dropping onto the lit one. Harry took it out at 2.36 --
-        "remove the ring control for the game. purely drag & drop" -- and it was the only way
-        to play this without dragging.
-
-        The test is replaced rather than deleted, because the thing worth holding now is the
-        other half of that decision: a press must not answer. If it could, a mat with a ring
-        or a keyboard attached would still be able to choose a pillar without dragging, and
-        the removal would be half-done -- which is worse than either choice made properly.
-        """
-        g = self.game()
-        before = g.at, g.locked, g.first_try
-        self.assertEqual("nothing", g.press(), "a press is still choosing a pillar")
-        self.assertEqual(before, (g.at, g.locked, g.first_try),
-                         "a press moved the game on without a drag")
-        # It still carries the game along once a drag HAS placed something.
-        self.assertEqual("correct", g.answer(g.correct))
-        self.assertEqual("next", g.press())
-        self.assertEqual(1, g.at)
-
-    def board(self, theme="dark"):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme=theme, recitation=False, place="Bury"),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        w.open_a_game("pillars")
-        settle()
-        return w, w.games["pillars"]
-
-    def test_the_thing_you_drag_can_actually_be_seen(self):
-        """THE ONE THAT MATTERS, and it is here because it shipped broken for six releases.
-
-        The item was painted in the palette's `paper` colour, which is white by day and BLACK
-        AT NIGHT, onto a board that is a black picture in both themes. On the mat's own theme
-        -- the dark one -- the object a child is meant to pick up and drag was drawn black on
-        black. The game could be played only by reading its name off the 7in and dragging
-        something invisible from the middle of the screen.
-
-        Every test passed throughout. They all asked the rules questions: does a wrong drop
-        score, does the round lock, does the ring reach every pillar. Not one of them looked
-        at the screen.
-
-        So this one looks. It paints the board into an image and counts how much of the item's
-        own rectangle is not the background -- in BOTH themes, because getting one right while
-        the other is invisible is exactly what happened.
-        """
-        for theme in ("dark", "light"):
-            with self.subTest(theme):
-                w, screen = self.board(theme)
-                picture = screen.board.grab().toImage()
-                where = screen.board._item_rect()
-                lit = 0
-                for y in range(int(where.top()) + 8, int(where.bottom()) - 8, 3):
-                    for x in range(int(where.left()) + 8, int(where.right()) - 8, 3):
-                        colour = picture.pixelColor(x, y)
-                        if colour.lightness() > 90:
-                            lit += 1
-                self.assertGreater(lit, 40,
-                                   f"nothing is drawn where the item should be ({theme}): the "
-                                   "child has nothing to take hold of")
-
-    def test_the_thing_can_still_be_seen_once_it_has_been_put_down(self):
-        """THE HALF THE TEST ABOVE WAS NOT LOOKING AT, and it was wrong for the same reason.
-
-        That test checks the item where it WAITS -- centre top, on black. It never looked at
-        where the item LANDS. Once a drop was right, the picture settled onto the middle of
-        the pillar, which on Harry's board is a white shaft, and a white picture on a white
-        shaft left about a seventh of itself showing: a faint outline where it happened to
-        cross the dark arch. The confirmation that a child got it right was the thing hardest
-        to see on the screen.
-
-        Measured as "how much of the item's box is different from the same board with nothing
-        on it", which is a question about the SCREEN rather than about the code that drew it.
-        Both themes, both a one-pillar item and a many-pillar one.
-        """
-        from salaah.pillar_match import ITEMS, PILLARS
-        for theme in ("dark", "light"):
-            _, screen = self.board(theme)
-            board = screen.board
-            for key in ("suitcase", "mosque"):
-                with self.subTest(theme=theme, item=key):
-                    item = next(i for i in ITEMS if i.key == key)
-                    which = PILLARS.index(item.pillars[-1])
-                    screen.game.restart()
-                    screen.game.sequence = [item]
-                    screen.game.at = 0
-                    board.reset_item()
-                    settle()
-                    bare = board.grab().toImage()
-                    screen._drop(which)
-                    settle()
-                    placed = board.grab().toImage()
-                    # Asked of the whole pillar's column, not of the rectangle the code
-                    # chose: a test that looks only where the code says it drew would move
-                    # with the mistake. Anywhere in that column is fine, as long as it shows.
-                    zone = board._zones()[which]
-                    changed = sum(
-                        1
-                        for x in range(int(zone.left()), int(zone.right()), 3)
-                        for y in range(0, int(zone.bottom()), 3)
-                        if bare.pixel(x, y) != placed.pixel(x, y))
-                    self.assertGreater(
-                        changed, 600,
-                        f"{key} on {PILLARS[which]} ({theme}): almost nothing changed when "
-                        "it was put down -- the child's right answer is invisible")
-
-    def test_the_five_catching_areas_sit_on_the_five_pillars(self):
-        """Each zone's middle must land on the pillar it belongs to, not beside it.
-
-        Harry redrew the board at 2.36 with the pillars further apart, and the five numbers
-        that had been typed into the file by hand would have put the outer two zones 66px off
-        their pillars -- a child hitting Shahadah squarely and being told they had missed.
-        This asks the PICTURE where the ink is rather than trusting either set of numbers.
-        """
-        w, screen = self.board()
-        picture = screen.board.board.toImage()
-        wide, tall = picture.width(), picture.height()
-
-        def ink_in(left, right, zone):
-            """How much pillar lies between these two fractions of the zone's width."""
-            count = 0
-            for across in range(12):
-                x = zone.left() + zone.width() * (left + (right - left) * across / 12)
-                for down in range(16):
-                    y = zone.top() + zone.height() * (down / 16)
-                    px = int(x / screen.board.width() * wide)
-                    py = int(y / screen.board.height() * tall)
-                    if picture.pixelColor(min(px, wide - 1),
-                                          min(py, tall - 1)).lightness() > 60:
-                        count += 1
-            return count
-
-        for index, zone in enumerate(screen.board._zones()):
-            with self.subTest(index):
-                left, right = ink_in(0, .5, zone), ink_in(.5, 1, zone)
-                self.assertGreater(left + right, 20,
-                                   f"the catching area for pillar {index + 1} is over empty "
-                                   "board, not over a pillar")
-                # BALANCED, not merely overlapping. Asked only whether a pillar is somewhere
-                # under the zone, this passed with the old hand-typed numbers on Harry's new
-                # board -- the zones were 66px off but the pillars are 137px wide, so the
-                # centre still landed on one. Off-centre is the fault: half the catching area
-                # hangs over empty board and the far edge of the pillar is outside it.
-                self.assertAlmostEqual(
-                    left, right, delta=max(6, (left + right) * 0.18),
-                    msg=f"pillar {index + 1} sits off to one side of its catching area: "
-                        f"{left} of ink on the left against {right} on the right")
-
-    def test_the_zones_read_the_old_board_the_way_it_was_measured_by_hand(self):
-        """How I know the measuring reads pictures rather than producing plausible numbers.
-
-        The old board's five centres were worked out by hand and typed into this game as
-        .125, .3125, .5, .6875, .875. Handed that same picture, the measuring returns them to
-        three decimals. It reproduces a known answer from a known input -- which is the only
-        way to tell a measurement from a coincidence -- and gives different, correct numbers
-        for the board Harry drew.
-        """
-        from salaah.pillar_match import measure_the_board
-        old = QtGui.QPixmap(1920, 1080)
-        old.fill(QtGui.QColor("black"))
-        painter = QtGui.QPainter(old)
-        painter.setBrush(QtGui.QColor("white"))
-        painter.setPen(Qt.PenStyle.NoPen)
-        for centre in (.125, .3125, .5, .6875, .875):
-            painter.drawRect(int(1920 * (centre - .075)), 535, int(1920 * .15), 380)
-        painter.end()
-        top, bottom, centres = measure_the_board(old)
-        self.assertAlmostEqual(top, 0.495, delta=0.01)
-        for got, want in zip(centres, (.125, .3125, .5, .6875, .875)):
-            self.assertAlmostEqual(got, want, delta=0.004)
-
-    def test_a_board_it_cannot_read_still_gives_a_playable_game(self):
-        from salaah.pillar_match import FALLBACK, measure_the_board
-        self.assertEqual(FALLBACK, measure_the_board(QtGui.QPixmap()))
-        blank = QtGui.QPixmap(1920, 1080)
-        blank.fill(QtGui.QColor("black"))
-        self.assertEqual(FALLBACK, measure_the_board(blank))
-        self.assertEqual(5, len(FALLBACK[2]), "the fallback does not offer five pillars")
-
-    def test_every_item_has_a_picture_on_the_mat(self):
-        from salaah.pillar_match import ITEMS
-        folder = ASSETS / "children" / "pillars"
-        for item in ITEMS:
-            with self.subTest(item.key):
-                picture = folder / f"{item.art}.png"
-                self.assertTrue(picture.is_file(), f"{picture.name} is not on the mat")
-                self.assertGreater(picture.stat().st_size, 200)
-        # And nothing in that folder is left over from an item that has gone: three were
-        # replaced at 2.36 and a dead picture is a thing nobody will ever notice is wrong.
-        #
-        # THE -colour FILES ARE TWINS, NOT MEMBERS, which is the same rule the posture folder
-        # is held to. Each one stands beside a line drawing and is chosen in its place; it is
-        # not an item of its own, and the day one appears with no line drawing behind it, the
-        # second assertion below is what says so.
-        self.assertEqual({f"{i.art}.png" for i in ITEMS},
-                         {p.name for p in folder.glob("*.png")
-                          if not p.stem.endswith("-colour")})
-        self.assertEqual(set(), {p.name for p in folder.glob("*-colour.png")
-                                 if not (folder / f"{p.stem[:-7]}.png").is_file()},
-                         "a painted twin with no line drawing beside it")
-
-    def test_every_item_is_painted_as_well_as_drawn(self):
-        """Since 2.52 each item has a painted twin, and the game uses it in every theme.
-
-        Asked of ALL of them rather than counting to seventeen, because a missing twin does
-        not break anything loudly: ItemArt falls back to the line drawing, so one absent file
-        shows as a single white sketch among sixteen paintings, on a jewelled board, and only
-        somebody looking at that one item would ever catch it.
-        """
-        from salaah.pillar_match import ITEMS
-        folder = ASSETS / "children" / "pillars"
-        for item in ITEMS:
-            with self.subTest(item.key):
-                twin = folder / f"{item.art}-colour.png"
-                self.assertTrue(twin.is_file(), f"{twin.name} is not on the mat")
-                self.assertGreater(twin.stat().st_size, 200)
-
-    def test_every_item_is_named_in_every_language_the_mat_speaks(self):
-        """The names are PICTURES since 2.37, cropped from Harry's own cards -- see WordArt
-        for why they are not typed out. So this asks the folder, not the pack.
-
-        Both directions, as with the item pictures: every item has a word in every language,
-        and no language carries a word for something that is not in the game.
-        """
-        from salaah.pillar_match import ITEMS
-        words = ASSETS / "children" / "pillars" / "words"
-        wanted = {f"{i.key}.png" for i in ITEMS}
-        langs = sorted(p.name for p in words.iterdir() if p.is_dir())
-        self.assertEqual(sorted(available_packs(ASSETS)), langs,
-                         "a language the mat speaks has no words for this game")
-        for lang in langs:
-            with self.subTest(lang):
-                self.assertEqual(wanted, {p.name for p in (words / lang).glob("*.png")})
-                for p in (words / lang).glob("*.png"):
-                    self.assertGreater(p.stat().st_size, 200, f"{lang}/{p.name} is empty")
-
-    def test_the_arabic_pack_has_not_had_interface_strings_invented_for_it(self):
-        """A GUARD ON ME, added at 2.37 after I broke this at 2.36 and called it a fix.
-
-        The Arabic pack says in its own translationSource field that its interface falls back
-        to English on purpose: Arabic goes in only where it is transcribed from Harry's own
-        drawings, because putting unreviewed Arabic on screen is worse than English. At 2.36
-        I typed the five pillar names into it and reported it as a gap I had found. It was
-        not a gap, it was a decision, written down, that I had not read.
-
-        The five pillars are lettered into the board artwork anyway -- Shahadah, Salah, Zakat,
-        Sawm, Hajj -- the same picture on every mat, so with the pack entries gone the 7in now
-        says what the board says instead of answering in a different script.
-
-        This does not forbid Arabic in that pack. It requires that adding any makes a test
-        fail, so it is a decision somebody takes rather than a thing that creeps in.
-        """
-        pack = json.loads((ASSETS / "content" / "packs" / "ar" / "pack.json")
-                          .read_text(encoding="utf-8"))
-        self.assertIn("falls back to English on purpose",
-                      pack.get("translationSource", ""),
-                      "the Arabic pack's reason for being thin has gone missing")
-        english = set(json.loads((ASSETS / "content" / "packs" / "en" / "pack.json")
-                                 .read_text(encoding="utf-8"))["ui"])
-        self.assertEqual(49, len(pack["ui"]),
-                         "the Arabic interface has grown or shrunk; if that was deliberate, "
-                         "say so here and change the number")
-        self.assertLess(len(pack["ui"]), len(english) // 4)
-
-    def test_the_name_of_the_thing_is_on_the_small_screen_from_the_start(self):
-        """THE ONE I GOT BACKWARDS, so the reasoning is written out rather than the rule.
-
-        2.36 held this name back until after the drop, on the finding that in six of ten
-        languages an item's name contains its pillar's name -- the rug is "Alfombra de
-        oracion" beside a pillar called "Oracion". That finding was measured against the
-        pillar names in the PACKS. The packs are not what a child reads. The five pillars
-        are lettered into Harry's board artwork, in Latin, in the same picture on every mat:
-        Shahadah, Salah, Zakat, Sawm, Hajj. The pack's names appear in exactly one place, the
-        sentence after a correct drop, where naming the pillar is the point.
-
-        So "Alfombra de oracion" sits under a pillar labelled "Salah" and gives nothing away.
-        Measured against what is actually on screen, the collisions are two cards in four
-        languages: the 2.5% card says Zakat in English, Spanish, French and Portuguese, and
-        the five days card says Hajj in English, French and Portuguese.
-
-        Harry was told and chose to show the name anyway -- "its a teaching aid not aiming
-        for high scores" -- so this test holds the name BEING there, which is what he asked
-        for and what 2.36 took away.
-
-        Neither side of that collision is text any more: the caption is a picture of Harry's
-        lettering and the board labels are painted into his artwork. A suite cannot read
-        either. That is why the seven combinations are written down above instead.
-        """
-        for lang in sorted(available_packs(ASSETS)):
-            with self.subTest(lang):
-                w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                               Settings(theme="dark", recitation=False, place="Bury",
-                                        lang=lang),
-                               scale=1.0, save_settings=False, aspect=None, side=True)
-                w.resize(1920, 1080)
-                w.show()
-                w.side.resize(600, 1024)
-                w.side.show()
-                w.tick()
-                settle()
-                self.addCleanup(lambda win=w: shut(win))
-                w.open_a_game("pillars")
-                settle()
-                screen = w.games["pillars"]
-                self.assertEqual(screen.game.item.key, screen.item_name.key,
-                                 f"{lang} is not saying what the thing is")
-
-                # Drawn, not merely addressed. The strip is tinted with the theme's ink, so
-                # it can fail exactly the way the dragged item did for six releases -- told
-                # to paint, painting nothing anybody can see.
-                strip = screen.item_name.grab().toImage()
-                self.assertGreater(strip.width(), 10)
-                lit = sum(QtGui.QColor(strip.pixel(x, y)).lightness() > 60
-                          for x in range(0, strip.width(), 3)
-                          for y in range(0, strip.height(), 3))
-                self.assertGreater(lit, 20, f"{lang}: the name is addressed but not drawn")
-
-    def test_the_picture_settles_on_the_pillar_the_child_chose(self):
-        """Added because a sabotage went unnoticed: nothing was looking at WHERE the item
-        comes to rest once a drop is right.
-
-        It only matters now that an item can belong to more than one pillar. Drop the mosque
-        on Zakah and it must settle on Zakah; settling on Salaah instead would tell a child
-        their right answer had been moved somewhere else.
-
-        Asked of the PICTURE, by playing the same round twice onto two different pillars it
-        belongs to and seeing what moved between the two renders. Reading the rectangle out
-        of the code would only re-state the line the sabotage changed.
-        """
-        from salaah.pillar_match import ITEMS, PILLARS
-        _, screen = self.board()
-        many = next(i for i in ITEMS if len(i.pillars) > 1)
-        first, second = PILLARS.index(many.pillars[0]), PILLARS.index(many.pillars[-1])
-
-        def settled_on(which):
-            screen.game.restart()
-            screen.game.sequence = [many]
-            screen.game.at = 0
-            screen.board.reset_item()
-            screen._drop(which)
-            settle()
-            return screen.board.grab().toImage()
-
-        here, there = settled_on(first), settled_on(second)
-        zones = screen.board._zones()
-        # The COLUMN above and including each pillar, not the pillar band alone: the picture
-        # comes to rest just above the capitals, where the board is black and it can be seen,
-        # so a window the height of the pillars only would find nothing moving anywhere.
-        moved = []
-        for zone in zones:
-            count = 0
-            for x in range(int(zone.left()) + 2, int(zone.right()) - 2, 4):
-                for y in range(0, int(zone.bottom()), 4):
-                    if here.pixel(x, y) != there.pixel(x, y):
-                        count += 1
-            moved.append(count)
-        busiest = sorted(range(len(zones)), key=lambda i: moved[i], reverse=True)[:2]
-        self.assertEqual({first, second}, set(busiest),
-                         f"the picture did not move between the two pillars: {moved}")
-        quiet = [n for i, n in enumerate(moved) if i not in (first, second)]
-        self.assertGreater(min(moved[first], moved[second]), max(quiet or [0]) * 3 + 20,
-                           f"the picture barely moved where it should have: {moved}")
-
-    def test_no_catching_area_hangs_off_the_edge_of_the_board(self):
-        """A zone that runs off the screen is a zone a finger cannot use all of.
-
-        Harry's 2.36 board put the outer pillars nearer the edges than the one before, and
-        half a zone's width is more than the left-hand centre's distance from the side: the
-        Shahadah zone started eight pixels off the screen. A drop can never land there, so
-        that pillar was the hardest of the five to hit, by about two per cent of its width,
-        and the wrong-drop flash was drawn with its left edge cut off.
-
-        Measured in screen pixels rather than in the fractions, because the fractions are
-        where the mistake was.
-        """
-        _, screen = self.board()
-        board = screen.board
-        self.assertGreater(board.width(), 100)
-        for index, zone in enumerate(board._zones()):
-            with self.subTest(index):
-                self.assertGreaterEqual(zone.left(), 0, "a zone starts off the left edge")
-                self.assertLessEqual(zone.right(), board.width(),
-                                     "a zone runs past the right edge")
-                self.assertGreater(zone.width(), board.width() * 0.12,
-                                   "clamping has eaten most of a zone")
-
-    def test_the_pillar_it_names_back_is_the_one_the_child_chose(self):
-        """A mosque belongs to three pillars. A child who puts it on Zakah and is told it
-        belongs to Salaah has been corrected for an answer that was right."""
-        from salaah.pillar_match import ITEMS, PILLARS
-        w, screen = self.board()
-        mosque = next(i for i in ITEMS if len(i.pillars) > 1)
-        for pillar in mosque.pillars:
-            with self.subTest(pillar):
-                screen.game.restart()
-                screen.game.sequence = [mosque]
-                screen.game.at = 0
-                screen._drop(PILLARS.index(pillar))
-                settle()
-                said = screen.feedback.text()
-                self.assertIn(w.t("pillar_match.pillar." + pillar).lower(), said.lower(),
-                              f"dropped on {pillar} and told something else")
-
-    def test_the_small_screen_no_longer_keeps_the_score_as_you_go(self):
-        """REVERSED AT 2.74. This test used to demand a running "First try: n / m" on the
-        panel -- Harry asked for it then ("the hint screen can keep score"). On 9 December
-        2026 he asked for it gone: "get rid of first try text, no need for it." The game still
-        counts first tries, and the end of the game still says the score; only the running
-        line on the panel goes."""
-        w, screen = self.board()
-        screen._drop(screen.game.correct)
-        screen._next()
-        settle()
-        said = [x.text() for x in screen.companion.findChildren(QtWidgets.QLabel)
-                if x.isVisibleTo(screen.companion)]
-        running = w.t("pillar_match.complete_score", score="1", of="1")
-        self.assertNotIn(running, said, "the running First try line is still on the panel")
-        self.assertFalse(hasattr(screen, "score"), "the score label is still being built")
-        self.assertEqual(1, screen.game.first_try, "the game stopped counting first tries")
-
-    def test_all_seventeen_rounds_can_be_played_and_a_press_starts_again(self):
-        g = self.game()
-        for index in range(g.rounds):
-            self.assertEqual("correct", g.answer(g.correct))
-            self.assertEqual("complete" if index == g.rounds - 1 else "next", g.next_round())
-        self.assertTrue(g.done)
-        self.assertEqual(g.rounds, g.first_try)
-        self.assertEqual("again", g.press())
-        self.assertFalse(g.done)
-        self.assertEqual(0, g.at)
-
-    def test_two_fresh_games_do_not_deal_the_same_order(self):
-        """The jigsaw's lesson: a shuffle that has stopped shuffling leaves every other test
-        green and gives every child the identical game."""
-        from salaah.pillar_match import Rules
-        orders = set()
-        for _ in range(40):
-            g = Rules()
-            keys = []
-            for _ in range(g.rounds):
-                keys.append(g.item.key)
-                g.answer(g.correct)
-                g.next_round()
-            orders.add(tuple(keys))
-        self.assertGreater(len(orders), 1,
-                           "40 fresh games dealt the same order, so nothing is being shuffled")
-
-    def test_the_board_is_installed_at_screen_size_and_carries_no_colour(self):
-        import tempfile
-        from PIL import Image, ImageChops
-        from salaah.pillar_match import Screen
-        root = Path(__file__).resolve().parent.parent / "assets"
-        board = root / "children" / Screen.BOARD
-        self.assertTrue(board.is_file(), f"{Screen.BOARD} is not installed")
-        with Image.open(board) as picture:
-            self.assertEqual((1920, 1080), picture.size)
-            red, green, blue = picture.convert("RGB").split()
-        worst = max(ImageChops.difference(red, green).getextrema()[1],
-                    ImageChops.difference(green, blue).getextrema()[1])
-        self.assertEqual(0, worst, f"the board carries colour: channels differ by {worst}")
-        self.assertTrue(Screen.playable(root))
-        with tempfile.TemporaryDirectory() as empty:
-            self.assertFalse(Screen.playable(Path(empty)),
-                             "playable() said yes with no board on disk")
-
-    def test_the_painted_boards_are_installed_and_do_carry_colour(self):
-        """Harry's jewelled pair, 21 November 2026. The opposite of the test above, which is
-        about the line-art board it falls back to -- these are meant to be in colour."""
-        from PIL import Image, ImageChops
-        from salaah.pillar_match import Screen
-        root = Path(__file__).resolve().parent.parent / "assets" / "children"
-        for mode, name in sorted(set(Screen.PAINTED_BOARDS.items())):
-            with self.subTest(mode):
-                board = root / name
-                self.assertTrue(board.is_file(), f"{name} is not installed")
-                with Image.open(board) as picture:
-                    self.assertEqual((1920, 1080), picture.size)
-                    red, green, blue = picture.convert("RGB").split()
-                worst = max(ImageChops.difference(red, green).getextrema()[1],
-                            ImageChops.difference(green, blue).getextrema()[1])
-                self.assertGreater(worst, 40, f"{name} is grey, not painted")
-
-    def test_the_colour_board_has_a_see_through_ground_and_the_same_pillars(self):
-        """3.13. The colour theme's board is drawn over the parchment, so its ground is alpha 0
-        and its five pillars are where the dark board's are."""
-        from salaah.pillar_match import Screen, measure_the_board
-        root = Path(__file__).resolve().parent.parent / "assets"
-        colour = QtGui.QPixmap(str(Screen.board_for(root, "colour")))
-        dark = QtGui.QPixmap(str(Screen.board_for(root, "dark")))
-        self.assertTrue(colour.hasAlphaChannel())
-        image = colour.toImage()
-        for x, y in ((2, 2), (1917, 2), (960, 300), (2, 1077)):
-            self.assertEqual(0, QtGui.QColor.fromRgba(image.pixel(x, y)).alpha(), (x, y))
-        got, want = measure_the_board(colour), measure_the_board(dark)
-        self.assertAlmostEqual(want[0], got[0], delta=0.01)
-        self.assertAlmostEqual(want[1], got[1], delta=0.01)
-        self.assertEqual(5, len(got[2]))
-        for a, b in zip(want[2], got[2]):
-            self.assertAlmostEqual(a, b, delta=0.01)
-
-    def test_the_colour_game_shows_the_parchment_and_the_others_their_ground(self):
-        for theme, blank in (("colour", False), ("dark", True), ("light", True)):
-            with self.subTest(theme=theme):
-                w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                               Settings(theme=theme, recitation=False, place="Bury", lang="en"),
-                               scale=1.0, save_settings=False, aspect=None)
-                w.resize(1920, 1080)
-                w.show()
-                settle(2)
-                self.addCleanup(lambda w=w: shut(w))
-                w.open_the_children_menu()
-                settle(3)
-                w.open_a_game("pillars")
-                settle(6)
-                image = w.grab().toImage()
-                # a spot of bare ground between the item and the pillars
-                got = QtGui.QColor(image.pixel(300, 500))
-                if blank:
-                    self.assertLess(abs(got.red() - got.green()) + abs(got.green() - got.blue()), 8,
-                                    "the ground is not the plain black or white")
-                else:
-                    self.assertGreater(got.red(), 200, "the board is a black box on the parchment")
-                    self.assertGreater(got.red(), got.blue() + 10, "the ground is not parchment")
-
-    def test_each_theme_is_given_its_own_board(self):
-        from salaah.pillar_match import Screen
-        root = Path(__file__).resolve().parent.parent / "assets"
-        light = Screen.board_for(root, "light")
-        dark = Screen.board_for(root, "dark")
-        colour = Screen.board_for(root, "colour")
-        # 3.13: colour has its own, the same pillars on a see-through ground, so the parchment
-        # shows round them. Dark keeps the black-ground one.
-        self.assertEqual("pillar-match-board-transparent.png", colour.name)
-        self.assertEqual("pillar-match-board-dark.png", dark.name)
-        self.assertNotEqual(light, dark, "light got the same board as dark, so the white one "
-                                         "is not reaching the screen it was drawn for")
-        for path in (light, dark, colour):
-            self.assertTrue(path.is_file(), path)
-        # And a theme nobody has heard of still gets something rather than nothing.
-        self.assertEqual(root / "children" / Screen.BOARD, Screen.board_for(root, "nonsense"))
-
-    def test_a_board_on_a_pale_ground_is_measured_and_not_guessed(self):
-        """THE FAULT THIS CATCHES IS SILENT, which is the only reason it is worth a test.
-
-        measure_the_board used to look for pixels "brighter than 60" -- the same thing as
-        "not the background" only while the background is black, which it was on every board
-        this game had until Harry drew a white one for the light theme. On that board every
-        pixel is brighter than 60, the five shafts merge into one run the width of the
-        picture, and the function returns FALLBACK: five evenly spaced guesses, with no error
-        and nothing in the log.
-
-        The guesses look close enough to pass a glance and are wrong where it counts -- they
-        put the top of the pillars at .48 when they start at .61, so an object would be let go
-        into mid-air rather than onto a capital, and the child would be told they missed.
-
-        MEASURED AGAINST THE OTHER BOARD rather than against numbers typed in here. The two
-        are the same five pillars on two grounds, so whatever is true of one must be true of
-        the other; numbers written into this test would only record what the code did on the
-        day it was written.
-        """
-        from salaah.qt import QtGui
-        from salaah.pillar_match import FALLBACK, Screen, measure_the_board
-        root = Path(__file__).resolve().parent.parent / "assets"
-        light = measure_the_board(QtGui.QPixmap(str(Screen.board_for(root, "light"))))
-        dark = measure_the_board(QtGui.QPixmap(str(Screen.board_for(root, "dark"))))
-        self.assertNotEqual(FALLBACK, light,
-                            "the pale board fell back to five evenly spaced guesses")
-        self.assertAlmostEqual(light[0], dark[0], delta=0.01, msg="tops disagree")
-        self.assertAlmostEqual(light[1], dark[1], delta=0.01, msg="bottoms disagree")
-        for n, (a, b) in enumerate(zip(light[2], dark[2])):
-            self.assertAlmostEqual(a, b, delta=0.01,
-                                   msg=f"pillar {n + 1} is in a different place on each board")
-
-    def test_the_board_is_measured_once_and_not_once_a_frame(self):
-        """_zones is called from paintEvent and measure_the_board walks every pixel of a
-        1920x1080 picture in Python -- 132ms a call here, on a machine far quicker than the
-        mat. Until 2.52 a child dragging an object paid that on every repaint, about seven
-        frames a second. Cached per board, and dropped when the board changes."""
-        from salaah.qt import QtGui
-        from salaah import pillar_match
-        from salaah.pillar_match import Screen
-        root = Path(__file__).resolve().parent.parent / "assets"
-        calls = []
-        real = pillar_match.measure_the_board
-        pillar_match.measure_the_board = lambda b: (calls.append(1), real(b))[1]
-        self.addCleanup(lambda: setattr(pillar_match, "measure_the_board", real))
-        board = pillar_match.PillarBoard.__new__(pillar_match.PillarBoard)
-        QtWidgets.QWidget.__init__(board)
-        board.board = QtGui.QPixmap(str(Screen.board_for(root, "dark")))
-        board._measured = None
-        board.resize(1920, 1080)
-        for _ in range(5):
-            board._zones()
-        self.assertEqual(1, len(calls), f"the board was measured {len(calls)} times for five "
-                                        f"looks at the zones")
-        board.set_board(QtGui.QPixmap(str(Screen.board_for(root, "light"))))
-        board._zones()
-        self.assertEqual(2, len(calls), "a new board was not measured, so its catching areas "
-                                        "are still the previous board's")
 
 
 class EveryGamePanelCanBeReadTest(unittest.TestCase):
@@ -27616,11 +26498,11 @@ class EveryGamePanelCanBeReadTest(unittest.TestCase):
         for theme in ("light", "dark"):
             win = self.window(theme)
             playing = self.dual_touch(win)
-            # ALL SIX games lend the 7in a panel since 2.12, when Qibla Quest and Build the
-            # Salaah stopped being the two that never used the second screen. If this ever
-            # finds fewer, the loop below is quietly checking less than it claims and would
-            # pass by doing nothing.
-            self.assertEqual(8, len(playing), f"found panels for {playing}")
+            # Every screen game lends the 7in a panel. Five of them since 3.36, when three old
+            # games were taken out; the three 3D walks bring their own panels and are checked
+            # in their own classes. If this ever finds fewer, the loop below is quietly
+            # checking less than it claims and would pass by doing nothing.
+            self.assertEqual(5, len(playing), f"found panels for {playing}")
             for tile in playing:
                 win.open_a_game(tile)
                 APP.processEvents()
@@ -27658,11 +26540,11 @@ class EveryGamePanelCanBeReadTest(unittest.TestCase):
         for theme in ("light", "dark"):
             win = self.window(theme)
             playing = self.dual_touch(win)
-            # ALL SIX games lend the 7in a panel since 2.12, when Qibla Quest and Build the
-            # Salaah stopped being the two that never used the second screen. If this ever
-            # finds fewer, the loop below is quietly checking less than it claims and would
-            # pass by doing nothing.
-            self.assertEqual(8, len(playing), f"found panels for {playing}")
+            # Every screen game lends the 7in a panel. Five of them since 3.36, when three old
+            # games were taken out; the three 3D walks bring their own panels and are checked
+            # in their own classes. If this ever finds fewer, the loop below is quietly
+            # checking less than it claims and would pass by doing nothing.
+            self.assertEqual(5, len(playing), f"found panels for {playing}")
             for tile in playing:
                 win.open_a_game(tile)
                 APP.processEvents()
@@ -27783,17 +26665,6 @@ class ArtworkIsNotTurnedOverTest(unittest.TestCase):
             self.assertEqual(screen._image().cacheKey(), screen.images[picture].cacheKey(),
                              f"picture {picture} is not the one that was loaded")
 
-    def test_the_prayer_day_scenes_are_the_same_sky_light_or_dark(self):
-        from salaah.prayer_day_journey import SCENES
-        for theme in ("light", "dark"):
-            with self.subTest(theme):
-                win = self.window(theme)
-                win.open_a_game("game")
-                canvas = win.games["game"].canvas
-                for key in SCENES:
-                    self.assertEqual(canvas._picture(key).cacheKey(),
-                                     canvas.images[key].cacheKey(),
-                                     f"{key} is not the sky that was loaded")
 
     def test_neither_game_keeps_a_second_copy_of_its_artwork(self):
         """Thirteen pixmaps between them, not twenty-six. Both arrived holding a dark set
@@ -27808,7 +26679,6 @@ class ArtworkIsNotTurnedOverTest(unittest.TestCase):
         """
         win = self.window("dark")
         win.open_a_game("jigsaw")
-        win.open_a_game("game")
         jigsaw = win.games["jigsaw"]
         self.assertEqual(8, len(jigsaw.images))
         self.assertFalse(hasattr(jigsaw, "_inverted"),
@@ -27817,10 +26687,6 @@ class ArtworkIsNotTurnedOverTest(unittest.TestCase):
         self.assertEqual(0, held,
                          f"the jigsaw is holding {held / 1e6:.1f} MB of dark copies of "
                          "pictures that are never turned over")
-        day = win.games["game"]
-        self.assertEqual(5, len(day.images))
-        self.assertFalse(hasattr(day, "dark_images"),
-                         "the prayer day screen still keeps a dark picture set")
 
     def grey(self, widget):
         """Every pixel of a widget as painted, as grey levels."""
@@ -27885,10 +26751,7 @@ class EveryGameStringIsInEveryPackTest(unittest.TestCase):
 
     GAMES = {"journey_jigsaw": "journey_jigsaw.",
              "mosque_maze": "mosque_maze.",
-             "prayer_day_journey": "prayer_day.",
-             "qibla_quest": "qiblaquest.",
-             "build_the_salaah": "builder.",
-             "pillar_match": "pillar_match."}
+             "qibla_quest": "qiblaquest.",}
 
     def asked_for(self):
         import re
@@ -27904,21 +26767,15 @@ class EveryGameStringIsInEveryPackTest(unittest.TestCase):
         # Keys the source assembles rather than writes down, so the search above cannot see
         # them. Spelled out from the data they are built from, so that adding a city to Qibla
         # Quest or a scene to Prayer Day adds its key here and the packs have to carry it.
-        from salaah.build_the_salaah import RAKAH
-        from salaah.pillar_match import ITEMS, PILLARS
-        from salaah.prayer_day_journey import SCENES
         from salaah.qibla_quest import DIRECTIONS, ROUNDS
         want |= {f"qiblaquest.city.{r.city}" for r in ROUNDS}
         want |= {f"qiblaquest.direction.{d}" for d in DIRECTIONS}
-        want |= {f"prayer_day.clue.{scene}" for scene in SCENES}
         # Was built from ROUNDS and their wrong answers until 2.12, when Build the Salaah
         # stopped having rounds. The same six keys, from the tray the puzzle deals.
-        want |= {f"builder.action.{a}" for a in RAKAH}
         # Pillar Match's item names left the packs at 2.37: they are pictures of Harry's own
         # lettering now, cropped from his cards, because three of these ten scripts I cannot
         # proof-read my own typing in. What they must have instead -- a word file per item
         # per language, and no orphans -- is checked in PillarMatchTest against the folder.
-        want |= {f"pillar_match.pillar.{p}" for p in PILLARS}
         return want
 
     def test_enough_keys_were_found_to_be_worth_checking(self):
@@ -27926,7 +26783,7 @@ class EveryGameStringIsInEveryPackTest(unittest.TestCase):
         expression, and a regular expression that matches nothing makes every assertion below
         pass on an empty set."""
         want = self.asked_for()
-        self.assertGreater(len(want), 60, f"only {len(want)} keys found in six game modules")
+        self.assertGreater(len(want), 40, f"only {len(want)} keys found in three game modules")
 
     def test_every_string_the_games_ask_for_exists_in_every_pack(self):
         import json
@@ -28013,12 +26870,6 @@ class TheChildrensSheetAgreesWithItsGamesTest(unittest.TestCase):
         # not carrying errors as a baseline. Until 2.66 this test raised KeyError on the
         # missing 'mosque' record and never reached its own assertion, so both of these have
         # been true and unreported for as long as the error has been counted and ignored.
-        "game": "AWAITING A DECISION, not settled. The tile says 'Prayer Game' and the game "
-                "calls itself 'Prayer Day Journey'. This is the mildest of the three -- a "
-                "tile is a small square and 'Prayer Game' is a fair shortening a child will "
-                "not be misled by -- but it shares no word with 'journey', so the rule "
-                "catches it and the rule is right to. Either the title shortens, the tiles "
-                "are relettered in ten languages, or this is written down as a decision.",
         "jigsaw": "AWAITING A DECISION, and the one I would act on. The tile says 'Kaaba "
                   "Jigsaw'; the game is 'Islamic Jigsaw' and has four pictures in it -- the "
                   "Kaaba, an Eid prayer, an iftar courtyard and the journey. So a child picks "
@@ -28032,10 +26883,10 @@ class TheChildrensSheetAgreesWithItsGamesTest(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         boxes = json.loads((root / "assets" / "children"
                             / "menu.json").read_text(encoding="utf-8"))["tiles"]
-        self.assertEqual(set(boxes), {"game", "qiblaquest", "jigsaw", "build", "pillars",
+        self.assertEqual(set(boxes), {"timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars",
                                       "mosque", "lightletters", "starrally"})
-        titles = {"game": "prayer_day.title", "qiblaquest": "qiblaquest.title",
-                  "jigsaw": "journey_jigsaw.title", "build": "builder.title",
+        titles = {"timekeeper": "time_keeper.title", "qiblaquest": "qiblaquest.title",
+                  "jigsaw": "journey_jigsaw.title", "bridge": "bridge.title",
                   "pillars": "build_five.title", "mosque": "mosque_maze.title",
                   "lightletters": "lightletters.title", "starrally": "starrally.title"}
         packs = root / "assets" / "content" / "packs"
@@ -28305,7 +27156,9 @@ class MoreGamesTest(unittest.TestCase):
         win = self.window()
         if win.children_menu is None:
             self.skipTest("the children's menu drawing is not on this machine")
-        named = {t.name for t in win.children_menu.tiles}
+        # The 3D walks (3.35, 3.36) are opened by salaah/explorer.py and not built here.
+        from salaah import explorer
+        named = {t.name for t in win.children_menu.tiles} - set(explorer.BY_TILE)
         self.assertEqual(named, set(win.game_builders),
                          "a tile exists for a game that cannot be built, or the other way round")
 
@@ -28346,8 +27199,8 @@ class MoreGamesTest(unittest.TestCase):
         win.open_a_game("jigsaw")
         self.assertIs(win.game_in_front, win.games["jigsaw"])
         self.assertTrue(win.game_open)
-        win.open_a_game("game")
-        self.assertIs(win.game_in_front, win.games["game"])
+        win.open_a_game("qiblaquest")
+        self.assertIs(win.game_in_front, win.games["qiblaquest"])
 
     def test_no_game_is_in_front_when_the_screen_is_elsewhere(self):
         win = self.window()
@@ -28473,7 +27326,7 @@ class MoreGamesTest(unittest.TestCase):
         with nowhere to be and the app routes on the box's name.
         """
         import json
-        for folder, wired in (("children", ("game", "qiblaquest", "jigsaw", "build",
+        for folder, wired in (("children", ("timekeeper", "qiblaquest", "jigsaw", "bridge",
                                             "pillars", "mosque")),
                               ("knowledge-menu", ("wudu",))):
             described = json.loads((ASSETS / folder / "menu.json").read_text(encoding="utf-8"))
@@ -28524,8 +27377,7 @@ class EightMoreGamesTest(unittest.TestCase):
         """
         import ast
         root = Path(__file__).resolve().parent.parent
-        for name in ("qibla_quest", "build_the_salaah", "pillar_match",
-                     "journey_jigsaw", "mosque_maze", "prayer_day_journey"):
+        for name in ("qibla_quest", "journey_jigsaw", "mosque_maze"):
             tree = ast.parse((root / "salaah" / f"{name}.py").read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
@@ -28560,54 +27412,9 @@ class EightMoreGamesTest(unittest.TestCase):
                     any(True for _ in ASSETS.rglob(Path(wanted).name))
                 self.assertTrue(found, f"{name}.py asks for {wanted}, which is not on the mat")
 
-    def test_the_two_standing_postures_are_drawn_differently(self):
-        """The one round where telling the two stands apart IS the question.
 
-        It arrived mapping both to a single standing picture, so round 1 and round 3 would have
-        shown the same drawing for two different answers in a game about which comes next. The
-        mat has a separate drawing for each: qiyam with the arms folded, and i'tidal, standing
-        up again after the bow.
-        """
-        from salaah.build_the_salaah import asset_for
-        self.assertNotEqual(asset_for("stand"), asset_for("stand_upright"))
-        for action in ("stand", "stand_upright", "bow", "prostrate", "prostrate_again", "sit"):
-            self.assertTrue((ASSETS / asset_for(action)).is_file(), action)
 
-    def test_build_the_salaah_keeps_the_postures_of_a_rakah_in_order(self):
-        """FIXED ORDER, DELIBERATELY. The sequence is the whole lesson, so it is the SLOTS
-        that are fixed and the tray that is shuffled. tools/check_lazy.py reports it as a LOOK
-        and this is the judgement.
 
-        Rewritten for 2.12, when the game became a drag puzzle. The property being pinned is
-        the same one: a child cannot learn this by position, because the order never moves.
-        """
-        from salaah.build_the_salaah import RAKAH, RakahPuzzle
-        self.assertEqual(("stand", "bow", "stand_upright", "prostrate", "sit",
-                          "prostrate_again"), tuple(RAKAH))
-        trays = set()
-        for _ in range(50):
-            trays.add(tuple(RakahPuzzle().tray))
-        self.assertGreater(len(trays), 1, "the tray is dealt in the same order every time")
-        for tray in trays:
-            self.assertEqual(sorted(RAKAH), sorted(tray),
-                             "the tray is not the six postures of a rak'ah")
-
-    def test_the_five_pillars_keep_their_order_too(self):
-        """Repointed at pillar_match in 1.99, which replaced the Five Pillars Sorter. The order
-        is the thing being pinned and it is the same order, so the test survives the game."""
-        from salaah.pillar_match import PILLARS
-        self.assertEqual(("faith", "prayer", "charity", "fasting", "hajj"), tuple(PILLARS))
-
-    def test_the_tray_holds_every_posture_of_the_rakah_and_nothing_else(self):
-        """REPLACES test_no_round_hides_its_answer_among_the_wrong_ones, which asked whether a
-        round's three choices included its own answer twice. There are no rounds any more; the
-        equivalent question for a tray is whether it is exactly the rak'ah -- a tray short of a
-        posture cannot be completed, and a tray with a spare makes a slot ambiguous."""
-        from salaah.build_the_salaah import RAKAH, RakahPuzzle
-        self.assertEqual(len(set(RAKAH)), len(RAKAH), "a posture is named twice in the rak'ah")
-        game = RakahPuzzle()
-        self.assertEqual(sorted(RAKAH), sorted(game.tray))
-        self.assertEqual(len(RAKAH), len(game.slots))
 
     def test_all_six_games_can_be_built_and_all_six_tiles_are_buttons(self):
         """Five became six in 1.97, and the sixth box stopped being an empty outline.
@@ -28624,14 +27431,16 @@ class EightMoreGamesTest(unittest.TestCase):
         w.show()
         APP.processEvents()
         self.addCleanup(lambda: shut(w))
-        self.assertEqual(8, len(w.game_builders), f"can build only {sorted(w.game_builders)}")
+        from salaah import explorer
+        self.assertEqual(5, len(w.game_builders), f"can build only {sorted(w.game_builders)}")
         self.assertIsNotNone(w.children_menu, "the children's menu did not build")
         self.assertEqual(sorted(w.game_builders),
-                         sorted(t.name for t in w.children_menu.tiles))
+                         sorted(t.name for t in w.children_menu.tiles
+                                if t.name not in explorer.BY_TILE))
         for name in sorted(w.game_builders):
             w.open_a_game(name)
             self.assertIs(w.game_in_front, w.games[name], f"{name} did not come to the front")
-        self.assertEqual(8, len(w.games), "a game was opened and not kept")
+        self.assertEqual(5, len(w.games), "a game was opened and not kept")
 
     # test_every_string_the_two_ask_for_exists_in_every_pack WAS HERE and has gone into
     # EveryGameStringIsInEveryPackTest, which asks the same question of all six games rather
@@ -28698,7 +27507,7 @@ class TheSevenInchStaysOnItsOwnScreenTest(unittest.TestCase):
         this measurement accused all four when only one was at fault."""
         wide, tall = self.SCREEN
         for lang in ("en", "ru", "pt", "es"):
-            for tile in ("game", "jigsaw", "mosque", "pillars"):
+            for tile in ("qiblaquest", "jigsaw", "mosque"):
                 with self.subTest(f"{tile} in {lang}"):
                     w = self.window(lang)
                     self.open_it(w, tile)
@@ -28718,8 +27527,8 @@ class TheSevenInchStaysOnItsOwnScreenTest(unittest.TestCase):
         size policy that show_game sets, this measured 3073px.
         """
         w = self.window()
-        screen = self.open_it(w, "game")
-        screen.mode_button.setText("Mode: " + "Name the Prayer " * 6)
+        screen = self.open_it(w, "jigsaw")
+        screen.picture_button.setText("Picture: " + "Name the Prayer " * 6)
         screen.difficulty_button.setText("Difficulty: " + "Beginner " * 6)
         for _ in range(6):
             APP.processEvents()
@@ -28737,7 +27546,7 @@ class TheSevenInchStaysOnItsOwnScreenTest(unittest.TestCase):
     def test_the_panel_is_handed_the_screen_rather_than_asking_for_one(self):
         """The mechanism, stated once so that losing it is a failure and not a mystery."""
         w = self.window()
-        screen = self.open_it(w, "game")
+        screen = self.open_it(w, "qiblaquest")
         policy = screen.companion.sizePolicy()
         self.assertEqual(QtWidgets.QSizePolicy.Policy.Ignored, policy.horizontalPolicy())
         self.assertEqual(QtWidgets.QSizePolicy.Policy.Ignored, policy.verticalPolicy())
@@ -28775,7 +27584,7 @@ class TheGameControlsShowTheValueAndNotALabelTest(unittest.TestCase):
         return w, w.corner_screen.currentWidget()
 
     def test_no_control_carries_its_own_name(self):
-        for tile in ("game", "jigsaw", "mosque"):
+        for tile in ("jigsaw", "mosque"):
             w, screen = self.panel(tile)
             with self.subTest(tile):
                 for name in ("difficulty_button", "mode_button", "picture_button"):
@@ -28791,11 +27600,12 @@ class TheGameControlsShowTheValueAndNotALabelTest(unittest.TestCase):
     def test_the_difficulty_button_says_the_level_it_is_on(self):
         """Not merely that it has no colon -- that the words on it are the level, so emptying
         the label would not pass."""
-        w, screen = self.panel("game")
-        self.assertEqual(screen._level(), screen.difficulty_button.text())
+        w, screen = self.panel("jigsaw")
+        levels = [w.t(f"journey_jigsaw.{level}") for level in ("beginner", "medium", "expert")]
+        self.assertEqual(levels[screen.game.difficulty], screen.difficulty_button.text())
 
     def test_pressing_it_moves_to_the_next_level_and_comes_round(self):
-        w, screen = self.panel("game")
+        w, screen = self.panel("jigsaw")
         seen = [screen.difficulty_button.text()]
         for _ in range(3):
             screen.difficulty_button.click()
@@ -28804,20 +27614,6 @@ class TheGameControlsShowTheValueAndNotALabelTest(unittest.TestCase):
         self.assertEqual(3, len(set(seen[:3])), f"the level did not change: {seen}")
         self.assertEqual(seen[0], seen[3], f"it did not come back round: {seen}")
 
-    def test_the_mode_button_is_still_there_and_still_cycles(self):
-        """Harry's first instruction was to remove it. It is here because it is the only way to
-        reach "Order the Day", where the day's scenes are dragged into order instead of a prayer
-        being named -- a separate interaction with its own touch handling and its own difficulty
-        levels. Told that, he kept it."""
-        w, screen = self.panel("game")
-        first = screen.mode_button.text()
-        screen.mode_button.click()
-        APP.processEvents()
-        self.assertNotEqual(first, screen.mode_button.text(),
-                            "the mode button no longer changes the mode")
-        screen.mode_button.click()
-        APP.processEvents()
-        self.assertEqual(first, screen.mode_button.text())
 
 
 class TheStripHasAirAroundItsControlsTest(unittest.TestCase):
@@ -29115,272 +27911,8 @@ class ANoticeIsWideEnoughForItsButtonsTest(unittest.TestCase):
                          "one short button changed the width of an ordinary notice")
 
 
-class TheRakahPuzzleTest(unittest.TestCase):
-    """Build the Salaah's rules, which 2.12 replaced when the game became drag and drop.
-
-    These run against RakahPuzzle alone: no window, no pictures, no clock. The screen is
-    measured separately, below.
-    """
-
-    def deal(self, tray):
-        """A puzzle whose tray is exactly the order given, so a test can name its tiles."""
-        from salaah.build_the_salaah import RakahPuzzle
-        return RakahPuzzle(shuffle=lambda seq: seq.__setitem__(slice(None), list(tray)))
-
-    def test_either_prostration_is_accepted_in_either_prostration_slot(self):
-        """THE DECISION THIS GAME TURNS ON. Both prostrations are drawn with sujood.png, so a
-        jumbled tray holds two identical tiles and no child can tell which one is meant for
-        the fourth slot rather than the sixth. A question whose right answer is invisible is
-        not a question."""
-        from salaah.build_the_salaah import RAKAH
-        fourth, sixth = RAKAH.index("prostrate"), RAKAH.index("prostrate_again")
-        for tile_name in ("prostrate", "prostrate_again"):
-            for slot in (fourth, sixth):
-                game = self.deal(RAKAH)
-                tile = game.tray.index(tile_name)
-                with self.subTest(tile=tile_name, slot=slot + 1):
-                    self.assertTrue(game.accepts(tile, slot))
-                    self.assertEqual("placed", game.place(tile, slot))
-
-    def test_nothing_else_in_the_rakah_is_interchangeable(self):
-        """The other half of the rule. If this ever fails, two postures have been given the
-        same drawing and the game has quietly stopped asking about them."""
-        from salaah.build_the_salaah import RAKAH, interchangeable
-        allowed = {("prostrate", "prostrate_again"), ("prostrate_again", "prostrate")}
-        for one in RAKAH:
-            for two in RAKAH:
-                if one == two or (one, two) in allowed:
-                    continue
-                with self.subTest(f"{one} vs {two}"):
-                    self.assertFalse(interchangeable(one, two),
-                                     f"{one} and {two} are drawn alike, so the slot that "
-                                     f"asks for one would take the other")
-
-    def test_the_two_standing_postures_are_not_interchangeable(self):
-        """Named on its own because it is the pair most likely to be collapsed by accident --
-        the game arrived in 1.9x reusing one standing picture for both."""
-        from salaah.build_the_salaah import interchangeable
-        self.assertFalse(interchangeable("stand", "stand_upright"))
-
-    def test_a_tile_dropped_in_the_wrong_slot_is_refused_and_the_slot_stays_empty(self):
-        from salaah.build_the_salaah import RAKAH
-        game = self.deal(RAKAH)
-        bow = game.tray.index("bow")
-        self.assertEqual("wrong", game.place(bow, RAKAH.index("sit")))
-        self.assertIsNone(game.slots[RAKAH.index("sit")])
-        self.assertFalse(game.placed(bow))
-        self.assertEqual(0, game.filled)
-
-    def test_a_placed_tile_cannot_be_placed_again_and_a_full_slot_refuses(self):
-        from salaah.build_the_salaah import RAKAH
-        game = self.deal(RAKAH)
-        bow, slot = game.tray.index("bow"), RAKAH.index("bow")
-        self.assertEqual("placed", game.place(bow, slot))
-        self.assertEqual("nothing", game.place(bow, slot))
-        other = game.tray.index("sit")
-        self.assertEqual("nothing", game.place(other, slot))
-        self.assertEqual("bow", game.posture_in(slot))
-
-    def test_a_slot_shows_the_name_of_the_tile_put_in_it(self):
-        """A child who put 'Prostrate again' in the fourth slot put the right posture there.
-        The board goes on calling it what they called it rather than correcting them."""
-        from salaah.build_the_salaah import RAKAH
-        game = self.deal(RAKAH)
-        fourth = RAKAH.index("prostrate")
-        game.place(game.tray.index("prostrate_again"), fourth)
-        self.assertEqual("prostrate_again", game.posture_in(fourth))
-
-    def test_first_try_counts_only_tiles_that_never_went_astray(self):
-        from salaah.build_the_salaah import RAKAH
-        game = self.deal(RAKAH)
-        bow = game.tray.index("bow")
-        game.place(bow, RAKAH.index("sit"))            # wrong, so this tile is spent
-        game.place(bow, RAKAH.index("bow"))            # right, but not first try
-        game.place(game.tray.index("sit"), RAKAH.index("sit"))
-        self.assertEqual(2, game.filled)
-        self.assertEqual(1, game.first_try, "a tile that went astray still counted")
-
-    def test_a_filled_board_is_not_a_finished_prayer(self):
-        """Six postures is one rak'ah, and no prayer has only one.
-
-        This used to assert the opposite -- that the game was done once six slots were full
-        -- because the game taught a single rak'ah and stopped. From 2.17 it builds a whole
-        prayer, so filling the board finishes the BOARD and the prayer carries on.
-        """
-        from salaah.build_the_salaah import RAKAH
-        game = self.deal(RAKAH)
-        for n, posture in enumerate(RAKAH[:-1]):
-            game.place(game.tray.index(posture), n)
-            self.assertFalse(game.board_done, f"the board was full after {n + 1} of six")
-        game.place(game.tray.index(RAKAH[-1]), len(RAKAH) - 1)
-        self.assertTrue(game.board_done, "six postures should fill a rak'ah's board")
-        self.assertFalse(game.done, "a prayer cannot be finished after one rak'ah")
-        self.assertEqual("board", game.last)
-        self.assertEqual(6, game.first_try)
-
-    def test_every_shuffle_of_every_prayer_can_be_played_to_the_end(self):
-        """Played out from real shuffles, taking the first slot each tile fits.
-
-        A tray that cannot be finished is the failure mode the sujood rule could have
-        introduced, and it is cheaper to play the game than to reason about it. Now played
-        for all three prayer lengths and through every board, because the boards are no
-        longer all the same: the second rak'ah of a three or four rak'ah prayer carries a
-        seventh tile, and the prayer ends on a board of two.
-        """
-        from salaah.build_the_salaah import LEVELS, RakahPuzzle
-        for rakats in LEVELS:
-            for attempt in range(20):
-                game = RakahPuzzle(rakats=rakats)
-                boards = 0
-                while True:
-                    boards += 1
-                    for tile in range(len(game.tray)):
-                        slot = next((n for n in range(game.rounds)
-                                     if game.accepts(tile, n)), None)
-                        self.assertIsNotNone(
-                            slot, f"{rakats} rak'ah, shuffle {attempt}: nowhere for "
-                                  f"{game.tray[tile]} on board {boards}")
-                        game.place(tile, slot)
-                    self.assertTrue(game.board_done)
-                    if not game.next_board():
-                        break
-                self.assertTrue(game.done, f"{rakats} rak'ah shuffle {attempt} never finished")
-                self.assertEqual(game.boards_total, boards)
-                self.assertEqual(game.asked, game.score,
-                                 "a clean run should score every posture first time")
 
 
-class TheWholePrayerIsBuiltNotOneRakahTest(unittest.TestCase):
-    """2.17: Build the Salaah builds a prayer of two, three or four rak'ahs.
-
-    Harry, 8 November 2026: "the game has 6 steps and ends on prostration which is not
-    correct". It did, and it said so -- it taught one rak'ah. What it could not teach was
-    that a prayer is more than one rak'ah, or that it ends sitting and turning.
-
-    These check the SHAPE of what is taught, because that is the part that can be wrong
-    without anything crashing.
-    """
-
-    def game(self, rakats, shuffle=None):
-        from salaah.build_the_salaah import RakahPuzzle
-        return RakahPuzzle(shuffle=shuffle or (lambda x: None), rakats=rakats)
-
-    def fill(self, game):
-        for slot in range(game.rounds):
-            game.place(game.tray.index(game.row[slot]), slot)
-
-    def test_each_prayer_has_the_boards_it_really_has(self):
-        from salaah.build_the_salaah import stages, RAKAH, TASHAHHUD, SALAAM
-        self.assertEqual((RAKAH, RAKAH, (TASHAHHUD, SALAAM)), stages(2))
-        three = stages(3)
-        self.assertEqual(4, len(three))
-        self.assertEqual(RAKAH + (TASHAHHUD,), three[1],
-                         "the second rak'ah of Maghrib ends with a sitting")
-        self.assertEqual(RAKAH, three[2], "the third rak'ah does not")
-        self.assertEqual((TASHAHHUD, SALAAM), three[-1])
-        self.assertEqual(5, len(stages(4)))
-        self.assertEqual(RAKAH + (TASHAHHUD,), stages(4)[1])
-        self.assertEqual(RAKAH, stages(4)[3], "the fourth rak'ah has no extra sitting")
-
-    def test_no_prayer_ends_on_a_prostration(self):
-        """The complaint that started this, stated as a rule."""
-        from salaah.build_the_salaah import stages, LEVELS, SALAAM
-        for rakats in LEVELS:
-            with self.subTest(rakats):
-                self.assertEqual(SALAAM, stages(rakats)[-1][-1],
-                                 "the prayer does not end with the salaam")
-
-    def test_the_salaam_belongs_to_no_rakah(self):
-        """It closes the PRAYER. A rak'ah that contained it would be teaching a falsehood."""
-        from salaah.build_the_salaah import stages, LEVELS, SALAAM
-        for rakats in LEVELS:
-            for number, board in enumerate(stages(rakats)[:-1], start=1):
-                with self.subTest(f"{rakats}:{number}"):
-                    self.assertNotIn(SALAAM, board, f"rak'ah {number} contains the salaam")
-
-    def test_the_prayer_is_not_finished_until_the_last_board(self):
-        from salaah.build_the_salaah import LEVELS
-        for rakats in LEVELS:
-            with self.subTest(rakats):
-                game = self.game(rakats)
-                boards = 0
-                while True:
-                    boards += 1
-                    self.fill(game)
-                    self.assertTrue(game.board_done)
-                    if game.last_board:
-                        self.assertTrue(game.done)
-                        break
-                    self.assertFalse(game.done, f"done after board {boards} of {rakats} rak'ah")
-                    self.assertTrue(game.next_board())
-                self.assertEqual(rakats + 1, boards)
-                self.assertFalse(game.next_board(), "there was a board after the last one")
-
-    def test_the_score_is_for_the_prayer_and_not_the_last_board(self):
-        """The tray is thrown away between boards, so the count has to be banked as it goes."""
-        game = self.game(4)
-        # One mistake, on the first board, three boards before the end.
-        astray = game.tray.index(game.row[1])
-        self.assertFalse(game.accepts(astray, 0), "this tile was supposed to be wrong here")
-        self.assertEqual("wrong", game.place(astray, 0))
-        while True:
-            self.fill(game)
-            if not game.next_board():
-                break
-        self.assertEqual(game.asked - 1, game.score, "the early mistake was forgotten")
-        self.assertEqual(27, game.asked, "a four rak'ah prayer is 6+7+6+6+2 postures")
-
-    def test_choosing_a_length_starts_the_prayer_again(self):
-        game = self.game(2)
-        self.fill(game)
-        game.next_board()
-        game.choose(4)
-        self.assertEqual(4, game.rakats)
-        self.assertEqual(0, game.stage)
-        self.assertEqual(0, game.filled)
-        self.assertEqual(0, game.score)
-
-    def test_the_two_sittings_are_different_pictures(self):
-        """jalsa is the sit BETWEEN prostrations and tashahhud the sit at the end.
-
-        If these ever shared a drawing the puzzle would be unplayable where both appear on
-        one board, because interchangeable() asks the artwork rather than the name.
-        """
-        from salaah.build_the_salaah import asset_for, interchangeable, TASHAHHUD
-        self.assertNotEqual(asset_for("sit"), asset_for(TASHAHHUD))
-        self.assertFalse(interchangeable("sit", TASHAHHUD))
-        for name in ("sit", TASHAHHUD, "salaam"):
-            with self.subTest(name):
-                self.assertTrue((Path("assets") / asset_for(name)).is_file(),
-                                f"{name} has no picture on the mat")
-
-    def test_a_board_with_both_sittings_can_still_be_played(self):
-        """The second rak'ah of Maghrib holds jalsa AND tashahhud. Played out for real."""
-        from salaah.build_the_salaah import RakahPuzzle, LEVELS
-        for attempt in range(30):
-            game = RakahPuzzle(rakats=3)
-            self.fill(game)
-            game.next_board()
-            self.assertEqual(7, game.rounds)
-            for tile in range(len(game.tray)):
-                slot = next((n for n in range(game.rounds) if game.accepts(tile, n)), None)
-                self.assertIsNotNone(slot, f"attempt {attempt}: nowhere for {game.tray[tile]}")
-                game.place(tile, slot)
-            self.assertTrue(game.board_done)
-
-    def test_the_du_a_posture_is_not_in_the_prayer(self):
-        """Harry sent artwork for it and said "leave du'a hand posture for now".
-
-        It is also the right answer: raising the hands comes AFTER the salaam, and a numbered
-        slot would teach that it is part of the prayer. This fails if it is ever added without
-        that being thought about again.
-        """
-        from salaah.build_the_salaah import stages, LEVELS
-        for rakats in LEVELS:
-            for board in stages(rakats):
-                for posture in board:
-                    self.assertNotIn("dua", posture.lower())
-                    self.assertNotIn("qunut", posture.lower())
 
 
 class BothRemainingGamesNowUseTheSevenInchTest(unittest.TestCase):
@@ -29417,7 +27949,7 @@ class BothRemainingGamesNowUseTheSevenInchTest(unittest.TestCase):
         """Not merely that the widget exists -- that ui.open_a_game mounts it, which is the
         step that was never happening for these two."""
         win = self.window()
-        for tile in ("build", "qiblaquest"):
+        for tile in ("qiblaquest",):
             win.open_a_game(tile)
             APP.processEvents()
             with self.subTest(tile):
@@ -29427,7 +27959,7 @@ class BothRemainingGamesNowUseTheSevenInchTest(unittest.TestCase):
 
     def test_the_panels_carry_a_new_game_and_an_exit_that_say_something(self):
         win = self.window()
-        for tile in ("build", "qiblaquest"):
+        for tile in ("qiblaquest",):
             screen = win.games[tile] if tile in win.games else None
             win.open_a_game(tile)
             APP.processEvents()
@@ -29442,7 +27974,7 @@ class BothRemainingGamesNowUseTheSevenInchTest(unittest.TestCase):
 
     def test_exit_leaves_the_game(self):
         win = self.window()
-        for tile in ("build", "qiblaquest"):
+        for tile in ("qiblaquest",):
             win.open_a_game(tile)
             APP.processEvents()
             win.games[tile].exit_button.click()
@@ -29465,75 +27997,10 @@ class BothRemainingGamesNowUseTheSevenInchTest(unittest.TestCase):
         self.assertEqual(4, len(screen.companion.findChildren(DirectionBox)),
                          "the panel does not carry the four answers")
 
-    def test_the_build_board_is_the_whole_of_its_big_screen(self):
-        win = self.window()
-        win.open_a_game("build")
-        APP.processEvents()
-        screen = win.games["build"]
-        from salaah.build_the_salaah import RakahBoard
-        board = screen.findChild(RakahBoard)
-        self.assertIsNotNone(board, "the board is not on the 16in")
-        self.assertGreater(board.height() / max(1, screen.height()), 0.9,
-                           "the board is not getting the big screen to itself")
-        self.assertEqual(6, len(board.slot_rects()))
-        self.assertEqual(6, len(board.tray_rects()))
 
-    def test_the_slots_sit_above_the_tray_and_the_two_do_not_overlap(self):
-        """Harry asked for "empty slots at the top for user to drag and drop". Measured on
-        the laid-out board rather than read off the constants, so a future change to either
-        share has to keep them apart."""
-        win = self.window()
-        win.open_a_game("build")
-        APP.processEvents()
-        from salaah.build_the_salaah import RakahBoard
-        board = win.games["build"].findChild(RakahBoard)
-        slots, tray = board.slot_rects(), board.tray_rects()
-        self.assertLess(slots[0].bottom(), tray[0].top(),
-                        "the slots and the tray overlap")
-        for row, name in ((slots, "slots"), (tray, "tray")):
-            self.assertLess(row[-1].right(), board.width() + 1,
-                            f"the {name} run off the right of the board")
-            for a, b in zip(row, row[1:]):
-                self.assertLess(a.right(), b.left() + 1, f"the {name} overlap each other")
 
-    def test_dragging_a_tile_onto_its_slot_fills_it(self):
-        """The whole interaction, driven the way the board drives it: a drop carries a tray
-        index and a slot index, and the screen is what decides what that means."""
-        win = self.window()
-        win.open_a_game("build")
-        APP.processEvents()
-        screen = win.games["build"]
-        from salaah.build_the_salaah import RAKAH
-        tile = screen.game.tray.index("bow")
-        screen.board.dropped.emit(tile, RAKAH.index("bow"))
-        APP.processEvents()
-        self.assertEqual("bow", screen.game.posture_in(RAKAH.index("bow")))
-        self.assertEqual(1, screen.game.filled)
 
-    def test_a_wrong_drop_outlines_the_slot_and_leaves_it_empty(self):
-        win = self.window()
-        win.open_a_game("build")
-        APP.processEvents()
-        screen = win.games["build"]
-        from salaah.build_the_salaah import RAKAH
-        screen.board.dropped.emit(screen.game.tray.index("bow"), RAKAH.index("sit"))
-        APP.processEvents()
-        self.assertEqual(RAKAH.index("sit"), screen.board.wrong_slot,
-                         "nothing on the board says the drop was refused")
-        self.assertIsNone(screen.game.posture_in(RAKAH.index("sit")))
 
-    def test_new_game_empties_the_board(self):
-        win = self.window()
-        win.open_a_game("build")
-        APP.processEvents()
-        screen = win.games["build"]
-        from salaah.build_the_salaah import RAKAH
-        screen.board.dropped.emit(screen.game.tray.index("bow"), RAKAH.index("bow"))
-        APP.processEvents()
-        self.assertEqual(1, screen.game.filled)
-        screen.new_button.click()
-        APP.processEvents()
-        self.assertEqual(0, screen.game.filled, "New Game left the board as it was")
 
     @staticmethod
     def _lettering_rows(panel, box):
@@ -29694,27 +28161,10 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
         """
         game = screen.game
         name = type(screen).__module__.rsplit(".", 1)[-1]
-        if name == "build_the_salaah":
-            # A PRAYER AND NOT ONE RAK'AH since 2.17: filling six slots finishes a board, and
-            # the game is won when the last board -- the tashahhud and the salaam -- is full.
-            # This used to place the six postures of RAKAH and expect a win, and from 2.17
-            # that is a game one sixth played.
-            while True:
-                for n in range(game.rounds):
-                    screen.board.dropped.emit(game.tray.index(game.row[n]), n)
-                if game.done:
-                    return True
-                if not game.next_board():
-                    return game.done
         if name == "qibla_quest":
             for _ in range(game.rounds):
                 game.answer(game.correct)
                 screen.go_on()
-            return game.done
-        if name == "pillar_match":
-            for _ in range(game.rounds):
-                screen._drop(game.correct)
-                screen._next()
             return game.done
         if name == "journey_jigsaw":
             game.order = list(range(game.piece_count))
@@ -29725,16 +28175,6 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
             game.player = game.goal
             screen.changed.emit()
             return game.finished
-        if name == "prayer_day_journey":
-            # Its "name the prayer" mode, which is the one it opens in. _choose is what a
-            # touch on an answer calls; _next is the pause between rounds, which a test has
-            # no reason to sit through.
-            for _ in range(len(game.sequence) * 2):
-                if game.done:
-                    break
-                screen._choose(game.choices.index(game.answer_key))
-                screen._next()
-            return game.done
         if name == "light_letters":
             # Through the big lantern's third light. The real box waits a moment for the lantern
             # to be seen to go out; a test does not.
@@ -29775,9 +28215,9 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
 
     def test_the_box_goes_up_with_a_heading_and_two_things_to_press(self):
         win = self.window()
-        win.open_a_game("build")
+        win.open_a_game("qiblaquest")
         APP.processEvents()
-        self.finish(win.games["build"])
+        self.finish(win.games["qiblaquest"])
         APP.processEvents()
         box = win.praise_box
         self.assertIsNotNone(box, "no box appeared when the game was won")
@@ -29792,28 +28232,25 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
 
     def test_new_game_clears_the_box_and_starts_the_game_over(self):
         win = self.window()
-        win.open_a_game("build")
+        win.open_a_game("qiblaquest")
         APP.processEvents()
-        screen = win.games["build"]
+        screen = win.games["qiblaquest"]
         self.finish(screen)
         APP.processEvents()
-        # The board in play at the end is the one that closes the prayer -- the tashahhud and
-        # the salaam -- so it is full at two, not at six. Asserting six here was asserting
-        # that the last board is a rak'ah, which from 2.17 it is not.
-        self.assertTrue(screen.game.done, "the prayer was not finished")
-        self.assertEqual(screen.game.rounds, screen.game.filled)
+        self.assertTrue(screen.game.done, "the game was not finished")
         again = next(b for b in win.praise_box.findChildren(QtWidgets.QPushButton)
                      if b.text() == win.t("mosque_maze.new_game"))
         again.click()
         APP.processEvents()
         self.assertIsNone(win.praise_box, "the box stayed up")
-        self.assertEqual(0, screen.game.filled, "New Game did not start it over")
+        self.assertEqual((False, 0, 0), (screen.game.done, screen.game.at, screen.game.score),
+                         "New Game did not start it over")
 
     def test_exit_clears_the_box_and_goes_back_to_the_games_menu(self):
         win = self.window()
-        win.open_a_game("build")
+        win.open_a_game("qiblaquest")
         APP.processEvents()
-        self.finish(win.games["build"])
+        self.finish(win.games["qiblaquest"])
         APP.processEvents()
         out = next(b for b in win.praise_box.findChildren(QtWidgets.QPushButton)
                    if b.text() == win.t("mosque_maze.exit"))
@@ -29838,9 +28275,9 @@ class EveryGameSaysWhenItIsWonTest(unittest.TestCase):
         """
         for theme in ("light", "dark"):
             win = self.window(theme)
-            win.open_a_game("build")
+            win.open_a_game("qiblaquest")
             APP.processEvents()
-            self.finish(win.games["build"])
+            self.finish(win.games["qiblaquest"])
             APP.processEvents()
             win.say("Checking.")
             APP.processEvents()
@@ -32388,10 +30825,9 @@ class EveryVisitStartsSomewhereNewTest(unittest.TestCase):
         """Keeps the claim above honest. If one of these ever stops shuffling its own rounds
         it needs adding to open_a_game, and this is what will say so."""
         import inspect
-        from salaah import build_the_salaah, pillar_match, prayer_day_journey, qibla_quest
+        from salaah import qibla_quest
         # Each game names its own rules class; there is no shared base to ask.
-        rules = ((pillar_match, "Rules"), (build_the_salaah, "RakahPuzzle"),
-                 (qibla_quest, "QiblaQuest"), (prayer_day_journey, "Rules"))
+        rules = ((qibla_quest, "QiblaQuest"),)
         for module, named in rules:
             with self.subTest(module.__name__):
                 body = inspect.getsource(getattr(module, named))
@@ -38962,22 +37398,6 @@ class TheEditsOf320Test(unittest.TestCase):
 
     # the prayer day's panel
 
-    def test_the_prayer_day_rows_are_apart(self):
-        from salaah.prayer_day_journey import CONTROL_ROW_GAP
-        w = self.window("dark", side=(1080, 1920))
-        w.open_a_game("game")
-        settle()
-        screen = w.games["game"]
-        panel = screen.companion
-        panel.resize(1080, 1920)
-        settle(3)
-        top = screen.difficulty_button.mapTo(panel, QtCore.QPoint(0, 0)).y() + \
-            screen.difficulty_button.height()
-        below = screen.new_button.mapTo(panel, QtCore.QPoint(0, 0)).y()
-        self.assertGreaterEqual(below - top, w.side_px(CONTROL_ROW_GAP) + w.side_px(10),
-                                "no more room between the mode/level row and new game/exit "
-                                "than between any two buttons")
-        self.assertGreaterEqual(CONTROL_ROW_GAP, 30)
 
     # the surah names
 
@@ -40015,7 +38435,7 @@ class TheThreeGamesOf335Test(unittest.TestCase):
                     self.assertTrue(v.failed)
             v.ready = False
 
-    def test_the_childrens_tile_is_the_new_game_and_the_old_one_is_still_there(self):
+    def test_the_childrens_tile_is_the_new_game_and_it_comes_back_to_the_childrens_menu(self):
         w = self.window()
         w.open_the_children_menu()
         next(t for t in w.children_menu.tiles if t.name == "pillars").click()
@@ -40023,10 +38443,6 @@ class TheThreeGamesOf335Test(unittest.TestCase):
         settle(3)
         self.assertIn("pillars", w.walks)
         w.close_the_explorer()
-        w.open_a_game("pillars")                      # kept, off the menu, for one release
-        settle(3)
-        self.assertIn("pillars", w.games)
-        self.assertIs(w.corner_screen.currentWidget(), w.games["pillars"])
 
     def test_every_language_has_each_games_words_and_no_arabic_is_added(self):
         packs = ASSETS / "content" / "packs"
@@ -40044,3 +38460,248 @@ class TheThreeGamesOf335Test(unittest.TestCase):
                     (packs / code / "pack.json").read_text(encoding="utf-8"))["ui"])
         self.assertNotIn("build_five.title", json.loads(
             (packs / "ar" / "pack.json").read_text(encoding="utf-8"))["ui"])
+
+
+# ---- 3.36: Time Keeper and the Bridge of Salaah ----
+# The tests the two packs came with are in files of their own beside this one.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pack_keeper import (Sky as TheTimeKeeperSkyTest, Rules as TheTimeKeeperRulesTest,   # noqa: E402
+                         Playing as TheTimeKeeperPlayingTest, Words as TheTimeKeeperWordsTest)
+from pack_bridge import (Prayer as TheBridgePrayerTest, Rules as TheBridgeRulesTest,     # noqa: E402
+                         Playing as TheBridgePlayingTest, Words as TheBridgeWordsTest)
+from salaah.times_keeper import view as _keeper_V      # noqa: E402
+from salaah.salaah_bridge import view as _bridge_V     # noqa: E402
+
+
+class TheTwoGamesOf336Test(unittest.TestCase):
+    """3.36. Harry, 25 December 2026: the Bridge of Salaah in Salaah Builder's box, Time Keeper in
+    Prayer Day Journey's, and "take out old games completely ... from previous" as well."""
+
+    WALKS = {"timekeeper": (_keeper_V.KeeperView, "time_keeper", "Time Keeper"),
+             "bridge": (_bridge_V.BridgeView, "bridge", "The Bridge of Salaah")}
+    DRAWS = {tile: (kind[0].initializeGL, kind[0].paintGL) for tile, kind in WALKS.items()}
+    TIMES = {"fajr": "06:20", "dhuhr": "12:15", "asr": "14:10", "maghrib": "15:55", "isha": "18:02"}
+
+    setUp = TheThreeGamesOf335Test.setUp
+    window = TheMosqueExplorerOf334Test.window
+    shut_it_is = TheThreeGamesOf335Test.shut_it_is
+    opened = TheThreeGamesOf335Test.opened
+
+    def menu_of(self, w, tile):
+        return w.children_menu
+
+    def press(self, w, tile):
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == tile).click()
+        self.addCleanup(w.close_the_explorer)
+        settle(3)
+        return w.walks.get(tile)
+
+    def mats_times(self, w, **changed):
+        from datetime import time as clock
+        given = {name: clock(*map(int, at.split(":"))) for name, at in dict(self.TIMES, **changed).items()}
+        return mock.patch.object(w, "prayer_times", lambda when=None: given)
+
+    def used(self, e):
+        from salaah.times_keeper import sky
+        return [sky.clock(v) for v in e.game.view.game.today.start.values()]
+
+    def test_each_tile_opens_its_own_game_with_its_panel_on_the_small_screen(self):
+        for tile, (view, _, title) in self.WALKS.items():
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                self.assertTrue(e.is_open)
+                self.assertIs(type(e.game.view), view)
+                self.assertTrue(e.game.view.running)
+                self.assertIs(w.side.stack.currentWidget(), e.game.side)
+                self.assertEqual(title, e.game.view.words["title"])
+
+    def test_the_childrens_menu_holds_these_eight(self):
+        w = self.window()
+        self.assertEqual(["timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars", "mosque",
+                          "lightletters", "starrally"], [t.name for t in w.children_menu.tiles])
+
+    def test_closing_gives_back_the_childrens_menu_and_each_opens_again(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                game = e.game
+                self.assertFalse(w.children_menu.isVisible())
+                game.view._close()
+                settle(3)
+                self.shut_it_is(w, e)
+                self.assertIs(w.corner_screen.currentWidget(), w.children_menu)
+                w.open_a_walk(tile)
+                self.assertIs(game, e.game)
+                self.assertTrue(e.is_open)
+
+    def test_everything_that_wants_the_screen_closes_each(self):
+        ways = {"a prayer time": lambda w: w.call_to_prayer("asr"),
+                "sleep": lambda w: w.sleep(),
+                "the sleep warning": lambda w: w.warn_before_sleep(),
+                "the shutdown question": lambda w: w.ask_to_shut_down(),
+                "home": lambda w: w.go_home(),
+                "any box": lambda w: w.say("x")}
+        for tile in self.WALKS:
+            for name, way in ways.items():
+                with self.subTest(tile=tile, way=name):
+                    w, e = self.opened(tile)
+                    way(w)
+                    settle(3)
+                    self.shut_it_is(w, e)
+                    if w.calling:
+                        w.call_box.accept()
+                    if w.notice is not None:
+                        w.notice.reject()
+                    settle(3)
+
+    def test_the_time_keeper_is_given_the_mats_times_every_time_it_opens(self):
+        w = self.window()
+        with self.mats_times(w):
+            e = self.press(w, "timekeeper")
+        self.assertEqual(list(self.TIMES.values()), self.used(e))
+        w.close_the_explorer()
+        with self.mats_times(w, maghrib="16:01"):
+            w.open_a_walk("timekeeper")
+        self.assertEqual("16:01", self.used(e)[3])
+        self.assertEqual((w.settings.latitude, w.settings.longitude), e.game.where[:2])
+
+    def test_it_is_told_where_the_mat_is(self):
+        w, e = self.opened("timekeeper", latitude=21.4, longitude=39.8)
+        self.assertEqual((21.4, 39.8), e.game.where[:2])
+
+    def test_asr_follows_the_mats_school_and_a_changed_school_is_heeded(self):
+        w, e = self.opened("timekeeper", school="hanafi")
+        self.assertEqual(2, e.game.view.game.asr)
+        first = e.game
+        w.close_the_explorer()
+        w.settings.school = "standard"
+        w.open_a_walk("timekeeper")
+        self.assertIsNot(first, e.game)
+        self.assertEqual(1, e.game.view.game.asr)
+
+    def test_the_time_keepers_azaan_waits_for_the_mats_say(self):
+        w, e = self.opened("timekeeper")
+        self.assertEqual(e.may_call, e.game.may_call)
+        self.assertEqual(str(w.azaan_file), e.game.sound.azaan)
+        with mock.patch.object(e.game.sound, "begin_azaan") as begin:
+            e.game.may_call = lambda: False
+            e.game.view.dayDone.emit()
+            begin.assert_not_called()
+            e.game.may_call = lambda: True
+            e.game.view.dayDone.emit()
+            begin.assert_called_once()
+
+    def test_the_bridges_stones_show_whoever_settings_says_is_praying(self):
+        w, e = self.opened("bridge", figure="girl")
+        self.assertEqual("girl", e.game.view.who)
+        w.close_the_explorer()
+        w.settings.figure = "boy"
+        w.open_a_walk("bridge")
+        self.assertEqual("boy", e.game.view.who)
+
+    def test_a_saved_bridge_does_not_overrule_settings(self):
+        w, e = self.opened("bridge", figure="girl", bridge={"game": {"who": "boy"}})
+        self.assertEqual("girl", e.game.view.who)
+
+    def test_the_progress_of_each_is_kept_apart(self):
+        for tile, (_, key, _) in self.WALKS.items():
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                e.game.progressChanged.emit({"sound_on": False})
+                self.assertEqual({"sound_on": False}, getattr(w.settings, key))
+                other = "bridge" if key == "time_keeper" else "time_keeper"
+                self.assertEqual({}, getattr(w.settings, other))
+                self.assertEqual({}, w.settings.build_five)
+
+    def test_a_saved_choice_of_silence_is_remembered(self):
+        for tile, (_, key, _) in self.WALKS.items():
+            with self.subTest(tile):
+                w, e = self.opened(tile, **{key: {"sound_on": False}})
+                self.assertFalse(e.game.sound.on)
+
+    def test_an_arabic_mat_reads_them_in_english_and_urdu_right_to_left(self):
+        for tile, (_, _, title) in self.WALKS.items():
+            with self.subTest(tile):
+                w, e = self.opened(tile, "ar")
+                self.assertEqual(title, e.game.view.words["title"])
+                self.assertFalse(e.game.side.rtl)
+                w.close_the_explorer()
+                w, e = self.opened(tile, "ur")
+                self.assertNotEqual(title, e.game.view.words["title"])
+                self.assertTrue(e.game.side.rtl)
+                w.close_the_explorer()
+
+    def test_the_volume_and_the_game_sounds_switch_reach_both(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                self.assertEqual(1.0, e.game.sound.level)
+                w.set_volume(0)
+                self.assertEqual(0.0, e.game.sound.level)
+                w.close_the_explorer()
+                w, e = self.opened(tile, game_sounds=False)
+                self.assertEqual(0.0, e.game.sound.level)
+
+    def test_mats_with_one_screen(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile, side=False)
+                self.assertIsNotNone(e.game.box)
+                w.close_the_explorer()
+                self.assertFalse(e.game.box.isVisible())
+
+    def test_graphics_that_fail_give_the_screen_back_and_say_so(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                with mock.patch("sys.stderr", new_callable=io.StringIO):
+                    e.game.view._broke(RuntimeError("no"))
+                    settle(3)
+                self.shut_it_is(w, e)
+                self.assertIsNotNone(w.notice)
+                self.assertTrue(w.notice.choices)
+
+    def test_an_error_while_drawing_does_not_leave_the_slot(self):
+        for tile in self.WALKS:
+            w, e = self.opened(tile)
+            w.close_the_explorer()
+            v = e.game.view
+            initialise, paint = self.DRAWS[tile]
+            for slot, inner in ((paint, "_frame"), (initialise, "_build")):
+                with self.subTest(tile=tile, inner=inner):
+                    v.ready, v.failed = True, False
+                    with mock.patch.object(v, inner, side_effect=RuntimeError("no")), \
+                            mock.patch("sys.stderr", new_callable=io.StringIO):
+                        slot(v)
+                    self.assertTrue(v.failed)
+            v.ready = False
+
+    def test_every_language_has_each_games_words_and_no_arabic_is_added(self):
+        packs = ASSETS / "content" / "packs"
+        for view in (_keeper_V, _bridge_V):
+            strings = Path(view.ASSETS) / "strings"
+            english = json.loads((strings / "en.json").read_text(encoding="utf-8"))
+            for code in ("ur", "es", "fr", "pt", "ru", "hi", "bn", "zh"):
+                with self.subTest(game=view.__name__, code=code):
+                    theirs = json.loads((strings / f"{code}.json").read_text(encoding="utf-8"))
+                    self.assertNotEqual(english["title"], theirs["title"])
+            self.assertFalse((strings / "ar.json").exists())
+        for key in ("bridge.title", "time_keeper.title"):
+            for code in ("en", "ur", "es", "fr", "pt", "ru", "hi", "bn", "zh", "ar"):
+                with self.subTest(key=key, code=code):
+                    ui = json.loads((packs / code / "pack.json").read_text(encoding="utf-8"))["ui"]
+                    self.assertEqual(code != "ar", key in ui)
+
+    def test_the_three_old_games_are_gone(self):
+        root = ASSETS.parent
+        for name in ("prayer_day_journey", "build_the_salaah", "pillar_match"):
+            self.assertFalse((root / "salaah" / f"{name}.py").exists(), name)
+        children = ASSETS / "children"
+        for pattern in ("prayer-day-*", "pillar-match-*", "pillars", "pillars.png", "game.png",
+                        "build.png", "tiles/game*", "tiles/build*"):
+            self.assertEqual([], list(children.glob(pattern)), pattern)
+        for pack in (ASSETS / "content" / "packs").glob("*/pack.json"):
+            text = pack.read_text(encoding="utf-8")
+            for start in ('"prayer_day.', '"builder.', '"pillar_match.'):
+                self.assertNotIn(start, text, f"{pack.parent.name}: {start}")

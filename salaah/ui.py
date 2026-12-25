@@ -34,13 +34,10 @@ from .side import SideWindow
 from .quran import Quran
 from .passages import ArchMenu, PassageList, PassageReader, Passages
 from .duamenu import DuaMenu, SAYINGS, SAYINGS_ACROSS
-from .build_the_salaah import BuildTheSalaahScreen
-from .pillar_match import Screen as PillarMatchScreen
 from .journey_jigsaw import Screen as JourneyJigsawScreen
 from .light_letters import Screen as LightLettersScreen
 from .star_rally import Screen as StarRallyScreen
 from .mosque_maze import Screen as MosqueMazeScreen
-from .prayer_day_journey import Screen as PrayerDayJourneyScreen
 from .qibla_quest import QiblaQuestScreen
 from .touchscroll import DRAG, TouchScrolling
 from .topics import ORDER, PROPHETS, TOPICS, KalimaPicture, TopicScreen, banner_title
@@ -4487,22 +4484,27 @@ class MainWindow(QtWidgets.QWidget):
         # answers are words, so with no artwork they are poorer games that still work and say
         # so on their own faces. That is deliberate -- see the note in journey_jigsaw.
         self.game_builders: dict[str, type] = {}
-        for tile, build in (("game", PrayerDayJourneyScreen),
+        # The sheet's order. A box with no builder here is one of the 3D games, which
+        # salaah/explorer.py makes: Time Keeper, the Bridge of Salaah and Build upon Five.
+        tiles = []
+        for tile, build in (("timekeeper", None),
                             ("qiblaquest", QiblaQuestScreen),
                             ("jigsaw", JourneyJigsawScreen),
-                            ("build", BuildTheSalaahScreen),
-                            ("pillars", PillarMatchScreen),
+                            ("bridge", None),
+                            ("pillars", None),
                             ("mosque", MosqueMazeScreen),
                             ("lightletters", LightLettersScreen),
                             ("starrally", StarRallyScreen)):
-            playable = getattr(build, "playable", None)
-            if playable is not None and not playable(self.assets):
-                continue
-            self.game_builders[tile] = build
+            if build is not None:
+                playable = getattr(build, "playable", None)
+                if playable is not None and not playable(self.assets):
+                    continue
+                self.game_builders[tile] = build
+            tiles.append(tile)
 
-        self.children_menu = DuaMenu(self, names=tuple(self.game_builders), folder="children",
+        self.children_menu = DuaMenu(self, names=tuple(tiles), folder="children",
                                      across=6)
-        if self.children_menu.ready and self.game_builders:
+        if self.children_menu.ready and tiles:
             self.children_menu.chose.connect(self.open_from_the_children_menu)
             stack.addWidget(self.children_menu)
         else:
@@ -5003,16 +5005,14 @@ class MainWindow(QtWidgets.QWidget):
         """A tile on the children's own menu. Only the games that can be played have tiles at
         all, so an unknown name here means the sheet and the registry have come apart -- do
         nothing rather than guess, which on this menu would open the wrong game."""
-        if which not in self.game_builders:
-            return
-        # The Five Pillars box opens Build upon Five since 3.35. Harry, 25 December 2026: "i want
-        # to replace the 5 pillars with the new game". The sorting game is still here, and
-        # open_a_game("pillars") still opens it, in case he wants it back.
-        if which == "pillars":
+        from .explorer import BY_TILE
+        if which in BY_TILE:
             if self.playing or self.asleep:
                 return
             self.stir()
-            return self.open_a_walk("pillars")
+            return self.open_a_walk(which)
+        if which not in self.game_builders:
+            return
         self.open_a_game(which)
 
     def build_a_game(self, which: str):
