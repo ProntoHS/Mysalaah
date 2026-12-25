@@ -159,6 +159,10 @@ class Settings:
     game_sounds: bool = True   # the noises the games make (3.27)
     #: Mosque Explorer (3.34): the things found, whether shoes are still on, and its sound switch.
     explorer: dict = field(default_factory=dict)
+    #: What has been done in Umrah Explorer, Hajj Explorer and Build upon Five (3.35).
+    umrah: dict = field(default_factory=dict)
+    hajj: dict = field(default_factory=dict)
+    build_five: dict = field(default_factory=dict)
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

@@ -39,7 +39,7 @@ OUT = ROOT / "tools" / "menu-names"
 EXPECTED = {
     "children": {
         "game": "prayer game", "qiblaquest": "qibla quest", "jigsaw": "kaaba jigsaw",
-        "build": "build salaah", "pillars": "five pillars",
+        "build": "build salaah", "pillars": "build upon five",
         # ADDED AT 2.66, and it should have been added when the game was. Journey to the
         # Mosque became the sixth tile on this sheet and nobody wrote its caption down here,
         # so the test that compares captions with game names raised KeyError on every one of

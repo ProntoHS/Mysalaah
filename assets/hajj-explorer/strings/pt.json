@@ -1,0 +1,327 @@
+{
+ "title": "Explore o Hajj",
+ "found": "Encontrados {n} de {total}",
+ "complete": "Hajj concluído.",
+ "back": "Voltar ao mapa",
+ "tip": "Toque num lugar para ir até lá.",
+ "close": "Fechar",
+ "hint": "Toque para andar e toque de novo para parar. Siga os números e toque nas estrelas douradas para aprender.",
+ "first": "Primeiro: {step}",
+ "arrive": {
+  "camp": "Você está em Mina.",
+  "arafah": "Você está em Arafat.",
+  "muz": "Você está em Muzdalifa.",
+  "jam": "Você voltou a Mina.",
+  "mataf": "Você está em Meca."
+ },
+ "begin": {
+  "tawaf": "Toque no chão para dar a volta. Toque de novo para parar.",
+  "wada": "Toque no chão para dar a volta. Toque de novo para parar.",
+  "sai": "Toque no chão para ir a Marwa. Toque de novo para parar.",
+  "pick": "Toque para apanhar uma pedrinha. Precisa de sete.",
+  "rami": "Toque para atirar uma pedrinha. Diga “Allahu akbar” de cada vez.",
+  "rami3": "Comece pelo pilar pequeno. Toque para atirar uma pedrinha."
+ },
+ "done": {
+  "niyyah": "Feche o cartão para viajar até Mina.",
+  "mina": "Anoitece em Mina. De manhã você vai para Arafat.",
+  "arafah": "O sol está a pôr-se. Depois parte para Muzdalifa.",
+  "hady": "A seguir: o corte de cabelo, no barbeiro.",
+  "haircut": "Quase todo o ihram terminou. A seguir, o tawaf em Meca.",
+  "tawaf": "As 7 voltas estão feitas. A seguir: o sa‘i, entre Safa e Marwa.",
+  "sai": "Os 7 estão feitos e você está em Marwa. Toque para voltar a Mina.",
+  "wada": "O seu Hajj está completo. Que Allah o aceite.",
+  "pick": "Sete pedrinhas, prontas para amanhã. Toque para seguir para Mina.",
+  "rami": "As sete. A seguir: o sacrifício, logo depois dos pilares.",
+  "rami3": "Tudo feito. Depois do pilar grande, segue-se sem parar. Toque para ir a Meca."
+ },
+ "tawaf_lap": "Volta {n} de 7 feita. Diga “Allahu akbar” e toque para continuar.",
+ "sai_lap": "{n} de 7 feito. Vire-se para a Caaba, faça du‘a e toque para continuar.",
+ "pick_one": "{n} de 7",
+ "throw_one": "Allahu akbar. {n} de 7",
+ "small_done": "Pilar pequeno feito. Vire-se para a qibla e faça du‘a. Depois toque para ir ao pilar do meio.",
+ "middle_done": "Pilar do meio feito. Vire-se para a qibla e faça du‘a. Depois toque para ir ao pilar grande.",
+ "skip": "Ir para a 7ª",
+ "last": "A 7ª e última. Toque no chão para andar.",
+ "again": "Começar de novo",
+ "lap": "({n} de 7)",
+ "pillar_lap": [
+  "(pequeno, {n} de 7)",
+  "(do meio, {n} de 7)",
+  "(grande, {n} de 7)"
+ ],
+ "steps": [
+  "Vista o ihram",
+  "Faça a intenção do Hajj",
+  "Fique em Mina",
+  "Faça du‘a em Arafat",
+  "Reze em Muzdalifa",
+  "Apanhe 7 pedrinhas",
+  "Pilar grande: atire 7",
+  "O sacrifício",
+  "Corte o cabelo",
+  "Tawaf al-Ifada",
+  "Sa‘i: de Safa a Marwa",
+  "Os três pilares",
+  "Tawaf de despedida"
+ ],
+ "days": [
+  "8 de Dhul Hijja",
+  "8 de Dhul Hijja",
+  "8 de Dhul Hijja",
+  "9: o Dia de Arafat",
+  "A véspera do Eid",
+  "A véspera do Eid",
+  "10: Eid al-Adha",
+  "10: Eid al-Adha",
+  "10: Eid al-Adha",
+  "10: Eid al-Adha",
+  "10: Eid al-Adha",
+  "De 11 a 13",
+  "Antes de ir para casa"
+ ],
+ "rooms": {
+  "hotel": "Meca",
+  "camp": "Mina",
+  "arafah": "Arafat",
+  "muz": "Muzdalifa",
+  "jam": "Os pilares",
+  "farm": "Os animais",
+  "cut": "Barbeiro",
+  "mataf": "Mataf",
+  "hall": "Salão da mesquita",
+  "masa": "Safa e Marwa"
+ },
+ "map_names": {
+  "jam": "Os pilares",
+  "farm": "Animais",
+  "hall": "Salão",
+  "masa": "O sa‘i"
+ },
+ "items": {
+  "ihram": {
+   "title": "O ihram outra vez",
+   "text": [
+    "Quem terminou a Umra lava-se e volta a vestir o ihram, onde está alojado em Meca.",
+    "Os homens usam dois panos brancos simples. As mulheres, a sua roupa recatada de sempre."
+   ]
+  },
+  "niyyah": {
+   "title": "A intenção do Hajj",
+   "text": [
+    "Faça no coração a intenção do Hajj. Depois diga a talbiya e continue a dizê-la nos próximos dias."
+   ],
+   "dua": "“Eis-me aqui, ó Allah, eis-me aqui. Não tens parceiro. Teus são o louvor, a graça e o poder.”"
+  },
+  "coach": {
+   "title": "O caminho",
+   "text": [
+    "O Hajj vai de Meca a Mina, depois a Arafat, depois a Muzdalifa, e volta.",
+    "Alguns vão de autocarro ou comboio. Muitos vão a pé."
+   ]
+  },
+  "mina": {
+   "title": "Uma noite em Mina",
+   "text": [
+    "No dia 8, os peregrinos passam o dia e a noite em Mina.",
+    "Rezam, lembram Allah e descansam, prontos para o maior dia do Hajj."
+   ]
+  },
+  "tents": {
+   "title": "A cidade das tendas",
+   "text": [
+    "Quase todo o ano Mina é calma. Por poucos dias torna-se uma cidade de tendas brancas.",
+    "As tendas não ardem facilmente, para a segurança de todos."
+   ]
+  },
+  "shorten": {
+   "title": "As orações em Mina",
+   "text": [
+    "Aqui cada oração é feita à sua hora.",
+    "Dhuhr, Asr e Isha encurtam de quatro rak‘as para duas. Os sábios divergem sobre os peregrinos que moram em Meca."
+   ]
+  },
+  "khayf": {
+   "title": "A mesquita al-Khayf",
+   "text": [
+    "Esta mesquita fica em Mina. O Profeta Muhammad, que a paz e as bênçãos estejam com ele, rezou aqui no seu Hajj.",
+    "Ouça: o azan chama todos para a oração."
+   ]
+  },
+  "arafah": {
+   "title": "Em pé em Arafat",
+   "text": [
+    "É o coração do Hajj. Do início da tarde ao pôr do sol, os peregrinos pedem perdão a Allah.",
+    "Faça du‘a por si, pela família e por todos. Veja o sol pôr-se."
+   ]
+  },
+  "rahmah": {
+   "title": "O Monte da Misericórdia",
+   "text": [
+    "Jabal al-Rahma é uma pequena colina em Arafat. Não é preciso subi-la.",
+    "Toda a planície de Arafat é lugar para parar e fazer du‘a."
+   ]
+  },
+  "namirah": {
+   "title": "A mesquita Namira",
+   "text": [
+    "Aqui o imã faz o sermão, a khutba. Depois rezam-se juntas Dhuhr e Asr, duas rak‘as cada.",
+    "Parte da mesquita fica fora de Arafat, por isso depois passa-se para dentro."
+   ]
+  },
+  "edge": {
+   "title": "As placas do limite",
+   "text": [
+    "Grandes placas amarelas mostram onde Arafat começa e acaba.",
+    "É preciso estar dentro das placas, ou não conta. Fica-se até o sol se pôr."
+   ]
+  },
+  "night": {
+   "title": "Maghrib e Isha juntas",
+   "text": [
+    "Depois do pôr do sol, segue-se com calma para Muzdalifa. Aqui rezam-se Maghrib e Isha juntas.",
+    "Maghrib tem três rak‘as e Isha duas."
+   ]
+  },
+  "pebbles": {
+   "title": "Sete pedrinhas",
+   "text": [
+    "Apanhe sete pedrinhas para amanhã. Cada uma é como um grão-de-bico.",
+    "As dos outros dias também se podem apanhar em Mina."
+   ]
+  },
+  "sleep": {
+   "title": "Uma noite ao relento",
+   "text": [
+    "Aqui não há tendas. Ricos e pobres deitam-se em esteiras simples, sob as mesmas estrelas.",
+    "Idosos, e quem cuida deles, podem partir tarde na noite."
+   ]
+  },
+  "mashar": {
+   "title": "Al-Mash‘ar al-Haram",
+   "text": [
+    "Depois do Fajr, vira-se aqui para a qibla e faz-se du‘a até clarear.",
+    "Depois parte-se para Mina, pouco antes de o sol nascer."
+   ]
+  },
+  "jamrah": {
+   "title": "O pilar grande",
+   "text": [
+    "É dia 10, o dia do Eid. Atiram-se aqui sete pedrinhas, uma a uma, dizendo “Allahu akbar”.",
+    "A talbiya termina agora."
+   ]
+  },
+  "pillars": {
+   "title": "Os três pilares",
+   "text": [
+    "Nos dias 11 e 12, depois do meio-dia, atiram-se sete pedrinhas a cada pilar: pequeno, do meio e grande. Alguns ficam também no 13.",
+    "Faz-se du‘a depois dos dois primeiros."
+   ]
+  },
+  "why": {
+   "title": "Porquê atirar pedrinhas?",
+   "text": [
+    "Conta-se que Shaytan tentou impedir Ibrahim, que a paz esteja com ele, de obedecer a Allah. Ibrahim atirou-lhe pedras.",
+    "Os pilares são só paredes. Atirar quer dizer: eu obedeço a Allah."
+   ]
+  },
+  "bridge": {
+   "title": "A grande ponte",
+   "text": [
+    "Os pilares estão num edifício com vários pisos, para as multidões passarem em segurança.",
+    "Todos andam no mesmo sentido. Seja gentil, nunca empurre e não atire nada grande."
+   ]
+  },
+  "hady": {
+   "title": "O sacrifício",
+   "text": [
+    "Os peregrinos oferecem um animal por Allah. A maioria paga a uma pessoa preparada para o fazer, com bondade e cuidado, dizendo:"
+   ],
+   "dua": "“Em nome de Allah. Allah é o maior.”"
+  },
+  "ibrahim": {
+   "title": "Ibrahim e o carneiro",
+   "text": [
+    "Allah pôs Ibrahim, que a paz esteja com ele, à prova, pedindo-lhe que desse o filho. Ambos estavam prontos a obedecer.",
+    "Allah travou-o e enviou um carneiro em seu lugar. O sacrifício recorda a confiança deles em Allah."
+   ]
+  },
+  "seven": {
+   "title": "Camelos, vacas e ovelhas",
+   "text": [
+    "Uma ovelha ou cabra vale por um peregrino. Sete podem partilhar uma vaca ou um camelo.",
+    "Os animais têm de estar saudáveis e bem tratados. Dá-se-lhes água e nunca são assustados."
+   ]
+  },
+  "meat": {
+   "title": "Partilhar a carne",
+   "text": [
+    "A carne alimenta pessoas. Pode comer-se uma parte e dar o resto, sobretudo a quem precisa.",
+    "É congelada e enviada a famílias pobres de muitos países. Allah não precisa da carne. Ele vê a nossa sinceridade."
+   ]
+  },
+  "haircut": {
+   "title": "O corte de cabelo",
+   "text": [
+    "Os homens rapam a cabeça, que é o melhor, ou cortam curto. As mulheres cortam cerca de uma ponta de dedo.",
+    "A maioria das regras do ihram acaba aqui."
+   ]
+  },
+  "clothes": {
+   "title": "A roupa do Eid",
+   "text": [
+    "Já se pode tomar banho, usar perfume e vestir a roupa de todos os dias.",
+    "Em todo o mundo, os muçulmanos celebram hoje o Eid al-Adha. Eid Mubarak!"
+   ]
+  },
+  "blackstone": {
+   "title": "Tawaf al-Ifada",
+   "text": [
+    "Os peregrinos vão a Meca para o principal tawaf do Hajj. Sem ele o Hajj não fica completo.",
+    "Comece à altura da Pedra Negra e dê 7 voltas à Caaba, com ela à sua esquerda."
+   ]
+  },
+  "farewell": {
+   "title": "O tawaf de despedida",
+   "text": [
+    "Antes de ir para casa, dão-se mais 7 voltas à Caaba. É a última coisa que se faz em Meca.",
+    "Despeça-se com du‘a e peça a Allah que o traga de volta."
+   ]
+  },
+  "kiswah": {
+   "title": "A Caaba",
+   "text": [
+    "Ibrahim e o filho Isma‘il, que a paz esteja com eles, construíram a Caaba. Allah disse a Ibrahim que chamasse as pessoas ao Hajj.",
+    "Desde então as pessoas respondem a esse chamado."
+   ]
+  },
+  "rakah": {
+   "title": "Duas rak‘as",
+   "text": [
+    "Depois de cada tawaf, reze duas rak‘as atrás do Maqam de Ibrahim.",
+    "Se houver muita gente, pode rezá-las em qualquer lugar da mesquita."
+   ]
+  },
+  "zamzam": {
+   "title": "Zamzam",
+   "text": [
+    "Os peregrinos bebem Zamzam depois do tawaf e fazem du‘a.",
+    "O poço dá água desde que Allah a enviou para Hajar e o seu bebé Isma‘il, que a paz esteja com eles."
+   ]
+  },
+  "safa": {
+   "title": "O sa‘i do Hajj",
+   "text": [
+    "Quem fez primeiro a Umra faz de novo o sa‘i, desta vez pelo Hajj.",
+    "De Safa a Marwa é um. De Marwa a Safa são dois. O 7º termina em Marwa."
+   ]
+  },
+  "hajar": {
+   "title": "A procura de Hajar",
+   "text": [
+    "Hajar correu aqui, procurando água para o bebé. Confiou que Allah não os abandonaria.",
+    "Cada peregrino anda por onde ela andou. Entre as luzes verdes, os homens que podem vão mais depressa."
+   ]
+  }
+ }
+}

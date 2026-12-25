@@ -1,2 +1,2 @@
 """Salaah: step-by-step prayer guide for the mat display prototype (Raspberry Pi)."""
-__version__ = "3.34"
+__version__ = "3.35"

@@ -745,7 +745,8 @@ ARABIC_ONLY = "ar"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                   "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer")
+                   "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer",
+                   "umrahexplorer", "hajjexplorer")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -4904,25 +4905,35 @@ class MainWindow(QtWidgets.QWidget):
             return self.open_section("kalima")
         if name == "prophets":
             return self.open_the_prophets_menu()
-        if name == "explorer":
-            return self.open_the_explorer()
+        if name in ("explorer", "umrahexplorer", "hajjexplorer"):
+            return self.open_a_walk(name)
         if name in TOPICS:
             return self.open_topic(name)
 
-    #: Mosque Explorer (3.34), made the first time its tile is touched. See salaah/explorer.py.
-    explorer = None
+    #: The 3D games (3.34, 3.35), each made the first time its tile is touched: by the name of
+    #: the tile. See salaah/explorer.py.
+    walks: dict = {}
 
-    def open_the_explorer(self) -> None:
-        """The Mosque Explorer tile. A mat that cannot run it says so and stays where it is."""
+    def open_a_walk(self, tile: str) -> None:
+        """One of the 3D games. A mat that cannot run it says so and stays where it is."""
         try:
             from . import explorer
-            explorer.load()
+            kind = explorer.BY_TILE[tile]
+            explorer.load(kind.PACKAGE)
         except ImportError as why:
-            print(f"mosque explorer: {why}", file=sys.stderr)
+            print(f"{tile}: {why}", file=sys.stderr)
             return self.say_it_cannot_run()
-        if self.explorer is None:
-            self.explorer = explorer.Explorer(self)
-        self.explorer.open()
+        if tile not in self.walks:
+            self.walks = dict(self.walks, **{tile: kind(self)})
+        self.walks[tile].open()
+
+    @property
+    def explorer(self):
+        """Mosque Explorer, once it has been made."""
+        return self.walks.get("explorer")
+
+    def open_the_explorer(self) -> None:
+        self.open_a_walk("explorer")
 
     def say_it_cannot_run(self) -> None:
         self.say("", title="explorer.broken")
@@ -4930,9 +4941,9 @@ class MainWindow(QtWidgets.QWidget):
         box.choose("", ((self.t("challenge.ok"), box.accept, False),))
 
     def close_the_explorer(self) -> None:
-        """It draws over everything, so whatever wants the screen closes it first."""
-        if self.explorer is not None:
-            self.explorer.close()
+        """A 3D game draws over everything, so whatever wants the screen closes it first."""
+        for walk in self.walks.values():
+            walk.close()
 
     def chose_a_kalima(self, n: int) -> None:
         """A column of the six kalima picture was touched: the page its arch used to open."""
@@ -4992,8 +5003,17 @@ class MainWindow(QtWidgets.QWidget):
         """A tile on the children's own menu. Only the games that can be played have tiles at
         all, so an unknown name here means the sheet and the registry have come apart -- do
         nothing rather than guess, which on this menu would open the wrong game."""
-        if which in self.game_builders:
-            self.open_a_game(which)
+        if which not in self.game_builders:
+            return
+        # The Five Pillars box opens Build upon Five since 3.35. Harry, 25 December 2026: "i want
+        # to replace the 5 pillars with the new game". The sorting game is still here, and
+        # open_a_game("pillars") still opens it, in case he wants it back.
+        if which == "pillars":
+            if self.playing or self.asleep:
+                return
+            self.stir()
+            return self.open_a_walk("pillars")
+        self.open_a_game(which)
 
     def build_a_game(self, which: str):
         """The game behind a tile, built the first time it is pressed and kept after that.
@@ -9229,8 +9249,9 @@ class MainWindow(QtWidgets.QWidget):
             self.the_output.set(volume)
         else:
             self.stop_audio()
-        if self.explorer is not None and self.explorer.is_open:
-            self.explorer.game.sound.set_volume(self.explorer.level())
+        for walk in self.walks.values():
+            if walk.is_open:
+                walk.game.sound.set_volume(walk.level())
         self.persist()
 
     def show_volume(self) -> None:

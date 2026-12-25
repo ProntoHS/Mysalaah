@@ -9,6 +9,9 @@ LABELS_DIR holds NAME.<lang>.png, black lettering on nothing. The box is renamed
 small films copied in, the whole-menu sheets and the words pictures redrawn with the tile in the box,
 and (Knowledge menu) the black-and-white fallback films too. The Children menu's fallbacks are made
 by tools/build_children_fallbacks.py, which is run after this. Run ONCE.
+
+NAME may be the box's own name, to put a new picture in a box that is taken (3.35). A sixth argument
+overrides how much the lettering is scaled up.
 """
 from __future__ import annotations
 
@@ -34,7 +37,7 @@ def film(path: Path) -> list:
         return [f.convert("RGBA") for f in ImageSequence.Iterator(im)]
 
 
-def main(menu: str, name: str, slot: str, tiles: str, labels: str) -> None:
+def main(menu: str, name: str, slot: str, tiles: str, labels: str, scale: str = "") -> None:
     where = ASSETS / menu
     tiles, labels = Path(tiles), Path(labels)
     meta = json.loads((where / "menu.json").read_text(encoding="utf-8"))
@@ -72,7 +75,7 @@ def main(menu: str, name: str, slot: str, tiles: str, labels: str) -> None:
 
     def label(lang: str):
         im = Image.open(labels / f"{name}.{lang}.png").convert("RGBA")
-        k = LABEL_SCALE[menu]
+        k = float(scale) if scale else LABEL_SCALE[menu]
         im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         im = im.crop(im.getchannel("A").getbbox())      # the slack round the words grows too
         room = x1 - x0 - 30                  # a long name (3.24, Russian) stays inside its box
@@ -126,4 +129,4 @@ def main(menu: str, name: str, slot: str, tiles: str, labels: str) -> None:
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:7])

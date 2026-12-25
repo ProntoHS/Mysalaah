@@ -1,0 +1,180 @@
+{
+ "title": "Explora la Umra",
+ "found": "Encontrados {n} de {total}",
+ "complete": "Umra completada.",
+ "back": "Volver al mapa",
+ "tip": "Toca un lugar para ir allí.",
+ "close": "Cerrar",
+ "hint": "Toca para andar y toca otra vez para parar. Sigue los números y toca las estrellas doradas para aprender.",
+ "first": "Primero: {step}",
+ "bus": "Próxima parada: La Meca.",
+ "tawaf_begin": "Toca el suelo para dar la vuelta. Toca otra vez para parar.",
+ "tawaf_lap": "Vuelta {n} de 7 hecha. Di «Allahu akbar» y toca para seguir.",
+ "tawaf_done": "Las 7 vueltas están hechas. Ahora: dos rak‘as.",
+ "sai_begin": "Toca el suelo para ir a Marwa. Toca otra vez para parar.",
+ "sai_lap": "{n} de 7 hecho. Mira hacia la Kaaba, haz du‘a y toca para seguir.",
+ "sai_done": "Los 7 están hechos y estás en Marwa. Ahora: el corte de pelo.",
+ "skip": "Saltar a la 7.ª",
+ "last": "La 7.ª y última. Toca el suelo para andar.",
+ "done": "Has completado tu Umra. Que Allah la acepte.",
+ "again": "Empezar de nuevo",
+ "lap": "({n} de 7)",
+ "steps": [
+  "Ponte el ihram",
+  "Haz la intención",
+  "Viaja a La Meca",
+  "Entra en la Gran Mezquita",
+  "Tawaf: rodea la Kaaba",
+  "Reza dos rak‘as",
+  "Bebe Zamzam",
+  "Sa‘i: de Safa a Marwa",
+  "Córtate el pelo"
+ ],
+ "rooms": {
+  "miqat": "Miqat",
+  "plaza": "Ante la puerta",
+  "hall": "Sala de la mezquita",
+  "mataf": "Mataf",
+  "masa": "Safa y Marwa",
+  "barber": "Barbero"
+ },
+ "items": {
+  "ihram": {
+   "title": "El ihram",
+   "text": [
+    "Antes de la Umra, los peregrinos se lavan y se ponen el ihram. Los hombres llevan dos telas blancas sencillas, todos igual, ricos o pobres.",
+    "Las mujeres llevan su ropa recatada de siempre."
+   ]
+  },
+  "wash": {
+   "title": "Lavarse primero",
+   "text": [
+    "Antes del ihram se toma un baño, llamado gusl. Si no puedes bañarte, basta con el wudu.",
+    "Ahora se arreglan las uñas y el pelo, porque no se pueden cortar en ihram."
+   ]
+  },
+  "niyyah": {
+   "title": "La intención",
+   "text": [
+    "Reza dos rak‘as y haz la intención en tu corazón. Ahora di la talbiya y sigue diciéndola por el camino."
+   ],
+   "dua": "«Aquí estoy, oh Allah, aquí estoy. No tienes copartícipe. Tuyas son la alabanza, la gracia y el poder»."
+  },
+  "coach": {
+   "title": "El camino a La Meca",
+   "text": [
+    "El miqat es un límite en el camino a La Meca. Los peregrinos deben estar en ihram antes de cruzarlo.",
+    "¡Todos a bordo! Próxima parada, La Meca."
+   ]
+  },
+  "minaret": {
+   "title": "Los alminares",
+   "text": [
+    "La Gran Mezquita tiene alminares muy altos, para que el adán se oiga lejos por La Meca."
+   ]
+  },
+  "shoebag": {
+   "title": "Tus zapatos",
+   "text": [
+    "Los zapatos se quitan antes de entrar. Llévalos en una bolsita para no perderlos en un sitio tan grande."
+   ]
+  },
+  "gate": {
+   "title": "Entrar en la mezquita",
+   "text": [
+    "Entra primero con el pie derecho y di el du‘a para entrar en la mezquita."
+   ],
+   "dua": "«Oh Allah, ábreme las puertas de Tu misericordia»."
+  },
+  "kiswah": {
+   "title": "La Kaaba",
+   "text": [
+    "Los musulmanes de todo el mundo miran hacia la Kaaba al rezar. Adoran a Allah, no al edificio.",
+    "Su tela negra, la kiswa, está adornada con hilo de oro y se cambia cada año."
+   ]
+  },
+  "blackstone": {
+   "title": "El tawaf",
+   "text": [
+    "El tawaf empieza en la Piedra Negra. Si no llegas, alza las manos hacia ella y di «Allahu akbar». Aquí se deja la talbiya.",
+    "Da 7 vueltas a la Kaaba, con ella a tu izquierda."
+   ]
+  },
+  "kdoor": {
+   "title": "La puerta de la Kaaba",
+   "text": [
+    "La puerta está a unos dos metros del suelo. Solo se abre en días especiales."
+   ]
+  },
+  "maqam": {
+   "title": "El Maqam de Ibrahim",
+   "text": [
+    "Dentro está la piedra sobre la que Ibrahim, la paz sea con él, se puso mientras construía la Kaaba.",
+    "No es una tumba y nadie le reza."
+   ]
+  },
+  "rakah": {
+   "title": "Dos rak‘as",
+   "text": [
+    "Tras el tawaf, reza dos rak‘as detrás del Maqam de Ibrahim.",
+    "Si hay mucha gente, puedes rezarlas en cualquier parte de la mezquita."
+   ]
+  },
+  "hijr": {
+   "title": "El Hiyr",
+   "text": [
+    "Este muro bajo y curvo marca un espacio que es parte de la Kaaba, por eso el tawaf pasa por fuera.",
+    "El canalón dorado de arriba saca el agua de lluvia del tejado."
+   ]
+  },
+  "yemeni": {
+   "title": "La esquina yemení",
+   "text": [
+    "Es la última esquina antes de la Piedra Negra. Los peregrinos la tocan si pueden, pero no la besan.",
+    "Si hay mucha gente, simplemente siguen."
+   ]
+  },
+  "zamzam": {
+   "title": "Zamzam",
+   "text": [
+    "Bebe agua de Zamzam y haz du‘a.",
+    "El pozo da agua desde que Allah la envió para Hayar y su bebé Isma‘il, la paz sea con ellos."
+   ]
+  },
+  "safa": {
+   "title": "El sa‘i",
+   "text": [
+    "El sa‘i empieza aquí, en la colina de Safa. Mira hacia la Kaaba, alaba a Allah y haz du‘a. Luego camina hasta Marwa.",
+    "De Safa a Marwa es uno. De Marwa a Safa son dos. El 7.º termina en Marwa."
+   ]
+  },
+  "wheels": {
+   "title": "Sillas de ruedas",
+   "text": [
+    "Quien no pueda andar bien puede hacer el tawaf y el sa‘i en silla de ruedas o en un carrito eléctrico.",
+    "Su Umra vale exactamente igual."
+   ]
+  },
+  "green": {
+   "title": "Las luces verdes",
+   "text": [
+    "Entre las luces verdes, los hombres que pueden van más deprisa. Las mujeres andan a su paso normal.",
+    "Aquí corrió Hayar, buscando ayuda para su bebé sediento."
+   ]
+  },
+  "marwa": {
+   "title": "Marwa",
+   "text": [
+    "Marwa es la segunda colina. Hayar fue entre Safa y Marwa siete veces.",
+    "Entonces Allah le dio el agua de Zamzam. El sa‘i recuerda su confianza en Él."
+   ]
+  },
+  "barber": {
+   "title": "El corte de pelo",
+   "text": [
+    "Los hombres se rapan la cabeza o se cortan el pelo. Las mujeres se cortan más o menos la punta de un dedo.",
+    "El ihram ha terminado y tu Umra está completa. Que Allah la acepte."
+   ]
+  }
+ }
+}

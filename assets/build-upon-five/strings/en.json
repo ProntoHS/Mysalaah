@@ -1,0 +1,344 @@
+{
+ "title": "Build upon Five",
+ "close": "Close",
+ "back": "Back to the map",
+ "tip": "Tap a place to go there.",
+ "found": "{n} of {total}",
+ "start_text": "Five pillars are waiting to be built. Find the things that belong to each one, carry them back in your basket, and put them in place.",
+ "easy": "The pillars ask",
+ "easy_text": "Follow the riddles. One thing for each pillar.",
+ "hard": "Fill your basket",
+ "hard_text": "No riddles. Collect and sort. Some things do not belong!",
+ "go_on": "Carry on",
+ "new": "New game",
+ "hello": "Choose a game on the small screen.",
+ "go_easy": "Read the riddle on the small screen, then go and look. Tap to walk, tap again to stop.",
+ "go_hard": "Tap things to put them in your basket. It holds five. Then bring them back to the pillars.",
+ "asks": "{pillar} is asking for…",
+ "more": "Another hint",
+ "other": "Another riddle",
+ "look_in": "Look in this place: {room}.",
+ "about": "It is about {about}.",
+ "got": "In your basket: {item}.",
+ "full": "Your basket is full. Take it to the pillars.",
+ "not_this": "That is not what {pillar} is asking for. Read the riddle again.",
+ "bring": "You have all five. Go back to the courtyard and put each one on its pillar.",
+ "choose": "Tap something in your basket, then tap its pillar.",
+ "choose_first": "First tap something in your basket. Then tap this pillar.",
+ "empty": "Your basket is empty. Go and look for more.",
+ "right": "Yes! This belongs to {pillar}.",
+ "wrong": "Not quite. Read the hint and try again.",
+ "also": "Yes, it fits {a} too! {b} needs one more, so it goes there.",
+ "pillar_full": "{pillar} is already finished.",
+ "none": "None of the five. Well spotted!",
+ "not_none": "It does belong to a pillar. Read the hint and try again.",
+ "next_round": "Well done. The pillars have five new riddles.",
+ "pillar_done": "{pillar} is finished!",
+ "chest": "Not a pillar",
+ "chest_text": "For things that do not belong to any of the five pillars.",
+ "left": "Still to find: {n}",
+ "end": "You built all five pillars!",
+ "end_text": "The Prophet, peace and blessings be upon him, said that Islam is built upon five.",
+ "first_time": "Right first time: {n} of {total}",
+ "tap_on": "Tap to look around.",
+ "rooms": {
+  "yard": "The five pillars",
+  "home": "The home",
+  "market": "The market",
+  "mosque": "The mosque",
+  "garden": "The garden",
+  "camp": "The travellers’ camp"
+ },
+ "map_names": {
+  "yard": "Pillars",
+  "home": "Home",
+  "market": "Market",
+  "mosque": "Mosque",
+  "garden": "Garden",
+  "camp": "Camp"
+ },
+ "pillars": {
+  "shahadah": {
+   "name": "Shahadah",
+   "about": "believing in Allah and His Messenger",
+   "text": [
+    "There is no god but Allah, and Muhammad is the Messenger of Allah.",
+    "This is the first pillar. All the others stand beside it."
+   ]
+  },
+  "salah": {
+   "name": "Salah",
+   "about": "praying five times a day",
+   "text": [
+    "Muslims pray five times a day, facing the Ka‘bah in Makkah.",
+    "It is a time to stand in front of Allah and talk to Him."
+   ]
+  },
+  "zakah": {
+   "name": "Zakah",
+   "about": "giving a share to people in need",
+   "text": [
+    "People who have enough give a small share of what they own, once a year.",
+    "It helps others and keeps our hearts from being greedy."
+   ]
+  },
+  "sawm": {
+   "name": "Sawm",
+   "about": "fasting in Ramadan",
+   "text": [
+    "In Ramadan, Muslims who are able do not eat or drink from Fajr until sunset.",
+    "It teaches patience and helps us remember people who are hungry."
+   ]
+  },
+  "hajj": {
+   "name": "Hajj",
+   "about": "the journey to Makkah",
+   "text": [
+    "Once in a lifetime, those who are able travel to Makkah for Hajj.",
+    "Millions of people stand together, all equal before Allah."
+   ]
+  }
+ },
+ "items": {
+  "scroll": {
+   "title": "The Kalimah scroll",
+   "hints": [
+    "Its words are the first thing you say to become a Muslim.",
+    "It says there is no god but Allah, and Muhammad is the Messenger of Allah."
+   ],
+   "fact": "Saying the shahadah, and believing it in your heart, is how someone becomes a Muslim."
+  },
+  "key": {
+   "title": "The key",
+   "hints": [
+    "It opens the door to Islam. Everything else comes after it.",
+    "People long ago called “There is no god but Allah” the key to Paradise."
+   ],
+   "fact": "A wise teacher said that every key needs teeth to open a door. The teeth are our good deeds."
+  },
+  "heart": {
+   "title": "The heart",
+   "hints": [
+    "Saying the words is not enough. They must be believed in here.",
+    "Faith lives in this part of you."
+   ],
+   "fact": "The shahadah is said with the tongue and believed in the heart."
+  },
+  "ring": {
+   "title": "The Messenger’s ring",
+   "hints": [
+    "The Prophet, peace and blessings be upon him, sealed his letters with a silver ring.",
+    "The words on it said who he was: the Messenger of Allah."
+   ],
+   "fact": "The second half of the shahadah says that Muhammad is the Messenger of Allah. We learn how to live from him."
+  },
+  "one": {
+   "title": "Number one",
+   "hints": [
+    "How many gods are there? This is the answer.",
+    "Believing that Allah is One is called tawhid."
+   ],
+   "fact": "Allah is One. Nothing is like Him, and He has no partner."
+  },
+  "mat": {
+   "title": "Prayer mat",
+   "hints": [
+    "It gives you a clean place to put your forehead.",
+    "Unroll it five times a day, facing the Qiblah."
+   ],
+   "fact": "You can pray on any clean place. A mat lets you carry one with you."
+  },
+  "jug": {
+   "title": "Wudu jug",
+   "hints": [
+    "Hands, mouth, nose, face, arms, head, feet. What is this water for?",
+    "Without wudu, this pillar cannot begin."
+   ],
+   "fact": "Wudu makes us clean before we stand in front of Allah. Use only the water you need."
+  },
+  "compass": {
+   "title": "Qiblah compass",
+   "hints": [
+    "It helps you find which way to face.",
+    "You need to know this five times a day."
+   ],
+   "fact": "Muslims all over the world turn towards the same place, the Ka‘bah in Makkah."
+  },
+  "clock": {
+   "title": "Five-time clock",
+   "hints": [
+    "It has five special times, from before sunrise until night.",
+    "Fajr, Dhuhr, Asr, Maghrib and Isha."
+   ],
+   "fact": "Each prayer has its own time, so we remember Allah all through the day."
+  },
+  "minaret": {
+   "title": "The minaret",
+   "hints": [
+    "A tall tower. A call goes out from the top.",
+    "The call says: come to prayer, come to success."
+   ],
+   "fact": "The azaan tells everyone nearby that it is time to pray."
+  },
+  "coins": {
+   "title": "Gold coins",
+   "hints": [
+    "Keep most of these. A small part belongs to someone else.",
+    "After a year, 2.5% goes to people in need."
+   ],
+   "fact": "This is a duty for people who own more than a set amount, called the nisab."
+  },
+  "scales": {
+   "title": "Scales",
+   "hints": [
+    "Use these to work out how much you must give.",
+    "Weigh your gold and silver once a year."
+   ],
+   "fact": "If your savings reach the nisab and stay with you for a year, zakah is due."
+  },
+  "grain": {
+   "title": "Sack of grain",
+   "hints": [
+    "Farmers give away part of this when they harvest it.",
+    "The share is a tenth, or half of that if the farmer had to water the field."
+   ],
+   "fact": "Zakah is not only money. Crops have a share too."
+  },
+  "sheep": {
+   "title": "The sheep",
+   "hints": [
+    "A shepherd with forty of these gives one away each year.",
+    "It goes to people in need."
+   ],
+   "fact": "Animals have a share too: one from a flock of forty. Pilgrims give an animal at Hajj as well."
+  },
+  "box": {
+   "title": "Giving box",
+   "hints": [
+    "What goes in here makes the rest of your money clean.",
+    "It helps the poor, people in debt and travellers in need."
+   ],
+   "fact": "The word zakah means to be pure and to grow. Giving does not make you poorer."
+  },
+  "dates": {
+   "title": "Dates",
+   "hints": [
+    "Something sweet that many people eat the moment the sun sets.",
+    "The Prophet, peace and blessings be upon him, broke his fast with these."
+   ],
+   "fact": "It is a good habit to break the fast with dates, or with water if you have none."
+  },
+  "moon": {
+   "title": "The new moon",
+   "hints": [
+    "People look for it in the evening sky. Then a special month begins.",
+    "When it is seen, Ramadan starts."
+   ],
+   "fact": "When the next new moon is seen, Ramadan is over and it is Eid al-Fitr."
+  },
+  "soup": {
+   "title": "Suhoor bowl",
+   "hints": [
+    "Eaten while it is still dark, before a long wait.",
+    "This meal is called suhoor. It ends at Fajr."
+   ],
+   "fact": "The Prophet, peace and blessings be upon him, told us there is blessing in suhoor."
+  },
+  "samosa": {
+   "title": "Iftar plate",
+   "hints": [
+    "The family waits. The sun goes down. Now everyone can share this!",
+    "This meal is called iftar."
+   ],
+   "fact": "Whoever gives food to a fasting person earns a reward like theirs."
+  },
+  "drum": {
+   "title": "The waking drum",
+   "hints": [
+    "In some towns, someone walks the dark streets with this to wake everybody.",
+    "Wake up and eat! It is heard in one month of the year."
+   ],
+   "fact": "The person with the drum is called the musaharati. It is an old custom, not a rule."
+  },
+  "ihram": {
+   "title": "Ihram cloths",
+   "hints": [
+    "Two plain white cloths. Kings and workers look the same in them.",
+    "Men wear these on a journey to Makkah."
+   ],
+   "fact": "Rich or poor, everyone stands before Allah as equals."
+  },
+  "pebbles": {
+   "title": "Small pebbles",
+   "hints": [
+    "Picked up at night and thrown the next morning, seven of them.",
+    "They are thrown at the big pillar in Mina."
+   ],
+   "fact": "With each one, pilgrims say “Allahu akbar”."
+  },
+  "kaaba": {
+   "title": "The Ka‘bah",
+   "hints": [
+    "Walk round it seven times.",
+    "People travel to it from all over the world."
+   ],
+   "fact": "Pilgrims go round it in tawaf. Everyone else turns to face it when they pray."
+  },
+  "tent": {
+   "title": "White tent",
+   "hints": [
+    "A whole city of these fills up for only a few days a year.",
+    "The city is called Mina."
+   ],
+   "fact": "Pilgrims stay in tents in Mina, on the way to Arafah and back."
+  },
+  "zamzam": {
+   "title": "Zamzam water",
+   "hints": [
+    "Allah sent this water for a thirsty baby in the desert.",
+    "Pilgrims drink it in Makkah."
+   ],
+   "fact": "Hajar ran between two hills looking for help for her baby Isma‘il. Then the water came."
+  },
+  "ball": {
+   "title": "Football",
+   "hints": [
+    "Good fun with friends.",
+    "Can you find it in any of the five pillars?"
+   ],
+   "fact": "Playing and keeping fit are good things, but not one of the five pillars."
+  },
+  "kite": {
+   "title": "Kite",
+   "hints": [
+    "It loves a windy day.",
+    "Can you find it in any of the five pillars?"
+   ],
+   "fact": "A lovely toy, but not one of the five pillars."
+  },
+  "umbrella": {
+   "title": "Umbrella",
+   "hints": [
+    "Useful in the rain, or in hot sunshine.",
+    "Can you find it in any of the five pillars?"
+   ],
+   "fact": "Pilgrims often carry one for shade, but Hajj is complete without it."
+  },
+  "boat": {
+   "title": "Toy boat",
+   "hints": [
+    "It floats.",
+    "Can you find it in any of the five pillars?"
+   ],
+   "fact": "People once sailed to Hajj, but this one is only a toy."
+  },
+  "teapot": {
+   "title": "Teapot",
+   "hints": [
+    "Something warm to share with guests.",
+    "Can you find it in any of the five pillars?"
+   ],
+   "fact": "Being kind to guests is part of good manners, but not one of the five pillars."
+  }
+ }
+}

@@ -1,9 +1,11 @@
-"""Mosque Explorer (3.34): the walk round a mosque, on the Knowledge menu.
+"""The four 3D games: Mosque Explorer (3.34), and Umrah Explorer, Hajj Explorer and Build upon
+Five (3.35).
 
-The game itself is salaah/mosque_explorer/, which knows nothing about this app. Everything that
-joins the two is here: what it is told when it opens, and every way the mat takes the screens back.
+Each game itself is a package (salaah/mosque_explorer/ and the three beside it) that knows nothing
+about this app. Everything that joins them is here: what each is told when it opens, and every way
+the mat takes the screens back.
 
-It draws with OpenGL in a window of its own over the big screen. NOTHING THE APP SHOWS CAN BE SEEN
+Each draws with OpenGL in a window of its own over the big screen. NOTHING THE APP SHOWS CAN BE SEEN
 OVER THAT WINDOW, so whatever has something to say -- a prayer time, the sleep warning, the
 shutdown question, an update -- closes it first (ui.close_the_explorer).
 """
@@ -11,6 +13,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+from datetime import datetime, timedelta
 
 from . import theme
 from .qt import API, QtCore, QtWidgets
@@ -24,13 +27,23 @@ FIRST_FRAME_MS = 8000
 CLOCKS = ("fajr", "dhuhr", "asr", "maghrib", "isha", "dhuhr")
 
 
-def load():
-    """The game's module. Raises ImportError where this Qt cannot do OpenGL."""
+#: Build upon Five sounds no azaan of its own this close to a real one, either side.
+NEAR_A_PRAYER = timedelta(minutes=2)
+
+
+def load(package: str = "mosque_explorer"):
+    """A game's module. Raises ImportError where this Qt cannot do OpenGL."""
     importlib.import_module(API + ".QtOpenGL")
-    return importlib.import_module("salaah.mosque_explorer")
+    return importlib.import_module("salaah." + package)
 
 
 class Explorer(QtCore.QObject):
+    """Mosque Explorer, and what the other three share with it."""
+    PACKAGE = "mosque_explorer"
+    GAME = "MosqueExplorer"
+    KEPT = "explorer"              # the field of the settings its progress goes in
+    NAME = "mosque explorer"       # for the log
+
     def __init__(self, window):
         super().__init__(window)
         self.win = window
@@ -76,23 +89,41 @@ class Explorer(QtCore.QObject):
         walk(pack.load_words(lang))
         return Fonts.for_panel("".join(words))
 
-    def _make(self, pack, lang: str, font: str):
+    def kept(self):
+        return dict(getattr(self.win.settings, self.KEPT)) or None
+
+    def azaan(self):
         azaan = self.win.azaan_file
-        game = pack.MosqueExplorer(
-            lang, theme.mode(), font, times=self.clock_times(),
-            progress=dict(self.win.settings.explorer) or None,
-            azaan=str(azaan) if azaan.is_file() else None, parent=self)
+        return str(azaan) if azaan.is_file() else None
+
+    def extra(self) -> dict:
+        """What this game is told that the others are not."""
+        return {"times": self.clock_times()}
+
+    def _make(self, pack, lang: str, font: str):
+        game = getattr(pack, self.GAME)(lang, theme.mode(), font, progress=self.kept(),
+                                        azaan=self.azaan(), parent=self, **self.extra())
         game.closed.connect(self._closed)
         game.view.broke.connect(self._broke)
         game.progressChanged.connect(self._keep)
         return game
+
+    def _again(self, game) -> None:
+        """Opened a second time: anything that may have changed since it was made."""
+        times = self.clock_times()
+        if times:
+            game.view.set_times(times)
+
+    def menu(self):
+        """The menu it was opened from, to go back to."""
+        return self.win.knowledge_menu
 
     # ---- open and shut ----
     def open(self) -> None:
         if self.is_open:
             return
         win = self.win
-        pack = load()
+        pack = load(self.PACKAGE)
         lang = self.words_language()
         arabic = Fonts.arabic(win.settings.arabic_font)
         pack.view.ARABIC_FONT = pack.side.ARABIC_FONT = arabic
@@ -104,9 +135,7 @@ class Explorer(QtCore.QObject):
             self.game = self._make(pack, lang, font)
         else:
             self.game.set_look(lang, theme.mode(), font)
-            times = self.clock_times()
-            if times:
-                self.game.view.set_times(times)
+            self._again(self.game)
         self.game.sound.set_volume(self.level())
         self.is_open = True
         # Nothing else is heard or animated while it is up.
@@ -140,12 +169,12 @@ class Explorer(QtCore.QObject):
             win.side.show_idle()
         # Back to the menu it was opened from, unless something else has already moved on.
         if self.blank is not None and win.corner_screen.currentWidget() is self.blank \
-                and win.knowledge_menu is not None:
-            win.corner_screen.setCurrentWidget(win.knowledge_menu)
+                and self.menu() is not None:
+            win.corner_screen.setCurrentWidget(self.menu())
         win.stir()
 
     def _keep(self, progress: dict) -> None:
-        self.win.settings.explorer = dict(progress)
+        setattr(self.win.settings, self.KEPT, dict(progress))
         self.win.persist()
 
     # ---- when it cannot be drawn ----
@@ -155,6 +184,55 @@ class Explorer(QtCore.QObject):
             self._broke("nothing was drawn")
 
     def _broke(self, why: str) -> None:
-        print(f"mosque explorer closed: {why}", file=sys.stderr)
+        print(f"{self.NAME} closed: {why}", file=sys.stderr)
         self.close()
         self.win.say_it_cannot_run()
+
+
+class Umrah(Explorer):
+    PACKAGE, GAME, KEPT, NAME = "umrah_explorer", "UmrahExplorer", "umrah", "umrah explorer"
+
+    def extra(self) -> dict:
+        return {}
+
+    def _again(self, game) -> None:
+        pass
+
+
+class Hajj(Umrah):
+    PACKAGE, GAME, KEPT, NAME = "hajj_explorer", "HajjExplorer", "hajj", "hajj explorer"
+
+
+class BuildUponFive(Umrah):
+    """The children's game. It sounds with the other games' noises: Settings' Game sounds switch
+    silences it, which the three walks do not heed."""
+    PACKAGE, GAME, KEPT, NAME = "pillars_five", "PillarsFive", "build_five", "build upon five"
+
+    def level(self) -> int:
+        return super().level() if self.win.settings.game_sounds else 0
+
+    def may_call(self) -> bool:
+        """Not the end-of-game azaan within two minutes of a real one, either side."""
+        now = datetime.now()
+        for day in (-1, 0, 1):
+            times = self.win.prayer_times(now + timedelta(days=day))
+            for name in CLOCKS:
+                at = times.get(name)
+                if at is None:
+                    continue
+                if abs(datetime.combine(now.date() + timedelta(days=day), at) - now) <= NEAR_A_PRAYER:
+                    return False
+        return True
+
+    def _make(self, pack, lang: str, font: str):
+        game = super()._make(pack, lang, font)
+        game.may_call = self.may_call
+        return game
+
+    def menu(self):
+        return self.win.children_menu
+
+
+#: The tile that opens each, by the name the menu gives it. "pillars" is the box the old Five
+#: Pillars game had on the children's menu.
+BY_TILE = {"explorer": Explorer, "umrahexplorer": Umrah, "hajjexplorer": Hajj, "pillars": BuildUponFive}

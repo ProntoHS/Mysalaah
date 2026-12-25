@@ -3157,6 +3157,8 @@ class TheKalimaTileMovedTest(unittest.TestCase):
 
         3.34: Mosque Explorer went into spare13.
 
+        3.35: Umrah Explorer and Hajj Explorer went into spare14 and spare15, so the next is spare16.
+
         3.26: Eid al-Fitr and Eid al-Adha went into spare11 and spare12."""
         meta, names = self.films("knowledge-menu")
         self.assertNotIn("spare2", meta["tiles"])
@@ -3167,10 +3169,12 @@ class TheKalimaTileMovedTest(unittest.TestCase):
         self.assertNotIn("spare11", meta["tiles"])   # 3.26: Eid al-Fitr
         self.assertNotIn("spare12", meta["tiles"])   # 3.26: Eid al-Adha
         self.assertNotIn("spare13", meta["tiles"])   # 3.34: Mosque Explorer
-        self.assertIn("spare14", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertNotIn("spare14", meta["tiles"])   # 3.35: Umrah Explorer
+        self.assertNotIn("spare15", meta["tiles"])   # 3.35: Hajj Explorer
+        self.assertIn("spare16", meta["tiles"])   # 3.06: a freed prophet box
         for name in names:
             with self.subTest(name):
-                box = meta["tiles"]["spare15"]
+                box = meta["tiles"]["spare16"]
                 inner = (box[0] + 30, box[1] + 30, box[2] - 30, box[3] - 30)
                 self.assertEqual(0, self.ink_in(self.ROOT / "knowledge-menu" / name, inner))
 
@@ -12356,7 +12360,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer", "spare14"], list(meta["tiles"])[6:15])
+        self.assertEqual(["names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer", "umrahexplorer"], list(meta["tiles"])[6:15])
         names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
@@ -12428,7 +12432,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
                 with self.subTest(f"{lang}/{n}"):
                     self.assertGreater(int((alpha[y0 + 216:y0 + 280, x0 + 16:x1 - 16] > 0).sum()), 150)
                     self.assertEqual(0, int((alpha[y0:y0 + 200, x0:x1] > 0).sum()), "words over the art")
-            x0, y0, x1, y1 = meta["tiles"]["spare15"]
+            x0, y0, x1, y1 = meta["tiles"]["spare16"]
             self.assertEqual(0, int((alpha[y0:y1, x0:x1] > 0).sum()), "ink in an empty box")
 
     def test_the_text_has_the_shape_the_brief_promised(self):
@@ -13148,7 +13152,7 @@ class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
         """3.06: Adam and Yusuf are no longer tiles of the Knowledge menu: their boxes are empty."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(["explorer", "spare14", "spare15"], list(meta["tiles"])[13:16])
+        self.assertEqual(["explorer", "umrahexplorer", "hajjexplorer"], list(meta["tiles"])[13:16])
         for name in ("adam", "yusuf"):
             self.assertNotIn(name, meta["tiles"])
             self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists())
@@ -13183,7 +13187,8 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     def test_the_knowledge_menu_has_one_prophets_tile_and_no_prophet_tiles(self):
         from salaah.ui import KNOWLEDGE_TILES
         self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday",
-                          "angels", "eidfitr", "eidadha", "explorer"), KNOWLEDGE_TILES)
+                          "angels", "eidfitr", "eidadha", "explorer",
+                          "umrahexplorer", "hajjexplorer"), KNOWLEDGE_TILES)
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         for name in self.ORDER:
             self.assertNotIn(name, meta["tiles"])
@@ -13198,8 +13203,8 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
                 for k in (0, 20):
                     f.seek(k)
                     frame = f.convert("RGB")
-                    ref = frame.crop(tuple(meta["tiles"]["spare15"]))
-                    for n in ("spare14", "spare16", "spare17"):
+                    ref = frame.crop(tuple(meta["tiles"]["spare16"]))
+                    for n in ("spare17",):
                         with self.subTest(f"{film}/{k}/{n}"):
                             self.assertIsNone(ImageChops.difference(ref, frame.crop(tuple(meta["tiles"][n]))).getbbox())
 

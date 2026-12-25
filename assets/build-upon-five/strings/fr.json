@@ -1,0 +1,344 @@
+{
+ "title": "Bâti sur cinq",
+ "close": "Fermer",
+ "back": "Retour à la carte",
+ "tip": "Touche un lieu pour y aller.",
+ "found": "{n} sur {total}",
+ "start_text": "Cinq piliers attendent d’être bâtis. Trouve les objets de chacun, rapporte-les dans ton panier et pose-les.",
+ "easy": "Les piliers demandent",
+ "easy_text": "Suis les devinettes. Un objet pour chaque pilier.",
+ "hard": "Remplis ton panier",
+ "hard_text": "Sans devinettes. Ramasse et trie. Certains objets n’ont pas leur place !",
+ "go_on": "Continuer",
+ "new": "Nouvelle partie",
+ "hello": "Choisis un jeu sur le petit écran.",
+ "go_easy": "Lis la devinette sur le petit écran, puis va chercher. Touche pour marcher, retouche pour t’arrêter.",
+ "go_hard": "Touche les objets pour les mettre dans ton panier. Il en contient cinq. Puis rapporte-les aux piliers.",
+ "asks": "{pillar} demande…",
+ "more": "Un autre indice",
+ "other": "Une autre devinette",
+ "look_in": "Cherche ici : {room}.",
+ "about": "Cela parle de : {about}.",
+ "got": "Dans ton panier : {item}.",
+ "full": "Ton panier est plein. Porte-le aux piliers.",
+ "not_this": "Ce n’est pas ce que demande {pillar}. Relis la devinette.",
+ "bring": "Tu as les cinq. Retourne dans la cour et pose chacun sur son pilier.",
+ "choose": "Touche un objet du panier, puis son pilier.",
+ "choose_first": "Touche d’abord un objet du panier. Puis touche ce pilier.",
+ "empty": "Ton panier est vide. Va en chercher d’autres.",
+ "right": "Oui ! Ceci appartient à {pillar}.",
+ "wrong": "Pas tout à fait. Lis l’indice et réessaie.",
+ "also": "Oui, cela convient aussi à {a} ! Il en manque un à {b}, donc il va là.",
+ "pillar_full": "{pillar} est déjà terminé.",
+ "none": "Aucun des cinq. Bien vu !",
+ "not_none": "Il appartient bien à un pilier. Lis l’indice et réessaie.",
+ "next_round": "Bravo. Les piliers ont cinq nouvelles devinettes.",
+ "pillar_done": "{pillar} est terminé !",
+ "chest": "Pas un pilier",
+ "chest_text": "Pour les objets qui n’appartiennent à aucun des cinq piliers.",
+ "left": "Encore à trouver : {n}",
+ "end": "Tu as bâti les cinq piliers !",
+ "end_text": "Le Prophète, paix et bénédictions sur lui, a dit que l’islam est bâti sur cinq.",
+ "first_time": "Bon du premier coup : {n} sur {total}",
+ "tap_on": "Touche pour regarder autour.",
+ "rooms": {
+  "yard": "Les cinq piliers",
+  "home": "La maison",
+  "market": "Le marché",
+  "mosque": "La mosquée",
+  "garden": "Le jardin",
+  "camp": "Le camp des voyageurs"
+ },
+ "map_names": {
+  "yard": "Piliers",
+  "home": "Maison",
+  "market": "Marché",
+  "mosque": "Mosquée",
+  "garden": "Jardin",
+  "camp": "Camp"
+ },
+ "pillars": {
+  "shahadah": {
+   "name": "Chahada",
+   "about": "croire en Allah et en Son Messager",
+   "text": [
+    "Il n’y a de dieu qu’Allah et Muhammad est le Messager d’Allah.",
+    "C’est le premier pilier. Tous les autres se tiennent à ses côtés."
+   ]
+  },
+  "salah": {
+   "name": "Salat",
+   "about": "prier cinq fois par jour",
+   "text": [
+    "Les musulmans prient cinq fois par jour, tournés vers la Ka‘ba à La Mecque.",
+    "C’est un moment pour se tenir devant Allah et Lui parler."
+   ]
+  },
+  "zakah": {
+   "name": "Zakat",
+   "about": "donner une part à ceux qui en ont besoin",
+   "text": [
+    "Ceux qui ont assez donnent une petite part de leurs biens, une fois par an.",
+    "Elle aide les autres et préserve nos cœurs de l’avarice."
+   ]
+  },
+  "sawm": {
+   "name": "Sawm",
+   "about": "jeûner pendant le Ramadan",
+   "text": [
+    "Au Ramadan, les musulmans qui le peuvent ne mangent ni ne boivent de l’aube au coucher du soleil.",
+    "Il apprend la patience et nous rappelle ceux qui ont faim."
+   ]
+  },
+  "hajj": {
+   "name": "Hajj",
+   "about": "le voyage à La Mecque",
+   "text": [
+    "Une fois dans sa vie, qui le peut se rend à La Mecque pour le Hajj.",
+    "Des millions de personnes sont réunies, toutes égales devant Allah."
+   ]
+  }
+ },
+ "items": {
+  "scroll": {
+   "title": "Le parchemin de la Kalima",
+   "hints": [
+    "Ses mots sont les premiers que l’on dit pour devenir musulman.",
+    "Il dit qu’il n’y a de dieu qu’Allah et que Muhammad est le Messager d’Allah."
+   ],
+   "fact": "Dire la chahada, et y croire de tout cœur, c’est ainsi qu’on devient musulman."
+  },
+  "key": {
+   "title": "La clé",
+   "hints": [
+    "Elle ouvre la porte de l’islam. Tout le reste vient après.",
+    "Autrefois on appelait « Il n’y a de dieu qu’Allah » la clé du Paradis."
+   ],
+   "fact": "Un sage a dit que toute clé a besoin de dents pour ouvrir. Les dents sont nos bonnes actions."
+  },
+  "heart": {
+   "title": "Le cœur",
+   "hints": [
+    "Dire les mots ne suffit pas. Il faut y croire, ici.",
+    "La foi habite cette partie de toi."
+   ],
+   "fact": "La chahada se dit avec la langue et se croit avec le cœur."
+  },
+  "ring": {
+   "title": "La bague du Messager",
+   "hints": [
+    "Le Prophète, paix et bénédictions sur lui, scellait ses lettres avec une bague d’argent.",
+    "Ses mots disaient qui il était : le Messager d’Allah."
+   ],
+   "fact": "La seconde partie de la chahada dit que Muhammad est le Messager d’Allah. Il nous apprend à vivre."
+  },
+  "one": {
+   "title": "Le chiffre un",
+   "hints": [
+    "Combien y a-t-il de dieux ? Voici la réponse.",
+    "Croire qu’Allah est Un s’appelle le tawhid."
+   ],
+   "fact": "Allah est Un. Rien ne Lui ressemble et Il n’a pas d’associé."
+  },
+  "mat": {
+   "title": "Tapis de prière",
+   "hints": [
+    "Il te donne un endroit propre où poser le front.",
+    "Déroule-le cinq fois par jour, vers la qibla."
+   ],
+   "fact": "On peut prier sur tout endroit propre. Le tapis permet d’en avoir un avec soi."
+  },
+  "jug": {
+   "title": "La cruche des ablutions",
+   "hints": [
+    "Mains, bouche, nez, visage, bras, tête, pieds. À quoi sert cette eau ?",
+    "Sans ablutions, ce pilier ne peut pas commencer."
+   ],
+   "fact": "Les ablutions nous purifient avant de nous tenir devant Allah. N’utilise que l’eau nécessaire."
+  },
+  "compass": {
+   "title": "Boussole de la qibla",
+   "hints": [
+    "Elle aide à trouver de quel côté se tourner.",
+    "Il faut le savoir cinq fois par jour."
+   ],
+   "fact": "Les musulmans du monde entier se tournent vers le même lieu, la Ka‘ba à La Mecque."
+  },
+  "clock": {
+   "title": "L’horloge aux cinq heures",
+   "hints": [
+    "Elle a cinq moments particuliers, d’avant le lever du soleil jusqu’à la nuit.",
+    "Fajr, Dhouhr, Asr, Maghrib et Isha."
+   ],
+   "fact": "Chaque prière a son heure, pour penser à Allah tout au long du jour."
+  },
+  "minaret": {
+   "title": "Le minaret",
+   "hints": [
+    "Une haute tour. Un appel part de son sommet.",
+    "L’appel dit : venez à la prière, venez à la réussite."
+   ],
+   "fact": "L’adhan annonce à tous qu’il est l’heure de prier."
+  },
+  "coins": {
+   "title": "Pièces d’or",
+   "hints": [
+    "Garde-en la plupart. Une petite part revient à quelqu’un d’autre.",
+    "Au bout d’un an, 2,5 % vont à ceux qui en ont besoin."
+   ],
+   "fact": "C’est un devoir pour qui possède plus qu’un seuil appelé nisab."
+  },
+  "scales": {
+   "title": "La balance",
+   "hints": [
+    "Sers-t’en pour calculer ce que tu dois donner.",
+    "Pèse ton or et ton argent une fois par an."
+   ],
+   "fact": "Si ton épargne atteint le nisab et reste un an, la zakat est due."
+  },
+  "grain": {
+   "title": "Sac de grain",
+   "hints": [
+    "Les cultivateurs en donnent une part à la récolte.",
+    "La part est d’un dixième, ou de la moitié si le champ a été arrosé."
+   ],
+   "fact": "La zakat n’est pas que de l’argent. Les récoltes ont aussi leur part."
+  },
+  "sheep": {
+   "title": "Le mouton",
+   "hints": [
+    "Un berger qui en a quarante en donne un chaque année.",
+    "Il va à ceux qui en ont besoin."
+   ],
+   "fact": "Les bêtes ont aussi leur part : une sur quarante. Au Hajj, les pèlerins offrent aussi un animal."
+  },
+  "box": {
+   "title": "La boîte à dons",
+   "hints": [
+    "Ce qu’on y met purifie le reste de ton argent.",
+    "Elle aide les pauvres, les endettés et les voyageurs dans le besoin."
+   ],
+   "fact": "Le mot zakat veut dire pureté et croissance. Donner n’appauvrit pas."
+  },
+  "dates": {
+   "title": "Dattes",
+   "hints": [
+    "Une douceur que beaucoup mangent dès que le soleil se couche.",
+    "Le Prophète, paix et bénédictions sur lui, rompait son jeûne avec elles."
+   ],
+   "fact": "C’est une belle habitude de rompre le jeûne avec des dattes, ou de l’eau à défaut."
+  },
+  "moon": {
+   "title": "La nouvelle lune",
+   "hints": [
+    "On la guette dans le ciel du soir. Alors commence un mois particulier.",
+    "Quand on la voit, le Ramadan commence."
+   ],
+   "fact": "Quand la suivante apparaît, le Ramadan est fini et c’est l’Aïd al-Fitr."
+  },
+  "soup": {
+   "title": "Le bol du souhour",
+   "hints": [
+    "On le mange quand il fait encore nuit, avant une longue attente.",
+    "Ce repas s’appelle le souhour. Il finit au Fajr."
+   ],
+   "fact": "Le Prophète, paix et bénédictions sur lui, a dit que le souhour est béni."
+  },
+  "samosa": {
+   "title": "L’assiette de l’iftar",
+   "hints": [
+    "La famille attend. Le soleil se couche. Chacun peut partager !",
+    "Ce repas s’appelle l’iftar."
+   ],
+   "fact": "Qui nourrit un jeûneur reçoit une récompense comme la sienne."
+  },
+  "drum": {
+   "title": "Le tambour du réveil",
+   "hints": [
+    "Dans certaines villes, quelqu’un parcourt les rues sombres avec lui pour réveiller tout le monde.",
+    "Debout, et mangez ! On l’entend un mois par an."
+   ],
+   "fact": "L’homme au tambour s’appelle le mousaharati. C’est une vieille coutume, pas une règle."
+  },
+  "ihram": {
+   "title": "Étoffes d’ihram",
+   "hints": [
+    "Deux étoffes blanches simples. Rois et ouvriers s’y ressemblent.",
+    "Les hommes les portent pour un voyage à La Mecque."
+   ],
+   "fact": "Riches ou pauvres, tous se tiennent égaux devant Allah."
+  },
+  "pebbles": {
+   "title": "Petits cailloux",
+   "hints": [
+    "Ramassés la nuit et lancés le lendemain matin, au nombre de sept.",
+    "On les lance sur la grande stèle de Mina."
+   ],
+   "fact": "À chacun, les pèlerins disent « Allahou akbar »."
+  },
+  "kaaba": {
+   "title": "La Ka‘ba",
+   "hints": [
+    "On en fait sept fois le tour.",
+    "On y vient du monde entier."
+   ],
+   "fact": "Les pèlerins en font le tour au tawaf. Les autres se tournent vers elle pour prier."
+  },
+  "tent": {
+   "title": "Tente blanche",
+   "hints": [
+    "Une ville entière de ces tentes ne se remplit que quelques jours par an.",
+    "La ville s’appelle Mina."
+   ],
+   "fact": "Les pèlerins logent sous la tente à Mina, à l’aller et au retour d’Arafat."
+  },
+  "zamzam": {
+   "title": "Eau de Zamzam",
+   "hints": [
+    "Allah a envoyé cette eau pour un bébé assoiffé dans le désert.",
+    "Les pèlerins la boivent à La Mecque."
+   ],
+   "fact": "Hajar courut entre deux collines chercher de l’aide pour son bébé Isma‘il. Puis l’eau jaillit."
+  },
+  "ball": {
+   "title": "Ballon",
+   "hints": [
+    "On s’amuse bien entre amis.",
+    "Le trouves-tu dans l’un des cinq piliers ?"
+   ],
+   "fact": "Jouer et faire du sport, c’est bien, mais ce n’est pas un des cinq piliers."
+  },
+  "kite": {
+   "title": "Cerf-volant",
+   "hints": [
+    "Il adore les jours de vent.",
+    "Le trouves-tu dans l’un des cinq piliers ?"
+   ],
+   "fact": "Un joli jouet, mais pas un des cinq piliers."
+  },
+  "umbrella": {
+   "title": "Parapluie",
+   "hints": [
+    "Utile sous la pluie ou le grand soleil.",
+    "Le trouves-tu dans l’un des cinq piliers ?"
+   ],
+   "fact": "Les pèlerins en portent souvent pour l’ombre, mais le Hajj est complet sans lui."
+  },
+  "boat": {
+   "title": "Petit bateau",
+   "hints": [
+    "Il flotte.",
+    "Le trouves-tu dans l’un des cinq piliers ?"
+   ],
+   "fact": "On allait jadis au Hajj en bateau, mais celui-ci n’est qu’un jouet."
+  },
+  "teapot": {
+   "title": "Théière",
+   "hints": [
+    "Quelque chose de chaud à partager avec des invités.",
+    "Le trouves-tu dans l’un des cinq piliers ?"
+   ],
+   "fact": "Bien accueillir ses invités est une belle manière, mais ce n’est pas un des cinq piliers."
+  }
+ }
+}

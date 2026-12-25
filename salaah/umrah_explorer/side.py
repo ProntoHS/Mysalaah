@@ -1,0 +1,146 @@
+"""The 7" screen: the map with the next step, or the card for the item you walked up to. A plain QWidget, painted by hand.
+
+Laid out for 600 x 1024 and scaled to whatever size it is given.
+"""
+import json, math, os
+from ..qt import Qt, QtCore, QtGui, QtWidgets, Signal as pyqtSignal
+QRectF, QPointF = QtCore.QRectF, QtCore.QPointF
+QWidget = QtWidgets.QWidget
+QColor, QFont, QPainter, QPen, QPixmap, QPolygonF, QTextOption = QtGui.QColor, QtGui.QFont, QtGui.QPainter, QtGui.QPen, QtGui.QPixmap, QtGui.QPolygonF, QtGui.QTextOption
+from .view import ROOMS, ITEMS, COUNTED, WALK, FONT, ARABIC_FONT, ASSETS
+
+with open(os.path.join(ASSETS, 'strings', 'arabic_names.json'), encoding='utf-8') as _f: ARABIC = json.load(_f)
+W, H = 600, 1024
+THEMES = {
+    'colour': dict(bg='#fdf8ec', ink='#20463f', bar='#266864', barink='#fdf8ec', accent='#986c28', line='#20463f', dua='#f3e6c6', new='#f0a820', old='#266864', you='#a4563e',
+                   miqat='#dfe3c4', plaza='#e9dcc0', hall='#f1e3c3', mataf='#f7f4ec', masa='#cfdde9', barber='#efd6cb', edge='#fdf8ec', num='#a4563e', numink='#fffaf0'),
+    'light': dict(bg='#ffffff', ink='#000000', bar='#ffffff', barink='#000000', accent='#000000', line='#000000', dua='#f0f0f0', new='#000000', old='#ffffff', you='#000000',
+                  miqat='#ffffff', plaza='#ffffff', hall='#ffffff', mataf='#ffffff', masa='#ffffff', barber='#ffffff', edge='#000000', num='#000000', numink='#ffffff'),
+    'dark': dict(bg='#000000', ink='#ffffff', bar='#000000', barink='#ffffff', accent='#ffffff', line='#ffffff', dua='#1e1e1e', new='#ffffff', old='#000000', you='#ffffff',
+                 miqat='#000000', plaza='#000000', hall='#000000', mataf='#000000', masa='#000000', barber='#000000', edge='#ffffff', num='#ffffff', numink='#000000')}
+# where each number or dot sits on the map, moved a little where they would overlap
+SPOT = {'kiswah': (0, 9.6), 'blackstone': (8, 8.8), 'kdoor': (8.4, 1.4), 'yemeni': (-7.8, 8.4), 'hijr': (0, -16.8), 'minaret': (-10, 47), 'shoebag': (9, 47), 'zamzam': (24, 41.4), 'barber': (53.4, -30), 'wheels': (38.6, 26), 'green': (45.6, 11.5), 'safa': (42, 40.2), 'marwa': (42, -30.4), 'ihram': (-8.4, 73.4), 'wash': (-6.6, 67), 'coach': (8.6, 73.4), 'gate': (0, 44)}
+NAME_AT = {'miqat': (0, 78.6, 20), 'plaza': (0, 52.6, 24), 'hall': (-10, 38.4, 30), 'mataf': (-15, 24.6, 26), 'masa': (42, -10, 9.6)}
+
+class SidePanel(QWidget):
+    roomTapped = pyqtSignal(str)
+    backTapped = pyqtSignal()
+    soundTapped = pyqtSignal()
+    nextTapped = pyqtSignal()      # the box with the next step in it
+    skipTapped = pyqtSignal()
+
+    def __init__(self, words, theme='colour', rtl=False, lang='en', font=None, parent=None):
+        super().__init__(parent); self.words, self.theme, self.rtl, self.lang, self.font_name = words, theme, rtl, lang, font or FONT
+        self.item = None; self.sound = True; self.found = set(); self.you = (0., 83.6, 0.); self.at, self.on, self.lap = 0, '', 0.; self.pics = {}; self.down = None
+        self.setMinimumSize(200, 340); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
+
+    # ---- what the glue code calls ----
+    def show_card(self, item): self.item = item; self.found.add(item); self.update()
+    def show_map(self): self.item = None; self.update()
+    def set_state(self, found, at, on, lap): self.found, self.at, self.on, self.lap = set(found), at, on, lap; self.update()
+    def set_lap(self, lap):
+        if lap != self.lap: self.lap = lap; self.item or self.update()
+    def set_sound(self, on): self.sound = on; self.update()
+    def set_you(self, x, z, turn):
+        self.you = (x, z, turn)
+        if not self.item: self.update()
+    def set_look(self, words=None, theme=None, rtl=None, lang=None, font=None):
+        self.words = words or self.words; self.theme = theme or self.theme; self.lang = lang or self.lang; self.font_name = font or self.font_name
+        if rtl is not None: self.rtl = rtl
+        self.update()
+
+    # ---- drawing ----
+    def _scale(self):
+        k = min(self.width()/W, self.height()/H); return k, (self.width()-W*k)/2, (self.height()-H*k)/2
+    def _font(self, px, bold=True, family=None):
+        f = QFont(family or self.font_name); f.setPixelSize(int(px)); f.setWeight(QFont.Weight.DemiBold if bold else QFont.Weight.Medium); return f
+    def _text(self, q, box, t, px, col, align=None, bold=True, least=18, family=None, rtl=None):
+        """Draw wrapped text as big as it fits, up to px. Returns the height used."""
+        rtl = self.rtl if rtl is None else rtl; o = QTextOption(align if align is not None else (Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignTop); o.setTextDirection(Qt.LayoutDirection.RightToLeft if rtl else Qt.LayoutDirection.LeftToRight); o.setWrapMode(QTextOption.WrapMode.WordWrap)
+        if rtl and align is None: o.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)      # Qt mirrors AlignLeft for right-to-left text
+        while True:
+            q.setFont(self._font(px, bold, family)); r = q.boundingRect(QRectF(box), t, o)
+            if (r.height() <= box.height() and r.width() <= box.width()+1) or px <= least: break
+            px -= 1
+        q.setPen(QColor(col)); q.drawText(QRectF(box), t, o); return r.height()
+    def _height(self, q, t, px):
+        q.setFont(self._font(px, False)); o = QTextOption(); o.setWrapMode(QTextOption.WrapMode.WordWrap); return q.boundingRect(QRectF(0, 0, W-72, 5000), t, o).height()
+    def paintEvent(self, _):
+        q = QPainter(self); q.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing | QPainter.RenderHint.SmoothPixmapTransform); c = THEMES[self.theme]; q.fillRect(self.rect(), QColor(c['bg']))
+        k, x, y = self._scale(); q.translate(x, y); q.scale(k, k); (self._card if self.item else self._map)(q, c); q.end()
+    def _to_plan(self): return 5.05, 300-13*5.05, 282+34*5.05            # metres to pixels, and where (0, 0) falls
+    def _map(self, q, c):
+        colour = self.theme == 'colour'; w = self.words; NP = Qt.PenStyle.NoPen
+        q.fillRect(QRectF(0, 0, W, 170), QColor(c['bar'])); self._text(q, QRectF(120 if self.rtl else 36, 24, W-156, 58), w['title'], 46, c['barink']); self._speaker(q, c)
+        q.setPen(NP); q.setBrush(QColor(0, 0, 0, 50) if colour else QColor(128, 128, 128, 90)); q.drawRoundedRect(QRectF(36, 90, W-72, 16), 8, 8)
+        part = min(1, (self.at+(self.lap/7 if self.on else 0))/9)
+        if part > 0: b = max(16, (W-72)*part); q.setBrush(QColor(c['new'])); q.drawRoundedRect(QRectF(W-36-b if self.rtl else 36, 90, b, 16), 8, 8)
+        found = w['found'].format(n=len(self.found), total=len(COUNTED)); self._text(q, QRectF(36, 116, W-72, 42), w['complete']+' '+found if self.at == 9 else found, 28, c['barink'])
+        if not colour: q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 170, W, 170)
+        # the next step
+        q.setPen(NP if colour else QPen(QColor(c['line']), 3)); q.setBrush(QColor(c['dua'])); q.drawRoundedRect(QRectF(28, 184, W-56, 82), 18, 18)
+        if self.at == 9: self._text(q, QRectF(44, 188, W-88, 74), w['again'], 34, c['ink'], Qt.AlignmentFlag.AlignCenter)
+        else:
+            x = W-72 if self.rtl else 72; q.setPen(NP); q.setBrush(QColor(c['num'])); q.drawEllipse(QPointF(x, 225), 28, 28); self._text(q, QRectF(x-28, 197, 56, 56), str(self.at+1), 34, c['numink'], Qt.AlignmentFlag.AlignCenter)
+            t = w['steps'][self.at]+(' '+w['lap'].format(n=min(7, int(self.lap+1e-6)+1)).replace(' ', ' ') if self.on else ''); self._text(q, QRectF(40 if self.rtl else 112, 190, W-152, 70), t, 32, c['ink'], (Qt.AlignmentFlag.AlignLeft if not self.rtl else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter)
+        # the places
+        s, ox, oy = self._to_plan(); P = lambda a, b: QPointF(ox+a*s, oy+b*s); LINE = QColor(c['line'])
+        q.setPen(QPen(LINE, 4, Qt.PenStyle.DashLine)); q.drawLine(P(0, 58), P(0, 64))
+        for name, r in ROOMS.items(): r = r['r']; q.setPen(QPen(LINE, 4.5)); q.setBrush(QColor(c[name])); q.drawRoundedRect(QRectF(P(r[0]+.3, r[1]+.3), P(r[0]+r[2]-.3, r[1]+r[3]-.3)), 7, 7)
+        q.setPen(QPen(QColor(c['bg']), 11, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+        for a, b in (((-24, 30), (24, 30)), ((-2.5, 44), (2.5, 44)), ((36, 34.3), (36, 39.7)), ((48, -27.2), (48, -24.8))): q.drawLine(P(*a), P(*b))
+        # the two long walks, filling up as you go
+        q.setBrush(Qt.BrushStyle.NoBrush); faint = QColor(c['line']); faint.setAlpha(50)
+        for k, (path, _, _, _) in WALK.items():
+            q.setPen(QPen(faint, 11, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)); q.drawPolyline(QPolygonF([P(*path(i/40)) for i in range(41)]))
+            if self.on == k and self.lap % 1 > .001: a = math.floor(self.lap); q.setPen(QPen(QColor(c['num']), 11, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)); q.drawPolyline(QPolygonF([P(*path(a+(self.lap-a)*i/40)) for i in range(41)]))
+        q.setPen(QPen(LINE, 4.5)); q.drawArc(QRectF(P(-6, -14.4), P(6, -2.4)), 0, 180*16)
+        q.setPen(NP if colour else QPen(LINE, 3)); q.setBrush(QColor('#17161a')); q.drawRect(QRectF(P(-5, -6), P(5, 6))); q.setPen(QPen(QColor('#d9a94e' if colour else '#ffffff'), 5)); q.drawLine(P(-5, -2.6), P(5, -2.6))
+        q.setPen(NP); q.setBrush(QColor('#d9a94e') if colour else LINE); q.drawEllipse(P(15.5, 1), 5, 5)
+        for name, (a, b, m) in NAME_AT.items(): p = P(a, b); t = w['rooms'][name]; h = 130 if name == 'masa' else 36; self._text(q, QRectF(p.x()-m*s/2, p.y()-h/2, m*s, h), t, 20, c['ink'], Qt.AlignmentFlag.AlignCenter, least=11)
+        for i in COUNTED:
+            it = ITEMS[i]; p = P(*SPOT.get(i, (it['at'][0], it['at'][2]))); st = it['step']; old = i in self.found and not st >= self.at
+            q.setPen(QPen(QColor(c['edge']), 2.5)); q.setBrush(QColor(c['old' if old else 'num' if st >= 0 else 'new']))
+            if st < 0: q.drawEllipse(p, 8, 8)
+            else: z = 16 if st == self.at else 12.5; q.drawEllipse(p, z, z); self._text(q, QRectF(p.x()-14, p.y()-14, 28, 28), str(st+1), 20 if st == self.at else 17, (c['ink'] if old and not colour else c['numink']), Qt.AlignmentFlag.AlignCenter, least=10)
+        x, z, turn = self.you; q.save(); q.translate(P(x, z)); q.rotate(-math.degrees(turn)); q.setPen(NP); h = QColor(c['you']); h.setAlpha(55); q.setBrush(h); q.drawEllipse(QPointF(0, 0), 25, 25); q.setPen(QPen(QColor(c['bg']), 3)); q.setBrush(QColor(c['you'])); q.drawPolygon(QPolygonF([QPointF(0, -22), QPointF(15, 16), QPointF(0, 7), QPointF(-15, 16)])); q.restore()
+        if self.on and self.lap < 6:
+            q.setPen(NP if colour else QPen(LINE, 3)); q.setBrush(QColor(c['bar'])); q.drawRoundedRect(QRectF(130, 934, W-260, 70), 35, 35); self._text(q, QRectF(150, 938, W-300, 62), w['skip'], 29, c['barink'], Qt.AlignmentFlag.AlignCenter)
+        else: self._text(q, QRectF(36, 944, W-72, 56), w['tip'], 27, c['ink'], Qt.AlignmentFlag.AlignCenter, bold=False)
+    def _speaker(self, q, c):
+        q.save(); q.translate(64 if self.rtl else W-64, 50); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor(c['barink'])); q.drawPolygon(QPolygonF([QPointF(*p) for p in ((-22, -9), (-11, -9), (3, -21), (3, 21), (-11, 9), (-22, 9))])); q.setPen(QPen(QColor(c['barink']), 4.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)); q.setBrush(Qt.BrushStyle.NoBrush)
+        if self.sound:
+            for r in (11, 21): q.drawArc(QRectF(4-r, -r, 2*r, 2*r), -48*16, 96*16)
+        else: q.drawLine(12, -9, 28, 9); q.drawLine(28, -9, 12, 9)
+        q.restore()
+    def _card(self, q, c):
+        w = self.words['items'][self.item]; ar = ARABIC[self.item]; dua = ar.get('dua'); long = dua and len(dua) > 60; tall = 262 if long else 174; top = 220 if long else 300 if dua else 380
+        if self.item not in self.pics: self.pics = {self.item: QPixmap(os.path.join(ASSETS, 'cards', self.item+'.jpg'))}
+        p = self.pics[self.item]
+        if not p.isNull(): cut = p.width()*top/W; q.drawPixmap(QRectF(0, 0, W, top), p, QRectF(0, (p.height()-cut)/2, p.width(), cut))
+        y = top+22; area = 900-y
+        if self.lang != 'ar': y += self._text(q, QRectF(36, y, W-72, 84), ar['name'], 50, c['accent'], family=ARABIC_FONT, rtl=True)+2
+        y += self._text(q, QRectF(36, y, W-72, 104), w['title'], 46, c['ink'], least=28)+12
+        room = 896-y-(tall+16 if dua else 0)-14*(len(w['text'])-1); px = 31
+        while px > 18 and sum(self._height(q, t, px) for t in w['text']) > room: px -= 1
+        for t in w['text']: y += self._text(q, QRectF(36, y, W-72, 900), t, px, c['ink'], bold=False)+14
+        if dua:
+            q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor(c['dua'])); q.drawRoundedRect(QRectF(28, y, W-56, tall), 18, 18); self._text(q, QRectF(44, y+10, W-88, tall-88), dua, 38 if long else 42, c['ink'], Qt.AlignmentFlag.AlignCenter, family=ARABIC_FONT, rtl=True)
+            if self.lang != 'ar': self._text(q, QRectF(44, y+tall-76, W-88, 70), w['dua'], 27, c['ink'], Qt.AlignmentFlag.AlignCenter, bold=False)
+        q.setPen(QPen(QColor(c['line']), 3) if self.theme != 'colour' else Qt.PenStyle.NoPen); q.setBrush(QColor(c['bar'])); q.drawRoundedRect(QRectF(36, 916, W-72, 84), 18, 18); self._text(q, QRectF(48, 920, W-96, 76), self.words['back'], 34, c['barink'], Qt.AlignmentFlag.AlignCenter)
+
+    # ---- touch ----
+    def mousePressEvent(self, e): self.down = e.position()
+    def mouseReleaseEvent(self, e):
+        if self.down is None: return
+        self.down = None; k, ox, oy = self._scale(); x, y = (e.position().x()-ox)/k, (e.position().y()-oy)/k
+        if self.item:
+            if y > 900: self.show_map(); self.backTapped.emit()
+            return
+        if y < 100 and abs(x-(64 if self.rtl else W-64)) < 56: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
+        if 180 < y < 270: self.nextTapped.emit(); return
+        if y > 926 and self.on and self.lap < 6: self.skipTapped.emit(); return
+        s, ax, ay = self._to_plan(); a, b = (x-ax)/s, (y-ay)/s
+        for name, r in ROOMS.items():
+            r = r['r']
+            if r[0] <= a <= r[0]+r[2] and r[1] <= b <= r[1]+r[3]: self.roomTapped.emit(name); return

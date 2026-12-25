@@ -1,5 +1,6 @@
 """Drives the real screens without a display and saves screenshots to /tmp/salaah-shots."""
 import math
+import random
 import io
 import json
 import os
@@ -2036,9 +2037,13 @@ class TheSoundsInTheOtherGamesOf328Test(unittest.TestCase):
         w.effects.play = lambda sound: self.heard.append(sound) or True
         w.effects.arm = lambda: self.armed.append(True)
         w.open_the_children_menu()
-        next(t for t in w.children_menu.tiles if t.name == name).click()
+        if name == "pillars":
+            w.open_a_game(name)       # off the menu since 3.35: its box is Build upon Five
+        else:
+            next(t for t in w.children_menu.tiles if t.name == name).click()
         settle(5)
-        self.assertTrue(self.armed, "the volume was not readied")
+        if name != "pillars":
+            self.assertTrue(self.armed, "the volume was not readied")
         return w, w.games[name]
 
     def forget(self):
@@ -2394,6 +2399,351 @@ class ThePillarsAndRamadanFilmsOf332Test(unittest.TestCase):
         self.assertEqual("01.webp", panel.path.name)
         self.assertEqual(5, len(panel.taps))
 
+
+
+
+# ---- 3.35: the tests the three games came with ----
+from salaah.umrah_explorer import view as _umrah_V, sound as _umrah_S, load_words as _umrah_words
+_umrah_B = os.path.dirname(_umrah_V.__file__)
+
+def _umrah_read(f):
+    with open(os.path.join(_umrah_V.ASSETS, 'strings', f), encoding='utf-8') as h: return json.load(h)
+def _umrah_game(at=0, lap=0, walk=''):
+    v = _umrah_V.UmrahView(_umrah_words('en')); v.heard = []; v.opened = []; v.chimed.connect(v.heard.append); v.itemOpened.connect(v.opened.append); v.restore({'step': at, 'lap': lap, 'walk': walk}); v.step(.001); return v
+def _umrah_run(v, most=4000):
+    for _ in range(most):
+        v.step(.05)
+        if not v.walking and not v.jump: return
+def _umrah_visit(v, k):
+    i = _umrah_V.ITEMS[k]
+    if v.room != i['room']: v.go_room(i['room']); _umrah_run(v)
+    v.walk_to(i['stand'], i); _umrah_run(v)
+
+class TheUmrahExplorerItselfTest(unittest.TestCase):
+    """The tests it came with."""
+    def test_every_item_can_be_reached_from_its_own_place(self):
+        for i in _umrah_V.WORLD['items']:
+            p = _umrah_V.route(_umrah_V.ROOMS[i['room']]['go'][:2], i['stand']); self.assertTrue(p, i['id']); self.assertLess(math.dist(p[-1], i['stand']), .3, i['id'])
+    def test_every_place_can_be_stood_in(self):
+        for k, r in _umrah_V.ROOMS.items(): self.assertEqual(_umrah_V.room_at(*r['go'][:2]), k); self.assertTrue(_umrah_V.FREE[_umrah_V.cell(*r['go'][:2])], k)
+    def test_walks_never_cross_a_wall(self):
+        for i in _umrah_V.WORLD['items']:
+            a = _umrah_V.ROOMS[i['room']]['go'][:2]
+            for b in _umrah_V.route(a, i['stand']):
+                n = max(1, int(math.dist(a, b)/.05))
+                for k in range(n+1):
+                    x, z = a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n; self.assertFalse(any(q[0] < x < q[2] and q[1] < z < q[3] for q in _umrah_V.BLOCKS), i['id'])
+                a = b
+    def test_finding_a_way_is_quick(self):
+        t = time.perf_counter(); _umrah_V.route((-26, 41), (42, -30)); self.assertLess(time.perf_counter()-t, 1)
+
+    def test_tawaf_goes_round_the_hijr_with_the_kabah_on_the_left(self):
+        for i in range(701):
+            x, z = _umrah_V.tawaf_at(i/100); self.assertEqual(_umrah_V.room_at(x, z), 'mataf'); self.assertTrue(_umrah_V.FREE[_umrah_V.cell(x, z)], (x, z))
+            a, b = _umrah_V.tawaf_at(i/100+.001); self.assertLess((a-x)*(0-z)-(b-z)*(0-x), 0)              # the centre is to the left of the way you face (x right, z towards you)
+        self.assertTrue(any(_umrah_V.tawaf_at(i/100)[1] < -15 for i in range(100)))                         # outside the Hijr, not through it
+    def test_sai_starts_at_safa_and_the_seventh_ends_at_marwa(self):
+        for i in range(701): x, z = _umrah_V.sai_at(i/100); self.assertEqual(_umrah_V.room_at(x, z), 'masa'); self.assertTrue(_umrah_V.FREE[_umrah_V.cell(x, z)], (x, z))
+        self.assertGreater(_umrah_V.sai_at(0)[1], 30); self.assertLess(_umrah_V.sai_at(7)[1], -20)
+
+    def test_a_step_cannot_be_done_early(self):
+        for k in _umrah_V.STEPS[1:]:
+            v = _umrah_game(); v.walk_to(_umrah_V.ITEMS[k]['stand'], _umrah_V.ITEMS[k]); _umrah_run(v); self.assertEqual((v.opened, v.at), ([], 0), k); self.assertIn('Put on ihram', v.toast[0])
+        v = _umrah_game(); v.go_room('mataf'); self.assertIsNone(v.jump); self.assertEqual(v.room, 'miqat')
+    def test_the_whole_umrah(self):
+        v = _umrah_game()
+        _umrah_visit(v, 'ihram'); self.assertEqual(v.at, 1); _umrah_visit(v, 'niyyah'); self.assertEqual(v.at, 2); _umrah_visit(v, 'coach'); self.assertEqual((v.at, v.room), (3, 'miqat'))
+        v.close_card(); _umrah_run(v); self.assertEqual(v.room, 'plaza'); _umrah_visit(v, 'gate'); self.assertEqual(v.at, 4)
+        for start, walk, at in (('blackstone', 'tawaf', 4), ('safa', 'sai', 7)):
+            _umrah_visit(v, start); self.assertEqual((v.at, v.on, v.lap), (at, walk, 0)); self.assertFalse(v.is_done(_umrah_V.ITEMS[start]))
+            for n in range(1, 8):
+                self.assertEqual(v.at, at); v.walk_lap(); _umrah_run(v)
+                if n < 7: self.assertEqual((v.lap, v.on), (n, walk))
+            self.assertEqual((v.at, v.on), (at+1, '')); self.assertTrue(v.is_done(_umrah_V.ITEMS[start]))
+            if walk == 'tawaf': _umrah_visit(v, 'rakah'); _umrah_visit(v, 'zamzam'); self.assertEqual(v.at, 7)
+        _umrah_visit(v, 'barber'); self.assertEqual(v.at, 9); self.assertEqual(v.heard.count('finished'), 1); self.assertIn('complete', v.toast[0])
+        found = set(v.found); v.go_next(); _umrah_run(v); self.assertEqual((v.at, v.room, v.found), (0, 'miqat', found))
+    def test_a_tap_stops_the_walk_and_the_next_carries_on_from_there(self):
+        v = _umrah_game(4, 0, 'tawaf'); v._put('mataf'); v.walk_lap()
+        for _ in range(300): v.step(.05)
+        p = v.lap; self.assertTrue(0 < p < 1); at = v.x, v.z; v.tap(0, -.5); self.assertFalse(v.walking); v.step(.05); self.assertEqual((v.x, v.z, v.lap), (*at, p)); self.assertEqual(v.at, 4)
+        v.walk_lap(); v.step(.05); self.assertLess(math.dist(at, (v.x, v.z)), .5); _umrah_run(v); self.assertEqual(v.lap, 1)
+    def test_skip_goes_to_the_last_one_only(self):
+        for at, w in ((4, 'tawaf'), (7, 'sai')):
+            v = _umrah_game(at, 2.4, w); v.skip(); self.assertEqual((v.lap, v.at), (6, at)); v.step(.05); v.walk_lap(); _umrah_run(v); self.assertEqual(v.at, at+1)
+        v = _umrah_game(3); v.skip(); self.assertEqual((v.at, v.lap), (3, 0))
+    def test_progress_survives_a_restart(self):
+        a = _umrah_game(4, 3.25, 'tawaf'); a.found = {'ihram', 'kiswah'}; b = _umrah_game(); b.restore(json.loads(json.dumps(a.progress()))); b.step(.001); self.assertEqual(b.progress(), a.progress()); self.assertEqual(b.room, 'mataf')
+        for junk in ({}, {'step': 99, 'lap': 50, 'walk': 'x', 'found': ['nothing']}, {'step': 2, 'walk': 'tawaf', 'lap': 3}): c = _umrah_game(); c.restore(junk); self.assertTrue(0 <= c.at <= 9 and 0 <= c.lap < 7 and not (c.at == 2 and c.on))
+
+    def test_every_language_is_complete(self):
+        en = _umrah_words('en'); names = _umrah_read('arabic_names.json')
+        self.assertEqual(set(en['items']), set(_umrah_V.COUNTED)); self.assertEqual(set(names), set(_umrah_V.COUNTED)); self.assertEqual((len(_umrah_V.COUNTED), len(_umrah_V.STEPS), len(en['steps'])), (20, 9, 9)); self.assertEqual(set(en['rooms']), set(_umrah_V.ROOMS))
+        def same(a, b, at):
+            self.assertEqual(type(a), type(b), at)
+            if isinstance(a, dict): self.assertEqual(set(a), set(b), at); [same(a[k], b[k], at+'/'+k) for k in a]
+            elif isinstance(a, list): self.assertEqual(len(a), len(b), at)
+            else:
+                self.assertTrue(b.strip(), at)
+                for k in ('{n}', '{total}', '{step}'): self.assertEqual(k in a, k in b, at)
+        for f in os.listdir(os.path.join(_umrah_V.ASSETS, 'strings')):
+            if f != 'arabic_names.json': same(en, _umrah_read(f), f)
+    def test_every_picture_and_sound_is_there(self):
+        for i in _umrah_V.COUNTED: self.assertTrue(os.path.exists(os.path.join(_umrah_V.ASSETS, 'cards', i+'.jpg')), i)
+        for k in _umrah_V.WORLD['tex']: self.assertTrue(os.path.exists(os.path.join(_umrah_V.ASSETS, 'data', k+'.png')), k)
+        g = _umrah_V.WORLD['groups'][-1]; self.assertEqual(os.path.getsize(os.path.join(_umrah_V.ASSETS, 'data', 'world.bin')), (g['first']+g['n'])*24)
+        for k in _umrah_S.BACKGROUND+('found', 'finished'): self.assertTrue(os.path.exists(os.path.join(_umrah_S.SOUNDS, k+'.mp3')), k)
+    def test_sounds_belong_to_their_places(self):
+        def at(k, **q): x, z, _ = _umrah_V.ROOMS[k]['go']; return _umrah_S.levels(x, z, k, **q)
+        for k, r in (('birds', 'miqat'), ('haram', 'mataf'), ('masa', 'masa'), ('snips', 'barber')): self.assertEqual(max(_umrah_V.ROOMS, key=lambda q: at(q)[k]), r, k)
+        self.assertEqual(at('hall', card='zamzam')['taps'], 1); self.assertEqual(at('mataf')['steps_stone'], 0); self.assertEqual(at('mataf', walking=True)['steps_stone'], 1)
+    def test_no_azaan_recording_means_a_silent_minaret(self):
+        s = _umrah_S.Sound(_umrah_game()); s.timer.start(); self.assertFalse(s.begin_azaan()); s.azaan = '/nowhere/azaan.mp3'; self.assertFalse(s.begin_azaan()); self.assertEqual(s.players, {}); s.stop()
+    def test_it_takes_qt_only_from_the_mats_own_door(self):
+        for f in Path(_umrah_B).glob('*.py'):
+            self.assertNotRegex(f.read_text(encoding='utf-8'), r'(?m)^\s*(from|import) (PyQt|PySide)', f.name)
+from salaah.hajj_explorer import view as _hajj_V, sound as _hajj_S, load_words as _hajj_words
+_hajj_B = os.path.dirname(_hajj_V.__file__)
+
+def _hajj_read(f):
+    with open(os.path.join(_hajj_V.ASSETS, 'strings', f), encoding='utf-8') as h: return json.load(h)
+def _hajj_game(at=0, lap=0, walk=''):
+    v = _hajj_V.HajjView(_hajj_words('en')); v.heard = []; v.opened = []; v.chimed.connect(v.heard.append); v.itemOpened.connect(v.opened.append); v.restore({'step': at, 'lap': lap, 'walk': walk}); v.step(.001); return v
+def _hajj_run(v, most=4000):
+    for _ in range(most):
+        v.step(.05)
+        if not v.walking and not v.jump and not v.fly: return
+def _hajj_visit(v, k):
+    i = _hajj_V.ITEMS[k]
+    if v.room != i['room']: v.go_room(i['room']); _hajj_run(v)
+    v.walk_to(i['stand'], i); _hajj_run(v)
+
+class TheHajjExplorerItselfTest(unittest.TestCase):
+    """The tests it came with."""
+    def test_every_item_can_be_reached_from_its_own_place(self):
+        for i in _hajj_V.WORLD['items']:
+            p = _hajj_V.route(_hajj_V.ROOMS[i['room']]['go'][:2], i['stand']); self.assertTrue(p, i['id']); self.assertLess(math.dist(p[-1], i['stand']), .3, i['id'])
+    def test_every_place_can_be_stood_in(self):
+        for k, r in _hajj_V.ROOMS.items(): self.assertEqual(_hajj_V.room_at(*r['go'][:2]), k); self.assertTrue(_hajj_V.FREE[_hajj_V.cell(*r['go'][:2])], k)
+    def test_walks_never_cross_a_wall(self):
+        for i in _hajj_V.WORLD['items']:
+            a = _hajj_V.ROOMS[i['room']]['go'][:2]
+            for b in _hajj_V.route(a, i['stand']):
+                n = max(1, int(math.dist(a, b)/.05))
+                for k in range(n+1):
+                    x, z = a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n; self.assertFalse(any(q[0] < x < q[2] and q[1] < z < q[3] for q in _hajj_V.BLOCKS), i['id'])
+                a = b
+    def test_finding_a_way_is_quick(self):
+        t = time.perf_counter(); _hajj_V.route((-26, 41), (42, -30)); _hajj_V.route((125, -6), (91, -7)); _hajj_V.route((141, 42), (83, 53)); self.assertLess(time.perf_counter()-t, 1)
+
+    def test_tawaf_goes_round_the_hijr_with_the_kabah_on_the_left(self):
+        for i in range(701):
+            x, z = _hajj_V.tawaf_at(i/100); self.assertEqual(_hajj_V.room_at(x, z), 'mataf'); self.assertTrue(_hajj_V.FREE[_hajj_V.cell(x, z)], (x, z))
+            a, b = _hajj_V.tawaf_at(i/100+.001); self.assertLess((a-x)*(0-z)-(b-z)*(0-x), 0)              # the centre is to the left of the way you face (x right, z towards you)
+        self.assertTrue(any(_hajj_V.tawaf_at(i/100)[1] < -15 for i in range(100)))                         # outside the Hijr, not through it
+    def test_sai_starts_at_safa_and_the_seventh_ends_at_marwa(self):
+        for i in range(701): x, z = _hajj_V.sai_at(i/100); self.assertEqual(_hajj_V.room_at(x, z), 'masa'); self.assertTrue(_hajj_V.FREE[_hajj_V.cell(x, z)], (x, z))
+        self.assertGreater(_hajj_V.sai_at(0)[1], 30); self.assertLess(_hajj_V.sai_at(7)[1], -20)
+
+    def test_every_pebble_place_can_be_stood_at(self):
+        for p in _hajj_V.PIL: self.assertTrue(_hajj_V.FREE[_hajj_V.cell(*p['stand'])]); self.assertEqual(_hajj_V.room_at(*p['stand']), 'jam')
+        self.assertTrue(_hajj_V.PIL[0]['at'][0] > _hajj_V.PIL[1]['at'][0] > _hajj_V.PIL[2]['at'][0])                    # small, middle, big, going towards Makkah
+        self.assertEqual(len(_hajj_V.PICK), 7); [self.assertLess(math.dist(p, _hajj_V.ITEMS['pebbles']['stand']), 6) for p in _hajj_V.PICK]
+    def test_a_step_cannot_be_done_early(self):
+        for k in _hajj_V.STEPS[1:]:
+            v = _hajj_game(); v.walk_to(_hajj_V.ITEMS[k]['stand'], _hajj_V.ITEMS[k]); _hajj_run(v); self.assertEqual((v.opened, v.at), ([], 0), k); self.assertIn('Put on ihram', v.toast[0])
+        v = _hajj_game(); v.go_room('mataf'); self.assertIsNone(v.jump); self.assertEqual(v.room, 'hotel')
+    def test_the_whole_hajj(self):
+        v = _hajj_game(); go = lambda k, room: (_hajj_visit(v, k), v.close_card(), _hajj_run(v), v.step(.01), self.assertEqual(v.room, room, k))
+        def tosses(n):
+            for _ in range(n): v.toss(); _hajj_run(v)
+        go('ihram', 'hotel'); go('niyyah', 'camp'); self.assertIn('8th', v.toast[0]); go('mina', 'arafah'); self.assertIn('Arafah', v.toast[0])
+        _hajj_visit(v, 'arafah'); self.assertGreater(v.sun[0], .5); [v.step(.1) for _ in range(90)]; self.assertAlmostEqual(v.sun[1], 1); v.close_card(); _hajj_run(v); v.step(.01); self.assertEqual((v.room, v.sun[2]), ('muz', 1))
+        go('night', 'muz'); _hajj_visit(v, 'pebbles'); self.assertEqual((v.on, v.at), ('pick', 5)); tosses(6); self.assertEqual((v.lap, v.at), (6, 5)); tosses(1); self.assertEqual((v.at, v.bus), (6, 'jam'))
+        v.tap(0, -.5); _hajj_run(v); v.step(.01); self.assertEqual(v.room, 'jam'); _hajj_visit(v, 'jamrah'); self.assertEqual((v.on, v.pillar), ('rami', 2)); tosses(7); self.assertEqual((v.at, v.bus), (7, ''))
+        go('hady', 'farm'); go('haircut', 'mataf'); self.assertTrue(_hajj_V.shown(_hajj_V.ITEMS['blackstone'], v.at)); self.assertFalse(_hajj_V.shown(_hajj_V.ITEMS['farewell'], v.at))
+        for start, walk, at in (('blackstone', 'tawaf', 9), ('safa', 'sai', 10)):
+            _hajj_visit(v, start); self.assertEqual((v.at, v.on, v.lap), (at, walk, 0))
+            for n in range(1, 8): self.assertEqual(v.at, at); v.walk_lap(); _hajj_run(v)
+            self.assertEqual((v.at, v.on), (at+1, ''))
+        self.assertEqual(v.bus, 'jam'); v.tap(0, -.5); _hajj_run(v); v.step(.01); _hajj_visit(v, 'pillars'); self.assertEqual((v.on, v.at), ('rami3', 11)); where = []
+        for _ in range(60):
+            if v.at > 11: break
+            v.toss(); _hajj_run(v)
+            if not where or where[-1] != round(v.x): where.append(round(v.x))
+        self.assertEqual((where, v.at, v.bus), ([128, 109, 90], 12, 'mataf')); self.assertEqual(v.heard.count('pebble'), 6+6+20)
+        v.tap(0, -.5); _hajj_run(v); v.step(.01); self.assertEqual((v.room, v.sun[1]), ('mataf', 1)); self.assertFalse(_hajj_V.shown(_hajj_V.ITEMS['blackstone'], v.at)); _hajj_visit(v, 'farewell')
+        for n in range(7): v.walk_lap(); _hajj_run(v)
+        self.assertEqual((v.at, v.on, v.bus), (13, '', '')); self.assertEqual(v.heard.count('finished'), 1); self.assertIn('complete', v.toast[0])
+        found = set(v.found); v.go_next(); _hajj_run(v); v.step(.01); self.assertEqual((v.at, v.room, v.found), (0, 'hotel', found))
+    def test_one_tap_is_one_pebble(self):
+        v = _hajj_game(6, 0, 'rami'); v.toss(); _hajj_run(v); self.assertEqual(v.lap, 0); v.step(.05)          # the first tap walks to the pillar
+        v.toss(); v.toss(); v.tap(0, -.5); _hajj_run(v); self.assertEqual(v.lap, 1)                          # taps while a pebble is in the air do nothing
+    def test_a_tap_stops_the_walk_and_the_next_carries_on_from_there(self):
+        v = _hajj_game(9, 0, 'tawaf'); v.walk_lap()
+        for _ in range(300): v.step(.05)
+        p = v.lap; self.assertTrue(0 < p < 1); at = v.x, v.z; v.tap(0, -.5); self.assertFalse(v.walking); v.step(.05); self.assertEqual((v.x, v.z, v.lap), (*at, p)); self.assertEqual(v.at, 9)
+        v.walk_lap(); v.step(.05); self.assertLess(math.dist(at, (v.x, v.z)), .5); _hajj_run(v); self.assertEqual(v.lap, 1)
+    def test_skip_goes_to_the_last_one_only(self):
+        for at, w in ((9, 'tawaf'), (10, 'sai'), (12, 'wada')):
+            v = _hajj_game(at, 2.4, w); v.skip(); self.assertEqual((v.lap, v.at), (6, at)); v.step(.05); v.walk_lap(); _hajj_run(v); self.assertEqual(v.at, at+1)
+        for at, w in ((3, ''), (6, 'rami'), (11, 'rami3')): v = _hajj_game(at, 2, w); v.skip(); self.assertEqual(v.at, at); self.assertLess(v.lap, 3)
+    def test_progress_survives_a_restart(self):
+        for at, lap, w, room in ((9, 3.25, 'tawaf', 'mataf'), (11, 15, 'rami3', 'jam'), (5, 4, 'pick', 'muz')):
+            a = _hajj_game(at, lap, w); a.found = {'ihram', 'kiswah'}; b = _hajj_game(); b.restore(json.loads(json.dumps(a.progress()))); b.step(.001); self.assertEqual(b.progress(), a.progress()); self.assertEqual((b.room, b.lap), (room, lap))
+        for junk in ({}, {'step': 99, 'lap': 50, 'walk': 'x', 'found': ['nothing']}, {'step': 2, 'walk': 'tawaf', 'lap': 3}, {'step': 11, 'walk': 'y', 'lap': 99}): c = _hajj_game(); c.restore(junk); self.assertTrue(0 <= c.at <= 13 and 0 <= c.lap < 21 and not (c.at == 2 and c.on))
+    def test_a_tap_never_leaves_the_place(self):
+        for k, r in _hajj_V.ROOMS.items():
+            v = _hajj_game(13); v._put(k); v.step(.01)
+            for t in range(16):
+                v._put(k); v.path = []; v.bus = ''; v.yaw = t*math.pi/8; v.tap(.3, -.12); _hajj_run(v); self.assertEqual(_hajj_V.zone_of(v.room), r['z'], k); self.assertTrue(_hajj_V.room_at(v.x, v.z), k)
+
+    def test_every_language_is_complete(self):
+        en = _hajj_words('en'); names = _hajj_read('arabic_names.json')
+        self.assertEqual(set(en['items']), set(_hajj_V.COUNTED)); self.assertEqual(set(names), set(_hajj_V.COUNTED)); self.assertEqual((len(_hajj_V.COUNTED), len(_hajj_V.STEPS), len(en['steps'])), (32, 13, 13)); self.assertEqual(set(en['rooms']), set(_hajj_V.ROOMS)); self.assertEqual(len(en['days']), 13)
+        def same(a, b, at):
+            self.assertEqual(type(a), type(b), at)
+            if isinstance(a, dict): self.assertEqual(set(a), set(b), at); [same(a[k], b[k], at+'/'+k) for k in a]
+            elif isinstance(a, list): self.assertEqual(len(a), len(b), at)
+            else:
+                self.assertTrue(b.strip(), at)
+                for k in ('{n}', '{total}', '{step}'): self.assertEqual(k in a, k in b, at)
+        for f in os.listdir(os.path.join(_hajj_V.ASSETS, 'strings')):
+            if f != 'arabic_names.json': same(en, _hajj_read(f), f)
+    def test_every_picture_and_sound_is_there(self):
+        for i in _hajj_V.COUNTED: self.assertTrue(os.path.exists(os.path.join(_hajj_V.ASSETS, 'cards', i+'.jpg')), i)
+        for k in _hajj_V.WORLD['tex']: self.assertTrue(os.path.exists(os.path.join(_hajj_V.ASSETS, 'data', k+'.png')), k)
+        self.assertEqual(os.path.getsize(os.path.join(_hajj_V.ASSETS, 'data', 'world.bin')), sum(_hajj_V.WORLD['sky'])*24)
+        for k in _hajj_S.BACKGROUND+('found', 'finished', 'pebble'): self.assertTrue(os.path.exists(os.path.join(_hajj_S.SOUNDS, k+'.mp3')), k)
+    def test_sounds_belong_to_their_places(self):
+        def at(k, **q): x, z, _ = _hajj_V.ROOMS[k]['go']; return _hajj_S.levels(x, z, k, **q)
+        for k, r in (('birds', 'hotel'), ('haram', 'mataf'), ('masa', 'masa'), ('snips', 'cut'), ('night', 'muz'), ('animals', 'farm')): self.assertEqual(max(_hajj_V.ROOMS, key=lambda q: at(q)[k]), r, k)
+        self.assertEqual(at('hall', card='zamzam')['taps'], 1); self.assertEqual(at('mataf')['steps_stone'], 0); self.assertEqual(at('mataf', walking=True)['steps_stone'], 1)
+    def test_no_azaan_recording_means_a_silent_minaret(self):
+        s = _hajj_S.Sound(_hajj_game()); s.timer.start(); self.assertFalse(s.begin_azaan()); s.azaan = '/nowhere/azaan.mp3'; self.assertFalse(s.begin_azaan()); self.assertEqual(s.players, {}); s.stop()
+    def test_it_takes_qt_only_from_the_mats_own_door(self):
+        for f in Path(_hajj_B).glob('*.py'):
+            self.assertNotRegex(f.read_text(encoding='utf-8'), r'(?m)^\s*(from|import) (PyQt|PySide)', f.name)
+from salaah.pillars_five import view as _five_V, sound as _five_S, load_words as _five_words
+from salaah.pillars_five import game as _five_G, PillarsFive
+_five_B = os.path.dirname(_five_V.__file__); _five_ROOMS = [q[0] for q in _five_V.SPOTS]
+
+def _five_read(f):
+    with open(os.path.join(_five_V.ASSETS, 'strings', f), encoding='utf-8') as h: return json.load(h)
+def _five_view(mode='hard', seed=1):
+    v = _five_V.PillarsView(_five_words('en')); v.heard = []; v.cards = []; v.landed = []; v.chimed.connect(v.heard.append); v.cardOpened.connect(lambda *a: v.cards.append(a)); v.domeLanded.connect(lambda: v.landed.append(1)); v.play(mode, random.Random(seed)); v.matrix(); v.slot = 150; v.step(.001); return v
+def _five_run(v, most=3000, until=None):
+    for _ in range(most):
+        v.step(.05)
+        if (until() if until else not v.walking and not v.jump and not v.fly): return
+def _five_fetch(v, i):
+    k = v.game.where[i]; v.go_room(_five_V.SPOTS[k][0]); _five_run(v); v.step(.01); v._go(_five_V.STANDS[k], ('item', i)); _five_run(v)
+def _five_put(v, i, p): v.go_room('yard'); _five_run(v); v.step(.01); v.chosen = i; v._to_pillar(p); _five_run(v)
+
+class TheBuildUponFiveItselfTest(unittest.TestCase):
+    """The tests it came with."""
+    def test_every_new_game_is_fair(self):
+        for mode in ('easy', 'hard'):
+            for n in range(200):
+                g = _five_G.Game(_five_ROOMS); g.new(mode, random.Random(n)); goal = [i for r in g.rounds for i in r]
+                self.assertEqual(len(goal), 15); self.assertEqual(len(set(g.where.values())), 15 if mode == 'easy' else 20)
+                for r in g.rounds: self.assertEqual({_five_G.PILLAR_OF[i] for i in r}, set(_five_G.PILLARS))                    # each round asks one thing for each pillar
+                for i, k in g.where.items(): self.assertIn(_five_ROOMS[k], _five_G.HIDES[i].split(), i)
+    def test_easy_only_gives_what_is_asked_for(self):
+        g = _five_G.Game(_five_ROOMS); g.new('easy', random.Random(4)); other = next(i for i in g.where if i != g.asking); self.assertEqual(g.pick(other), 'no'); self.assertEqual(g.held, [])
+        for r in range(3):
+            for _ in range(5): self.assertEqual(g.pick(g.asking), 'ok')
+            self.assertIsNone(g.asking); self.assertEqual(g.round, r)
+            for i in g.held: self.assertEqual(g.place(i, _five_G.PILLAR_OF[i]), _five_G.PILLAR_OF[i])
+        self.assertTrue(g.done); self.assertEqual(g.first_time, 15)
+    def test_another_riddle_goes_round_what_is_left(self):
+        g = _five_G.Game(_five_ROOMS); g.new('easy', random.Random(4)); seen = set()
+        for _ in range(5): seen.add(g.asking); g.another()
+        self.assertEqual(seen, set(g.rounds[0]))
+    def test_the_basket_holds_five(self):
+        g = _five_G.Game(_five_ROOMS); g.new('hard', random.Random(2)); l = list(g.where); self.assertEqual([g.pick(i) for i in l[:6]], ['ok']*5+['full']); self.assertIn(l[5], g.where)
+    def test_a_wrong_pillar_costs_nothing_and_gives_a_better_hint(self):
+        g = _five_G.Game(_five_ROOMS); g.new('hard', random.Random(2)); i = next(i for i in g.where if i == 'mat' or _five_G.PILLAR_OF.get(i) == 'salah'); g.pick(i); self.assertIsNone(g.place(i, 'zakah')); self.assertIn(i, g.basket); self.assertEqual(g.clue[i], 1); self.assertEqual(g.place(i, 'salah'), 'salah')
+    def test_things_that_fit_two_pillars(self):
+        for i, own, also in (('sheep', 'zakah', 'hajj'), ('kaaba', 'hajj', 'salah')): g = _five_G.Game(_five_ROOMS); self.assertEqual((g.fits(i, own), g.fits(i, also), g.fits(i, 'sawm')), (own, own, None))
+    def test_the_chest(self):
+        g = _five_G.Game(_five_ROOMS); g.new('hard', random.Random(2)); g.pick('kite'); self.assertIsNone(g.fits('kite', 'sawm')); self.assertTrue(g.bin('kite')); i = next(i for i in g.where if i in _five_G.PILLAR_OF); g.pick(i); self.assertFalse(g.bin(i)); self.assertIn(i, g.basket)
+    def test_a_saved_game_comes_back_and_damage_is_ignored(self):
+        a = _five_G.Game(_five_ROOMS); a.new('hard', random.Random(9))
+        for i in list(a.where)[:4]: a.pick(i)
+        i = next(i for i in a.held if i in _five_G.PILLAR_OF); a.place(i, _five_G.PILLAR_OF[i]); d = json.loads(json.dumps(a.dump())); b = _five_G.Game(_five_ROOMS); self.assertTrue(b.load(d)); self.assertEqual(b.dump(), a.dump())
+        for bad in ({}, None, {'mode': 'x'}, dict(d, where={}), dict(d, basket=['mat']*5), dict(d, where=dict(d['where'], mat=999)), dict(d, round=7), dict(d, placed=5)): self.assertFalse(b.load(bad)); self.assertEqual(b.mode, '')
+
+class TheBuildUponFiveWorldTest(unittest.TestCase):
+    """The tests it came with."""
+    def test_everything_can_be_reached(self):
+        for k, s in enumerate(_five_V.SPOTS):
+            q = _five_V.STANDS[k]; self.assertTrue(_five_V.FREE[_five_V.cell(*q)], s); self.assertLess(math.dist(q, (s[1], s[3])), 2.4); a = _five_V.ROOMS[s[0]]['go'][:2]; p = _five_V.route(a, q); self.assertLess(math.dist((p or [a])[-1], q), .3, s)
+        for p, q in _five_V.PIL.items(): self.assertTrue(_five_V.FREE[_five_V.cell(*q['stand'])], p); self.assertFalse(_five_V.blocked(q['stand'], (q['x'], q['z'])), p)
+        self.assertTrue(_five_V.FREE[_five_V.cell(*_five_V.CHEST_STAND)])
+    def test_every_place_can_be_walked_to_from_the_courtyard(self):
+        a = _five_V.ROOMS['yard']['go'][:2]
+        for k, r in _five_V.ROOMS.items(): self.assertEqual(_five_V.room_at(*r['go'][:2]), k); p = _five_V.route(a, r['go'][:2]); self.assertLess(math.dist((p or [a])[-1], r['go'][:2]), .3, k)
+        self.assertLess(math.dist(_five_V.route((-20, 17.4), (16, 17))[-1], (16, 17)), .5)
+    def test_walks_never_cross_a_wall(self):
+        for s, q in zip(_five_V.SPOTS, _five_V.STANDS):
+            a = _five_V.ROOMS['yard']['go'][:2]
+            for b in _five_V.route(a, q):
+                n = max(1, int(math.dist(a, b)/.05))
+                for k in range(n+1): x, z = a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n; self.assertFalse(any(c[0] < x < c[2] and c[1] < z < c[3] for c in _five_V.BLOCKS), s)
+                a = b
+    def test_every_file_is_there(self):
+        for i in _five_G.THINGS: self.assertTrue(os.path.exists(os.path.join(_five_V.ASSETS, 'cards', i+'.jpg')), i); self.assertIn(i, _five_V.WORLD['things'])
+        for k in _five_V.WORLD['tex']: self.assertTrue(os.path.exists(os.path.join(_five_V.ASSETS, 'data', k+'.png')), k)
+        self.assertEqual(os.path.getsize(os.path.join(_five_V.ASSETS, 'data', 'world.bin')), sum(_five_V.WORLD['sky'])*24)
+        for k in _five_S.BACKGROUND+('pick', 'place', 'nope', 'found', 'dome'): self.assertTrue(os.path.exists(os.path.join(_five_S.SOUNDS, k+'.mp3')), k)
+
+class TheBuildUponFivePlayingTest(unittest.TestCase):
+    """The tests it came with."""
+    def test_a_whole_game_and_the_dome(self):
+        for mode in ('easy', 'hard'):
+            v = _five_view(mode, 3)
+            while not v.game.done:
+                for i in ([v.game.asking] if mode == 'easy' else [i for i in v.game.where if i in _five_G.PILLAR_OF]):
+                    if i and len(v.game.held) < 5: _five_fetch(v, i); self.assertIn(i, v.game.basket)
+                if v.game.asking is None and (len(v.game.held) == 5 or mode == 'hard'):
+                    for i in v.game.held: _five_put(v, i, _five_G.PILLAR_OF[i]); self.assertNotIn(i, v.game.basket)
+            _five_run(v, until=lambda: v.final is not None); self.assertIsNotNone(v.final); _five_run(v, until=lambda: v.landed); self.assertTrue(v.built); self.assertEqual(v.dome, _five_V.TOP); self.assertEqual(v.cards[-1], ('end', '')); self.assertEqual((v.heard.count('dome'), v.heard.count('found'), v.heard.count('place')), (1, 5, 15))
+            v.tap(0, 0); _five_run(v); v.step(.01); self.assertEqual((v.final, v.room, v.eye), (None, 'yard', _five_V.EYE)); v.play('easy', random.Random(1)); self.assertFalse(v.built)
+    def test_wrong_pillar_and_back_to_the_basket(self):
+        v = _five_view('hard', 5); i = next(i for i in v.game.where if _five_G.PILLAR_OF.get(i) == 'sawm'); _five_fetch(v, i); _five_put(v, i, 'salah'); self.assertIn(i, v.game.basket); self.assertEqual((v.chosen, v.cards[-1], v.heard[-1]), (i, ('item', i), 'nope'))
+    def test_a_full_pillar_says_so(self):
+        v = _five_view('hard', 5); g = v.game
+        for i in [i for i in g.where if _five_G.PILLAR_OF.get(i) == 'hajj']: g.pick(i); g.place(i, 'hajj')
+        i = next(i for i in g.where if _five_G.PILLAR_OF.get(i) == 'sawm'); g.pick(i); _five_put(v, i, 'hajj'); self.assertIn('already', v.toast[0]); self.assertNotIn(i, g.tries)
+    def test_a_tap_stops_the_walk(self):
+        v = _five_view(); v.go_room('garden'); _five_run(v); v.step(.01); v._go((-28, 20), None); v.step(.1); self.assertTrue(v.walking); v.tap(0, .1); self.assertFalse(v.walking)
+    def test_nothing_happens_before_a_game_is_chosen(self):
+        v = _five_view(); v.menu(); v.tap(0, -.3); self.assertFalse(v.walking); self.assertIn('small screen', v.toast[0])
+    def test_the_two_screens_together(self):
+        g = PillarsFive(); saved = []; g.progressChanged.connect(saved.append); g.play('easy'); g.view.game.pick(g.view.game.asking); g._changed(); h = PillarsFive(progress=json.loads(json.dumps(saved[-1]))); self.assertTrue(h._can_go_on()); h.play('on'); self.assertEqual(h.view.game.held, g.view.game.held); self.assertFalse(PillarsFive(progress={'game': {'mode': 'broken'}})._can_go_on())
+
+class TheBuildUponFiveWordsTest(unittest.TestCase):
+    """The tests it came with."""
+    def test_every_language_is_complete(self):
+        en = _five_read('en.json'); ar = _five_read('arabic_names.json'); self.assertEqual(set(en['items']), set(_five_G.THINGS)); self.assertEqual(set(ar['items']), set(_five_G.THINGS)); self.assertEqual(set(en['pillars']), set(_five_G.PILLARS)); self.assertEqual(set(en['rooms']), set(_five_V.ROOMS)); self.assertEqual(set(en['map_names']), set(_five_V.ROOMS))
+        def same(a, b, at):
+            self.assertEqual(type(a), type(b), at)
+            if isinstance(a, dict): self.assertEqual(set(a), set(b), at); [same(a[k], b[k], at+'/'+k) for k in a]
+            elif isinstance(a, list): self.assertEqual(len(a), len(b), at)
+            else:
+                self.assertTrue(b.strip(), at)
+                for k in ('{n}', '{total}', '{pillar}', '{room}', '{item}', '{about}', '{a}', '{b}'): self.assertEqual(k in a, k in b, at)
+        for f in os.listdir(os.path.join(_five_V.ASSETS, 'strings')):
+            if f != 'arabic_names.json': same(en, _five_read(f), f)
+    def test_sounds_belong_to_their_places(self):
+        at = lambda k: _five_S.levels(*_five_V.ROOMS[k]['go'][:2], k); [self.assertEqual(max(_five_V.ROOMS, key=lambda q: at(q)[n]), r, n) for n, r in (('birds', 'garden'), ('home', 'home'), ('fire', 'camp'))]
+        self.assertEqual(_five_S.levels(0, 0, 'yard')['steps_stone'], 0); self.assertEqual(_five_S.levels(0, 0, 'yard', True)['steps_stone'], 1)
+    def test_no_azaan_recording_means_silence(self):
+        s = _five_S.Sound(_five_view()); s.timer.start(); self.assertFalse(s.begin_azaan()); s.azaan = '/nowhere/azaan.mp3'; self.assertFalse(s.begin_azaan()); s.stop()
+    def test_it_takes_qt_only_from_the_mats_own_door(self):
+        for f in Path(_five_B).glob('*.py'):
+            self.assertNotRegex(f.read_text(encoding='utf-8'), r'(?m)^\s*(from|import) (PyQt|PySide)', f.name)
 
 
 if __name__ == "__main__":
@@ -27063,7 +27413,7 @@ class PillarMatchTest(unittest.TestCase):
                 self.addCleanup(lambda w=w: shut(w))
                 w.open_the_children_menu()
                 settle(3)
-                w.open_from_the_children_menu("pillars")
+                w.open_a_game("pillars")
                 settle(6)
                 image = w.grab().toImage()
                 # a spot of bare ground between the item and the pillars
@@ -27659,14 +28009,6 @@ class TheChildrensSheetAgreesWithItsGamesTest(unittest.TestCase):
     #: down -- so the reason is the entry, and an entry without one is a bug being filed as a
     #: feature.
     ALLOWED = {
-        "pillars": "AWAITING A DECISION, not settled. The Five Pillars Sorter was replaced by "
-                   "Pillar Match in 1.99 and all ten sheets still caption the tile 'Five "
-                   "Pillars' -- which matched the old game by containment and shares no word "
-                   "with the new one. It may well be right: 'Five Pillars' names the subject, "
-                   "which reads better on a tile than a game's name does, and the sheets are "
-                   "Harry's artwork rather than mine to reletter. Either the captions change "
-                   "in ten languages or this line stays with the reason rewritten as a "
-                   "decision. It must not just sit here.",
         # THESE TWO WERE FOUND BY FIXING A DIFFERENT FAULT, which is the whole argument for
         # not carrying errors as a baseline. Until 2.66 this test raised KeyError on the
         # missing 'mosque' record and never reached its own assertion, so both of these have
@@ -27694,7 +28036,7 @@ class TheChildrensSheetAgreesWithItsGamesTest(unittest.TestCase):
                                       "mosque", "lightletters", "starrally"})
         titles = {"game": "prayer_day.title", "qiblaquest": "qiblaquest.title",
                   "jigsaw": "journey_jigsaw.title", "build": "builder.title",
-                  "pillars": "pillar_match.title", "mosque": "mosque_maze.title",
+                  "pillars": "build_five.title", "mosque": "mosque_maze.title",
                   "lightletters": "lightletters.title", "starrally": "starrally.title"}
         packs = root / "assets" / "content" / "packs"
         ui = json.loads((packs / "en" / "pack.json").read_text(encoding="utf-8"))["ui"]
@@ -28088,7 +28430,8 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"], named)
+                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer",
+                          "umrahexplorer", "hajjexplorer"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -33580,7 +33923,8 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"],
+                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer",
+                          "umrahexplorer", "hajjexplorer"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -34401,7 +34745,7 @@ class TheEditsOf283Test(unittest.TestCase):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(14, len(w.knowledge_menu.tiles))   # Angels, 3.23; the two Eids, 3.26; Mosque Explorer, 3.34
+                self.assertEqual(16, len(w.knowledge_menu.tiles))   # Angels, 3.23; the two Eids, 3.26; the three walks
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -34959,7 +35303,7 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertEqual(tuple(KNOWLEDGE_TILES), tuple(ORDER), "the menu and the order disagree")
         w = self.window()
         for name in ORDER:
-            if name in ("kalima", "prophets", "explorer"):
+            if name in ("kalima", "prophets", "explorer", "umrahexplorer", "hajjexplorer"):
                 continue
             w.open_topic(name)
             settle(5)
@@ -39422,3 +39766,281 @@ class TheMosqueExplorerOf334Test(unittest.TestCase):
         self.assertNotIn("explorer.broken",
                          json.loads((packs / "ar" / "pack.json").read_text(encoding="utf-8"))["ui"])
 
+
+
+class TheThreeGamesOf335Test(unittest.TestCase):
+    """3.35. Harry, 25 December 2026: Umrah Explorer and Hajj Explorer in the Knowledge menu, and
+    "i want to replace the 5 pillars with the new game": Build upon Five, on the children's menu."""
+
+    WALKS = {"umrahexplorer": (_umrah_V.UmrahView, "umrah", "Umrah Explorer"),
+             "hajjexplorer": (_hajj_V.HajjView, "hajj", "Hajj Explorer"),
+             "pillars": (_five_V.PillarsView, "build_five", "Build upon Five")}
+
+    #: The real ones, for the test of what happens when they fail.
+    DRAWS = {tile: (kind[0].initializeGL, kind[0].paintGL) for tile, kind in WALKS.items()}
+
+    def setUp(self):
+        """A stand-in for each drawing window, as TheMosqueExplorerOf334Test has and why."""
+        def up(view):
+            view.shown = True
+
+        def down(view):
+            view.shown = False
+
+        for view, _, _ in self.WALKS.values():
+            for name, stand_in in (("showFullScreen", up), ("show", up), ("hide", down),
+                                   ("isVisible", lambda view: getattr(view, "shown", False))):
+                patcher = mock.patch.object(view, name, stand_in)
+                patcher.start()
+                self.addCleanup(patcher.stop)
+        plain = staticmethod(lambda window, parent=None: QtWidgets.QWidget(parent))
+        patcher = mock.patch.object(QtWidgets.QWidget, "createWindowContainer", plain)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    window = TheMosqueExplorerOf334Test.window
+
+    def menu_of(self, w, tile):
+        return w.children_menu if tile == "pillars" else w.knowledge_menu
+
+    def press(self, w, tile):
+        if tile == "pillars":
+            w.open_the_children_menu()
+        else:
+            w.open_the_knowledge_menu()
+        next(t for t in self.menu_of(w, tile).tiles if t.name == tile).click()
+        self.addCleanup(w.close_the_explorer)
+        settle(3)
+        return w.walks.get(tile)
+
+    def opened(self, tile, lang="en", side=True, **settings):
+        w = self.window(lang, side, **settings)
+        e = self.press(w, tile)
+        self.assertIsNotNone(e, tile)
+        return w, e
+
+    def shut_it_is(self, w, e):
+        self.assertFalse(e.is_open)
+        self.assertFalse(e.game.view.running)
+        self.assertFalse(e.game.view.isVisible())
+        self.assertFalse(e.game.sound.timer.isActive())
+
+    def test_each_tile_opens_its_own_game_with_its_panel_on_the_small_screen(self):
+        for tile, (view, _, title) in self.WALKS.items():
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                self.assertTrue(e.is_open)
+                self.assertIs(type(e.game.view), view)
+                self.assertTrue(e.game.view.running)
+                self.assertIs(w.side.stack.currentWidget(), e.game.side)
+                self.assertEqual(title, e.game.view.words["title"])
+
+    def test_the_two_walks_follow_mosque_explorer_in_the_knowledge_menu(self):
+        from salaah import topics
+        w = self.window()
+        w.open_the_knowledge_menu()
+        names = [t.name for t in w.knowledge_menu.tiles]
+        self.assertEqual(["explorer", "umrahexplorer", "hajjexplorer"], names[-3:])
+        self.assertEqual(["explorer", "umrahexplorer", "hajjexplorer"], list(topics.ORDER[-3:]))
+
+    def test_closing_gives_back_the_menu_it_was_opened_from(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                self.assertFalse(self.menu_of(w, tile).isVisible())      # its film stops
+                e.game.view._close()
+                settle(3)
+                self.shut_it_is(w, e)
+                self.assertIs(w.corner_screen.currentWidget(), self.menu_of(w, tile))
+                self.assertIsNot(w.side.stack.currentWidget(), e.game.side)
+
+    def test_each_opens_again_after_closing(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                game = e.game
+                w.close_the_explorer()
+                w.open_a_walk(tile)
+                self.assertIs(game, e.game)
+                self.assertTrue(e.is_open)
+                self.assertIs(w.side.stack.currentWidget(), e.game.side)
+
+    def test_everything_that_wants_the_screen_closes_each(self):
+        ways = {"a prayer time": lambda w: w.call_to_prayer("asr"),
+                "sleep": lambda w: w.sleep(),
+                "the sleep warning": lambda w: w.warn_before_sleep(),
+                "the shutdown question": lambda w: w.ask_to_shut_down(),
+                "home": lambda w: w.go_home(),
+                "any box": lambda w: w.say("x")}
+        for tile in self.WALKS:
+            for name, way in ways.items():
+                with self.subTest(tile=tile, way=name):
+                    w, e = self.opened(tile)
+                    self.assertTrue(e.is_open)
+                    way(w)
+                    settle(3)
+                    self.shut_it_is(w, e)
+                    if w.calling:
+                        w.call_box.accept()
+                    if w.notice is not None:
+                        w.notice.reject()
+                    settle(3)
+
+    def test_one_game_gives_way_to_another(self):
+        w, umrah = self.opened("umrahexplorer")
+        w.close_the_explorer()
+        hajj = self.press(w, "hajjexplorer")
+        self.assertIsNot(umrah, hajj)
+        self.assertIs(w.side.stack.currentWidget(), hajj.game.side)
+
+    def test_the_progress_of_each_is_kept_apart(self):
+        saved = {"umrah": {"step": 4, "lap": 2.0, "walk": "tawaf"},
+                 "hajj": {"step": 9, "lap": 3.0, "walk": "tawaf"}}
+        for tile, key in (("umrahexplorer", "umrah"), ("hajjexplorer", "hajj")):
+            with self.subTest(tile):
+                w, e = self.opened(tile, **saved)
+                self.assertEqual(saved[key]["step"], e.game.view.at)
+                e.game.progressChanged.emit({"step": 1})
+                self.assertEqual({"step": 1}, getattr(w.settings, key))
+                other = "hajj" if key == "umrah" else "umrah"
+                self.assertEqual(saved[other], getattr(w.settings, other))
+                self.assertEqual({}, w.settings.explorer)
+        w, e = self.opened("pillars")
+        e.game.progressChanged.emit({"sound_on": False})
+        self.assertEqual({"sound_on": False}, w.settings.build_five)
+
+    def test_an_arabic_mat_reads_them_in_english_and_urdu_right_to_left(self):
+        for tile, (_, _, title) in self.WALKS.items():
+            with self.subTest(tile):
+                w, e = self.opened(tile, "ar")
+                self.assertEqual(title, e.game.view.words["title"])
+                self.assertFalse(e.game.side.rtl)
+                w.close_the_explorer()
+                w, e = self.opened(tile, "ur")
+                self.assertNotEqual(title, e.game.view.words["title"])
+                self.assertTrue(e.game.side.rtl)
+                w.close_the_explorer()
+
+    def test_silence_on_the_mat_is_silence_in_each(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                self.assertEqual(1.0, e.game.sound.level)
+                w.set_volume(0)
+                self.assertEqual(0.0, e.game.sound.level)
+
+    def test_the_game_sounds_switch_silences_the_childrens_one_only(self):
+        for tile, want in (("pillars", 0.0), ("umrahexplorer", 1.0), ("hajjexplorer", 1.0)):
+            with self.subTest(tile):
+                w, e = self.opened(tile, game_sounds=False)
+                self.assertEqual(want, e.game.sound.level)
+
+    def test_no_azaan_of_the_games_own_near_a_real_prayer(self):
+        from datetime import datetime, timedelta, time as clock
+        from salaah import explorer
+        w, e = self.opened("pillars")
+        noon = datetime(2026, 12, 25, 12, 0)
+
+        class Then(datetime):
+            at = noon
+
+            @classmethod
+            def now(cls, tz=None):
+                return cls.at
+
+        prayers = {"fajr": clock(0, 1), "dhuhr": clock(12, 0), "asr": None,
+                   "maghrib": clock(16, 0), "isha": clock(23, 59)}
+        with mock.patch.object(explorer, "datetime", Then), \
+                mock.patch.object(w, "prayer_times", lambda when=None: prayers):
+            for moment, want in ((noon, False), (noon - timedelta(seconds=110), False),
+                                 (noon + timedelta(seconds=110), False),
+                                 (noon - timedelta(minutes=3), True),
+                                 (noon + timedelta(minutes=3), True)):
+                Then.at = moment
+                self.assertEqual(want, e.may_call(), moment)
+            # Across midnight, where only the neighbouring day's prayer is near.
+            prayers.update(fajr=clock(5, 0), isha=clock(23, 59))
+            Then.at = datetime(2026, 12, 25, 0, 0)          # isha, a minute ago yesterday
+            self.assertFalse(e.may_call())
+            prayers.update(fajr=clock(0, 0), isha=clock(20, 0))
+            Then.at = datetime(2026, 12, 25, 23, 59)        # fajr, a minute from now tomorrow
+            self.assertFalse(e.may_call())
+
+    def test_the_finished_dome_calls_only_when_it_may(self):
+        w, e = self.opened("pillars")
+        with mock.patch.object(e.game.sound, "begin_azaan") as begin:
+            e.game.may_call = lambda: False
+            e.game.view.domeLanded.emit()
+            begin.assert_not_called()
+            e.game.may_call = lambda: True
+            e.game.view.domeLanded.emit()
+            begin.assert_called_once()
+
+    def test_the_game_is_given_the_mats_say_on_the_azaan(self):
+        w, e = self.opened("pillars")
+        self.assertEqual(e.may_call, e.game.may_call)
+
+    def test_mats_with_one_screen(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile, side=False)
+                self.assertTrue(e.is_open)
+                self.assertIsNotNone(e.game.box)
+                w.close_the_explorer()
+                self.assertFalse(e.game.box.isVisible())
+
+    def test_graphics_that_fail_give_the_screen_back_and_say_so(self):
+        for tile in self.WALKS:
+            with self.subTest(tile):
+                w, e = self.opened(tile)
+                with mock.patch("sys.stderr", new_callable=io.StringIO):
+                    e.game.view._broke(RuntimeError("no"))
+                    settle(3)
+                self.shut_it_is(w, e)
+                self.assertIsNotNone(w.notice)
+                self.assertTrue(w.notice.choices)
+
+    def test_an_error_while_drawing_does_not_leave_the_slot(self):
+        for tile in self.WALKS:
+            w, e = self.opened(tile)
+            w.close_the_explorer()
+            v = e.game.view
+            initialise, paint = self.DRAWS[tile]
+            for slot, inner in ((paint, "_frame"), (initialise, "_build")):
+                with self.subTest(tile=tile, inner=inner):
+                    v.ready, v.failed = True, False
+                    with mock.patch.object(v, inner, side_effect=RuntimeError("no")), \
+                            mock.patch("sys.stderr", new_callable=io.StringIO):
+                        slot(v)
+                    self.assertTrue(v.failed)
+            v.ready = False
+
+    def test_the_childrens_tile_is_the_new_game_and_the_old_one_is_still_there(self):
+        w = self.window()
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == "pillars").click()
+        self.addCleanup(w.close_the_explorer)
+        settle(3)
+        self.assertIn("pillars", w.walks)
+        w.close_the_explorer()
+        w.open_a_game("pillars")                      # kept, off the menu, for one release
+        settle(3)
+        self.assertIn("pillars", w.games)
+        self.assertIs(w.corner_screen.currentWidget(), w.games["pillars"])
+
+    def test_every_language_has_each_games_words_and_no_arabic_is_added(self):
+        packs = ASSETS / "content" / "packs"
+        for view in (_umrah_V, _hajj_V, _five_V):
+            strings = Path(view.ASSETS) / "strings"
+            english = json.loads((strings / "en.json").read_text(encoding="utf-8"))
+            for code in ("ur", "es", "fr", "pt", "ru", "hi", "bn", "zh"):
+                with self.subTest(game=view.__name__, code=code):
+                    theirs = json.loads((strings / f"{code}.json").read_text(encoding="utf-8"))
+                    self.assertNotEqual(english["title"], theirs["title"])
+            self.assertFalse((strings / "ar.json").exists())
+        for code in ("en", "ur", "es", "fr", "pt", "ru", "hi", "bn", "zh"):
+            with self.subTest(code):
+                self.assertIn("build_five.title", json.loads(
+                    (packs / code / "pack.json").read_text(encoding="utf-8"))["ui"])
+        self.assertNotIn("build_five.title", json.loads(
+            (packs / "ar" / "pack.json").read_text(encoding="utf-8"))["ui"])

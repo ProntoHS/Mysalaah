@@ -1,0 +1,180 @@
+{
+ "title": "Umrah Explorer",
+ "found": "Found {n} of {total}",
+ "complete": "Umrah complete.",
+ "back": "Back to the map",
+ "tip": "Tap a place to go there.",
+ "close": "Close",
+ "hint": "Tap to walk, tap again to stop. Follow the numbers, and tap the gold stars to learn.",
+ "first": "First: {step}",
+ "bus": "Next stop: Makkah.",
+ "tawaf_begin": "Tap the ground to walk round. Tap again to stop.",
+ "tawaf_lap": "Circuit {n} of 7 done. Say “Allahu akbar” and tap to walk on.",
+ "tawaf_done": "All 7 circuits done. Next: two rak‘ahs.",
+ "sai_begin": "Tap the ground to walk to Marwa. Tap again to stop.",
+ "sai_lap": "{n} of 7 done. Face the Ka‘bah, make dua, then tap to walk on.",
+ "sai_done": "All 7 done, and you are at Marwa. Next: the haircut.",
+ "skip": "Skip to the 7th",
+ "last": "The 7th and last. Tap the ground to walk.",
+ "done": "Your Umrah is complete. May Allah accept it.",
+ "again": "Start again",
+ "lap": "({n} of 7)",
+ "steps": [
+  "Put on ihram",
+  "Make the intention",
+  "Travel to Makkah",
+  "Enter the Grand Mosque",
+  "Tawaf: go round the Ka‘bah",
+  "Pray two rak‘ahs",
+  "Drink Zamzam",
+  "Sa‘i: Safa to Marwa",
+  "Cut your hair"
+ ],
+ "rooms": {
+  "miqat": "Miqat",
+  "plaza": "Outside the gate",
+  "hall": "Mosque hall",
+  "mataf": "Mataf",
+  "masa": "Safa and Marwa",
+  "barber": "Barber"
+ },
+ "items": {
+  "ihram": {
+   "title": "Ihram",
+   "text": [
+    "Before Umrah, pilgrims wash and put on ihram. Men wear two plain white cloths, all the same, rich or poor.",
+    "Women wear their usual modest clothes."
+   ]
+  },
+  "wash": {
+   "title": "Washing first",
+   "text": [
+    "A bath, called ghusl, comes before ihram. Wudu is enough if you cannot bathe.",
+    "Nails and hair are tidied now, because they must not be cut in ihram."
+   ]
+  },
+  "niyyah": {
+   "title": "The intention",
+   "text": [
+    "Pray two rak‘ahs, then make the intention in your heart. Now say the talbiyah, and keep saying it on the way."
+   ],
+   "dua": "“Here I am, O Allah, here I am. You have no partner. All praise, blessings and power are Yours.”"
+  },
+  "coach": {
+   "title": "The road to Makkah",
+   "text": [
+    "The miqat is a boundary on the way to Makkah. Pilgrims must be in ihram before they pass it.",
+    "All aboard! Next stop, Makkah."
+   ]
+  },
+  "minaret": {
+   "title": "The minarets",
+   "text": [
+    "The Grand Mosque has very tall minarets, so the azaan can be heard far across Makkah."
+   ]
+  },
+  "shoebag": {
+   "title": "Your shoes",
+   "text": [
+    "Shoes come off before you go in. Carry them in a small bag, so you do not lose them in such a big place."
+   ]
+  },
+  "gate": {
+   "title": "Entering the mosque",
+   "text": [
+    "Step in with your right foot first and say the dua for entering a mosque."
+   ],
+   "dua": "“O Allah, open the doors of Your mercy for me.”"
+  },
+  "kiswah": {
+   "title": "The Ka‘bah",
+   "text": [
+    "Muslims all over the world face the Ka‘bah when they pray. They worship Allah, not the building.",
+    "Its black cloth, the kiswah, is decorated with gold thread and changed every year."
+   ]
+  },
+  "blackstone": {
+   "title": "Tawaf",
+   "text": [
+    "Tawaf starts at the Black Stone. If you cannot reach it, raise your hands towards it and say “Allahu akbar”. The talbiyah stops now.",
+    "Walk round the Ka‘bah 7 times, keeping it on your left."
+   ]
+  },
+  "kdoor": {
+   "title": "The door of the Ka‘bah",
+   "text": [
+    "The door is about two metres above the ground. It is opened only on special days."
+   ]
+  },
+  "maqam": {
+   "title": "The Maqam of Ibrahim",
+   "text": [
+    "Inside is the stone that Ibrahim, peace be upon him, stood on while he built the Ka‘bah.",
+    "It is not a grave, and nobody prays to it."
+   ]
+  },
+  "rakah": {
+   "title": "Two rak‘ahs",
+   "text": [
+    "After tawaf, pray two rak‘ahs behind the Maqam of Ibrahim.",
+    "If it is crowded, you can pray them anywhere in the mosque."
+   ]
+  },
+  "hijr": {
+   "title": "The Hijr",
+   "text": [
+    "This low curved wall marks a space that is part of the Ka‘bah, so tawaf goes round the outside of it.",
+    "The gold spout above it lets rain run off the roof."
+   ]
+  },
+  "yemeni": {
+   "title": "The Yemeni corner",
+   "text": [
+    "This is the last corner before the Black Stone. Pilgrims touch it if they can, but do not kiss it.",
+    "If it is crowded, they simply walk on."
+   ]
+  },
+  "zamzam": {
+   "title": "Zamzam",
+   "text": [
+    "Drink Zamzam water and make dua.",
+    "The well has given water since Allah sent it for Hajar and her baby Isma‘il, peace be upon them."
+   ]
+  },
+  "safa": {
+   "title": "Sa‘i",
+   "text": [
+    "Sa‘i starts here on the hill of Safa. Face the Ka‘bah, praise Allah and make dua. Then walk to Marwa.",
+    "Safa to Marwa is one. Marwa to Safa is two. The 7th ends at Marwa."
+   ]
+  },
+  "wheels": {
+   "title": "Wheelchairs",
+   "text": [
+    "Anyone who finds walking hard can do tawaf and sa‘i in a wheelchair or an electric cart.",
+    "Their Umrah counts just the same."
+   ]
+  },
+  "green": {
+   "title": "The green lights",
+   "text": [
+    "Between the green lights, men who are able go faster. Women walk at their usual pace.",
+    "Here Hajar ran, looking for help for her thirsty baby."
+   ]
+  },
+  "marwa": {
+   "title": "Marwa",
+   "text": [
+    "Marwa is the second hill. Hajar went between Safa and Marwa seven times.",
+    "Then Allah gave her the water of Zamzam. Sa‘i remembers her trust in Him."
+   ]
+  },
+  "barber": {
+   "title": "The haircut",
+   "text": [
+    "Men shave their head or cut their hair short. Women trim about a fingertip’s length.",
+    "Now ihram is over and your Umrah is complete. May Allah accept it."
+   ]
+  }
+ }
+}

@@ -1,0 +1,327 @@
+{
+ "title": "Hajj Explorer",
+ "found": "Found {n} of {total}",
+ "complete": "Hajj complete.",
+ "back": "Back to the map",
+ "tip": "Tap a place to go there.",
+ "close": "Close",
+ "hint": "Tap to walk, tap again to stop. Follow the numbers, and tap the gold stars to learn.",
+ "first": "First: {step}",
+ "arrive": {
+  "camp": "You are in Mina.",
+  "arafah": "You are at Arafah.",
+  "muz": "You are at Muzdalifah.",
+  "jam": "You are back in Mina.",
+  "mataf": "You are in Makkah."
+ },
+ "begin": {
+  "tawaf": "Tap the ground to walk round. Tap again to stop.",
+  "wada": "Tap the ground to walk round. Tap again to stop.",
+  "sai": "Tap the ground to walk to Marwa. Tap again to stop.",
+  "pick": "Tap to pick up a pebble. You need seven.",
+  "rami": "Tap to throw one pebble. Say “Allahu akbar” each time.",
+  "rami3": "Start with the small pillar. Tap to throw one pebble."
+ },
+ "done": {
+  "niyyah": "Close the card to travel to Mina.",
+  "mina": "Night falls in Mina. In the morning you go to Arafah.",
+  "arafah": "The sun is setting. Then you leave for Muzdalifah.",
+  "hady": "Next: the haircut, at the barber’s shop.",
+  "haircut": "Most of ihram is over. Next, tawaf in Makkah.",
+  "tawaf": "All 7 circuits done. Next: sa‘i, between Safa and Marwa.",
+  "sai": "All 7 done, and you are at Marwa. Tap to go back to Mina.",
+  "wada": "Your Hajj is complete. May Allah accept it.",
+  "pick": "Seven pebbles, ready for tomorrow. Tap to go on to Mina.",
+  "rami": "All seven. Next: the sacrifice, just past the pillars.",
+  "rami3": "All done. After the big pillar, pilgrims walk on without stopping. Tap to go to Makkah."
+ },
+ "tawaf_lap": "Circuit {n} of 7 done. Say “Allahu akbar” and tap to walk on.",
+ "sai_lap": "{n} of 7 done. Face the Ka‘bah, make dua, then tap to walk on.",
+ "pick_one": "{n} of 7",
+ "throw_one": "Allahu akbar. {n} of 7",
+ "small_done": "Small pillar done. Face the Qiblah and make dua. Then tap to walk to the middle pillar.",
+ "middle_done": "Middle pillar done. Face the Qiblah and make dua. Then tap to walk to the big pillar.",
+ "skip": "Skip to the 7th",
+ "last": "The 7th and last. Tap the ground to walk.",
+ "again": "Start again",
+ "lap": "({n} of 7)",
+ "pillar_lap": [
+  "(small, {n} of 7)",
+  "(middle, {n} of 7)",
+  "(big, {n} of 7)"
+ ],
+ "steps": [
+  "Put on ihram",
+  "Make the intention for Hajj",
+  "Stay in Mina",
+  "Stand in dua at Arafah",
+  "Pray at Muzdalifah",
+  "Pick up 7 pebbles",
+  "Big pillar: throw 7 pebbles",
+  "The sacrifice",
+  "Cut your hair",
+  "Tawaf al-Ifadah",
+  "Sa‘i: Safa to Marwa",
+  "The three pillars",
+  "Farewell tawaf"
+ ],
+ "days": [
+  "8th of Dhul Hijjah",
+  "8th of Dhul Hijjah",
+  "8th of Dhul Hijjah",
+  "9th: the Day of Arafah",
+  "The night before Eid",
+  "The night before Eid",
+  "10th: Eid al-Adha",
+  "10th: Eid al-Adha",
+  "10th: Eid al-Adha",
+  "10th: Eid al-Adha",
+  "10th: Eid al-Adha",
+  "11th to 13th",
+  "Before going home"
+ ],
+ "rooms": {
+  "hotel": "Makkah",
+  "camp": "Mina",
+  "arafah": "Arafah",
+  "muz": "Muzdalifah",
+  "jam": "The pillars",
+  "farm": "The animals",
+  "cut": "Barber",
+  "mataf": "Mataf",
+  "hall": "Mosque hall",
+  "masa": "Safa and Marwa"
+ },
+ "map_names": {
+  "jam": "The pillars",
+  "farm": "Animals",
+  "hall": "Hall",
+  "masa": "Sa‘i"
+ },
+ "items": {
+  "ihram": {
+   "title": "Ihram again",
+   "text": [
+    "Pilgrims who finished Umrah earlier now wash and put on ihram again, where they are staying in Makkah.",
+    "Men wear two plain white cloths. Women wear their usual modest clothes."
+   ]
+  },
+  "niyyah": {
+   "title": "The intention for Hajj",
+   "text": [
+    "Make the intention for Hajj in your heart. Then say the talbiyah, and keep saying it over the next days."
+   ],
+   "dua": "“Here I am, O Allah, here I am. You have no partner. All praise, blessings and power are Yours.”"
+  },
+  "coach": {
+   "title": "The road ahead",
+   "text": [
+    "Hajj goes from Makkah to Mina, then Arafah, then Muzdalifah, and back again.",
+    "Some pilgrims go by coach or train. Many walk."
+   ]
+  },
+  "mina": {
+   "title": "A night in Mina",
+   "text": [
+    "On the 8th, pilgrims stay in Mina for the day and the night.",
+    "They pray, remember Allah and rest, ready for the greatest day of Hajj."
+   ]
+  },
+  "tents": {
+   "title": "The city of tents",
+   "text": [
+    "For most of the year Mina is quiet. For a few days it becomes a city of white tents.",
+    "The tents do not burn easily, to keep everyone safe."
+   ]
+  },
+  "shorten": {
+   "title": "Prayers in Mina",
+   "text": [
+    "Pilgrims pray each prayer at its own time here.",
+    "Dhuhr, Asr and Isha are shortened from four rak‘ahs to two. Scholars differ about pilgrims who live in Makkah."
+   ]
+  },
+  "khayf": {
+   "title": "Masjid al-Khayf",
+   "text": [
+    "This mosque stands in Mina. The Prophet Muhammad, peace and blessings be upon him, prayed here during his Hajj.",
+    "Listen: the azaan calls everyone to prayer."
+   ]
+  },
+  "arafah": {
+   "title": "Standing at Arafah",
+   "text": [
+    "This is the heart of Hajj. From after midday until sunset, pilgrims stand and ask Allah for forgiveness.",
+    "Make dua for yourself, your family and everyone. Watch the sun go down."
+   ]
+  },
+  "rahmah": {
+   "title": "The Mount of Mercy",
+   "text": [
+    "Jabal al-Rahmah is a small hill at Arafah. You do not have to climb it.",
+    "The whole plain of Arafah is a place to stand and make dua."
+   ]
+  },
+  "namirah": {
+   "title": "Masjid Namirah",
+   "text": [
+    "Here the imam gives a talk, called the khutbah. Then Dhuhr and Asr are prayed together, two rak‘ahs each.",
+    "Part of the mosque is outside Arafah, so pilgrims move inside afterwards."
+   ]
+  },
+  "edge": {
+   "title": "The boundary signs",
+   "text": [
+    "Big yellow signs show where Arafah begins and ends.",
+    "Pilgrims must be inside the signs, or their standing does not count. They stay until the sun has set."
+   ]
+  },
+  "night": {
+   "title": "Maghrib and Isha together",
+   "text": [
+    "After sunset, pilgrims come calmly to Muzdalifah. Here they pray Maghrib and Isha together.",
+    "Maghrib is three rak‘ahs and Isha is two."
+   ]
+  },
+  "pebbles": {
+   "title": "Seven small pebbles",
+   "text": [
+    "Pick up seven pebbles for tomorrow. Each one is only about the size of a chickpea.",
+    "Pebbles for the other days can be picked up in Mina too."
+   ]
+  },
+  "sleep": {
+   "title": "A night under the sky",
+   "text": [
+    "There are no tents here. Rich and poor lie down on simple mats, under the same stars.",
+    "Older people, and those who care for them, may leave late in the night."
+   ]
+  },
+  "mashar": {
+   "title": "Al-Mash‘ar al-Haram",
+   "text": [
+    "After Fajr, pilgrims face the Qiblah here and make dua until the sky is bright.",
+    "Then they set off for Mina, just before the sun comes up."
+   ]
+  },
+  "jamrah": {
+   "title": "The big pillar",
+   "text": [
+    "It is the 10th, the day of Eid. Pilgrims throw seven pebbles here, one at a time, and say “Allahu akbar” with each.",
+    "The talbiyah stops now."
+   ]
+  },
+  "pillars": {
+   "title": "The three pillars",
+   "text": [
+    "On the 11th and 12th, after midday, pilgrims throw seven pebbles at each pillar: small, middle, then big. Some stay for the 13th too.",
+    "They make dua after the first two."
+   ]
+  },
+  "why": {
+   "title": "Why throw pebbles?",
+   "text": [
+    "It is told that Shaytan tried to stop Ibrahim, peace be upon him, from obeying Allah. Ibrahim threw pebbles at him.",
+    "The pillars are only walls. Throwing means: I obey Allah."
+   ]
+  },
+  "bridge": {
+   "title": "The great bridge",
+   "text": [
+    "The pillars stand in a building with several floors, so huge crowds can pass safely.",
+    "Everyone walks one way. Be gentle, never push, and never throw anything big."
+   ]
+  },
+  "hady": {
+   "title": "The sacrifice",
+   "text": [
+    "Pilgrims give an animal for the sake of Allah. Most pay for a trained person to do it for them, with kindness and care, saying:"
+   ],
+   "dua": "“In the name of Allah. Allah is the greatest.”"
+  },
+  "ibrahim": {
+   "title": "Ibrahim and the ram",
+   "text": [
+    "Allah tested Ibrahim, peace be upon him, by asking him to give up his son. They were both ready to obey.",
+    "Allah stopped him and sent a ram instead. The sacrifice remembers their trust in Allah."
+   ]
+  },
+  "seven": {
+   "title": "Camels, cows and sheep",
+   "text": [
+    "One sheep or goat is for one pilgrim. Seven pilgrims can share a cow or a camel.",
+    "The animals must be healthy and well looked after. They are given water and never frightened."
+   ]
+  },
+  "meat": {
+   "title": "Sharing the meat",
+   "text": [
+    "The meat feeds people. Pilgrims may eat some and give the rest away, above all to people in need.",
+    "It is frozen and sent to poor families in many countries. Allah does not need the meat. He sees our sincerity."
+   ]
+  },
+  "haircut": {
+   "title": "The haircut",
+   "text": [
+    "Men shave their head, which is best, or cut their hair short. Women trim about a fingertip’s length.",
+    "Most of the rules of ihram end here."
+   ]
+  },
+  "clothes": {
+   "title": "Eid clothes",
+   "text": [
+    "Pilgrims can wash, wear perfume and put on their everyday clothes again.",
+    "All over the world, Muslims are celebrating Eid al-Adha today. Eid Mubarak!"
+   ]
+  },
+  "blackstone": {
+   "title": "Tawaf al-Ifadah",
+   "text": [
+    "Pilgrims go to Makkah for the main tawaf of Hajj. Hajj is not complete without it.",
+    "Start level with the Black Stone and walk round the Ka‘bah 7 times, keeping it on your left."
+   ]
+  },
+  "farewell": {
+   "title": "The farewell tawaf",
+   "text": [
+    "Before going home, pilgrims walk round the Ka‘bah 7 more times. It is the last thing they do in Makkah.",
+    "Say goodbye with dua, and ask Allah to bring you back."
+   ]
+  },
+  "kiswah": {
+   "title": "The Ka‘bah",
+   "text": [
+    "Ibrahim and his son Isma‘il, peace be upon them, built the Ka‘bah. Allah told Ibrahim to call people to Hajj.",
+    "People have been answering that call ever since."
+   ]
+  },
+  "rakah": {
+   "title": "Two rak‘ahs",
+   "text": [
+    "After every tawaf, pray two rak‘ahs behind the Maqam of Ibrahim.",
+    "If it is crowded, you can pray them anywhere in the mosque."
+   ]
+  },
+  "zamzam": {
+   "title": "Zamzam",
+   "text": [
+    "Pilgrims drink Zamzam water after tawaf and make dua.",
+    "The well has given water since Allah sent it for Hajar and her baby Isma‘il, peace be upon them."
+   ]
+  },
+  "safa": {
+   "title": "Sa‘i for Hajj",
+   "text": [
+    "Pilgrims who did Umrah first now walk sa‘i again, this time for Hajj.",
+    "Safa to Marwa is one. Marwa to Safa is two. The 7th ends at Marwa."
+   ]
+  },
+  "hajar": {
+   "title": "Hajar’s search",
+   "text": [
+    "Hajar ran here, looking for water for her baby. She trusted that Allah would not leave them.",
+    "Every pilgrim walks where she walked. Between the green lights, men who are able go faster."
+   ]
+  }
+ }
+}

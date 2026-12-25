@@ -1,0 +1,180 @@
+{
+ "title": "Explore la Omra",
+ "found": "Trouvés : {n} sur {total}",
+ "complete": "Omra terminée.",
+ "back": "Retour à la carte",
+ "tip": "Touche un lieu pour y aller.",
+ "close": "Fermer",
+ "hint": "Touche pour marcher, retouche pour t’arrêter. Suis les numéros et touche les étoiles dorées pour apprendre.",
+ "first": "D’abord : {step}",
+ "bus": "Prochain arrêt : La Mecque.",
+ "tawaf_begin": "Touche le sol pour faire le tour. Retouche pour t’arrêter.",
+ "tawaf_lap": "Tour {n} sur 7 terminé. Dis « Allahou akbar » et touche pour continuer.",
+ "tawaf_done": "Les 7 tours sont faits. Ensuite : deux rak‘a.",
+ "sai_begin": "Touche le sol pour aller à Marwa. Retouche pour t’arrêter.",
+ "sai_lap": "{n} sur 7. Tourne-toi vers la Ka‘ba, fais des dou‘a, puis touche pour continuer.",
+ "sai_done": "Les 7 sont faits et tu es à Marwa. Ensuite : la coupe de cheveux.",
+ "skip": "Aller au 7e",
+ "last": "Le 7e et dernier. Touche le sol pour marcher.",
+ "done": "Ta Omra est terminée. Qu’Allah l’accepte.",
+ "again": "Recommencer",
+ "lap": "({n} sur 7)",
+ "steps": [
+  "Mets l’ihram",
+  "Formule l’intention",
+  "Va à La Mecque",
+  "Entre dans la Grande Mosquée",
+  "Tawaf : autour de la Ka‘ba",
+  "Prie deux rak‘a",
+  "Bois Zamzam",
+  "Sa‘i : de Safa à Marwa",
+  "Coupe tes cheveux"
+ ],
+ "rooms": {
+  "miqat": "Miqat",
+  "plaza": "Devant la porte",
+  "hall": "Salle de la mosquée",
+  "mataf": "Mataf",
+  "masa": "Safa et Marwa",
+  "barber": "Coiffeur"
+ },
+ "items": {
+  "ihram": {
+   "title": "L’ihram",
+   "text": [
+    "Avant la Omra, les pèlerins se lavent et mettent l’ihram. Les hommes portent deux étoffes blanches simples, tous pareils, riches ou pauvres.",
+    "Les femmes portent leurs vêtements pudiques habituels."
+   ]
+  },
+  "wash": {
+   "title": "Se laver d’abord",
+   "text": [
+    "Un bain, le ghousl, précède l’ihram. Les ablutions suffisent si tu ne peux pas te baigner.",
+    "On soigne maintenant ongles et cheveux, car on ne les coupe pas en ihram."
+   ]
+  },
+  "niyyah": {
+   "title": "L’intention",
+   "text": [
+    "Prie deux rak‘a, puis formule l’intention dans ton cœur. Dis alors la talbiya et répète-la en chemin."
+   ],
+   "dua": "« Me voici, ô Allah, me voici. Tu n’as pas d’associé. À Toi la louange, les bienfaits et la royauté. »"
+  },
+  "coach": {
+   "title": "La route de La Mecque",
+   "text": [
+    "Le miqat est une limite sur la route de La Mecque. Il faut être en ihram avant de la franchir.",
+    "En voiture ! Prochain arrêt, La Mecque."
+   ]
+  },
+  "minaret": {
+   "title": "Les minarets",
+   "text": [
+    "La Grande Mosquée a de très hauts minarets, pour que l’adhan porte loin dans La Mecque."
+   ]
+  },
+  "shoebag": {
+   "title": "Tes chaussures",
+   "text": [
+    "On se déchausse avant d’entrer. Garde-les dans un petit sac pour ne pas les perdre dans un lieu si grand."
+   ]
+  },
+  "gate": {
+   "title": "Entrer dans la mosquée",
+   "text": [
+    "Entre du pied droit et dis l’invocation d’entrée dans la mosquée."
+   ],
+   "dua": "« Ô Allah, ouvre-moi les portes de Ta miséricorde. »"
+  },
+  "kiswah": {
+   "title": "La Ka‘ba",
+   "text": [
+    "Les musulmans du monde entier se tournent vers la Ka‘ba pour prier. Ils adorent Allah, pas le bâtiment.",
+    "Son drap noir, la kiswa, est brodé de fil d’or et changé chaque année."
+   ]
+  },
+  "blackstone": {
+   "title": "Le tawaf",
+   "text": [
+    "Le tawaf commence à la Pierre noire. Si tu ne peux l’atteindre, lève les mains vers elle et dis « Allahou akbar ». La talbiya s’arrête ici.",
+    "Fais 7 fois le tour de la Ka‘ba, en la gardant à ta gauche."
+   ]
+  },
+  "kdoor": {
+   "title": "La porte de la Ka‘ba",
+   "text": [
+    "La porte est à environ deux mètres du sol. On ne l’ouvre que certains jours."
+   ]
+  },
+  "maqam": {
+   "title": "Le Maqam d’Ibrahim",
+   "text": [
+    "Il abrite la pierre sur laquelle Ibrahim, paix sur lui, se tenait en bâtissant la Ka‘ba.",
+    "Ce n’est pas une tombe et personne ne le prie."
+   ]
+  },
+  "rakah": {
+   "title": "Deux rak‘a",
+   "text": [
+    "Après le tawaf, prie deux rak‘a derrière le Maqam d’Ibrahim.",
+    "S’il y a foule, prie-les n’importe où dans la mosquée."
+   ]
+  },
+  "hijr": {
+   "title": "Le Hijr",
+   "text": [
+    "Ce muret courbe marque un espace qui fait partie de la Ka‘ba : le tawaf passe donc autour.",
+    "La gouttière dorée au-dessus évacue l’eau de pluie du toit."
+   ]
+  },
+  "yemeni": {
+   "title": "L’angle yéménite",
+   "text": [
+    "C’est le dernier angle avant la Pierre noire. On le touche si l’on peut, sans l’embrasser.",
+    "S’il y a foule, on passe simplement."
+   ]
+  },
+  "zamzam": {
+   "title": "Zamzam",
+   "text": [
+    "Bois l’eau de Zamzam et fais des dou‘a.",
+    "Le puits donne de l’eau depuis qu’Allah l’a envoyée pour Hajar et son bébé Isma‘il, paix sur eux."
+   ]
+  },
+  "safa": {
+   "title": "Le sa‘i",
+   "text": [
+    "Le sa‘i commence ici, sur la colline de Safa. Tourne-toi vers la Ka‘ba, loue Allah et fais des dou‘a. Puis marche jusqu’à Marwa.",
+    "De Safa à Marwa compte un. De Marwa à Safa, deux. Le 7e finit à Marwa."
+   ]
+  },
+  "wheels": {
+   "title": "Fauteuils roulants",
+   "text": [
+    "Qui a du mal à marcher peut faire tawaf et sa‘i en fauteuil ou en voiturette électrique.",
+    "Sa Omra compte tout autant."
+   ]
+  },
+  "green": {
+   "title": "Les lumières vertes",
+   "text": [
+    "Entre les lumières vertes, les hommes qui le peuvent vont plus vite. Les femmes marchent normalement.",
+    "Ici Hajar a couru, cherchant de l’aide pour son bébé assoiffé."
+   ]
+  },
+  "marwa": {
+   "title": "Marwa",
+   "text": [
+    "Marwa est la seconde colline. Hajar est allée sept fois entre Safa et Marwa.",
+    "Puis Allah lui a donné l’eau de Zamzam. Le sa‘i rappelle sa confiance en Lui."
+   ]
+  },
+  "barber": {
+   "title": "La coupe de cheveux",
+   "text": [
+    "Les hommes se rasent la tête ou coupent court. Les femmes coupent environ un bout de doigt.",
+    "L’ihram est terminé et ta Omra accomplie. Qu’Allah l’accepte."
+   ]
+  }
+ }
+}

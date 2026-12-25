@@ -1,0 +1,344 @@
+{
+ "title": "Construido sobre cinco",
+ "close": "Cerrar",
+ "back": "Volver al mapa",
+ "tip": "Toca un lugar para ir allí.",
+ "found": "{n} de {total}",
+ "start_text": "Cinco pilares esperan ser construidos. Busca las cosas de cada uno, tráelas en tu cesta y colócalas.",
+ "easy": "Los pilares preguntan",
+ "easy_text": "Sigue las adivinanzas. Una cosa para cada pilar.",
+ "hard": "Llena tu cesta",
+ "hard_text": "Sin adivinanzas. Recoge y clasifica. ¡Algunas cosas no pertenecen!",
+ "go_on": "Seguir",
+ "new": "Juego nuevo",
+ "hello": "Elige un juego en la pantalla pequeña.",
+ "go_easy": "Lee la adivinanza en la pantalla pequeña y ve a buscar. Toca para andar y toca otra vez para parar.",
+ "go_hard": "Toca las cosas para meterlas en tu cesta. Caben cinco. Luego llévalas a los pilares.",
+ "asks": "{pillar} pide…",
+ "more": "Otra pista",
+ "other": "Otra adivinanza",
+ "look_in": "Busca en este lugar: {room}.",
+ "about": "Trata de {about}.",
+ "got": "En tu cesta: {item}.",
+ "full": "Tu cesta está llena. Llévala a los pilares.",
+ "not_this": "Eso no es lo que pide {pillar}. Lee otra vez la adivinanza.",
+ "bring": "Ya tienes las cinco. Vuelve al patio y pon cada una en su pilar.",
+ "choose": "Toca algo de tu cesta y luego su pilar.",
+ "choose_first": "Primero toca algo de tu cesta. Después toca este pilar.",
+ "empty": "Tu cesta está vacía. Ve a buscar más.",
+ "right": "¡Sí! Esto pertenece a {pillar}.",
+ "wrong": "Casi. Lee la pista e inténtalo otra vez.",
+ "also": "¡Sí, también encaja en {a}! A {b} le falta una, así que va allí.",
+ "pillar_full": "{pillar} ya está terminado.",
+ "none": "No es de ninguno de los cinco. ¡Bien visto!",
+ "not_none": "Sí pertenece a un pilar. Lee la pista e inténtalo otra vez.",
+ "next_round": "Muy bien. Los pilares tienen cinco adivinanzas nuevas.",
+ "pillar_done": "¡{pillar} está terminado!",
+ "chest": "No es un pilar",
+ "chest_text": "Para las cosas que no pertenecen a ninguno de los cinco pilares.",
+ "left": "Quedan por encontrar: {n}",
+ "end": "¡Has construido los cinco pilares!",
+ "end_text": "El Profeta, la paz y las bendiciones sean con él, dijo que el islam está construido sobre cinco.",
+ "first_time": "Bien a la primera: {n} de {total}",
+ "tap_on": "Toca para mirar alrededor.",
+ "rooms": {
+  "yard": "Los cinco pilares",
+  "home": "La casa",
+  "market": "El mercado",
+  "mosque": "La mezquita",
+  "garden": "El jardín",
+  "camp": "El campamento de viajeros"
+ },
+ "map_names": {
+  "yard": "Pilares",
+  "home": "Casa",
+  "market": "Mercado",
+  "mosque": "Mezquita",
+  "garden": "Jardín",
+  "camp": "Campamento"
+ },
+ "pillars": {
+  "shahadah": {
+   "name": "Shahada",
+   "about": "creer en Allah y en Su Mensajero",
+   "text": [
+    "No hay más dios que Allah y Muhammad es el Mensajero de Allah.",
+    "Es el primer pilar. Todos los demás están a su lado."
+   ]
+  },
+  "salah": {
+   "name": "Salat",
+   "about": "rezar cinco veces al día",
+   "text": [
+    "Los musulmanes rezan cinco veces al día, mirando hacia la Kaaba en La Meca.",
+    "Es un momento para estar ante Allah y hablar con Él."
+   ]
+  },
+  "zakah": {
+   "name": "Zakat",
+   "about": "dar una parte a quien lo necesita",
+   "text": [
+    "Quien tiene suficiente da una pequeña parte de lo suyo, una vez al año.",
+    "Ayuda a otros y libra al corazón de la avaricia."
+   ]
+  },
+  "sawm": {
+   "name": "Saum",
+   "about": "ayunar en Ramadán",
+   "text": [
+    "En Ramadán, los musulmanes que pueden no comen ni beben desde el Fayr hasta la puesta del sol.",
+    "Enseña paciencia y nos ayuda a recordar a quienes pasan hambre."
+   ]
+  },
+  "hajj": {
+   "name": "Hach",
+   "about": "el viaje a La Meca",
+   "text": [
+    "Una vez en la vida, quienes pueden viajan a La Meca para el Hach.",
+    "Millones de personas están juntas, todas iguales ante Allah."
+   ]
+  }
+ },
+ "items": {
+  "scroll": {
+   "title": "El rollo de la Kalima",
+   "hints": [
+    "Sus palabras son lo primero que se dice para hacerse musulmán.",
+    "Dice que no hay más dios que Allah y que Muhammad es el Mensajero de Allah."
+   ],
+   "fact": "Decir la shahada, y creerla de corazón, es como alguien se hace musulmán."
+  },
+  "key": {
+   "title": "La llave",
+   "hints": [
+    "Abre la puerta del islam. Todo lo demás viene después.",
+    "Hace mucho se llamaba a «No hay más dios que Allah» la llave del Paraíso."
+   ],
+   "fact": "Un maestro sabio dijo que toda llave necesita dientes para abrir. Los dientes son nuestras buenas obras."
+  },
+  "heart": {
+   "title": "El corazón",
+   "hints": [
+    "No basta con decir las palabras. Hay que creerlas aquí dentro.",
+    "La fe vive en esta parte de ti."
+   ],
+   "fact": "La shahada se dice con la lengua y se cree con el corazón."
+  },
+  "ring": {
+   "title": "El anillo del Mensajero",
+   "hints": [
+    "El Profeta, la paz y las bendiciones sean con él, sellaba sus cartas con un anillo de plata.",
+    "Sus palabras decían quién era: el Mensajero de Allah."
+   ],
+   "fact": "La segunda parte de la shahada dice que Muhammad es el Mensajero de Allah. De él aprendemos a vivir."
+  },
+  "one": {
+   "title": "El número uno",
+   "hints": [
+    "¿Cuántos dioses hay? Esta es la respuesta.",
+    "Creer que Allah es Uno se llama tawhid."
+   ],
+   "fact": "Allah es Uno. Nada se le parece y no tiene copartícipe."
+  },
+  "mat": {
+   "title": "Alfombra de oración",
+   "hints": [
+    "Te da un sitio limpio donde apoyar la frente.",
+    "Extiéndela cinco veces al día, hacia la qibla."
+   ],
+   "fact": "Se puede rezar en cualquier sitio limpio. Con la alfombra lo llevas contigo."
+  },
+  "jug": {
+   "title": "La jarra del wudu",
+   "hints": [
+    "Manos, boca, nariz, cara, brazos, cabeza, pies. ¿Para qué es esta agua?",
+    "Sin wudu, este pilar no puede empezar."
+   ],
+   "fact": "El wudu nos limpia antes de presentarnos ante Allah. Usa solo el agua necesaria."
+  },
+  "compass": {
+   "title": "Brújula de la qibla",
+   "hints": [
+    "Te ayuda a saber hacia dónde mirar.",
+    "Necesitas saberlo cinco veces al día."
+   ],
+   "fact": "Los musulmanes de todo el mundo miran al mismo lugar, la Kaaba en La Meca."
+  },
+  "clock": {
+   "title": "El reloj de cinco horas",
+   "hints": [
+    "Tiene cinco momentos especiales, desde antes del amanecer hasta la noche.",
+    "Fayr, Dhuhr, Asr, Magrib e Isha."
+   ],
+   "fact": "Cada oración tiene su hora, para recordar a Allah durante todo el día."
+  },
+  "minaret": {
+   "title": "El alminar",
+   "hints": [
+    "Una torre alta. Desde arriba sale una llamada.",
+    "La llamada dice: venid a la oración, venid al éxito."
+   ],
+   "fact": "El adán avisa a todos de que es la hora de rezar."
+  },
+  "coins": {
+   "title": "Monedas de oro",
+   "hints": [
+    "Guarda la mayoría. Una pequeña parte es de otra persona.",
+    "Pasado un año, el 2,5 % va a quien lo necesita."
+   ],
+   "fact": "Es un deber para quien tiene más de una cantidad fijada, llamada nisab."
+  },
+  "scales": {
+   "title": "La balanza",
+   "hints": [
+    "Úsala para saber cuánto debes dar.",
+    "Pesa tu oro y tu plata una vez al año."
+   ],
+   "fact": "Si tus ahorros llegan al nisab y los tienes un año, toca el zakat."
+  },
+  "grain": {
+   "title": "Saco de grano",
+   "hints": [
+    "Los agricultores dan parte de esto cuando lo cosechan.",
+    "La parte es una décima, o la mitad si hubo que regar el campo."
+   ],
+   "fact": "El zakat no es solo dinero. Las cosechas también tienen su parte."
+  },
+  "sheep": {
+   "title": "La oveja",
+   "hints": [
+    "Un pastor con cuarenta da una cada año.",
+    "Va a quien lo necesita."
+   ],
+   "fact": "Los animales también tienen su parte: uno de un rebaño de cuarenta. En el Hach también se ofrece un animal."
+  },
+  "box": {
+   "title": "La hucha de dar",
+   "hints": [
+    "Lo que entra aquí purifica el resto de tu dinero.",
+    "Ayuda a pobres, a endeudados y a viajeros necesitados."
+   ],
+   "fact": "La palabra zakat significa ser puro y crecer. Dar no te hace más pobre."
+  },
+  "dates": {
+   "title": "Dátiles",
+   "hints": [
+    "Algo dulce que muchos comen en cuanto se pone el sol.",
+    "El Profeta, la paz y las bendiciones sean con él, rompía el ayuno con ellos."
+   ],
+   "fact": "Es buena costumbre romper el ayuno con dátiles, o con agua si no hay."
+  },
+  "moon": {
+   "title": "La luna nueva",
+   "hints": [
+    "La gente la busca en el cielo de la tarde. Entonces empieza un mes especial.",
+    "Cuando se ve, empieza el Ramadán."
+   ],
+   "fact": "Cuando se ve la siguiente, el Ramadán termina y es Eid al-Fitr."
+  },
+  "soup": {
+   "title": "Cuenco del suhur",
+   "hints": [
+    "Se come aún de noche, antes de una larga espera.",
+    "Esta comida se llama suhur. Termina al Fayr."
+   ],
+   "fact": "El Profeta, la paz y las bendiciones sean con él, dijo que hay bendición en el suhur."
+  },
+  "samosa": {
+   "title": "El plato del iftar",
+   "hints": [
+    "La familia espera. El sol se pone. ¡Ya se puede compartir!",
+    "Esta comida se llama iftar."
+   ],
+   "fact": "Quien da de comer a quien ayuna gana una recompensa como la suya."
+  },
+  "drum": {
+   "title": "El tambor del alba",
+   "hints": [
+    "En algunos pueblos, alguien recorre las calles oscuras con él para despertar a todos.",
+    "¡Despierta y come! Se oye un mes al año."
+   ],
+   "fact": "La persona del tambor se llama musaharati. Es una costumbre antigua, no una norma."
+  },
+  "ihram": {
+   "title": "Telas de ihram",
+   "hints": [
+    "Dos telas blancas sencillas. Reyes y obreros se ven iguales.",
+    "Los hombres las visten en un viaje a La Meca."
+   ],
+   "fact": "Ricos o pobres, todos están ante Allah como iguales."
+  },
+  "pebbles": {
+   "title": "Piedrecitas",
+   "hints": [
+    "Se recogen de noche y se lanzan por la mañana, siete.",
+    "Se lanzan al pilar grande de Mina."
+   ],
+   "fact": "Con cada una, los peregrinos dicen «Allahu akbar»."
+  },
+  "kaaba": {
+   "title": "La Kaaba",
+   "hints": [
+    "Se le dan siete vueltas.",
+    "La gente viaja hasta ella desde todo el mundo."
+   ],
+   "fact": "Los peregrinos la rodean en el tawaf. Los demás miran hacia ella al rezar."
+  },
+  "tent": {
+   "title": "Tienda blanca",
+   "hints": [
+    "Una ciudad entera de ellas se llena solo unos días al año.",
+    "La ciudad se llama Mina."
+   ],
+   "fact": "Los peregrinos duermen en tiendas en Mina, de ida y vuelta de Arafat."
+  },
+  "zamzam": {
+   "title": "Agua de Zamzam",
+   "hints": [
+    "Allah envió esta agua para un bebé sediento en el desierto.",
+    "Los peregrinos la beben en La Meca."
+   ],
+   "fact": "Hayar corrió entre dos colinas buscando ayuda para su bebé Isma‘il. Entonces brotó el agua."
+  },
+  "ball": {
+   "title": "Balón",
+   "hints": [
+    "Diversión con amigos.",
+    "¿Lo encuentras en alguno de los cinco pilares?"
+   ],
+   "fact": "Jugar y hacer ejercicio está bien, pero no es uno de los cinco pilares."
+  },
+  "kite": {
+   "title": "Cometa",
+   "hints": [
+    "Le encantan los días de viento.",
+    "¿Lo encuentras en alguno de los cinco pilares?"
+   ],
+   "fact": "Un juguete bonito, pero no es uno de los cinco pilares."
+  },
+  "umbrella": {
+   "title": "Paraguas",
+   "hints": [
+    "Útil con lluvia o con mucho sol.",
+    "¿Lo encuentras en alguno de los cinco pilares?"
+   ],
+   "fact": "Los peregrinos suelen llevar uno para la sombra, pero el Hach está completo sin él."
+  },
+  "boat": {
+   "title": "Barco de juguete",
+   "hints": [
+    "Flota.",
+    "¿Lo encuentras en alguno de los cinco pilares?"
+   ],
+   "fact": "Antes se iba al Hach en barco, pero este es solo un juguete."
+  },
+  "teapot": {
+   "title": "Tetera",
+   "hints": [
+    "Algo calentito para compartir con invitados.",
+    "¿Lo encuentras en alguno de los cinco pilares?"
+   ],
+   "fact": "Ser amable con los invitados es de buena educación, pero no es uno de los cinco pilares."
+  }
+ }
+}
