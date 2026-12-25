@@ -745,7 +745,7 @@ ARABIC_ONLY = "ar"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                   "hajj", "friday", "angels", "eidfitr", "eidadha")
+                   "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -4904,8 +4904,35 @@ class MainWindow(QtWidgets.QWidget):
             return self.open_section("kalima")
         if name == "prophets":
             return self.open_the_prophets_menu()
+        if name == "explorer":
+            return self.open_the_explorer()
         if name in TOPICS:
             return self.open_topic(name)
+
+    #: Mosque Explorer (3.34), made the first time its tile is touched. See salaah/explorer.py.
+    explorer = None
+
+    def open_the_explorer(self) -> None:
+        """The Mosque Explorer tile. A mat that cannot run it says so and stays where it is."""
+        try:
+            from . import explorer
+            explorer.load()
+        except ImportError as why:
+            print(f"mosque explorer: {why}", file=sys.stderr)
+            return self.say_it_cannot_run()
+        if self.explorer is None:
+            self.explorer = explorer.Explorer(self)
+        self.explorer.open()
+
+    def say_it_cannot_run(self) -> None:
+        self.say("", title="explorer.broken")
+        box = self.notice
+        box.choose("", ((self.t("challenge.ok"), box.accept, False),))
+
+    def close_the_explorer(self) -> None:
+        """It draws over everything, so whatever wants the screen closes it first."""
+        if self.explorer is not None:
+            self.explorer.close()
 
     def chose_a_kalima(self, n: int) -> None:
         """A column of the six kalima picture was touched: the page its arch used to open."""
@@ -5892,6 +5919,7 @@ class MainWindow(QtWidgets.QWidget):
         # Leaving the book stops the recitation. This is also what silences it when a prayer
         # falls due, because the call comes home first before it speaks. Shared with the 7in
         # menu since 2.39, which was leaving the book without stopping anything.
+        self.close_the_explorer()
         self.quieten()
         self.session = None
         if self.veil.running:
@@ -8404,6 +8432,7 @@ class MainWindow(QtWidgets.QWidget):
         language restarts the app, and announcing that under the heading "Update" would tell
         the person something that is not true.
         """
+        self.close_the_explorer()      # a box under the game is a box nobody sees
         if self.notice is None:
             # [times] scales the whole box, because Notice sizes everything it draws -- the
             # border, the margins, the lettering, the buttons -- through the px it is handed.
@@ -9006,6 +9035,7 @@ class MainWindow(QtWidgets.QWidget):
 
     def end_any_challenge(self, why: str) -> None:
         """Nothing interrupts a prayer, and nothing waits on a sleeping mat (3.25)."""
+        self.close_the_explorer()
         box = getattr(self, "online_box", None)
         if box is not None and not sip_deleted(box):
             box.reject()                 # the grown-ups' PIN box must not sit over the call
@@ -9199,6 +9229,8 @@ class MainWindow(QtWidgets.QWidget):
             self.the_output.set(volume)
         else:
             self.stop_audio()
+        if self.explorer is not None and self.explorer.is_open:
+            self.explorer.game.sound.set_volume(self.explorer.level())
         self.persist()
 
     def show_volume(self) -> None:

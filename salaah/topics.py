@@ -42,7 +42,7 @@ PROPHETS = ("adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus",
 #: are not topic screens but they are in the menu, and a < that stops at the pillars when the
 #: menu has two tiles before them is a < that skips them.
 # Wu'du is a topic since 2.95 but still comes first, with the six kalima second.
-ORDER = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha")
+ORDER = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer")
 NAMES = 99
 ACROSS = 5
 RTL = ("ur",)

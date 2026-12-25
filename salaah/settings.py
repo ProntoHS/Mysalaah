@@ -157,6 +157,8 @@ class Settings:
     parent_pin: str = ""       # salted and hashed; empty it over SSH if it is forgotten
     challenge_url: str = ""    # empty uses the one built in; for testing
     game_sounds: bool = True   # the noises the games make (3.27)
+    #: Mosque Explorer (3.34): the things found, whether shoes are still on, and its sound switch.
+    explorer: dict = field(default_factory=dict)
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

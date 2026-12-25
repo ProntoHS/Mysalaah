@@ -1,4 +1,6 @@
 """Drives the real screens without a display and saves screenshots to /tmp/salaah-shots."""
+import math
+import io
 import json
 import os
 import shutil
@@ -28086,7 +28088,7 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha"], named)
+                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -33578,7 +33580,7 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha"],
+                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -34395,11 +34397,11 @@ class TheEditsOf283Test(unittest.TestCase):
         settle(15)
         return w.topic_screen
 
-    def test_the_knowledge_menu_has_thirteen_tiles_and_each_topic_opens_its_screen(self):
+    def test_the_knowledge_menu_has_fourteen_tiles_and_each_topic_opens_its_screen(self):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(13, len(w.knowledge_menu.tiles))   # Angels, 3.23; the two Eids, 3.26
+                self.assertEqual(14, len(w.knowledge_menu.tiles))   # Angels, 3.23; the two Eids, 3.26; Mosque Explorer, 3.34
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -34957,7 +34959,7 @@ class TheEditsOf287Test(unittest.TestCase):
         self.assertEqual(tuple(KNOWLEDGE_TILES), tuple(ORDER), "the menu and the order disagree")
         w = self.window()
         for name in ORDER:
-            if name in ("kalima", "prophets"):
+            if name in ("kalima", "prophets", "explorer"):
                 continue
             w.open_topic(name)
             settle(5)
@@ -39132,3 +39134,291 @@ class TheArticlesAndWuduFilmsOf333Test(unittest.TestCase):
             for lang, want in (("en", "01.webp"), ("ur", "01-rtl.webp"), ("ar", "01-rtl.webp")):
                 with self.subTest(f"{topic} {lang}"):
                     self.assertEqual(want, menu_film(ASSETS, topic, lang).name)
+
+
+from salaah.mosque_explorer import view as V, sound as S, load_words
+
+
+def mosque_strings(f):
+    with open(os.path.join(V.ASSETS, 'strings', f), encoding='utf-8') as h: return json.load(h)
+
+class TheMosqueExplorerItselfTest(unittest.TestCase):
+    """The tests the game came with (3.34)."""
+    def test_every_item_can_be_reached_from_the_gate(self):
+        a = V.ROOMS['yard']['go'][:2]
+        for i in V.WORLD['items']:
+            p = V.route(a, i['stand']); self.assertTrue(p, i['id']); self.assertLess(math.dist(p[-1], i['stand']), .3, i['id'])
+    def test_every_room_can_be_walked_to(self):
+        for k, r in V.ROOMS.items(): self.assertEqual(V.room_at(*r['go'][:2]), k); self.assertTrue(V.FREE[V.cell(*r['go'][:2])], k)
+    def test_walks_never_cross_a_wall(self):
+        for i in V.WORLD['items']:
+            a = V.ROOMS['yard']['go'][:2]
+            for b in V.route(a, i['stand']):
+                n = max(1, int(math.dist(a, b)/.05))
+                for k in range(n+1):
+                    x, z = a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n; self.assertFalse(any(q[0] < x < q[2] and q[1] < z < q[3] for q in V.BLOCKS), i['id'])
+                a = b
+    def test_carpet_needs_shoes_off(self):
+        self.assertTrue(V.is_carpet(0, 0)); self.assertTrue(V.is_carpet(12, -3)); self.assertTrue(V.is_carpet(-9, 8)); self.assertFalse(V.is_carpet(0, 9)); self.assertFalse(V.is_carpet(0, 25)); self.assertFalse(V.is_carpet(-9, 12))
+    def test_every_language_is_complete(self):
+        en = load_words('en'); names = mosque_strings('arabic_names.json')
+        self.assertEqual(set(en['items']), set(V.COUNTED)); self.assertEqual(set(names), set(V.COUNTED)); self.assertEqual(len(V.COUNTED), 26)
+        def same(a, b, at):
+            self.assertEqual(type(a), type(b), at)
+            if isinstance(a, dict): self.assertEqual(set(a), set(b), at); [same(a[k], b[k], at+'/'+k) for k in a]
+            elif isinstance(a, list) and '/boards/' in at: self.assertEqual(len(a), len(b), at)
+            elif isinstance(a, str): self.assertTrue(b.strip(), at)
+        for f in os.listdir(os.path.join(V.ASSETS, 'strings')):
+            if f != 'arabic_names.json': same(en, mosque_strings(f), f)
+    def test_every_picture_is_there(self):
+        for i in V.COUNTED: self.assertTrue(os.path.exists(os.path.join(V.ASSETS, 'cards', i+'.jpg')), i)
+        for k in V.WORLD['tex']: self.assertTrue(os.path.exists(os.path.join(V.ASSETS, 'data', k+'.png')), k)
+        g = V.WORLD['groups'][-1]; self.assertEqual(os.path.getsize(os.path.join(V.ASSETS, 'data', 'world.bin')), (g['first']+g['n'])*24)
+
+    def test_a_tap_while_walking_stops_and_the_next_one_walks(self):
+        v = V.MosqueView(load_words('en')); v.room = 'yard'; v.walk_to((3, 17)); self.assertTrue(v.walking); v.step(.1); v.step(.1); self.assertTrue(v.walking)
+        at = v.x, v.z; v.tap(0, -.5); self.assertFalse(v.walking); v.step(.1); self.assertEqual(at, (v.x, v.z)); v.tap(.3, -.5); self.assertTrue(v.walking)
+    def test_stopping_on_the_way_to_an_item_does_not_open_it(self):
+        v = V.MosqueView(load_words('en')); opened = []; v.itemOpened.connect(opened.append); v.room = 'yard'; i = V.ITEMS['door']; v.walk_to(i['stand'], i); v.step(.1); v.tap(0, 0)
+        for _ in range(100): v.step(.1)
+        self.assertEqual(opened, [])
+    def test_every_visit_starts_at_the_gate(self):
+        v = V.MosqueView(load_words('en')); v.x, v.z, v.card = 0., -8., 'mihrab'; v.begin(); self.assertEqual((V.room_at(v.x, v.z), v.card, v.walking), ('yard', None, False))
+    def test_sounds_belong_to_their_rooms(self):
+        def at(k, **q): x, z, _ = V.ROOMS[k]['go']; return S.levels(x, z, k, **q)
+        for k, r in (('birds', 'yard'), ('fountain', 'yard'), ('taps', 'wudu'), ('hall', 'hall'), ('pages', 'library')): self.assertEqual(max(V.ROOMS, key=lambda q: at(q)[k]), r, k)
+        self.assertEqual(at('hall')['taps'], 0); self.assertEqual(at('hall')['steps_carpet'], 0); self.assertEqual(at('hall', walking=True, carpet=True)['steps_carpet'], 1)
+        for k in S.BACKGROUND+('found', 'finished', 'shoes'): self.assertTrue(os.path.exists(os.path.join(S.SOUNDS, k+'.mp3')), k)
+
+    def test_no_azaan_recording_means_a_silent_minaret(self):
+        s = S.Sound(V.MosqueView(load_words('en'))); s.timer.start(); self.assertFalse(s.begin_azaan()); s.azaan = '/nowhere/azaan.mp3'; self.assertFalse(s.begin_azaan()); self.assertEqual(s.players, {}); s.stop()
+
+    def test_it_loads_no_second_qt(self):
+        """The mat may be on PySide6 or PyQt6; loading the other one as well can take it down."""
+        for f in Path(V.__file__).parent.glob("*.py"):
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"(from|import) (PyQt|PySide)", f.name)
+
+
+class TheMosqueExplorerOf334Test(unittest.TestCase):
+    """3.34. Harry, 24 December 2026: "knowledge menu. Mosque Explorer. no faces. arabic, use english."."""
+
+    #: The real ones, for the test of what happens when they fail.
+    DRAWS = (V.MosqueView.initializeGL, V.MosqueView.paintGL)
+
+    def setUp(self):
+        """A STAND-IN FOR THE DRAWING WINDOW. There is no graphics card here, and asked to put an
+        OpenGL window up without one, Qt itself falls over. So the window only remembers whether
+        it is up; everything the app does with the game is the real thing."""
+        from unittest import mock
+
+        def up(view):
+            view.shown = True
+
+        def down(view):
+            view.shown = False
+
+        for name, stand_in in (("showFullScreen", up), ("show", up), ("hide", down),
+                               ("isVisible", lambda view: getattr(view, "shown", False))):
+            patcher = mock.patch.object(V.MosqueView, name, stand_in)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        # ...and on a one-screen mat it is wrapped in a widget, which needs the same.
+        plain = staticmethod(lambda window, parent=None: QtWidgets.QWidget(parent))
+        patcher = mock.patch.object(QtWidgets.QWidget, "createWindowContainer", plain)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def window(self, lang="en", side=True, **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=True, place="Bury", lang=lang, **settings),
+                       scale=1.0, save_settings=False, aspect=None, side=side)
+        self.addCleanup(lambda: shut(w))
+        w.resize(1920, 1080)
+        w.show()
+        if side:
+            w.side.resize(600, 1024)
+            w.side.show()
+        settle(3)
+        return w
+
+    def opened(self, lang="en", side=True, **settings):
+        w = self.window(lang, side, **settings)
+        w.open_the_knowledge_menu()
+        next(t for t in w.knowledge_menu.tiles if t.name == "explorer").click()
+        self.addCleanup(w.close_the_explorer)
+        settle(3)
+        return w, w.explorer
+
+    def shut_it_is(self, w, e):
+        self.assertFalse(e.is_open)
+        self.assertFalse(e.game.view.running)
+        self.assertFalse(e.game.view.isVisible())
+        self.assertFalse(e.game.sound.timer.isActive())
+
+    def test_the_tile_opens_it_with_its_map_on_the_small_screen(self):
+        w, e = self.opened()
+        self.assertTrue(e.is_open)
+        self.assertTrue(e.game.view.running)
+        self.assertIs(w.side.stack.currentWidget(), e.game.side)
+        self.assertEqual("Mosque Explorer", e.game.view.words["title"])
+
+    def test_closing_gives_back_the_menu_and_its_film_stopped_meanwhile(self):
+        w, e = self.opened()
+        self.assertFalse(w.knowledge_menu.isVisible())
+        e.game.view._close()                                   # its own Close button
+        settle(3)
+        self.shut_it_is(w, e)
+        self.assertIs(w.corner_screen.currentWidget(), w.knowledge_menu)
+        self.assertIsNot(w.side.stack.currentWidget(), e.game.side)
+
+    def test_it_opens_again_after_closing(self):
+        w, e = self.opened()
+        game = e.game
+        w.close_the_explorer()
+        w.open_the_explorer()
+        self.assertIs(game, e.game)
+        self.assertTrue(e.is_open)
+        self.assertIs(w.side.stack.currentWidget(), e.game.side)
+
+    def test_everything_that_wants_the_screen_closes_it(self):
+        ways = {"a prayer time": lambda w: w.call_to_prayer("asr"),
+                "sleep": lambda w: w.sleep(),
+                "the sleep warning": lambda w: w.warn_before_sleep(),
+                "the shutdown question": lambda w: w.ask_to_shut_down(),
+                "home": lambda w: w.go_home(),
+                "the prayers": lambda w: w.go_to_prayers(),
+                "any box": lambda w: w.say("x")}
+        for name, way in ways.items():
+            with self.subTest(name):
+                w, e = self.opened()
+                self.assertTrue(e.is_open)
+                way(w)
+                settle(3)
+                self.shut_it_is(w, e)
+                if w.calling:
+                    w.call_box.accept()
+                if w.notice is not None:
+                    w.notice.reject()
+                settle(3)
+
+    def test_a_match_interrupted_closes_it_too(self):
+        """end_any_challenge is the road the call and sleep share."""
+        w, e = self.opened()
+        w.end_any_challenge("pray")
+        self.shut_it_is(w, e)
+
+    def test_the_radio_is_stopped(self):
+        from unittest import mock
+        w = self.window()
+        w.open_the_knowledge_menu()
+        with mock.patch.object(w.radio_screen, "stop") as stop:
+            w.open_the_explorer()
+        self.addCleanup(w.close_the_explorer)
+        stop.assert_called()
+
+    def test_the_ring_moves_no_prayer_while_it_is_up(self):
+        from salaah.buttons import NEXT, BACK
+        w, e = self.opened()
+        for action in (NEXT, BACK):
+            w.on_button(action)
+        settle(3)
+        self.assertTrue(e.is_open)
+        self.assertIsNone(w.session)
+
+    def test_an_arabic_mat_reads_it_in_english(self):
+        w, e = self.opened("ar")
+        self.assertEqual("Mosque Explorer", e.game.view.words["title"])
+        self.assertFalse(e.game.side.rtl)
+        self.assertFalse((Path(V.ASSETS) / "strings" / "ar.json").exists())
+
+    def test_an_urdu_mat_reads_urdu_right_to_left(self):
+        w, e = self.opened("ur")
+        self.assertEqual("\u0645\u0633\u062c\u062f \u06a9\u06cc \u0633\u06cc\u0631", e.game.view.words["title"])
+        self.assertTrue(e.game.side.rtl)
+
+    def test_what_was_found_is_kept(self):
+        w, e = self.opened(explorer={"found": ["mihrab"], "shoes_on": False, "sound_on": False})
+        self.assertEqual({"mihrab"}, e.game.view.found)
+        self.assertFalse(e.game.view.shoes)
+        self.assertFalse(e.game.sound.on)
+        e.game.view.found.add("minbar")
+        e.game.view.foundChanged.emit(2, 26)
+        self.assertEqual(["mihrab", "minbar"], w.settings.explorer["found"])
+
+    def test_the_clocks_and_the_azaan_are_the_mats(self):
+        w, e = self.opened()
+        times = w.prayer_times()
+        want = [(times[n].hour, times[n].minute)
+                for n in ("fajr", "dhuhr", "asr", "maghrib", "isha", "dhuhr")]
+        self.assertEqual(want, e.game.view.times)
+        self.assertEqual(str(w.azaan_file) if w.azaan_file.is_file() else None, e.game.sound.azaan)
+
+    def test_silence_on_the_mat_is_silence_in_the_game(self):
+        w, e = self.opened()
+        self.assertEqual(1.0, e.game.sound.level)
+        w.set_volume(0)
+        self.assertEqual(0.0, e.game.sound.level)
+
+    def test_a_mat_with_one_screen(self):
+        w, e = self.opened(side=False)
+        self.assertTrue(e.is_open)
+        self.assertIsNotNone(e.game.box)
+        w.close_the_explorer()
+        self.assertFalse(e.game.box.isVisible())
+
+    def test_graphics_that_fail_give_the_screen_back_and_say_so(self):
+        from unittest import mock
+        w, e = self.opened()
+        with mock.patch("sys.stderr", new_callable=io.StringIO):
+            e.game.view._broke(RuntimeError("no"))
+            settle(3)
+        self.shut_it_is(w, e)
+        self.assertIsNotNone(w.notice)
+        self.assertTrue(w.notice.choices)              # something to press, or it never goes
+
+    def test_an_error_while_drawing_does_not_leave_the_slot(self):
+        from unittest import mock
+        w, e = self.opened()
+        w.close_the_explorer()
+        v = e.game.view
+        initialise, paint = self.DRAWS
+        for slot, inner in ((paint, "_frame"), (initialise, "_build")):
+            v.ready, v.failed = True, False
+            with mock.patch.object(v, inner, side_effect=RuntimeError("no")), \
+                    mock.patch("sys.stderr", new_callable=io.StringIO):
+                slot(v)                                # raising here would take the app down
+            self.assertTrue(v.failed, inner)
+        v.ready = False
+
+    def test_nothing_drawn_gives_the_screen_back(self):
+        from unittest import mock
+        w, e = self.opened()
+        self.assertTrue(e.watch.isActive())
+        e.game.view.ready = False
+        with mock.patch("sys.stderr", new_callable=io.StringIO):
+            e._nothing_drawn()
+            settle(3)
+        self.shut_it_is(w, e)
+        self.assertIsNotNone(w.notice)
+
+    def test_a_mat_that_cannot_do_it_says_so(self):
+        from unittest import mock
+        from salaah import explorer
+        w = self.window()
+        w.open_the_knowledge_menu()
+        with mock.patch.object(explorer, "load", side_effect=ImportError("no OpenGL")), \
+                mock.patch("sys.stderr", new_callable=io.StringIO):
+            w.open_the_explorer()
+        self.assertIsNone(w.explorer)
+        self.assertIsNotNone(w.notice)
+
+    def test_every_language_has_its_words_but_no_arabic_is_added(self):
+        packs = ASSETS / "content" / "packs"
+        for code in ("en", "ur", "es", "fr", "pt", "ru", "hi", "bn", "zh"):
+            with self.subTest(code):
+                self.assertTrue((Path(V.ASSETS) / "strings" / f"{code}.json").is_file())
+                self.assertIn("explorer.broken",
+                              json.loads((packs / code / "pack.json").read_text(encoding="utf-8"))["ui"])
+        self.assertNotIn("explorer.broken",
+                         json.loads((packs / "ar" / "pack.json").read_text(encoding="utf-8"))["ui"])
+

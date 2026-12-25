@@ -1,0 +1,245 @@
+{
+ "title": "Mosque Explorer",
+ "found": "Found {n} of {total}",
+ "all_found": "You found everything. Well done!",
+ "back": "Back to the map",
+ "tip": "Tap a room to go there.",
+ "close": "Close",
+ "hint": "Drag to look around. Tap to walk, tap again to stop. Tap a gold star to learn.",
+ "sound_on": "Sound on",
+ "sound_off": "Sound off",
+ "shoes_yard": "Shoes off before the carpet, please. The rack is just inside the front door.",
+ "shoes_here": "Shoes off first, please. Tap the shoe rack.",
+ "shoes_done": "Shoes on the rack. You can walk on the carpet now!",
+ "rooms": {
+  "yard": "Courtyard",
+  "entrance": "Entrance",
+  "wudu": "Wudu room",
+  "women": "Women’s prayer area",
+  "hall": "Prayer hall",
+  "library": "Library"
+ },
+ "items": {
+  "minaret": {
+   "title": "The minaret",
+   "text": [
+    "This tall tower helps people to find the mosque. The adhan, the call to prayer, used to be called from the top.",
+    "Today it often comes from a loudspeaker, or is called inside."
+   ]
+  },
+  "fountain": {
+   "title": "The fountain",
+   "text": [
+    "Some mosques have a fountain in the courtyard. In the past, many people made wudu at one."
+   ]
+  },
+  "yard": {
+   "title": "The courtyard",
+   "text": [
+    "A calm place to sit, meet and talk after prayer.",
+    "On Fridays and Eid, when the hall is full, the prayer rows can spread out here."
+   ]
+  },
+  "door": {
+   "title": "The front door",
+   "text": [
+    "Step in with your right foot first and say this short dua."
+   ],
+   "dua": "“O Allah, open the doors of Your mercy for me.”"
+  },
+  "shoes": {
+   "title": "The shoe rack",
+   "text": [
+    "Shoes come off before the carpet, so the place where people pray stays clean.",
+    "Your shoes are on the rack now. You can walk into the prayer hall."
+   ]
+  },
+  "donate": {
+   "title": "The donation box",
+   "text": [
+    "People put money in here to help look after the mosque and to help others.",
+    "Giving because you want to, to please Allah, is called sadaqah."
+   ]
+  },
+  "notice": {
+   "title": "The notice board",
+   "text": [
+    "This is where you find out what is happening: classes, Eid prayers and events.",
+    "A mosque is a place to pray, and also a place to learn and meet."
+   ]
+  },
+  "taps": {
+   "title": "The wudu taps",
+   "text": [
+    "Wudu is the wash Muslims make before they pray. The seats make it easier to wash your feet.",
+    "Use only the water you need, and turn the tap off when you finish."
+   ]
+  },
+  "towels": {
+   "title": "Towels",
+   "text": [
+    "Dry your hands and feet here. It keeps the floor from getting slippery and the carpet from getting wet."
+   ]
+  },
+  "steps": {
+   "title": "The steps of wudu",
+   "text": [
+    "Hands, mouth, nose, face, arms, head, ears, feet. The poster shows them in order.",
+    "Begin with “Bismillah”."
+   ]
+  },
+  "wdoor": {
+   "title": "The women’s entrance",
+   "text": [
+    "This door leads to the women’s prayer area.",
+    "In some mosques everyone shares one door, and women pray in rows behind the men."
+   ]
+  },
+  "screen": {
+   "title": "The wooden screen",
+   "text": [
+    "Through this screen you can see the prayer hall and follow the prayer.",
+    "Other mosques use a balcony, a curtain or a loudspeaker."
+   ]
+  },
+  "clothes": {
+   "title": "Prayer clothes",
+   "text": [
+    "Scarves and long prayer clothes hang here for anyone to borrow.",
+    "Put them back neatly for the next person."
+   ]
+  },
+  "toys": {
+   "title": "The children’s corner",
+   "text": [
+    "Children are welcome in the mosque. Here they can play quietly while the grown-ups pray."
+   ]
+  },
+  "books": {
+   "title": "The library",
+   "text": [
+    "Books about Islam, stories of the prophets and books for learning Arabic.",
+    "Ask before you borrow one, and bring it back."
+   ]
+  },
+  "desks": {
+   "title": "The learning desks",
+   "text": [
+    "After school, children sit here to learn to read the Qur’an.",
+    "The folding wooden stand holds the Qur’an up off the floor."
+   ]
+  },
+  "letters": {
+   "title": "The Arabic letters",
+   "text": [
+    "Arabic has 28 letters, and you read them from right to left.",
+    "Learning them is the first step to reading the Qur’an."
+   ]
+  },
+  "months": {
+   "title": "The Islamic months",
+   "text": [
+    "The Islamic year has 12 months, and each one begins with a new moon.",
+    "Ramadan is the 9th month. Eid al-Adha is in the 12th."
+   ]
+  },
+  "mihrab": {
+   "title": "The mihrab",
+   "text": [
+    "This curved space in the wall shows the qibla: the direction of the Ka‘bah in Makkah. Muslims face it when they pray.",
+    "The imam stands here to lead the prayer."
+   ]
+  },
+  "minbar": {
+   "title": "The minbar",
+   "text": [
+    "The imam climbs these steps on Friday to give a talk called the khutbah.",
+    "Standing higher helps everyone to see and hear him."
+   ]
+  },
+  "mic": {
+   "title": "The microphone",
+   "text": [
+    "The microphone helps everyone hear the imam, even people praying at the back or in another room."
+   ]
+  },
+  "clocks": {
+   "title": "The prayer times",
+   "text": [
+    "Muslims pray five times a day: Fajr, Dhuhr, Asr, Maghrib and Isha.",
+    "The times follow the sun, so they change through the year. The last clock is for Jumu‘ah, the Friday prayer."
+   ]
+  },
+  "rows": {
+   "title": "The prayer rows",
+   "text": [
+    "The lines help everyone to stand in straight rows, side by side.",
+    "Each arch is a space for one person, and it points towards the qibla."
+   ]
+  },
+  "shelf": {
+   "title": "The Qur’an shelf",
+   "text": [
+    "Anyone can take a Qur’an from here, sit and read, then put it back.",
+    "Make wudu before you hold it, and never leave it on the floor."
+   ]
+  },
+  "lamp": {
+   "title": "The chandelier",
+   "text": [
+    "It lights the hall for Fajr, Maghrib and Isha, when it is dark outside."
+   ]
+  },
+  "dome": {
+   "title": "The dome",
+   "text": [
+    "The dome makes the hall feel tall and open, and helps voices to carry.",
+    "Many mosques have one, but a mosque does not need a dome."
+   ]
+  }
+ },
+ "boards": {
+  "clocks": [
+   "Fajr",
+   "Dhuhr",
+   "Asr",
+   "Maghrib",
+   "Isha",
+   "Jumu‘ah"
+  ],
+  "board": [
+   "Qur’an class",
+   "Eid lunch",
+   "Food bank",
+   "Sisters’ group",
+   "Car wash",
+   "Lost: 1 glove"
+  ],
+  "poster": [
+   "The steps of wudu",
+   "Hands",
+   "Mouth",
+   "Nose",
+   "Face",
+   "Arms",
+   "Head",
+   "Ears",
+   "Feet"
+  ],
+  "months": [
+   "The Islamic months",
+   "Muharram",
+   "Safar",
+   "Rabi al-Awwal",
+   "Rabi al-Thani",
+   "Jumada al-Ula",
+   "Jumada al-Akhirah",
+   "Rajab",
+   "Sha‘ban",
+   "Ramadan",
+   "Shawwal",
+   "Dhul-Qa‘dah",
+   "Dhul-Hijjah"
+  ]
+ }
+}

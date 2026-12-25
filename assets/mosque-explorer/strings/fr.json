@@ -1,0 +1,245 @@
+{
+ "title": "Explorateur de mosquée",
+ "found": "{n} sur {total} trouvés",
+ "all_found": "Vous avez tout trouvé. Bravo !",
+ "back": "Retour au plan",
+ "tip": "Touchez une salle pour y aller.",
+ "close": "Fermer",
+ "hint": "Glissez pour regarder. Touchez pour marcher, retouchez pour arrêter. Touchez une étoile dorée.",
+ "sound_on": "Son activé",
+ "sound_off": "Son coupé",
+ "shoes_yard": "Enlevez vos chaussures avant le tapis. Le meuble à chaussures est juste après l’entrée.",
+ "shoes_here": "D’abord les chaussures. Touchez le meuble à chaussures.",
+ "shoes_done": "Chaussures rangées. Vous pouvez marcher sur le tapis !",
+ "rooms": {
+  "yard": "Cour",
+  "entrance": "Entrée",
+  "wudu": "Salle des ablutions",
+  "women": "Espace des femmes",
+  "hall": "Salle de prière",
+  "library": "Bibliothèque"
+ },
+ "items": {
+  "minaret": {
+   "title": "Le minaret",
+   "text": [
+    "Cette haute tour aide à trouver la mosquée. Autrefois, on lançait l’adhan, l’appel à la prière, d’en haut.",
+    "Aujourd’hui il passe souvent par un haut-parleur, ou se fait à l’intérieur."
+   ]
+  },
+  "fountain": {
+   "title": "La fontaine",
+   "text": [
+    "Certaines mosquées ont une fontaine dans la cour. Autrefois, beaucoup y faisaient leurs ablutions."
+   ]
+  },
+  "yard": {
+   "title": "La cour",
+   "text": [
+    "Un endroit calme pour s’asseoir, se retrouver et parler après la prière.",
+    "Le vendredi et à l’Aïd, quand la salle est pleine, les rangs continuent ici."
+   ]
+  },
+  "door": {
+   "title": "La porte d’entrée",
+   "text": [
+    "Entrez du pied droit et dites cette courte invocation."
+   ],
+   "dua": "« Ô Allah, ouvre-moi les portes de Ta miséricorde. »"
+  },
+  "shoes": {
+   "title": "Le meuble à chaussures",
+   "text": [
+    "On enlève ses chaussures avant le tapis, pour que le lieu de prière reste propre.",
+    "Vos chaussures sont rangées. Vous pouvez entrer dans la salle de prière."
+   ]
+  },
+  "donate": {
+   "title": "La boîte à dons",
+   "text": [
+    "On y met de l’argent pour entretenir la mosquée et aider les autres.",
+    "Donner de bon cœur, pour plaire à Allah, s’appelle la sadaqa."
+   ]
+  },
+  "notice": {
+   "title": "Le panneau d’affichage",
+   "text": [
+    "On y apprend ce qui se passe : cours, prières de l’Aïd et événements.",
+    "La mosquée sert à prier, et aussi à apprendre et à se rencontrer."
+   ]
+  },
+  "taps": {
+   "title": "Les robinets des ablutions",
+   "text": [
+    "Le woudou est le lavage des musulmans avant la prière. Les sièges aident à laver les pieds.",
+    "N’utilisez que l’eau nécessaire et fermez le robinet après."
+   ]
+  },
+  "towels": {
+   "title": "Les serviettes",
+   "text": [
+    "Séchez vos mains et vos pieds ici. Le sol ne glisse pas et le tapis reste sec."
+   ]
+  },
+  "steps": {
+   "title": "Les étapes du woudou",
+   "text": [
+    "Mains, bouche, nez, visage, bras, tête, oreilles, pieds. L’affiche les montre dans l’ordre.",
+    "Commencez par « Bismillah »."
+   ]
+  },
+  "wdoor": {
+   "title": "L’entrée des femmes",
+   "text": [
+    "Cette porte mène à l’espace de prière des femmes.",
+    "Dans certaines mosquées, il n’y a qu’une porte et les femmes prient derrière les hommes."
+   ]
+  },
+  "screen": {
+   "title": "La cloison en bois",
+   "text": [
+    "À travers elle, on voit la salle de prière et on suit la prière.",
+    "D’autres mosquées ont un balcon, un rideau ou un haut-parleur."
+   ]
+  },
+  "clothes": {
+   "title": "Les vêtements de prière",
+   "text": [
+    "Des foulards et de longs habits de prière sont là, à la disposition de tous.",
+    "Rangez-les bien pour la personne suivante."
+   ]
+  },
+  "toys": {
+   "title": "Le coin des enfants",
+   "text": [
+    "Les enfants sont les bienvenus. Ils jouent calmement ici pendant que les grands prient."
+   ]
+  },
+  "books": {
+   "title": "La bibliothèque",
+   "text": [
+    "Des livres sur l’islam, des récits des prophètes et des livres pour apprendre l’arabe.",
+    "Demandez avant d’emprunter, et rapportez le livre."
+   ]
+  },
+  "desks": {
+   "title": "Les pupitres",
+   "text": [
+    "Après l’école, les enfants apprennent ici à lire le Coran.",
+    "Le support pliant en bois garde le Coran au-dessus du sol."
+   ]
+  },
+  "letters": {
+   "title": "Les lettres arabes",
+   "text": [
+    "L’arabe a 28 lettres, et on les lit de droite à gauche.",
+    "Les apprendre est le premier pas pour lire le Coran."
+   ]
+  },
+  "months": {
+   "title": "Les mois islamiques",
+   "text": [
+    "L’année islamique compte 12 mois, et chacun commence à la nouvelle lune.",
+    "Le Ramadan est le 9e mois. L’Aïd al-Adha est dans le 12e."
+   ]
+  },
+  "mihrab": {
+   "title": "Le mihrab",
+   "text": [
+    "Ce creux dans le mur indique la qibla : la direction de la Kaaba à La Mecque. On prie vers elle.",
+    "L’imam se tient ici pour diriger la prière."
+   ]
+  },
+  "minbar": {
+   "title": "Le minbar",
+   "text": [
+    "Le vendredi, l’imam monte ces marches pour le sermon appelé khoutba.",
+    "En hauteur, tout le monde le voit et l’entend mieux."
+   ]
+  },
+  "mic": {
+   "title": "Le micro",
+   "text": [
+    "Le micro permet à tous d’entendre l’imam, même au fond ou dans une autre salle."
+   ]
+  },
+  "clocks": {
+   "title": "Les heures de prière",
+   "text": [
+    "Les musulmans prient cinq fois par jour : Fajr, Dhouhr, Asr, Maghrib et Icha.",
+    "Les heures suivent le soleil et changent au fil de l’année. La dernière horloge est pour le vendredi."
+   ]
+  },
+  "rows": {
+   "title": "Les rangs de prière",
+   "text": [
+    "Les lignes aident chacun à former des rangs droits, côte à côte.",
+    "Chaque arche est la place d’une personne, et elle pointe vers la qibla."
+   ]
+  },
+  "shelf": {
+   "title": "L’étagère du Coran",
+   "text": [
+    "Chacun peut prendre un Coran, s’asseoir pour lire, puis le remettre.",
+    "Faites le woudou avant de le tenir et ne le posez jamais par terre."
+   ]
+  },
+  "lamp": {
+   "title": "Le lustre",
+   "text": [
+    "Il éclaire la salle pour Fajr, Maghrib et Icha, quand il fait nuit dehors."
+   ]
+  },
+  "dome": {
+   "title": "Le dôme",
+   "text": [
+    "Le dôme rend la salle haute et ouverte, et aide la voix à porter.",
+    "Beaucoup de mosquées en ont un, mais ce n’est pas obligatoire."
+   ]
+  }
+ },
+ "boards": {
+  "clocks": [
+   "Fajr",
+   "Dhouhr",
+   "Asr",
+   "Maghrib",
+   "Icha",
+   "Joumoua"
+  ],
+  "board": [
+   "Cours de Coran",
+   "Repas de l’Aïd",
+   "Banque alimentaire",
+   "Groupe des sœurs",
+   "Lavage auto",
+   "Perdu : 1 gant"
+  ],
+  "poster": [
+   "Les étapes du woudou",
+   "Mains",
+   "Bouche",
+   "Nez",
+   "Visage",
+   "Bras",
+   "Tête",
+   "Oreilles",
+   "Pieds"
+  ],
+  "months": [
+   "Les mois islamiques",
+   "Mouharram",
+   "Safar",
+   "Rabi al-Awwal",
+   "Rabi al-Thani",
+   "Joumada al-Oula",
+   "Joumada al-Akhira",
+   "Rajab",
+   "Cha‘ban",
+   "Ramadan",
+   "Chawwal",
+   "Dhoul-Qa‘da",
+   "Dhoul-Hijja"
+  ]
+ }
+}

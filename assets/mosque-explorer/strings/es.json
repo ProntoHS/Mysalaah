@@ -1,0 +1,245 @@
+{
+ "title": "Explora la mezquita",
+ "found": "Encontrados {n} de {total}",
+ "all_found": "Lo has encontrado todo. ¡Muy bien!",
+ "back": "Volver al plano",
+ "tip": "Toca una sala para ir allí.",
+ "close": "Cerrar",
+ "hint": "Arrastra para mirar. Toca para andar, toca otra vez para parar. Toca una estrella dorada.",
+ "sound_on": "Sonido activado",
+ "sound_off": "Sonido apagado",
+ "shoes_yard": "Quítate los zapatos antes de la alfombra. El zapatero está nada más entrar.",
+ "shoes_here": "Primero los zapatos. Toca el zapatero.",
+ "shoes_done": "Zapatos guardados. ¡Ya puedes pisar la alfombra!",
+ "rooms": {
+  "yard": "Patio",
+  "entrance": "Entrada",
+  "wudu": "Sala del wudu",
+  "women": "Zona de mujeres",
+  "hall": "Sala de oración",
+  "library": "Biblioteca"
+ },
+ "items": {
+  "minaret": {
+   "title": "El minarete",
+   "text": [
+    "Esta torre alta ayuda a encontrar la mezquita. Antes se llamaba a la oración (adhan) desde arriba.",
+    "Hoy suele sonar por un altavoz, o se hace dentro."
+   ]
+  },
+  "fountain": {
+   "title": "La fuente",
+   "text": [
+    "Algunas mezquitas tienen una fuente en el patio. Antes, muchos hacían el wudu en ella."
+   ]
+  },
+  "yard": {
+   "title": "El patio",
+   "text": [
+    "Un lugar tranquilo para sentarse, reunirse y hablar después de rezar.",
+    "Los viernes y en el Eid, cuando la sala está llena, las filas siguen aquí."
+   ]
+  },
+  "door": {
+   "title": "La puerta principal",
+   "text": [
+    "Entra con el pie derecho y di esta breve súplica."
+   ],
+   "dua": "«Oh Allah, ábreme las puertas de Tu misericordia»."
+  },
+  "shoes": {
+   "title": "El zapatero",
+   "text": [
+    "Se quitan los zapatos antes de la alfombra, para que el lugar de rezo siga limpio.",
+    "Tus zapatos ya están guardados. Puedes entrar en la sala de oración."
+   ]
+  },
+  "donate": {
+   "title": "La caja de donativos",
+   "text": [
+    "Aquí se deja dinero para cuidar la mezquita y ayudar a otras personas.",
+    "Dar de corazón, para agradar a Allah, se llama sadaqa."
+   ]
+  },
+  "notice": {
+   "title": "El tablón de anuncios",
+   "text": [
+    "Aquí se ve lo que pasa: clases, oraciones del Eid y actividades.",
+    "La mezquita es para rezar, y también para aprender y reunirse."
+   ]
+  },
+  "taps": {
+   "title": "Los grifos del wudu",
+   "text": [
+    "El wudu es el lavado antes de rezar. Los asientos ayudan a lavarse los pies.",
+    "Usa solo el agua necesaria y cierra el grifo al terminar."
+   ]
+  },
+  "towels": {
+   "title": "Las toallas",
+   "text": [
+    "Sécate aquí manos y pies. Así el suelo no resbala y la alfombra no se moja."
+   ]
+  },
+  "steps": {
+   "title": "Los pasos del wudu",
+   "text": [
+    "Manos, boca, nariz, cara, brazos, cabeza, orejas, pies. El cartel los muestra en orden.",
+    "Empieza con «Bismillah»."
+   ]
+  },
+  "wdoor": {
+   "title": "La entrada de mujeres",
+   "text": [
+    "Esta puerta lleva a la zona de oración de las mujeres.",
+    "En algunas mezquitas hay una sola puerta y las mujeres rezan detrás de los hombres."
+   ]
+  },
+  "screen": {
+   "title": "La celosía de madera",
+   "text": [
+    "A través de ella se ve la sala y se sigue la oración.",
+    "Otras mezquitas usan un balcón, una cortina o un altavoz."
+   ]
+  },
+  "clothes": {
+   "title": "La ropa de oración",
+   "text": [
+    "Aquí hay pañuelos y prendas largas de oración para quien las necesite.",
+    "Déjalas bien puestas para la siguiente persona."
+   ]
+  },
+  "toys": {
+   "title": "El rincón infantil",
+   "text": [
+    "Los niños son bienvenidos. Aquí juegan en calma mientras los mayores rezan."
+   ]
+  },
+  "books": {
+   "title": "La biblioteca",
+   "text": [
+    "Libros sobre el islam, historias de los profetas y libros para aprender árabe.",
+    "Pide permiso antes de llevarte uno, y devuélvelo."
+   ]
+  },
+  "desks": {
+   "title": "Los pupitres",
+   "text": [
+    "Después del colegio, los niños aprenden aquí a leer el Corán.",
+    "El atril plegable de madera mantiene el Corán separado del suelo."
+   ]
+  },
+  "letters": {
+   "title": "Las letras árabes",
+   "text": [
+    "El árabe tiene 28 letras y se leen de derecha a izquierda.",
+    "Aprenderlas es el primer paso para leer el Corán."
+   ]
+  },
+  "months": {
+   "title": "Los meses islámicos",
+   "text": [
+    "El año islámico tiene 12 meses, y cada uno empieza con la luna nueva.",
+    "Ramadán es el 9.º mes. El Eid al-Adha cae en el 12.º."
+   ]
+  },
+  "mihrab": {
+   "title": "El mihrab",
+   "text": [
+    "Este hueco en la pared señala la qibla: la dirección de la Kaaba en La Meca. Se reza hacia allí.",
+    "El imam se pone aquí para dirigir la oración."
+   ]
+  },
+  "minbar": {
+   "title": "El minbar",
+   "text": [
+    "Los viernes el imam sube estos escalones para dar el sermón, la jutba.",
+    "Desde arriba todos pueden verlo y oírlo mejor."
+   ]
+  },
+  "mic": {
+   "title": "El micrófono",
+   "text": [
+    "El micrófono ayuda a que todos oigan al imam, también al fondo o en otra sala."
+   ]
+  },
+  "clocks": {
+   "title": "Las horas de oración",
+   "text": [
+    "Los musulmanes rezan cinco veces al día: Fayr, Duhr, Asr, Magrib e Isha.",
+    "Las horas siguen al sol y cambian durante el año. El último reloj es el del viernes."
+   ]
+  },
+  "rows": {
+   "title": "Las filas de oración",
+   "text": [
+    "Las líneas ayudan a formar filas rectas, unos al lado de otros.",
+    "Cada arco es el sitio de una persona y apunta hacia la qibla."
+   ]
+  },
+  "shelf": {
+   "title": "La estantería del Corán",
+   "text": [
+    "Cualquiera puede coger un Corán, sentarse a leer y devolverlo.",
+    "Haz el wudu antes de cogerlo y nunca lo dejes en el suelo."
+   ]
+  },
+  "lamp": {
+   "title": "La lámpara",
+   "text": [
+    "Ilumina la sala en Fayr, Magrib e Isha, cuando fuera está oscuro."
+   ]
+  },
+  "dome": {
+   "title": "La cúpula",
+   "text": [
+    "La cúpula hace la sala alta y amplia, y ayuda a que la voz llegue.",
+    "Muchas mezquitas tienen una, pero no es obligatorio."
+   ]
+  }
+ },
+ "boards": {
+  "clocks": [
+   "Fayr",
+   "Duhr",
+   "Asr",
+   "Magrib",
+   "Isha",
+   "Yumu‘a"
+  ],
+  "board": [
+   "Clase de Corán",
+   "Comida del Eid",
+   "Banco de comida",
+   "Grupo de hermanas",
+   "Lavado de coches",
+   "Perdido: 1 guante"
+  ],
+  "poster": [
+   "Los pasos del wudu",
+   "Manos",
+   "Boca",
+   "Nariz",
+   "Cara",
+   "Brazos",
+   "Cabeza",
+   "Orejas",
+   "Pies"
+  ],
+  "months": [
+   "Los meses islámicos",
+   "Muharram",
+   "Safar",
+   "Rabi al-Awwal",
+   "Rabi al-Thani",
+   "Yumada al-Ula",
+   "Yumada al-Ajira",
+   "Rayab",
+   "Sha‘ban",
+   "Ramadán",
+   "Shawwal",
+   "Dhul-Qa‘da",
+   "Dhul-Hiyya"
+  ]
+ }
+}

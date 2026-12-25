@@ -3155,6 +3155,8 @@ class TheKalimaTileMovedTest(unittest.TestCase):
         Musa in 3.02, spare13 and spare14 Adam and Yusuf in 3.03; the rest of the sheet is still empty, and the next
         topic goes into spare15.
 
+        3.34: Mosque Explorer went into spare13.
+
         3.26: Eid al-Fitr and Eid al-Adha went into spare11 and spare12."""
         meta, names = self.films("knowledge-menu")
         self.assertNotIn("spare2", meta["tiles"])
@@ -3164,7 +3166,7 @@ class TheKalimaTileMovedTest(unittest.TestCase):
         self.assertNotIn("spare10", meta["tiles"])   # 3.23: the angels
         self.assertNotIn("spare11", meta["tiles"])   # 3.26: Eid al-Fitr
         self.assertNotIn("spare12", meta["tiles"])   # 3.26: Eid al-Adha
-        self.assertIn("spare13", meta["tiles"])   # 3.06: a freed prophet box
+        self.assertNotIn("spare13", meta["tiles"])   # 3.34: Mosque Explorer
         self.assertIn("spare14", meta["tiles"])   # 3.06: a freed prophet box
         for name in names:
             with self.subTest(name):
@@ -12354,7 +12356,7 @@ class TheUmrahAndHajjOf292Test(unittest.TestCase):
 
     def test_the_two_tiles_took_the_next_two_empty_boxes(self):
         meta = self.meta()
-        self.assertEqual(["names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha", "spare13", "spare14"], list(meta["tiles"])[6:15])
+        self.assertEqual(["names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer", "spare14"], list(meta["tiles"])[6:15])
         names, umrah, hajj, friday = (meta["tiles"][n] for n in ("names", "umrah", "hajj", "friday"))
         self.assertEqual(umrah[1], names[1], "level with 99 Names")
         self.assertEqual(hajj[1], names[1])
@@ -12962,7 +12964,7 @@ class ThePropheNuhAndMusaOf302Test(unittest.TestCase):
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
         """3.06: Nuh and Musa are no longer tiles of the Knowledge menu: their boxes are empty."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(["angels", "eidfitr", "eidadha", "spare13"], list(meta["tiles"])[10:14])
+        self.assertEqual(["angels", "eidfitr", "eidadha", "explorer"], list(meta["tiles"])[10:14])
         for name in ("nuh", "musa"):
             self.assertNotIn(name, meta["tiles"])
             self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists())
@@ -13146,7 +13148,7 @@ class ThePropheAdamAndYusufOf303Test(unittest.TestCase):
     def test_the_tiles_are_on_the_sheet_with_their_pictures_and_labels_and_they_move(self):
         """3.06: Adam and Yusuf are no longer tiles of the Knowledge menu: their boxes are empty."""
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(["spare13", "spare14", "spare15"], list(meta["tiles"])[13:16])
+        self.assertEqual(["explorer", "spare14", "spare15"], list(meta["tiles"])[13:16])
         for name in ("adam", "yusuf"):
             self.assertNotIn(name, meta["tiles"])
             self.assertFalse((ASSETS / "knowledge-menu" / f"{name}.png").exists())
@@ -13181,7 +13183,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     def test_the_knowledge_menu_has_one_prophets_tile_and_no_prophet_tiles(self):
         from salaah.ui import KNOWLEDGE_TILES
         self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday",
-                          "angels", "eidfitr", "eidadha"), KNOWLEDGE_TILES)
+                          "angels", "eidfitr", "eidadha", "explorer"), KNOWLEDGE_TILES)
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         for name in self.ORDER:
             self.assertNotIn(name, meta["tiles"])
@@ -13197,7 +13199,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
                     f.seek(k)
                     frame = f.convert("RGB")
                     ref = frame.crop(tuple(meta["tiles"]["spare15"]))
-                    for n in ("spare13", "spare14", "spare16", "spare17"):
+                    for n in ("spare14", "spare16", "spare17"):
                         with self.subTest(f"{film}/{k}/{n}"):
                             self.assertIsNone(ImageChops.difference(ref, frame.crop(tuple(meta["tiles"][n]))).getbbox())
 
