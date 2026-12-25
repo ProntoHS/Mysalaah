@@ -38,16 +38,9 @@ OUT = ROOT / "tools" / "menu-names"
 # be here; a name not listed is reported as unchecked rather than passed.
 EXPECTED = {
     "children": {
-        "timekeeper": "time keeper", "qiblaquest": "qibla quest", "jigsaw": "kaaba jigsaw",
+        "timekeeper": "time keeper", "qiblaquest": "light to the kaaba", "jigsaw": "living jigsaws",
         "bridge": "bridge of salaah", "pillars": "build upon five",
-        # ADDED AT 2.66, and it should have been added when the game was. Journey to the
-        # Mosque became the sixth tile on this sheet and nobody wrote its caption down here,
-        # so the test that compares captions with game names raised KeyError on every one of
-        # its subtests instead of running -- 84 of the 87 errors the core suite had been
-        # carrying. Read off the drawn tile rather than assumed: the artwork says "Journey to
-        # the Mosque" and so does mosque_maze.title, which is why this line makes the check
-        # pass rather than fail.
-        "mosque": "journey to the mosque",
+        "mosque": "walk to the mosque",
         "lightletters": "light the letters",
         "starrally": "star rally",
     },

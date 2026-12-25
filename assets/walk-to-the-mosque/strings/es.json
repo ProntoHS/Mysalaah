@@ -1,0 +1,152 @@
+{
+ "title": "El camino a la mezquita",
+ "close": "Cerrar",
+ "start_text": "Prepárate en casa y luego busca el camino por el pueblo. Las calles cambian cada vez.",
+ "hello": "Elige un paseo en la pantalla pequeña.",
+ "modes": {
+  "walk": {
+   "name": "El paseo",
+   "text": "Busca el alminar y haz el bien por el camino."
+  },
+  "azaan": {
+   "name": "Sigue el azaan",
+   "text": "Hay niebla. Deja que la llamada te enseñe el camino."
+  },
+  "fajr": {
+   "name": "Fayr con farol",
+   "text": "Está oscuro. Llega antes de que salga el sol."
+  }
+ },
+ "sizes": {
+  "small": "Pueblo pequeño",
+  "town": "Pueblo",
+  "big": "Pueblo grande"
+ },
+ "how_big": "¿Cómo de grande es el pueblo?",
+ "go_on": "Continuar",
+ "new": "Nuevo paseo",
+ "back": "Atrás",
+ "start": "Empezar",
+ "best": "Mejores paseos",
+ "no_best": "Aún no hay paseos. ¡El tuyo podría ser el primero!",
+ "go_home": "Primero prepárate: haz el wudu, coge tu gorro o pañuelo y busca tu alfombra de oración.",
+ "door_open": "¡Ya estás listo! La puerta está abierta.",
+ "go_out": {
+  "walk": "Busca el alminar alto. La mezquita está a su lado.",
+  "azaan": "No se ve lejos. ¡Escucha! El azaan suena más fuerte cuando miras hacia el camino.",
+  "fajr": "Sigue tu farol. El cielo se irá aclarando al acercarte."
+ },
+ "ready": "Preparándote: {n} de {total}",
+ "count": "Buenas obras: {n} de {total}",
+ "this_way": "Sigue las luces.",
+ "mist_lifts": "La niebla se levanta. ¡Busca el alminar!",
+ "items": {
+  "wudu": {
+   "name": "Wudu",
+   "fact": "Te lavaste en casa antes de salir. Una buena forma de empezar el camino."
+  },
+  "cap": {
+   "name": "Gorro y pañuelo",
+   "fact": "Llevamos ropa limpia y recatada cuando vamos a rezar."
+  },
+  "mat": {
+   "name": "Alfombra de oración",
+   "fact": "Cualquier sitio limpio sirve para rezar, y una alfombra es una forma fácil de tenerlo."
+  }
+ },
+ "took": {
+  "wudu": "Has hecho el wudu.",
+  "cap": "Tienes tu gorro o pañuelo.",
+  "mat": "Tienes tu alfombra de oración."
+ },
+ "find": {
+  "wudu": "El agua está por aquí.",
+  "cap": "Mira en el perchero.",
+  "mat": "La alfombra está por aquí."
+ },
+ "deeds": {
+  "branch": {
+   "name": "Una rama en el camino",
+   "did": "Has quitado la rama del camino.",
+   "fact": "El Profeta ﷺ dijo que quitar algo dañino del camino es una caridad.",
+   "see": "Hay algo en medio del camino."
+  },
+  "cat": {
+   "name": "Un gato con sed",
+   "did": "Le has dado agua al gato.",
+   "fact": "El Profeta ﷺ dijo que hay recompensa por ser bueno con todo ser vivo.",
+   "see": "Aquí alguien tiene sed."
+  },
+  "litter": {
+   "name": "Basura en la calle",
+   "did": "Has tirado la basura a la papelera.",
+   "fact": "Cuidar la limpieza es parte de nuestra fe.",
+   "see": "Aquí la calle no está limpia."
+  },
+  "salaam": {
+   "name": "Un vecino",
+   "did": "Has saludado a tu vecino con salam.",
+   "fact": "Assalamu alaykum quiere decir «la paz sea contigo». Respondemos: wa alaykum assalam.",
+   "see": "Aquí hay un vecino sentado."
+  },
+  "oranges": {
+   "name": "Naranjas por el suelo",
+   "did": "Has recogido las naranjas.",
+   "fact": "Ayudar a quien está en apuros es una buena obra.",
+   "see": "Algo se ha caído de una cesta."
+  },
+  "tap": {
+   "name": "Un grifo abierto",
+   "did": "Has cerrado el grifo.",
+   "fact": "Procuramos no malgastar agua, ni siquiera al hacer el wudu.",
+   "see": "Se oye correr agua."
+  },
+  "plant": {
+   "name": "Una planta seca",
+   "did": "Has regado la planta.",
+   "fact": "Cuando un pájaro, una persona o un animal come de algo que plantó un musulmán, cuenta como caridad.",
+   "see": "Estas flores necesitan agua."
+  },
+  "birds": {
+   "name": "Pájaros hambrientos",
+   "did": "Les has dado semillas a los pájaros.",
+   "fact": "Dar de comer a un pájaro es una bondad, y la bondad tiene premio.",
+   "see": "Unos pájaros buscan comida."
+  }
+ },
+ "map": "Tu mapa",
+ "map_help": "Toca una calle que conozcas para volver allí.",
+ "look": "Pista",
+ "hints": {
+  "home": "Toca algo que brille para ir hasta allí.",
+  "walk": "El alminar es más alto que cualquier casa. Se ve mejor desde los puentes y la plaza.",
+  "azaan": "Gira despacio. Cuando las barras estén llenas, miras hacia el camino.",
+  "fajr": "Tu mapa recuerda todas las calles por las que has pasado.",
+  "lost": "Por aquí te alejas de la mezquita.",
+  "near": "¡Ya estás muy cerca!",
+  "plaza": "¡Ahí está la mezquita! Ve a la puerta."
+ },
+ "loud": "Fuerza del azaan",
+ "show_me": "Enséñame el camino",
+ "show_home": "Enséñame dónde está",
+ "which_foot": "Estás en la puerta. ¿Qué pie entra primero?",
+ "right": "Derecho",
+ "left": "Izquierdo",
+ "other_foot": "Prueba con el otro pie. Entramos en la mezquita primero con el pie derecho.",
+ "bismillah": "Entras con el pie derecho.",
+ "end": {
+  "walk": "¡Has ido andando hasta la mezquita!",
+  "azaan": "¡Has seguido la llamada hasta la mezquita!",
+  "fajr": "¡Has llegado a la mezquita para el Fayr!"
+ },
+ "end_text": "Cada paso camino de la mezquita cuenta.",
+ "calm": "El Profeta ﷺ nos dijo que fuéramos a rezar con calma, sin correr.",
+ "deeds_done": "Buenas obras",
+ "wrong": "Giros equivocados",
+ "steps": "Pasos",
+ "helped": "Ayudas usadas",
+ "go_in": "Entrar en la mezquita",
+ "sign": "¡Estás en la tabla! Elige tus letras.",
+ "done": "Hecho",
+ "place": "Buenas obras: {deeds}, giros equivocados: {wrong}"
+}

@@ -386,7 +386,7 @@ class KeeperView(QOpenGLWindow):
         for k in 'HGZ': g.Uniform3f(q[k], *c[k])
         g.Uniform2f(q['y'], *Y); g.Uniform1f(q['h'], c['h']); g.DrawArrays(4, *WORLD['things']['sky']); g.Enable(0x0BE2); p, q = s.dome; g.UseProgram(p); arrays(2); g.Uniform1i(q['s'], 0)
         if night > .02:                                                    # the stars go round the pole as the night goes on
-            t = -(T-day.noon)*15*RAD; l = day.lat*RAD; ct, st, cl, sl = math.cos(t), math.sin(t), math.cos(l), math.sin(l); R = [cl*0+ct, sl*st, -cl*st, 0, st*0, cl, sl, 0, st, -sl*ct, cl*ct, 0, 0, 0, 0, 1]
+            t = -(T-day.noon)*15*RAD; l = (90-day.lat)*RAD; ct, st, cl, sl = math.cos(t), math.sin(t), math.cos(l), math.sin(l); R = [cl*0+ct, sl*st, -cl*st, 0, st*0, cl, sl, 0, st, -sl*ct, cl*ct, 0, 0, 0, 0, 1]
             p, u = s.star; g.UseProgram(p); mat(u['m'], mul(s.rot, R)); g.BlendFunc(0x0302, 1); g.Uniform1f(u['k'], night); g.Uniform1f(u['z'], s.ph/700); g.DisableVertexAttribArray(1); g.BindBuffer(ARR, s.dots); g.VertexAttribPointer(0, 4, 0x1406, 0, 0, None); g.DrawArrays(0, 0, 1100); g.UseProgram(s.dome[0]); arrays(2)
         g.BlendFunc(0x0302, 0x0303); tint = [min(1, .25*c['Z'][i]+.35*c['H'][i]+.5*c['G'][i]) for i in range(3)]; t = w*.0012; mat(q['m'], mul(s.rot, [math.cos(t), 0, -math.sin(t), 0, 0, 1, 0, 0, math.sin(t), 0, math.cos(t), 0, 0, 0, 0, 1])); g.Uniform4f(q['k'], *tint, .85-.6*night); g.BindTexture(TEX2D, s.tex['clouds']); g.DrawArrays(4, *WORLD['things']['sky']); g.CullFace(0x0405)
         # glows and signs

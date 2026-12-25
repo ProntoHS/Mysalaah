@@ -1,0 +1,129 @@
+{
+ "title": "Puzzles vivants",
+ "close": "Fermer",
+ "start_text": "Chaque pièce est découpée dans une image qui bouge. Assemble-la et entre dedans.",
+ "hello": "Choisis un puzzle sur le petit écran.",
+ "modes": {
+  "living": {
+   "name": "Image vivante",
+   "text": "Une image qui bouge. Termine-la et entre."
+  },
+  "pattern": {
+   "name": "Puzzle de motifs",
+   "text": "Un nouveau motif de carreaux à chaque fois."
+  },
+  "day": {
+   "name": "Jour et nuit",
+   "text": "La journée passe pendant que tu assembles."
+  }
+ },
+ "go_on": "Continuer",
+ "new": "Nouveau puzzle",
+ "back": "Retour",
+ "start": "Commencer",
+ "choose": "Choisis une image",
+ "moving": "Animées",
+ "painted": "Peintes",
+ "how_many": "Combien de pièces ?",
+ "turned": "Pièces tournées",
+ "turned_text": "Certaines pièces doivent d’abord être tournées.",
+ "on": "Oui",
+ "off": "Non",
+ "another": "Un autre motif",
+ "go": "Prends une pièce sur l’étagère et mets-la à sa place.",
+ "go_turned": "Prends une pièce sur l’étagère. Touche la pièce choisie pour la tourner.",
+ "edges": "Les bords d’abord",
+ "turn": "Tourner",
+ "choose_first": "Touche d’abord une pièce.",
+ "here": "Elle va ici.",
+ "here_turned": "Elle va ici. Tourne-la d’abord.",
+ "where": "Montre-moi où elle va",
+ "progress": "{n} pièces sur {total}",
+ "tip": "Indice",
+ "tips": [
+  "Commence par les bords. Ils ont un côté droit.",
+  "Cherche les pièces de mêmes couleurs et rassemble-les sur la table.",
+  "Touche une pièce puis sa place, ou fais-la glisser.",
+  "Bloqué ? Choisis une pièce et touche « Montre-moi où elle va »."
+ ],
+ "end": "L’image a pris vie !",
+ "end_still": "Tu as terminé l’image !",
+ "end_text": "Fais glisser ton doigt pour regarder autour.",
+ "alone": "Tu as tout fait sans aide !",
+ "helped": "Tu as demandé de l’aide {n} fois.",
+ "helped_once": "Tu as demandé de l’aide une fois.",
+ "scenes": {
+  "haram": {
+   "name": "La Kaaba",
+   "facts": [
+    "Les musulmans du monde entier se tournent vers la Kaaba pour prier.",
+    "Le prophète Ibrahim et son fils Ismaïl, paix sur eux, ont élevé les murs de la Kaaba.",
+    "Le voile noir de la Kaaba s’appelle la kiswa.",
+    "Les pèlerins tournent sept fois autour de la Kaaba. C’est le tawaf."
+   ]
+  },
+  "mosque": {
+   "name": "Le jardin de la mosquée",
+   "facts": [
+    "La coupole aide la voix de l’imam à porter dans toute la salle.",
+    "L’appel à la prière se faisait du haut du minaret. Il vient maintenant de haut-parleurs.",
+    "Beaucoup de vieilles mosquées ont une fontaine où l’on faisait le wudu.",
+    "On entre dans une mosquée du pied droit."
+   ]
+  },
+  "harbour": {
+   "name": "Le port au coucher du soleil",
+   "facts": [
+    "Le Maghrib commence dès que le soleil est couché.",
+    "Les marins trouvaient leur route sur la mer grâce aux étoiles.",
+    "Ibn Battuta est parti pour le Hajj à vingt et un ans et a voyagé près de trente ans.",
+    "L’Isha commence quand la dernière lueur a quitté le ciel."
+   ]
+  },
+  "arafah": {
+   "name": "La plaine d’Arafat",
+   "facts": [
+    "Les pèlerins viennent à Arafat le neuvième jour de Dhou al-Hijja.",
+    "La colline s’appelle Jabal al-Rahma, le mont de la Miséricorde.",
+    "Les pèlerins restent ici à prier et à invoquer jusqu’au coucher du soleil.",
+    "Le Prophète ﷺ a prononcé ici son Sermon d’adieu."
+   ]
+  },
+  "bridge": {
+   "name": "Le pont vers la mosquée",
+   "facts": [
+    "Il y a cinq prières chaque jour.",
+    "Les cinq prières comptent en tout dix-sept rakʿas obligatoires.",
+    "Chaque pas vers la mosquée est récompensé.",
+    "Prier ensemble vaut mieux que prier seul."
+   ]
+  },
+  "earth": {
+   "name": "Une seule direction",
+   "facts": [
+    "De tous les côtés de la Terre, les musulmans se tournent vers le même lieu.",
+    "Environ une personne sur quatre dans le monde est musulmane.",
+    "C’est en Asie que vivent le plus de musulmans.",
+    "La Terre est ronde : le plus court chemin vers La Mecque peut surprendre."
+   ]
+  },
+  "pattern": {
+   "name": "Un motif d’étoiles",
+   "facts": [
+    "Des motifs comme celui-ci décorent des mosquées du monde entier.",
+    "On les traçait avec une simple règle et un compas.",
+    "La plupart commencent par un cercle partagé en parts égales.",
+    "Un motif comme celui-ci pourrait continuer sans fin."
+   ]
+  },
+  "painting": {
+   "name": "Un tableau",
+   "facts": [
+    "Un quart de fait !",
+    "La moitié de fait !",
+    "Presque fini !",
+    "Chaque pièce est à sa place."
+   ]
+  }
+ }
+}

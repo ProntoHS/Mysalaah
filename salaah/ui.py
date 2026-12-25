@@ -34,11 +34,8 @@ from .side import SideWindow
 from .quran import Quran
 from .passages import ArchMenu, PassageList, PassageReader, Passages
 from .duamenu import DuaMenu, SAYINGS, SAYINGS_ACROSS
-from .journey_jigsaw import Screen as JourneyJigsawScreen
 from .light_letters import Screen as LightLettersScreen
 from .star_rally import Screen as StarRallyScreen
-from .mosque_maze import Screen as MosqueMazeScreen
-from .qibla_quest import QiblaQuestScreen
 from .touchscroll import DRAG, TouchScrolling
 from .topics import ORDER, PROPHETS, TOPICS, KalimaPicture, TopicScreen, banner_title
 from .radio import RadioScreen, Stations
@@ -1323,146 +1320,6 @@ class Notice(QtWidgets.QDialog):
             self.show()
         self.raise_()
         QtWidgets.QApplication.processEvents()
-
-
-class AskWhoDidIt(Notice):
-    """Three letters, A to Z, for a record that has just been set.
-
-    Harry, 29 November 2026: "could we incorporate a 3 digit name that can be recorded if a
-    record is broken, like HAS... a pop up box should appear with just alpha characters,
-    nothing else, simple... only reason for logging characters, gives family competitive fun &
-    achievement."
-
-    NOT ONE NEW STRING TO TRANSLATE, which is the whole reason it is shaped like this. The
-    heading is the TIME that was just set -- a clock reads the same in every language, which
-    is the argument as_clock already makes for the figure on the panel -- and the two buttons
-    reuse `player.done` and `wifi.cancel`, both of which have been in all nine packs for
-    months. A box asking "Who did it?" would have been a tenth sentence nobody qualified has
-    read, for a field whose answer is three letters.
-
-    THE BACK ARROW IS MINE, NOT HIS. "just alpha characters, nothing else" is what was asked
-    for, and with no way back a mis-tapped letter cannot be fixed: a child's only way out is
-    to accept initials that are not theirs, on a record that is kept for ever. One arrow is
-    the smallest thing that makes the field honest, and Harry was told rather than asked.
-    """
-
-    #: The grid. Seven across happens to be 26 letters in four rows with two cells spare --
-    #: one for the arrow and one left empty rather than padded with something to press.
-    ACROSS = 7
-
-    def __init__(self, parent, px, title: str, letters: str, how_many: int, allowed):
-        super().__init__(parent, px, title)
-        self.letters = letters
-        self.how_many = how_many
-        self.allowed = allowed
-        self.said = ""
-        self.keys: list[QtWidgets.QPushButton] = []
-
-        # Only the disabled look belongs to the dialog -- it is about Done, which is Notice's
-        # own button.
-        ground, ink, soft, pressed = notice_colours()
-        off_ground, off_ink = ("#3A3A3A", "#8A8A8A") if theme.palette().dark else ("#CFC8B4", "#6F6A5A")
-        self.setStyleSheet(self.styleSheet() + f"""
-            QDialog#notice QPushButton:disabled {{ background:{off_ground}; color:{off_ink}; }}
-        """)
-
-        body = QtWidgets.QWidget()
-        # THE KEYPAD DRESSES ITSELF, rather than adding its rules to the dialog's sheet.
-        # Tried that first and the keys came out brick: Notice styles every QPushButton under
-        # it, and a more specific rule appended to the same sheet did not take. Rather than
-        # keep bidding against the dialog's cascade, the keypad owns its own stylesheet --
-        # which is scoped to its own children, cannot be outbid, and does not need to know
-        # what the dialog does with buttons. The transparent background is here too: a plain
-        # QWidget inside a styled dialog paints its palette, which on this one is a white
-        # slab across the middle of a black box.
-        body.setStyleSheet(f"""
-            QWidget {{ background:transparent; }}
-            QLabel#initialsSaid {{ color:{ink}; font-size:{px(72)}px; font-weight:bold; }}
-            QPushButton {{ background:transparent; color:{ink};
-                           border:{px(2)}px solid {ink}; border-radius:{px(8)}px;
-                           font-size:{px(34)}px; font-weight:bold;
-                           padding:{px(10)}px 0px; min-width:{px(62)}px; }}
-            QPushButton:pressed {{ background:{pressed}; }}
-            QPushButton:disabled {{ color:{soft}; border-color:{soft}; }}
-        """)
-        wrap = QtWidgets.QVBoxLayout(body)
-        wrap.setContentsMargins(0, 0, 0, 0)
-        wrap.setSpacing(px(18))
-
-        self.slots = QtWidgets.QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
-        self.slots.setObjectName("initialsSaid")
-        wrap.addWidget(self.slots)
-
-        grid = QtWidgets.QGridLayout()
-        grid.setSpacing(px(10))
-        for n, letter in enumerate(letters):
-            key = no_focus(QtWidgets.QPushButton(letter))
-            key.setObjectName("letter")
-            key.clicked.connect(lambda _=False, c=letter: self.typed(c))
-            grid.addWidget(key, n // self.ACROSS, n % self.ACROSS)
-            self.keys.append(key)
-        self.back = no_focus(QtWidgets.QPushButton("⌫"))     # the erase-left character
-        self.back.setObjectName("letter")
-        self.back.clicked.connect(self.rub_out)
-        grid.addWidget(self.back, len(letters) // self.ACROSS, len(letters) % self.ACROSS)
-        wrap.addLayout(grid)
-
-        # Notice's own layout ends with a spacer and then the button row, so the keys go in
-        # two places from the end: after the message, above the buttons.
-        lay = self.layout()
-        lay.insertWidget(max(0, lay.count() - 2), body)
-        self.body = body
-        self.show_what_is_typed()
-
-    def typed(self, letter: str) -> None:
-        if len(self.said) < self.how_many:
-            self.said += letter
-            self.show_what_is_typed()
-
-    def rub_out(self) -> None:
-        self.said = self.said[:-1]
-        self.show_what_is_typed()
-
-    def show_what_is_typed(self) -> None:
-        """The slots, and whether Done may be pressed.
-
-        An underscore for an empty slot rather than a blank, so that a child can see there are
-        three of them before they have typed anything.
-        """
-        # Spaced with the characters rather than with letter-spacing, which Qt stylesheets
-        # do not have. Three of them want to read as three slots, not as a word.
-        shown = list(self.said) + ["_"] * (self.how_many - len(self.said))
-        self.slots.setText("\u2009\u2009".join(shown))
-        self.back.setEnabled(bool(self.said))
-        for key in self.keys:
-            key.setEnabled(len(self.said) < self.how_many)
-        if self.done_button is not None:
-            # DIM, AND IT SAYS NOTHING. See NOT_ON_THE_BOARD in mosque_maze: a message here
-            # would be a scolding and an invitation at once. The key simply does not go.
-            #
-            # DRESSED ON THE WIDGET ITSELF, not through a :disabled rule on the dialog. The
-            # rule was written first and the button stayed brick -- Notice styles every
-            # QPushButton under it, and the appended rule did not take. A disabled button
-            # that still looks pressable is the one thing this must not be: the whole design
-            # rests on the key looking dead rather than on a message telling a child off.
-            may = bool(self.allowed(self.said))
-            self.done_button.setEnabled(may)
-            self.done_button.setStyleSheet(
-                "" if may else "background:#3A3A3A; color:#8A8A8A;")
-
-    done_button = None
-
-    def offer(self, done_label: str, cancel_label: str) -> None:
-        self.text.hide()
-        self.notes.hide()
-        self.clear_buttons()
-        self.add_button(cancel_label, self.reject, quiet=True)
-        self.done_button = self.add_button(done_label, self.accept)
-        self.show_what_is_typed()
-        self.settle()
-
-    def who(self) -> str:
-        return self.said if self.allowed(self.said) else ""
 
 
 class BigButton(QtWidgets.QPushButton):
@@ -4480,19 +4337,17 @@ class MainWindow(QtWidgets.QWidget):
         # question that needs a widget. The tile can then be offered or withheld without
         # building anything, and the widget waits until a child presses it.
         #
-        # Qibla Quest and the two sorters have no playable() and are always offered: their
-        # answers are words, so with no artwork they are poorer games that still work and say
-        # so on their own faces. That is deliberate -- see the note in journey_jigsaw.
         self.game_builders: dict[str, type] = {}
         # The sheet's order. A box with no builder here is one of the 3D games, which
-        # salaah/explorer.py makes: Time Keeper, the Bridge of Salaah and Build upon Five.
+        # salaah/explorer.py makes: Time Keeper, Light to the Ka'bah, Living Jigsaws, the
+        # Bridge of Salaah, Build upon Five and Walk to the Mosque.
         tiles = []
         for tile, build in (("timekeeper", None),
-                            ("qiblaquest", QiblaQuestScreen),
-                            ("jigsaw", JourneyJigsawScreen),
+                            ("qiblaquest", None),
+                            ("jigsaw", None),
                             ("bridge", None),
                             ("pillars", None),
-                            ("mosque", MosqueMazeScreen),
+                            ("mosque", None),
                             ("lightletters", LightLettersScreen),
                             ("starrally", StarRallyScreen)):
             if build is not None:
@@ -5114,9 +4969,9 @@ class MainWindow(QtWidgets.QWidget):
         # border, margins, lettering, buttons -- through the px it is handed.
         big = (lambda n: self.px(n * self.SHUTDOWN_TIMES))
         box = Notice(self, big, self.t("corner.well_done"))
-        box.choose("", ((self.t("mosque_maze.new_game"),
+        box.choose("", ((self.t("praise.new_game"),
                          lambda: self.play_a_game_again(screen), False),
-                        (self.t("mosque_maze.exit"), self.leave_a_finished_game, True)))
+                        (self.t("praise.exit"), self.leave_a_finished_game, True)))
         self.praise_box = box
         box.show()
         sound = self.next_praise()
@@ -5995,65 +5850,32 @@ class MainWindow(QtWidgets.QWidget):
     def qibla_bearing(self) -> float:
         return bearing_to_kaaba(self.settings.latitude, self.settings.longitude)
 
-    def refresh_reset(self) -> None:
-        """Show the reset button only when there is something it could reset.
+    def walk_records(self) -> dict:
+        """The Walk to the Mosque's boards, out of its saved progress."""
+        game = (getattr(self.settings, "mosque_walk", None) or {}).get("game")
+        best = game.get("best") if isinstance(game, dict) else None
+        return best if isinstance(best, dict) else {}
 
-        ASKS WHETHER THERE ARE ANY TIMES, not whether the records dict has anything in it.
-        Those came apart at 2.64: rubbing out the last row of a board leaves {"maze": ...,
-        "times": [], "names": []} behind, which is a dict with something in it and no record
-        in sight. bool() on that is True, so the button would have offered to reset a board
-        that was already empty.
-        """
+    def refresh_reset(self) -> None:
+        """Show the reset button only when there is a walk on a board for it to reset."""
         button = getattr(self, "reset_scores_button", None)
         if button is None or sip_deleted(button):
             return
-        kept = getattr(self.settings, "maze_records", None) or {}
-        anything = any(isinstance(one, dict) and one.get("times")
-                       for one in kept.values() if one)
-        button.setVisible(bool(anything))
-
-    def ask_who_did_it(self, heading: str, then) -> None:
-        """Show the three-letter box for a record just set, and call [then] with what was
-        typed -- "" if it was cancelled or closed.
-
-        OPENED, NOT exec()'d, and that is a correctness point rather than a style one. This is
-        reached from the maze's finish, which runs inside a 100ms QTimer callback. exec()
-        starts a NESTED event loop, so that same timer goes on firing while the box is up and
-        the game's clock re-enters the code that opened it. It hung the suite outright the
-        first time, which was the cheap version of finding out.
-
-        The heading is the TIME, which needs no translating; the two buttons reuse strings
-        that have been in all nine packs for months. See AskWhoDidIt.
-        """
-        from .mosque_maze import LETTERS, INITIALS, allowed
-        box = AskWhoDidIt(self, self.px, heading, LETTERS, INITIALS, allowed)
-        box.offer(self.t("player.done"), self.t("wifi.cancel"))
-
-        def answered(said: int) -> None:
-            who = box.who() if said else ""
-            box.deleteLater()
-            then(who)
-
-        box.finished.connect(answered)
-        box.open()
+        button.setVisible(any(self.walk_records().values()))
 
     def wipe_the_high_scores(self) -> None:
-        """Clear every speed-run board, and write that down.
-
-        PERSISTED THE SAME WAY THE SCORES ARE, through persist(), which is the bug 2.59
-        shipped: a reset that only emptied memory would come back from the dead at the next
-        start, which is a worse fault than the one it would be repeating -- a person would
-        believe the scores were gone.
-        """
-        self.settings.maze_records = {}
+        """Clear every board of the Walk to the Mosque (3.37; the old maze's before it), and
+        write that down. A walk left unfinished is kept."""
+        kept = dict(getattr(self.settings, "mosque_walk", None) or {})
+        game = kept.get("game")
+        if isinstance(game, dict):
+            kept["game"] = {key: value for key, value in game.items() if key != "best"}
+        self.settings.mosque_walk = kept
+        walk = self.walks.get("mosque")
+        if walk is not None and walk.game is not None:
+            walk.game.view.game.best.clear()      # or its next save would bring them back
         self.persist()
         self.refresh_reset()
-        # The game may be built and sitting behind this page with a board on its panel.
-        game = self.games.get("mosque") if hasattr(self, "games") else None
-        if game is not None and not sip_deleted(game):
-            shower = getattr(game, "_show_the_clock", None)
-            if callable(shower):
-                shower()
 
     def start_watching_the_packages(self) -> None:
         """Count what the Pi's own software has outstanding, two minutes from now and once a

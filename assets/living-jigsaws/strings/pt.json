@@ -1,0 +1,129 @@
+{
+ "title": "Quebra-cabeças vivos",
+ "close": "Fechar",
+ "start_text": "Cada peça é recortada de uma imagem que se mexe. Monte-a e entre nela.",
+ "hello": "Escolha um quebra-cabeça na tela pequena.",
+ "modes": {
+  "living": {
+   "name": "Imagem viva",
+   "text": "Uma imagem que se mexe. Termine e entre."
+  },
+  "pattern": {
+   "name": "Quebra-cabeça de padrões",
+   "text": "Um padrão de azulejos novo a cada vez."
+  },
+  "day": {
+   "name": "Dia e noite",
+   "text": "O dia passa enquanto você monta."
+  }
+ },
+ "go_on": "Continuar",
+ "new": "Novo quebra-cabeça",
+ "back": "Voltar",
+ "start": "Começar",
+ "choose": "Escolha uma imagem",
+ "moving": "Em movimento",
+ "painted": "Pintadas",
+ "how_many": "Quantas peças?",
+ "turned": "Peças viradas",
+ "turned_text": "Algumas peças precisam ser viradas primeiro.",
+ "on": "Sim",
+ "off": "Não",
+ "another": "Outro padrão",
+ "go": "Pegue uma peça da prateleira e ponha no lugar.",
+ "go_turned": "Pegue uma peça da prateleira. Toque na peça escolhida para girá-la.",
+ "edges": "Bordas primeiro",
+ "turn": "Girar",
+ "choose_first": "Toque primeiro numa peça.",
+ "here": "Vai aqui.",
+ "here_turned": "Vai aqui. Gire primeiro.",
+ "where": "Mostre onde ela vai",
+ "progress": "{n} de {total} peças",
+ "tip": "Dica",
+ "tips": [
+  "Comece pelas bordas. Elas têm um lado reto.",
+  "Procure peças com as mesmas cores e junte-as na mesa.",
+  "Toque numa peça e depois no lugar, ou arraste até lá.",
+  "Travou? Escolha uma peça e toque em “Mostre onde ela vai”."
+ ],
+ "end": "A imagem ganhou vida!",
+ "end_still": "Você terminou a imagem!",
+ "end_text": "Deslize o dedo para olhar em volta.",
+ "alone": "Você fez tudo sozinho!",
+ "helped": "Você pediu ajuda {n} vezes.",
+ "helped_once": "Você pediu ajuda uma vez.",
+ "scenes": {
+  "haram": {
+   "name": "A Caaba",
+   "facts": [
+    "Muçulmanos do mundo todo se voltam para a Caaba quando rezam.",
+    "O profeta Ibrahim e seu filho Ismail, que a paz esteja com eles, ergueram as paredes da Caaba.",
+    "A cobertura preta da Caaba se chama kiswah.",
+    "Os peregrinos dão sete voltas na Caaba. Isso se chama tawaf."
+   ]
+  },
+  "mosque": {
+   "name": "O jardim da mesquita",
+   "facts": [
+    "A cúpula ajuda a voz do imame a chegar a todo o salão.",
+    "O chamado à oração era feito do alto do minarete. Hoje sai por alto-falantes.",
+    "Muitas mesquitas antigas têm uma fonte onde se fazia o wudu.",
+    "Entramos na mesquita com o pé direito primeiro."
+   ]
+  },
+  "harbour": {
+   "name": "O porto ao pôr do sol",
+   "facts": [
+    "O Maghrib começa assim que o sol se põe.",
+    "Os marinheiros achavam o caminho no mar pelas estrelas.",
+    "Ibn Battuta partiu para o Hajj aos vinte e um anos e viajou por quase trinta.",
+    "O Isha começa quando a última luz some do céu."
+   ]
+  },
+  "arafah": {
+   "name": "A planície de Arafah",
+   "facts": [
+    "Os peregrinos vão a Arafah no nono dia de Dhul-Hijjah.",
+    "O monte se chama Jabal al-Rahmah, o Monte da Misericórdia.",
+    "Os peregrinos ficam aqui em oração e dua até o sol se pôr.",
+    "O Profeta ﷺ fez aqui o seu Sermão de Despedida."
+   ]
+  },
+  "bridge": {
+   "name": "A ponte para a mesquita",
+   "facts": [
+    "Há cinco orações por dia.",
+    "As cinco orações têm ao todo dezessete rakas obrigatórias.",
+    "Há recompensa por cada passo a caminho da mesquita.",
+    "Rezar junto é melhor do que rezar sozinho."
+   ]
+  },
+  "earth": {
+   "name": "Uma só direção",
+   "facts": [
+    "De todos os lados da Terra, os muçulmanos se voltam para o mesmo lugar.",
+    "Cerca de uma em cada quatro pessoas no mundo é muçulmana.",
+    "A Ásia é onde vivem mais muçulmanos.",
+    "A Terra é redonda, por isso o caminho mais curto até Meca pode surpreender."
+   ]
+  },
+  "pattern": {
+   "name": "Um padrão de estrelas",
+   "facts": [
+    "Padrões como este enfeitam mesquitas no mundo todo.",
+    "Eram feitos só com régua e compasso.",
+    "A maioria começa com um círculo dividido em partes iguais.",
+    "Um padrão como este poderia continuar para sempre."
+   ]
+  },
+  "painting": {
+   "name": "Uma pintura",
+   "facts": [
+    "Um quarto pronto!",
+    "Metade pronta!",
+    "Quase lá!",
+    "Cada peça está no lugar."
+   ]
+  }
+ }
+}

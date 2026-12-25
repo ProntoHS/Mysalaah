@@ -1,0 +1,162 @@
+"""The tests the mosque_walk pack came with (3.37), pointed at salaah/mosque_walk. tests/test_ui.py runs them."""
+import json, math, os, random, sys, unittest
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from salaah.qt import QtCore, QtGui, QtWidgets, Qt
+QApplication, QWidget = QtWidgets.QApplication, QtWidgets.QWidget
+from salaah.mosque_walk import view as V, sound as S, side as P, game as G, town as T, build as B, load_words, MosqueWalk
+APP = QApplication.instance() or QApplication([]); A = V.ASSETS
+TOWNS = [(z, n) for z in T.SIZES for n in range(1, 26)]
+
+def read(f):
+    with open(os.path.join(A, 'strings', f), encoding='utf-8') as h: return json.load(h)
+def game(mode='walk', size='small', seed=1): g = G.Game(); g.new(mode, size, random.Random(seed)); return g
+def go(g, x, z, shut=False):
+    """Walk there in small steps, checking the ground all the way."""
+    t = g.town; a = (g.x, g.z)
+    for q in t.route(a, (x, z), shut):
+        n = max(1, int(math.dist(a, q)/.05))
+        for i in range(1, n+1):
+            p = a[0]+(q[0]-a[0])*i/n, a[1]+(q[1]-a[1])*i/n
+            if not t.free(*p, shut): raise AssertionError(('walked into something', t.size, t.seed, p))
+            g.move(*p, 0.)
+        a = q
+    return math.dist((g.x, g.z), (x, z))
+def before(q, d=1.05): return q[0]+math.sin(q[2])*d, q[1]+math.cos(q[2])*d
+def view(mode='walk', size='small', seed=1):
+    v = V.WalkView(load_words('en')); v.heard = []; v.cards = []; v.calls = []; v.over_ = []; v.chimed.connect(v.heard.append); v.cardOpened.connect(v.cards.append); v.called.connect(v.calls.append); v.ended.connect(lambda: v.over_.append(1)); v._prints = lambda big=False: None
+    v.play(mode, size, random.Random(seed)); v.fade = 0.; v.town.think = lambda t: None; return v      # the tests do not need the view worked out ahead
+def run(v, secs, stop=lambda: False):
+    for _ in range(int(secs/.05)):
+        v.step(.05)
+        if stop(): return True
+    return False
+def out(v):
+    for k in G.READY: v._act(k)
+    run(v, 2); t = v.town; v.walk_to(*t.at((t.start, t.N-2))); run(v, 30, lambda: not v.path)
+
+class Towns(unittest.TestCase):
+    def test_every_town_can_be_walked_and_every_deed_reached(self):
+        for size, n in TOWNS:
+            g = game(size=size, seed=n); t = g.town; self.assertEqual(len(t.deeds), T.SIZES[size][1])
+            for k in G.READY: self.assertLess(go(g, *before(t.home[k]), True), .8, (size, n, k)); self.assertFalse(g.out); g.take(k)
+            self.assertLess(go(g, *t.at(t.door)), .5, (size, n)); self.assertTrue(g.out); self.assertEqual(g.wrong, 0, 'the shortest way has no wrong turnings')
+            for k, q in t.deeds.items(): self.assertLess(go(g, *before(q)), .4, (size, n, k)); self.assertTrue(g.do(k))
+    def test_the_door_keeps_you_in_until_you_are_ready(self): g = game(); t = g.town; x, z = t.at(t.gate); self.assertFalse(t.clear((x, z), (x, z-T.S), True)); self.assertTrue(t.clear((x, z), (x, z-T.S), False)); self.assertEqual(t.route((x, z), t.at(t.door), True), [])
+    def test_new_every_time_and_the_same_again(self):
+        l = [frozenset(T.Town('small', n).way) for n in range(1, 40)]; self.assertGreater(len(set(l)), 37); a, b = T.Town('big', 9), T.Town('big', 9); self.assertEqual((a.way, a.deeds, a.home, a.house, a.things), (b.way, b.deeds, b.home, b.house, b.things))
+    def test_some_deeds_are_on_the_way_and_some_are_not(self):
+        for size, n in TOWNS:
+            t = T.Town(size, n); home = t._from((t.start, t.N-1)); extra = [home[q]+t.dist[q]-t.long for q in (t.tile(x, z) for x, z, _ in t.deeds.values())]; self.assertGreaterEqual(extra.count(0), 2); self.assertTrue(any(extra), (size, n))
+    def test_nothing_stands_in_the_middle_of_a_street(self):
+        for size, n in TOWNS:
+            t = T.Town(size, n)
+            for q, k in t.way.items(): k == 'fountain' or self.assertTrue(t.free(*t.at(q)), (size, n, q))
+    def test_what_is_seen_is_drawn(self):
+        """Whatever can be seen from anywhere in a tile is in its list of views."""
+        r = random.Random(4)
+        for size in T.SIZES:
+            t = T.Town(size, 7); l = list(t.way)
+            some = r.sample(l, 12)
+            for _ in range(400):
+                a, b = r.choice(some), r.choice(l); p, q = ([v+r.uniform(-.3, .3)*T.S for v in t.at(k)] for k in (a, b))
+                if abs(a[0]-b[0])+abs(a[1]-b[1]) < 15 and t.seen(p, q): self.assertIn(b, t.views(a)[0], (size, a, b))
+    def test_the_work_is_done_before_you_get_there(self):
+        v = view('walk', 'big', 3); out(v); t = v.town; del t.think; t._views = {}; t._job = None; v.walk_to(*t.at(t.door)); run(v, .1); late = []; last = t.tile(v.x, v.z); t.views(last)
+        while v.path:
+            v.step(1/30); q = t.tile(v.x, v.z)
+            if q != last and q not in t._views: late.append(q)
+            last = q
+        self.assertLessEqual(len(late), 2)
+    def test_the_shapes(self):
+        t = T.Town('town', 3); s = B.Shapes(t, (.5, .64, .59)); self.assertEqual(len(s.raw) % 21, 0); n = sum(p[4] for _, _, l in s.chunks.values() for p in l); self.assertEqual(n, len(s.raw)//7)
+        for q in t.way: q in t.way and t.way[q] != 'bridge' and self.assertTrue(('t', q) in s.chunks or ('b', q[0]//4, q[1]//4) in s.chunks)
+        for k in t.deeds: self.assertIn(k+'0', B.PARTS); self.assertIn(k+'1', B.PARTS)
+
+class Rules(unittest.TestCase):
+    def side_street(self, size='town'):
+        for n in range(1, 60):
+            g = game(size=size, seed=n); g.taken = list(G.READY); t = g.town; home = t._from((t.start, t.N-1))
+            for k, (x, z, a) in t.deeds.items():
+                q = t.tile(x, z)
+                if home[q]+t.dist[q]-t.long >= 4 and len(t.near(q)) == 1: return g, k, q
+        raise AssertionError('none')
+    def test_a_good_deed_is_never_a_wrong_turning(self):
+        g, k, q = self.side_street(); go(g, *before(g.town.deeds[k])); self.assertEqual(g.wrong, 1); g.do(k); self.assertEqual(g.wrong, 0); go(g, *g.town.at(g.town.door)); self.assertEqual(g.wrong, 0)
+        g, k, q = self.side_street(); go(g, *before(g.town.deeds[k])); go(g, *g.town.at(g.town.door)); self.assertEqual(g.wrong, 1); self.assertIsNone(g.lost)
+    def test_nothing_out_of_turn(self): g = game(); self.assertFalse(g.do(list(g.town.deeds)[0])); self.assertFalse(g.take('hat')); self.assertFalse(g.take('wudu')); g.take('wudu'); self.assertEqual(g.taken, ['wudu']); g.take('cap'); self.assertTrue(g.take('mat'))
+    def test_footprints(self): g = game(); g.taken = list(G.READY); t = g.town; go(g, *t.at((t.start, t.N-1))); a = g.steps; go(g, *t.at((t.start, t.N-2))); self.assertAlmostEqual(g.steps-a, T.S/G.STRIDE, delta=1.5)
+    def test_the_board(self):
+        g = G.Game()
+        for deeds, wrong, place in ((1, 0, 0), (3, 2, 0), (3, 1, 0), (0, 0, None), (3, 1, 1), (2, 0, None)): g.new('walk', 'small'); g.done = ['x']*deeds; g.wrong = wrong; self.assertEqual(g.arrive(), place); g.sign('ab1é cde'); self.assertIsNone(g.arrive())
+        self.assertEqual(g.board(), [[3, 1, 'ABC'], [3, 1, 'ABC'], [3, 2, 'ABC']]); self.assertEqual(g.board('fajr', 'big'), [])
+    def test_saving(self):
+        g = game('azaan', 'big', 5); t = g.town; [g.take(k) for k in G.READY]; go(g, *t.at(t.tiles((t.start, t.N-1), t.door)[9])); g.do(list(t.deeds)[2]); g.best = {'walk-small': [[4, 0, 'ALI']]}; d = json.loads(json.dumps(g.dump())); h = G.Game(); self.assertTrue(h.load(d)); self.assertEqual(h.dump(), g.dump()); w = d['walk']
+        for bad in ({'mode': 'x'}, {'size': 'x'}, {'seed': 0}, {'seed': '5'}, {'at': [999, 0, 0]}, {'at': [float('nan'), 0, 0]}, {'taken': ['x']}, {'taken': ['cap']}, {'done': ['moon']}, {'trail': [1]}, {'trail': ['a', 'b']}, {'walked': [[99, 99]]}, {'wrong': -1}, {'arrived': True}, {'out': False}): h = G.Game(); self.assertFalse(h.load(dict(d, walk=dict(w, **bad))), bad); self.assertIsNone(h.town); self.assertEqual(h.best, g.best)
+        for bad in (None, 5, [], {'best': 5}, {'best': {'walk-small': [[1]]}}, {'best': {'x': []}}): h = G.Game(); self.assertFalse(h.load(bad)); self.assertEqual(h.best, {})
+
+class Playing(unittest.TestCase):
+    def test_a_whole_walk_in_every_game(self):
+        for mode in G.MODES:
+            for size in T.SIZES:
+                v = view(mode, size, 4); g = v.game; t = g.town; out(v); self.assertEqual(v.calls, {'walk': [False], 'azaan': [True], 'fajr': []}[mode]); self.assertEqual(v.cards, list(G.READY))
+                for k, (x, z, a) in t.deeds.items(): v._go(k, x, z, a); self.assertTrue(run(v, 200, lambda: k in g.done), (mode, size, k))
+                v._go('door', *(lambda p: (p[0], p[1]-.9))(t.at(t.door)), 0.); self.assertTrue(run(v, 200, lambda: v.asking)); v.foot(False); self.assertTrue(v.asking); self.assertEqual(v.heard[-1], 'nope'); v.foot(True); run(v, 14); self.assertEqual((v.over_, g.arrived, v.asking, v.heard[-1]), ([1], True, False, 'end')); self.assertEqual(len(g.done), g.many)
+    def test_walking_up_to_the_door_is_enough(self): v = view(); out(v); t = v.town; x, z = t.at(t.door); v.walk_to(x+.5, z-.5); self.assertTrue(run(v, 120, lambda: v.asking))
+    def test_the_azaan_is_louder_the_right_way(self):
+        for n in range(1, 8):
+            v = view('azaan', 'town', n); g = v.game; t = g.town; g.taken = list(G.READY); g.out = True; l = t.tiles((t.start, t.N-1), t.door); last = 0
+            for q in l[:-3]:
+                v.x, v.z = t.at(q); g.last = q; x, z = v._look() and v.next_tile[1]; best = math.atan2(v.x-x, v.z-z); loud = []
+                for k in range(12): v.yaw = best+k*math.pi/6; loud.append(v._look())
+                self.assertEqual(max(loud), loud[0]); self.assertLess(loud[6], loud[0]/5); self.assertGreaterEqual(loud[0], last); last = loud[0]
+    def test_the_mist_lifts(self):
+        v = view('azaan', 'big', 2); out(v); self.assertEqual(v.mist, 1.); run(v, 3); v.azaan_over(); run(v, 8); self.assertEqual((v.mist, v.misty), (0., False)); v = view('azaan', 'big', 2); out(v); run(v, V.CALL+8); self.assertEqual(v.mist, 0.); v = view('azaan', 'small', 2); v.azaan_over(); self.assertTrue(v.misty)
+    def test_help(self):
+        v = view(); v.help(); self.assertIsNotNone(v.turn); self.assertEqual(v.game.helps, 1); out(v); v.help(); self.assertEqual(v.game.helps, 2); l = v.lead[0]; self.assertLess(v.town.dist[v.town.tile(*l[-1])], v.game.left); run(v, 10); self.assertIsNone(v.lead)
+    def test_help_works_everywhere(self):
+        v = view('walk', 'big', 3); g = v.game; t = g.town; g.taken = list(G.READY); g.out = True
+        for q in t.way: q != t.square and (setattr(g, 'last', q), v.__setattr__('x', t.at(q)[0]), v.__setattr__('z', t.at(q)[1]), v.help())
+    def test_a_tap_never_leads_through_a_wall(self):
+        r = random.Random(3); v = view('walk', 'town', 6); out(v); t = v.town
+        for _ in range(250):
+            v.yaw = r.uniform(-3, 3); v.pit = r.uniform(-.5, .3); v.tap(r.uniform(-.8, .8), r.uniform(-.6, .7)); v.asking = False
+            for _ in range(200):
+                if not v.path or v.going_in is not None: break
+                v.step(.05); self.assertTrue(t.free(v.x, v.z))
+    def test_nothing_happens_behind_the_menu(self): v = view(); v.menu(); v.tap(0, -.3); v.help(); v.foot(True); run(v, 5); self.assertEqual((v.cards, v.calls), ([], []))
+    def test_the_sky_brightens_before_dawn(self): g = game('fajr'); a = g.share; g.last = g.town.door; self.assertEqual((a, g.share), (0., 1.))
+    def test_the_two_screens_together(self):
+        g = MosqueWalk(can_enter=True); saved = []; g.progressChanged.connect(saved.append); g.side._pick('fajr'); g.side._size('town'); g.side.resize(600, 1024); g.side.grab(); g.side.buttons[-1][1](); v = g.view; self.assertEqual((v.game.mode, v.game.size, g.side.page), ('fajr', 'town', 'game')); v._act('cap'); self.assertEqual(g.side.page, 'card'); g._save(); h = MosqueWalk(progress=json.loads(json.dumps(saved[-1]))); self.assertTrue(h._can_go_on()); h.play('on'); self.assertEqual((h.view.game.taken, h.view.game.town.seed), (['cap'], v.game.town.seed))
+        went = []; g.enterMosque.connect(lambda: went.append(1)); g.closed.connect(lambda: went.append(0)); g._enter(); self.assertEqual(went, [0, 1]); self.assertFalse(MosqueWalk(progress={'game': {'walk': 7}})._can_go_on())
+    def test_every_page_of_the_small_screen(self):
+        for lang in ('en', 'ar'):
+            for theme in P.THEMES:
+                for enter in (False, True):
+                    g = MosqueWalk(lang, theme, can_enter=enter); s = g.side; s.resize(600, 1024); s.show_menu(False); s.grab(); self.assertEqual(len(s.buttons), 3); s._pick('walk'); s.grab(); self.assertEqual(len(s.buttons), 5); g.play('walk', 'big'); s.grab(); s.map.grab(); q = g.view.game; self.assertEqual(len(s.buttons), 3)
+                    for k in list(G.READY)+list(T.DEEDS): s.show_card(k); s.grab(); self.assertFalse(s.pictures[k].isNull(), k)
+                    q.taken = list(G.READY); q.out = True; go(q, *q.town.at(q.town.door)); q.done = list(q.town.deeds); s.show_game(); s.grab(); s.map.grab(); self.assertEqual(s.hint(), s.words['hints']['plaza']); q.arrive(); s.show_end(); s.grab(); self.assertEqual(len(s.buttons), 7); s._turn(0, -1); s._sign(); s.grab(); self.assertEqual(q.board()[0][2], 'ZAA'); self.assertEqual(len(s.buttons), 1+enter)
+    def test_a_lent_panel_is_not_hidden(self): g = MosqueWalk(); home = QWidget(); g.side.setParent(home); g.side.show(); g.close(); self.assertFalse(g.side.isHidden())
+
+class Words(unittest.TestCase):
+    def test_every_language_is_complete(self):
+        en = read('en.json'); self.assertEqual((set(en['modes']), set(en['sizes']), set(en['items']), set(en['deeds'])), (set(G.MODES), set(T.SIZES), set(G.READY), set(T.DEEDS)))
+        def same(a, b, at):
+            self.assertEqual(type(a), type(b), at)
+            if isinstance(a, dict): self.assertEqual(set(a), set(b), at); [same(a[k], b[k], at+'/'+k) for k in a]
+            else: self.assertTrue(b.strip(), at); [self.assertEqual(k in a, k in b, at) for k in ('{n}', '{total}', '{deeds}', '{wrong}')]
+        for f in os.listdir(os.path.join(A, 'strings')): same(en, read(f), f)
+    def test_every_file_is_there(self):
+        for k in B.TEX: self.assertTrue(os.path.exists(os.path.join(B.DATA, k+'.png')), k)
+        for k in S.BACKGROUND+('pick', 'water', 'done', 'gate', 'nope', 'end'): self.assertTrue(os.path.exists(os.path.join(S.SOUNDS, k+'.mp3')), k)
+        self.assertEqual(len(B.RAW), (B.SKY[0]+B.SKY[1])*28); self.assertFalse([f for d, _, l in os.walk(A) for f in l if 'azaan' in f and f.endswith('.mp3')])
+    def test_it_takes_qt_only_from_the_mats_own_door(self):
+        for d, _, fs in os.walk(os.path.dirname(V.__file__)):
+            for f in fs:
+                if f.endswith('.py') and f != 'qt.py':
+                    with open(os.path.join(d, f), encoding='utf-8') as h:
+                        text = h.read()
+                    self.assertNotIn('from PyQt', text, f)
+                    self.assertNotIn('from PySide', text, f)
+
+if __name__ == '__main__': unittest.main()

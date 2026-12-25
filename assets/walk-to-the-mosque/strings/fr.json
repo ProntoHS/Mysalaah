@@ -1,0 +1,152 @@
+{
+ "title": "Le chemin de la mosquée",
+ "close": "Fermer",
+ "start_text": "Prépare-toi à la maison, puis trouve ton chemin dans la ville. Les rues changent à chaque fois.",
+ "hello": "Choisis une promenade sur le petit écran.",
+ "modes": {
+  "walk": {
+   "name": "La promenade",
+   "text": "Cherche le minaret et fais le bien en chemin."
+  },
+  "azaan": {
+   "name": "Suis l’azaan",
+   "text": "Il y a du brouillard. Laisse l’appel te montrer le chemin."
+  },
+  "fajr": {
+   "name": "Fajr à la lanterne",
+   "text": "Il fait nuit. Arrive avant le lever du soleil."
+  }
+ },
+ "sizes": {
+  "small": "Petite ville",
+  "town": "Ville",
+  "big": "Grande ville"
+ },
+ "how_big": "Quelle taille, la ville ?",
+ "go_on": "Continuer",
+ "new": "Nouvelle promenade",
+ "back": "Retour",
+ "start": "Commencer",
+ "best": "Meilleures promenades",
+ "no_best": "Pas encore de promenades. La tienne sera peut-être la première !",
+ "go_home": "Prépare-toi d’abord : fais le wudu, prends ton bonnet ou ton foulard et trouve ton tapis de prière.",
+ "door_open": "Tu es prêt ! La porte est ouverte.",
+ "go_out": {
+  "walk": "Cherche le grand minaret. La mosquée est à côté.",
+  "azaan": "On ne voit pas loin. Écoute ! L’azaan est plus fort quand tu regardes dans la bonne direction.",
+  "fajr": "Suis ta lanterne. Le ciel s’éclaircira à mesure que tu approches."
+ },
+ "ready": "Préparation : {n} sur {total}",
+ "count": "Bonnes actions : {n} sur {total}",
+ "this_way": "Suis les lumières.",
+ "mist_lifts": "Le brouillard se lève. Cherche le minaret !",
+ "items": {
+  "wudu": {
+   "name": "Wudu",
+   "fact": "Tu t’es lavé à la maison avant de partir. Une bonne façon de commencer la route."
+  },
+  "cap": {
+   "name": "Bonnet et foulard",
+   "fact": "Nous portons des vêtements propres et pudiques pour aller prier."
+  },
+  "mat": {
+   "name": "Tapis de prière",
+   "fact": "Tout endroit propre convient pour prier, et un tapis est un moyen facile d’en avoir un."
+  }
+ },
+ "took": {
+  "wudu": "Tu as fait le wudu.",
+  "cap": "Tu as ton bonnet ou ton foulard.",
+  "mat": "Tu as ton tapis de prière."
+ },
+ "find": {
+  "wudu": "L’eau est par ici.",
+  "cap": "Regarde au portemanteau.",
+  "mat": "Le tapis est par ici."
+ },
+ "deeds": {
+  "branch": {
+   "name": "Une branche en travers",
+   "did": "Tu as enlevé la branche du chemin.",
+   "fact": "Le Prophète ﷺ a dit qu’ôter du chemin ce qui peut nuire est une aumône.",
+   "see": "Quelque chose barre le chemin."
+  },
+  "cat": {
+   "name": "Un chat assoiffé",
+   "did": "Tu as donné de l’eau au chat.",
+   "fact": "Le Prophète ﷺ a dit qu’il y a une récompense pour la bonté envers tout être vivant.",
+   "see": "Ici, quelqu’un a soif."
+  },
+  "litter": {
+   "name": "Des déchets dans la rue",
+   "did": "Tu as mis les déchets à la poubelle.",
+   "fact": "La propreté fait partie de notre foi.",
+   "see": "Ici, la rue n’est pas propre."
+  },
+  "salaam": {
+   "name": "Un voisin",
+   "did": "Tu as donné le salam à ton voisin.",
+   "fact": "Assalamu alaykum veut dire « que la paix soit sur vous ». On répond : wa alaykum assalam.",
+   "see": "Un voisin est assis ici."
+  },
+  "oranges": {
+   "name": "Des oranges renversées",
+   "did": "Tu as ramassé les oranges.",
+   "fact": "Aider quelqu’un en difficulté est une bonne action.",
+   "see": "Quelque chose est tombé d’un panier."
+  },
+  "tap": {
+   "name": "Un robinet ouvert",
+   "did": "Tu as fermé le robinet.",
+   "fact": "Nous évitons de gaspiller l’eau, même pour le wudu.",
+   "see": "On entend l’eau couler."
+  },
+  "plant": {
+   "name": "Une plante assoiffée",
+   "did": "Tu as arrosé la plante.",
+   "fact": "Quand un oiseau, une personne ou un animal mange de ce qu’un musulman a planté, c’est une aumône.",
+   "see": "Ces fleurs ont besoin d’eau."
+  },
+  "birds": {
+   "name": "Des oiseaux affamés",
+   "did": "Tu as donné des graines aux oiseaux.",
+   "fact": "Nourrir un oiseau est une bonté, et la bonté est récompensée.",
+   "see": "Des oiseaux cherchent à manger."
+  }
+ },
+ "map": "Ta carte",
+ "map_help": "Touche une rue que tu connais pour y retourner.",
+ "look": "Indice",
+ "hints": {
+  "home": "Touche une chose qui brille pour y aller.",
+  "walk": "Le minaret dépasse toutes les maisons. On le voit mieux depuis les ponts et la place.",
+  "azaan": "Tourne lentement. Quand les barres sont pleines, tu regardes dans la bonne direction.",
+  "fajr": "Ta carte retient toutes les rues où tu es passé.",
+  "lost": "Par ici, on s’éloigne de la mosquée.",
+  "near": "Tu es tout près !",
+  "plaza": "Voilà la mosquée ! Va à la porte."
+ },
+ "loud": "Force de l’azaan",
+ "show_me": "Montre-moi le chemin",
+ "show_home": "Montre-moi où c’est",
+ "which_foot": "Tu es à la porte. Quel pied entre en premier ?",
+ "right": "Droit",
+ "left": "Gauche",
+ "other_foot": "Essaie l’autre pied. On entre dans la mosquée du pied droit.",
+ "bismillah": "Tu entres du pied droit.",
+ "end": {
+  "walk": "Tu as marché jusqu’à la mosquée !",
+  "azaan": "Tu as suivi l’appel jusqu’à la mosquée !",
+  "fajr": "Tu es arrivé à la mosquée pour le Fajr !"
+ },
+ "end_text": "Chaque pas vers la mosquée compte.",
+ "calm": "Le Prophète ﷺ nous a dit d’aller à la prière calmement, sans courir.",
+ "deeds_done": "Bonnes actions",
+ "wrong": "Mauvais détours",
+ "steps": "Pas",
+ "helped": "Aides utilisées",
+ "go_in": "Entrer dans la mosquée",
+ "sign": "Tu es au tableau ! Choisis tes lettres.",
+ "done": "Terminé",
+ "place": "Bonnes actions : {deeds}, mauvais détours : {wrong}"
+}

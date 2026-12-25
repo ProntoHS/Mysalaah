@@ -1,0 +1,251 @@
+{
+ "title": "La lumière vers la Kaaba",
+ "close": "Fermer",
+ "start_text": "Où que nous soyons, nous nous tournons vers la Kaaba pour prier. Tourne le mihrab et envoie une lumière à La Mecque.",
+ "modes": {
+  "light": {
+   "name": "Éclaire le monde",
+   "text": "Trouve la qibla depuis dix villes, proches et lointaines."
+  },
+  "where": {
+   "name": "Où suis-je ?",
+   "text": "Le mihrab regarde La Mecque. Quelle est cette ville ?"
+  },
+  "sky": {
+   "name": "Boussole perdue",
+   "text": "Trouve ta direction grâce au soleil et aux étoiles."
+  }
+ },
+ "go_on": "Continuer",
+ "new": "Nouvelle partie",
+ "more": "Un autre indice",
+ "next": "Suivant",
+ "hello": "Choisis un jeu sur le petit écran.",
+ "kaaba": "La Kaaba",
+ "makkah": "La Mecque",
+ "go": {
+  "light": "Fais glisser ton doigt pour tourner le mihrab. Puis envoie la lumière.",
+  "where": "Fais glisser pour regarder autour. Puis choisis une ville.",
+  "sky": "Regarde le ciel et l’ombre. Puis tourne le mihrab."
+ },
+ "ask": {
+  "light": "Trouve la qibla depuis {city}",
+  "where": "Quelle est cette ville ?",
+  "sky": "La qibla est au {point}. Trouve-la !"
+ },
+ "send": "Envoyer la lumière",
+ "points": {
+  "n": "Nord",
+  "ne": "Nord-est",
+  "e": "Est",
+  "se": "Sud-est",
+  "s": "Sud",
+  "sw": "Sud-ouest",
+  "w": "Ouest",
+  "nw": "Nord-ouest"
+ },
+ "points_in": {
+  "n": "nord",
+  "ne": "nord-est",
+  "e": "est",
+  "se": "sud-est",
+  "s": "sud",
+  "sw": "sud-ouest",
+  "w": "ouest",
+  "nw": "nord-ouest"
+ },
+ "spot_on": "Oui ! Droit sur la Kaaba.",
+ "right": "Oui ! La lumière a trouvé la Kaaba.",
+ "right_city": "Oui ! C’est {city}.",
+ "not_city": "Ce n’est pas {city}. Sa qibla est au {point}.",
+ "missed": "La lumière est tombée à {km} km de La Mecque.",
+ "turn": {
+  "right": "Tourne un peu à droite.",
+  "left": "Tourne un peu à gauche.",
+  "far_right": "Tourne beaucoup à droite.",
+  "far_left": "Tourne beaucoup à gauche."
+ },
+ "progress": "{n} sur {total}",
+ "look": "Indice",
+ "facing": "Tu regardes vers",
+ "qibla": "Qibla : {point}, {n}°",
+ "far": "{km} km jusqu’à La Mecque",
+ "curve": "La lumière a pris le plus court chemin sur la Terre ronde. Sur une carte plate, ce chemin paraît courbe.",
+ "hints": {
+  "light": [
+   "Trouve {city} et La Mecque sur la carte. De quel côté est-ce ?",
+   "Ici, la qibla est au {point}.",
+   "Tourne jusqu’à ce que la boussole indique environ {n}°."
+  ],
+  "round": "La Terre est ronde : le plus court chemin n’est pas toujours celui qu’on voit sur une carte plate.",
+  "where": [
+   "Le mihrab regarde au {point}. Depuis laquelle de ces villes La Mecque est-elle par là ?",
+   "Regarde les petites cartes. La Mecque est la lumière dorée.",
+   "La Mecque est à {km} km d’ici."
+  ],
+  "noon": [
+   "C’est le milieu du jour. Regarde l’ombre du bâton.",
+   "À midi ici, le soleil est au sud, donc l’ombre montre le nord.",
+   "Place-toi avec l’ombre devant toi. Tu regardes le nord."
+  ],
+  "sunrise": [
+   "Le soleil vient de se lever. Cherche-le.",
+   "Le soleil se lève à l’est.",
+   "Regarde le soleil. Le nord est à ta gauche et le sud à ta droite."
+  ],
+  "sunset": [
+   "Le soleil va se coucher. Cherche-le.",
+   "Le soleil se couche à l’ouest.",
+   "Regarde le soleil. Le nord est à ta droite et le sud à ta gauche."
+  ],
+  "star": [
+   "La nuit est claire. Une étoile reste à la même place toute la nuit.",
+   "C’est l’étoile Polaire. Les deux étoiles du bout de la Grande Casserole la montrent.",
+   "Regarde l’étoile Polaire. L’est est à ta droite et l’ouest à ta gauche."
+  ]
+ },
+ "signs": {
+  "noon": "Midi à {city}",
+  "sunrise": "Lever du soleil à {city}",
+  "sunset": "Coucher du soleil à {city}",
+  "star": "La nuit à {city}"
+ },
+ "plough": "La Grande Casserole",
+ "north_star": "L’étoile Polaire",
+ "no_compass": "Ici, la qibla est au {point}. Peux-tu la trouver sans boussole ?",
+ "end": {
+  "light": "Tu as éclairé le monde !",
+  "where": "Tu as trouvé toutes les villes !",
+  "sky": "Tu sais trouver ta direction !"
+ },
+ "end_text": "De tous les côtés de la Terre, nous nous tournons tous vers un même lieu.",
+ "stars": "Étoiles : {n} sur {total}",
+ "star_help": "Une étoile veut dire que tu as réussi du premier coup.",
+ "cities": {
+  "home": {
+   "name": "chez toi",
+   "country": "",
+   "fact": "Voici la qibla depuis là où tu vis. Quand tu voyages, elle change."
+  },
+  "madinah": {
+   "name": "Médine",
+   "country": "Arabie saoudite",
+   "fact": "Ici se trouve Masjid al-Qiblatayn, la mosquée des deux qiblas. Les musulmans priaient vers Jérusalem avant qu’on leur dise de se tourner vers la Kaaba."
+  },
+  "cairo": {
+   "name": "Le Caire",
+   "country": "Égypte",
+   "fact": "Al-Azhar, au Caire, est une mosquée et un lieu d’étude depuis plus de mille ans."
+  },
+  "baghdad": {
+   "name": "Bagdad",
+   "country": "Irak",
+   "fact": "Il y a plus de mille ans, des savants de Bagdad ont trouvé comment calculer la qibla."
+  },
+  "khartoum": {
+   "name": "Khartoum",
+   "country": "Soudan",
+   "fact": "Le Nil Bleu et le Nil Blanc se rejoignent ici. La Mecque est juste de l’autre côté de la mer Rouge."
+  },
+  "istanbul": {
+   "name": "Istanbul",
+   "country": "Turquie",
+   "fact": "La mosquée Süleymaniye se dresse sur l’une de ses collines depuis plus de 450 ans."
+  },
+  "nairobi": {
+   "name": "Nairobi",
+   "country": "Kenya",
+   "fact": "D’ici, la qibla est presque plein nord."
+  },
+  "zanzibar": {
+   "name": "Zanzibar",
+   "country": "Tanzanie",
+   "fact": "Depuis cette île de l’océan Indien, La Mecque est presque exactement au nord."
+  },
+  "samarkand": {
+   "name": "Samarcande",
+   "country": "Ouzbékistan",
+   "fact": "Il y a environ 600 ans, Ulugh Beg a construit ici un grand observatoire pour étudier les étoiles."
+  },
+  "lahore": {
+   "name": "Lahore",
+   "country": "Pakistan",
+   "fact": "La cour de la mosquée Badshahi peut accueillir des dizaines de milliers de personnes."
+  },
+  "delhi": {
+   "name": "Delhi",
+   "country": "Inde",
+   "fact": "La Jama Masjid a été bâtie pour Shah Jahan, qui a aussi fait construire le Taj Mahal."
+  },
+  "sarajevo": {
+   "name": "Sarajevo",
+   "country": "Bosnie-Herzégovine",
+   "fact": "La mosquée Gazi Husrev-beg est là depuis près de 500 ans."
+  },
+  "cordoba": {
+   "name": "Cordoue",
+   "country": "Espagne",
+   "fact": "Le mihrab de sa Grande Mosquée est célèbre pour ses mosaïques dorées."
+  },
+  "fez": {
+   "name": "Fès",
+   "country": "Maroc",
+   "fact": "La mosquée Qarawiyyin aurait été fondée par une femme, Fatima al-Fihri, en l’an 859."
+  },
+  "london": {
+   "name": "Londres",
+   "country": "Royaume-Uni",
+   "fact": "Depuis la Grande-Bretagne, la qibla est au sud-est."
+  },
+  "dhaka": {
+   "name": "Dacca",
+   "country": "Bangladesh",
+   "fact": "Dacca est souvent appelée la ville des mosquées."
+  },
+  "timbuktu": {
+   "name": "Tombouctou",
+   "country": "Mali",
+   "fact": "Ses mosquées sont en terre et des milliers de vieux livres écrits à la main y sont gardés."
+  },
+  "capetown": {
+   "name": "Le Cap",
+   "country": "Afrique du Sud",
+   "fact": "La lumière traverse presque toute la longueur de l’Afrique."
+  },
+  "xian": {
+   "name": "Xi’an",
+   "country": "Chine",
+   "fact": "Sa Grande Mosquée est bâtie comme un jardin chinois, avec des cours et des pavillons de bois."
+  },
+  "jakarta": {
+   "name": "Jakarta",
+   "country": "Indonésie",
+   "fact": "L’Indonésie compte plus de musulmans que presque tout autre pays. Depuis Jakarta, la qibla est au nord-ouest."
+  },
+  "tokyo": {
+   "name": "Tokyo",
+   "country": "Japon",
+   "fact": "Sur une carte plate, La Mecque semble à l’ouest. Le plus court chemin part en réalité vers le nord-ouest."
+  },
+  "newyork": {
+   "name": "New York",
+   "country": "États-Unis",
+   "fact": "Sur une carte plate, La Mecque semble à l’est. Le plus court chemin part en réalité vers le nord-est."
+  },
+  "losangeles": {
+   "name": "Los Angeles",
+   "country": "États-Unis",
+   "fact": "Le plus court chemin vers La Mecque part au nord, par le bord de l’Arctique."
+  },
+  "saopaulo": {
+   "name": "São Paulo",
+   "country": "Brésil",
+   "fact": "La lumière traverse l’océan Atlantique, puis toute l’Afrique."
+  },
+  "sydney": {
+   "name": "Sydney",
+   "country": "Australie",
+   "fact": "La lumière traverse l’Australie et tout l’océan Indien."
+  }
+ }
+}

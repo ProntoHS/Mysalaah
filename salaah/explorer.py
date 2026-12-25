@@ -1,7 +1,8 @@
-"""The six 3D games: Mosque Explorer (3.34); Umrah Explorer, Hajj Explorer and Build upon Five
-(3.35); Time Keeper and the Bridge of Salaah (3.36).
+"""The nine 3D games: Mosque Explorer (3.34); Umrah Explorer, Hajj Explorer and Build upon Five
+(3.35); Time Keeper and the Bridge of Salaah (3.36); Living Jigsaws, Light to the Ka'bah and the
+Walk to the Mosque (3.37).
 
-Each game itself is a package (salaah/mosque_explorer/ and the five beside it) that knows nothing
+Each game itself is a package (salaah/mosque_explorer/ and the eight beside it) that knows nothing
 about this app. Everything that joins them is here: what each is told when it opens, and every way
 the mat takes the screens back.
 
@@ -27,6 +28,19 @@ FIRST_FRAME_MS = 8000
 CLOCKS = ("fajr", "dhuhr", "asr", "maghrib", "isha", "dhuhr")
 
 
+#: The mat's own paintings, for Living Jigsaws: the file in assets/children/ and its title's key.
+#: ADD ONLY AT THE END. A saved puzzle remembers its painting by number.
+PAINTINGS = (
+    ("kaaba-jigsaw.png", "journey_jigsaw.kaaba"),
+    ("journey-jigsaw.png", "journey_jigsaw.journey"),
+    ("ramadan-iftar-jigsaw.png", "journey_jigsaw.ramadan_iftar"),
+    ("eid-prayer-jigsaw.png", "journey_jigsaw.eid_prayer"),
+    ("quran-rehal-jigsaw.png", "journey_jigsaw.quran_rehal"),
+    ("mosque-fountain-jigsaw.png", "journey_jigsaw.mosque_fountain"),
+    ("quran-arches-jigsaw.png", "journey_jigsaw.quran_arches"),
+    ("iftar-courtyard-jigsaw.png", "journey_jigsaw.iftar_courtyard"),
+)
+
 #: Build upon Five sounds no azaan of its own this close to a real one, either side.
 NEAR_A_PRAYER = timedelta(minutes=2)
 
@@ -49,6 +63,7 @@ class Explorer(QtCore.QObject):
         self.win = window
         self.game = None
         self.is_open = False
+        self.back_to = None        # set once, when another game led here (3.37)
         self.blank = None          # what stands where the Knowledge menu was, so its film stops
         self.watch = QtCore.QTimer(self)
         self.watch.setSingleShot(True)
@@ -168,9 +183,10 @@ class Explorer(QtCore.QObject):
         if win.side is not None:
             win.side.show_idle()
         # Back to the menu it was opened from, unless something else has already moved on.
+        back, self.back_to = self.back_to or self.menu(), None
         if self.blank is not None and win.corner_screen.currentWidget() is self.blank \
-                and self.menu() is not None:
-            win.corner_screen.setCurrentWidget(self.menu())
+                and back is not None:
+            win.corner_screen.setCurrentWidget(back)
         win.stir()
 
     def _keep(self, progress: dict) -> None:
@@ -211,8 +227,8 @@ class BuildUponFive(Umrah):
     def level(self) -> int:
         return super().level() if self.win.settings.game_sounds else 0
 
-    def may_call(self) -> bool:
-        """Not the end-of-game azaan within two minutes of a real one, either side."""
+    def may_call(self, near: timedelta = NEAR_A_PRAYER) -> bool:
+        """Not an azaan of a game's own this close to a real one, either side."""
         now = datetime.now()
         for day in (-1, 0, 1):
             times = self.win.prayer_times(now + timedelta(days=day))
@@ -220,7 +236,7 @@ class BuildUponFive(Umrah):
                 at = times.get(name)
                 if at is None:
                     continue
-                if abs(datetime.combine(now.date() + timedelta(days=day), at) - now) <= NEAR_A_PRAYER:
+                if abs(datetime.combine(now.date() + timedelta(days=day), at) - now) <= near:
                     return False
         return True
 
@@ -288,7 +304,110 @@ class Bridge(BuildUponFive):
         game.view.set_who(self.win.settings.figure)
 
 
+class Jigsaws(BuildUponFive):
+    """Living Jigsaws (3.37). It has no azaan. The mat's own eight paintings are among its puzzles."""
+    PACKAGE, GAME, KEPT, NAME = "living_jigsaws", "LivingJigsaws", "living_jigsaws", "living jigsaws"
+
+    def paintings(self) -> list:
+        """(file, title), ALWAYS IN THE SAME ORDER: a saved puzzle remembers its painting by
+        number. An Arabic mat reads this game in English, so the titles are English there too."""
+        lang = self.words_language()
+        packs = self.win.packs
+        english = self.win.english
+        words = packs.get(lang, english)
+        return [(str(self.win.assets / "children" / name), words.t(key, english))
+                for name, key in PAINTINGS]
+
+    def _make(self, pack, lang: str, font: str):
+        self.made_in = lang
+        game = getattr(pack, self.GAME)(lang, theme.mode(), font, progress=self.kept(),
+                                        paintings=self.paintings(), parent=self)
+        game.closed.connect(self._closed)
+        game.view.broke.connect(self._broke)
+        game.progressChanged.connect(self._keep)
+        return game
+
+    def _again(self, game) -> None:
+        pass
+
+    def open(self) -> None:
+        # The paintings' titles are given when the game is made, so a new language means a new one.
+        if self.game is not None and not self.is_open and self.made_in != self.words_language():
+            self.game.deleteLater()
+            self.game = None
+        super().open()
+
+
+class KaabaLight(BuildUponFive):
+    """Light to the Ka'bah (3.37). It is told where the mat is. The first line of the azaan is its
+    ending, held back near a real one."""
+    PACKAGE, GAME, KEPT, NAME = "kaaba_light", "KaabaLight", "kaaba_light", "light to the kaaba"
+
+    def home(self):
+        settings = self.win.settings
+        return settings.latitude, settings.longitude, settings.place or ""
+
+    def _make(self, pack, lang: str, font: str):
+        # HOME BEFORE PROGRESS, which the game's own constructor sees to: a saved game can
+        # include the user's town.
+        game = getattr(pack, self.GAME)(lang, theme.mode(), font, progress=self.kept(),
+                                        azaan=self.azaan(), home=self.home(), parent=self)
+        game.closed.connect(self._closed)
+        game.view.broke.connect(self._broke)
+        game.progressChanged.connect(self._keep)
+        self._hold_back(game.sound)
+        return game
+
+    def _hold_back(self, sound):
+        """Asked at the moment of the call, not when the game was opened."""
+        real = sound.begin_azaan
+
+        def begin(*whole):
+            sound.azaan = self.azaan() if self.may_call() else None
+            return real(*whole)
+
+        sound.begin_azaan = begin
+        return real, begin
+
+    def _again(self, game) -> None:
+        game.set_home(*self.home())
+
+
+class Walk(KaabaLight):
+    """The Walk to the Mosque (3.37). Its azaan is held back for five minutes either side of a real
+    one, which is what its brief asks, and its last page can lead on into Mosque Explorer."""
+    PACKAGE, GAME, KEPT, NAME = "mosque_walk", "MosqueWalk", "mosque_walk", "walk to the mosque"
+    CLEAR_OF_A_PRAYER = timedelta(minutes=5)
+
+    def may_call(self, near: timedelta = None) -> bool:
+        return super().may_call(near or self.CLEAR_OF_A_PRAYER)
+
+    def _make(self, pack, lang: str, font: str):
+        game = getattr(pack, self.GAME)(lang, theme.mode(), font, progress=self.kept(),
+                                        azaan=self.azaan(), can_enter=True, parent=self)
+        game.closed.connect(self._closed)
+        game.view.broke.connect(self._broke)
+        game.progressChanged.connect(self._keep)
+        game.enterMosque.connect(self._go_inside)
+        real, begin = self._hold_back(game.sound)
+        # The view's signal was tied to the sound's own method when the game was made.
+        game.view.called.disconnect(real)
+        game.view.called.connect(begin)
+        return game
+
+    def _again(self, game) -> None:
+        pass
+
+    def _go_inside(self) -> None:
+        """'Go inside the mosque'. The walk has closed itself; its Close comes back here."""
+        self.win.open_a_walk("explorer")
+        inside = self.win.walks.get("explorer")
+        if inside is not None and inside.is_open:
+            inside.back_to = self.menu()
+
+
 #: The tile that opens each, by the name the menu gives it. "pillars" is the box the old Five
 #: Pillars game had on the children's menu.
 BY_TILE = {"explorer": Explorer, "umrahexplorer": Umrah, "hajjexplorer": Hajj, "pillars": BuildUponFive,
-           "timekeeper": TimeKeeper, "bridge": Bridge}
+           "timekeeper": TimeKeeper, "bridge": Bridge,
+           "jigsaw": Jigsaws, "qiblaquest": KaabaLight, "mosque": Walk}

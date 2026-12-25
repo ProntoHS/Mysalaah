@@ -1,0 +1,129 @@
+{
+ "title": "Living Jigsaws",
+ "close": "Close",
+ "start_text": "Every piece is cut from a picture that moves. Put it together, and step inside.",
+ "hello": "Choose a puzzle on the small screen.",
+ "modes": {
+  "living": {
+   "name": "Living picture",
+   "text": "A moving picture. Finish it and go in."
+  },
+  "pattern": {
+   "name": "Pattern puzzle",
+   "text": "A new tile pattern every time."
+  },
+  "day": {
+   "name": "Day and night",
+   "text": "The day goes by as you build."
+  }
+ },
+ "go_on": "Carry on",
+ "new": "New puzzle",
+ "back": "Back",
+ "start": "Start",
+ "choose": "Choose a picture",
+ "moving": "Moving",
+ "painted": "Painted",
+ "how_many": "How many pieces?",
+ "turned": "Turned pieces",
+ "turned_text": "Some pieces need turning first.",
+ "on": "On",
+ "off": "Off",
+ "another": "Another pattern",
+ "go": "Lift a piece off the shelf and put it in its place.",
+ "go_turned": "Lift a piece off the shelf. Tap a chosen piece to turn it.",
+ "edges": "Edges first",
+ "turn": "Turn",
+ "choose_first": "Tap a piece first.",
+ "here": "It goes here.",
+ "here_turned": "It goes here. Turn it first.",
+ "where": "Show me where it goes",
+ "progress": "{n} of {total} pieces",
+ "tip": "Hint",
+ "tips": [
+  "Start with the edges. They have a straight side.",
+  "Look for pieces with the same colours, and put them together on the table.",
+  "Tap a piece and then tap its place, or slide it there.",
+  "Stuck? Choose a piece and tap “Show me where it goes”."
+ ],
+ "end": "The picture has come alive!",
+ "end_still": "You finished the picture!",
+ "end_text": "Slide your finger to look around.",
+ "alone": "You did it all by yourself!",
+ "helped": "You asked for help {n} times.",
+ "helped_once": "You asked for help once.",
+ "scenes": {
+  "haram": {
+   "name": "The Ka‘bah",
+   "facts": [
+    "Muslims all over the world face the Ka‘bah when they pray.",
+    "Prophet Ibrahim and his son Isma‘il, peace be upon them, raised the walls of the Ka‘bah.",
+    "The black cover of the Ka‘bah is called the kiswah.",
+    "Pilgrims walk round the Ka‘bah seven times. This is called tawaf."
+   ]
+  },
+  "mosque": {
+   "name": "The mosque garden",
+   "facts": [
+    "The dome helps the voice of the imam to carry through the hall.",
+    "The call to prayer used to be given from the top of the minaret. Now it comes from loudspeakers.",
+    "Many old mosques have a fountain where people made wudu.",
+    "We step into a mosque with the right foot first."
+   ]
+  },
+  "harbour": {
+   "name": "The harbour at sunset",
+   "facts": [
+    "Maghrib begins as soon as the sun has set.",
+    "Sailors used to find their way across the sea by the stars.",
+    "Ibn Battuta set out for Hajj when he was twenty-one, and went on travelling for almost thirty years.",
+    "Isha begins when the last light has gone from the sky."
+   ]
+  },
+  "arafah": {
+   "name": "The plain of Arafah",
+   "facts": [
+    "Pilgrims come to Arafah on the ninth day of Dhul-Hijjah.",
+    "The hill is called Jabal al-Rahmah, the Mount of Mercy.",
+    "Pilgrims stay here in prayer and du‘a until the sun has set.",
+    "The Prophet ﷺ gave his Farewell Sermon here."
+   ]
+  },
+  "bridge": {
+   "name": "The bridge to the mosque",
+   "facts": [
+    "There are five prayers every day.",
+    "The five prayers have seventeen fard rak‘ahs altogether.",
+    "There is a reward for every step on the way to the mosque.",
+    "Praying together is better than praying alone."
+   ]
+  },
+  "earth": {
+   "name": "One direction",
+   "facts": [
+    "From every side of the Earth, Muslims turn to the same place.",
+    "About one person in every four in the world is Muslim.",
+    "More Muslims live in Asia than anywhere else.",
+    "The Earth is round, so the shortest way to Makkah can be a surprise."
+   ]
+  },
+  "pattern": {
+   "name": "A pattern of stars",
+   "facts": [
+    "Patterns like this one decorate mosques all over the world.",
+    "They were made with only a ruler and a pair of compasses.",
+    "Most of them begin with a circle, shared into equal parts.",
+    "A pattern like this could go on for ever."
+   ]
+  },
+  "painting": {
+   "name": "A painting",
+   "facts": [
+    "A quarter done!",
+    "Half done!",
+    "Nearly there!",
+    "Every piece is in its place."
+   ]
+  }
+ }
+}

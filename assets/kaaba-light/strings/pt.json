@@ -1,0 +1,251 @@
+{
+ "title": "Luz para a Caaba",
+ "close": "Fechar",
+ "start_text": "Onde quer que estejamos, nos voltamos para a Caaba para rezar. Gire o mihrab e envie uma luz a Meca.",
+ "modes": {
+  "light": {
+   "name": "Ilumine o mundo",
+   "text": "Ache a qibla a partir de dez cidades, perto e longe."
+  },
+  "where": {
+   "name": "Onde estou?",
+   "text": "O mihrab aponta para Meca. Que cidade é esta?"
+  },
+  "sky": {
+   "name": "Bússola perdida",
+   "text": "Ache o caminho pelo sol e pelas estrelas."
+  }
+ },
+ "go_on": "Continuar",
+ "new": "Novo jogo",
+ "more": "Outra dica",
+ "next": "Próximo",
+ "hello": "Escolha um jogo na tela pequena.",
+ "kaaba": "A Caaba",
+ "makkah": "Meca",
+ "go": {
+  "light": "Deslize o dedo para girar o mihrab. Depois envie a luz.",
+  "where": "Deslize para olhar em volta. Depois escolha uma cidade.",
+  "sky": "Olhe o céu e a sombra. Depois gire o mihrab."
+ },
+ "ask": {
+  "light": "Vire-se para a qibla em {city}",
+  "where": "Que cidade é esta?",
+  "sky": "A qibla fica a {point}. Ache!"
+ },
+ "send": "Enviar a luz",
+ "points": {
+  "n": "Norte",
+  "ne": "Nordeste",
+  "e": "Leste",
+  "se": "Sudeste",
+  "s": "Sul",
+  "sw": "Sudoeste",
+  "w": "Oeste",
+  "nw": "Noroeste"
+ },
+ "points_in": {
+  "n": "norte",
+  "ne": "nordeste",
+  "e": "leste",
+  "se": "sudeste",
+  "s": "sul",
+  "sw": "sudoeste",
+  "w": "oeste",
+  "nw": "noroeste"
+ },
+ "spot_on": "Sim! Direto na Caaba.",
+ "right": "Sim! A luz achou a Caaba.",
+ "right_city": "Sim! Esta é {city}.",
+ "not_city": "Não é {city}. A qibla de lá fica a {point}.",
+ "missed": "A luz caiu a {km} km de Meca.",
+ "turn": {
+  "right": "Vire um pouco para a direita.",
+  "left": "Vire um pouco para a esquerda.",
+  "far_right": "Vire bastante para a direita.",
+  "far_left": "Vire bastante para a esquerda."
+ },
+ "progress": "{n} de {total}",
+ "look": "Dica",
+ "facing": "Você está virado para",
+ "qibla": "Qibla: {point}, {n}°",
+ "far": "{km} km até Meca",
+ "curve": "A luz fez o caminho mais curto sobre a Terra redonda. Num mapa plano, esse caminho parece curvo.",
+ "hints": {
+  "light": [
+   "Ache {city} e Meca no mapa. Para que lado fica?",
+   "Aqui a qibla fica a {point}.",
+   "Gire até a bússola marcar cerca de {n}°."
+  ],
+  "round": "A Terra é redonda, por isso o caminho mais curto pode não ser o que parece num mapa plano.",
+  "where": [
+   "O mihrab aponta para {point}. De qual destas cidades Meca fica nessa direção?",
+   "Olhe os mapas pequenos. Meca é a luz dourada.",
+   "Meca fica a {km} km daqui."
+  ],
+  "noon": [
+   "É meio-dia. Olhe a sombra da vara.",
+   "Ao meio-dia aqui o sol está ao sul, então a sombra aponta para o norte.",
+   "Fique com a sombra à sua frente. Você está virado para o norte."
+  ],
+  "sunrise": [
+   "O sol acabou de nascer. Procure por ele.",
+   "O sol nasce no leste.",
+   "Olhe para o sol. O norte está à sua esquerda e o sul à sua direita."
+  ],
+  "sunset": [
+   "O sol vai se pôr. Procure por ele.",
+   "O sol se põe no oeste.",
+   "Olhe para o sol. O norte está à sua direita e o sul à sua esquerda."
+  ],
+  "star": [
+   "É uma noite clara. Uma estrela fica no mesmo lugar a noite inteira.",
+   "É a Estrela Polar. As duas estrelas da ponta da Ursa Maior apontam para ela.",
+   "Olhe para a Estrela Polar. O leste está à sua direita e o oeste à sua esquerda."
+  ]
+ },
+ "signs": {
+  "noon": "Meio-dia em {city}",
+  "sunrise": "Nascer do sol em {city}",
+  "sunset": "Pôr do sol em {city}",
+  "star": "Noite em {city}"
+ },
+ "plough": "A Ursa Maior",
+ "north_star": "A Estrela Polar",
+ "no_compass": "Aqui a qibla fica a {point}. Consegue achar sem bússola?",
+ "end": {
+  "light": "Você iluminou o mundo!",
+  "where": "Você achou todas as cidades!",
+  "sky": "Você sabe achar o caminho!"
+ },
+ "end_text": "De todos os lados da Terra, todos nos voltamos para um só lugar.",
+ "stars": "Estrelas: {n} de {total}",
+ "star_help": "Uma estrela quer dizer que você acertou de primeira.",
+ "cities": {
+  "home": {
+   "name": "casa",
+   "country": "",
+   "fact": "Esta é a qibla de onde você mora. Quando você viaja, ela muda."
+  },
+  "madinah": {
+   "name": "Medina",
+   "country": "Arábia Saudita",
+   "fact": "Aqui fica a Masjid al-Qiblatayn, a mesquita das duas qiblas. Os muçulmanos rezavam para Jerusalém antes de receberem a ordem de se voltar para a Caaba."
+  },
+  "cairo": {
+   "name": "Cairo",
+   "country": "Egito",
+   "fact": "Al-Azhar, no Cairo, é mesquita e lugar de estudo há mais de mil anos."
+  },
+  "baghdad": {
+   "name": "Bagdá",
+   "country": "Iraque",
+   "fact": "Há mais de mil anos, sábios de Bagdá descobriram como calcular a qibla."
+  },
+  "khartoum": {
+   "name": "Cartum",
+   "country": "Sudão",
+   "fact": "O Nilo Azul e o Nilo Branco se encontram aqui. Meca fica logo depois do Mar Vermelho."
+  },
+  "istanbul": {
+   "name": "Istambul",
+   "country": "Turquia",
+   "fact": "A mesquita de Süleymaniye está numa de suas colinas há mais de 450 anos."
+  },
+  "nairobi": {
+   "name": "Nairóbi",
+   "country": "Quênia",
+   "fact": "Daqui a qibla fica quase exatamente ao norte."
+  },
+  "zanzibar": {
+   "name": "Zanzibar",
+   "country": "Tanzânia",
+   "fact": "Desta ilha no Oceano Índico, Meca fica quase exatamente ao norte."
+  },
+  "samarkand": {
+   "name": "Samarcanda",
+   "country": "Uzbequistão",
+   "fact": "Há uns 600 anos, Ulugh Beg construiu aqui um grande observatório para estudar as estrelas."
+  },
+  "lahore": {
+   "name": "Lahore",
+   "country": "Paquistão",
+   "fact": "No pátio da mesquita Badshahi cabem dezenas de milhares de pessoas."
+  },
+  "delhi": {
+   "name": "Délhi",
+   "country": "Índia",
+   "fact": "A Jama Masjid foi construída para Shah Jahan, que também construiu o Taj Mahal."
+  },
+  "sarajevo": {
+   "name": "Sarajevo",
+   "country": "Bósnia e Herzegovina",
+   "fact": "A mesquita Gazi Husrev-beg está aqui há quase 500 anos."
+  },
+  "cordoba": {
+   "name": "Córdoba",
+   "country": "Espanha",
+   "fact": "O mihrab da sua Grande Mesquita é famoso pelos mosaicos dourados."
+  },
+  "fez": {
+   "name": "Fez",
+   "country": "Marrocos",
+   "fact": "Diz-se que a mesquita Qarawiyyin foi fundada por uma mulher, Fatima al-Fihri, no ano 859."
+  },
+  "london": {
+   "name": "Londres",
+   "country": "Reino Unido",
+   "fact": "Da Grã-Bretanha a qibla fica a sudeste."
+  },
+  "dhaka": {
+   "name": "Daca",
+   "country": "Bangladesh",
+   "fact": "Daca é muitas vezes chamada de cidade das mesquitas."
+  },
+  "timbuktu": {
+   "name": "Timbuktu",
+   "country": "Mali",
+   "fact": "Suas mesquitas são de barro, e milhares de livros antigos escritos à mão são guardados aqui."
+  },
+  "capetown": {
+   "name": "Cidade do Cabo",
+   "country": "África do Sul",
+   "fact": "A luz atravessa quase todo o comprimento da África."
+  },
+  "xian": {
+   "name": "Xi’an",
+   "country": "China",
+   "fact": "A sua Grande Mesquita é feita como um jardim chinês, com pátios e pavilhões de madeira."
+  },
+  "jakarta": {
+   "name": "Jacarta",
+   "country": "Indonésia",
+   "fact": "A Indonésia tem mais muçulmanos que quase qualquer outro país. De Jacarta a qibla fica a noroeste."
+  },
+  "tokyo": {
+   "name": "Tóquio",
+   "country": "Japão",
+   "fact": "Num mapa plano Meca parece ficar a oeste. O caminho mais curto na verdade sai para noroeste."
+  },
+  "newyork": {
+   "name": "Nova York",
+   "country": "Estados Unidos",
+   "fact": "Num mapa plano Meca parece ficar a leste. O caminho mais curto na verdade sai para nordeste."
+  },
+  "losangeles": {
+   "name": "Los Angeles",
+   "country": "Estados Unidos",
+   "fact": "O caminho mais curto até Meca vai para o norte, pela beira do Ártico."
+  },
+  "saopaulo": {
+   "name": "São Paulo",
+   "country": "Brasil",
+   "fact": "A luz cruza o Oceano Atlântico e depois toda a África."
+  },
+  "sydney": {
+   "name": "Sydney",
+   "country": "Austrália",
+   "fact": "A luz cruza a Austrália e todo o Oceano Índico."
+  }
+ }
+}

@@ -3,8 +3,6 @@
 
   assets/children/kaaba-jigsaw.png   from kaaba-puzzle.svg, inverted and cropped to the
                                      building, so none of the nine pieces is an empty square
-  assets/children/qibla-quest.png    from the world map's own vector geometry in the
-                                     prototype's index.html, inverted -- NOT a screenshot
 
 Both are checked against what the games' own notes require: PNG, no words baked in, white
 background, under 2 MB.
@@ -53,28 +51,6 @@ def kaaba(side: int = 900) -> QtGui.QImage:
     return cut.copy((cut.width() - n) // 2, (cut.height() - n) // 2, n, n)
 
 
-def map_png(width: int = 1600) -> QtGui.QImage:
-    html = PROTO.read_text(encoding="utf-8")
-    svg = re.search(r'<svg id="world-map".*?</svg>', html, re.S).group(0)
-    box = re.search(r'viewBox="([^"]*)"', svg).group(1)
-    vw, vh = (float(v) for v in box.split()[2:4])
-    inner = re.search(r'<g class="continents"[^>]*>(.*?)</g>', svg, re.S).group(1)
-    paths = re.findall(r'<path[^>]*\bd="([^"]+)"', inner)
-    # Only the land. The route line, the YOU and MAKKAH labels and the markers are drawn by
-    # the game at run time, and words must not be baked into the picture.
-    land = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}">'
-            + "".join(f'<path d="{d}" fill="#ffffff"/>' for d in paths) + "</svg>")
-    r = QtSvg.QSvgRenderer(QtCore.QByteArray(land.encode()))
-    h = int(width * vh / vw)
-    img = QtGui.QImage(width, h, QtGui.QImage.Format_RGB32)
-    img.fill(QtGui.QColor("black"))
-    p = QtGui.QPainter(img)
-    p.setRenderHint(QtGui.QPainter.Antialiasing, True)
-    r.render(p)
-    p.end()
-    return inverted(img)
-
-
 def check(path: Path, img: QtGui.QImage) -> None:
     size = path.stat().st_size
     corner = QtGui.qGray(img.pixel(1, 1))
@@ -88,12 +64,11 @@ def check(path: Path, img: QtGui.QImage) -> None:
 def main() -> int:
     app = QApplication(sys.argv[:1])                                   # noqa: F841
     OUT.mkdir(parents=True, exist_ok=True)
-    k, m = kaaba(), map_png()
-    for name, img in (("kaaba-jigsaw.png", k), ("qibla-quest.png", m)):
+    for name, img in (("kaaba-jigsaw.png", kaaba()),):
         path = OUT / name
         img.save(str(path), "PNG")
         check(path, img)
-    print("\n  both pass: PNG, white background, no words baked in, well under 2 MB")
+    print("\n  passes: PNG, white background, no words baked in, well under 2 MB")
     return 0
 
 

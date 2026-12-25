@@ -1,0 +1,152 @@
+{
+ "title": "The Walk to the Mosque",
+ "close": "Close",
+ "start_text": "Get ready at home, then find your way through the town. The streets are different every time.",
+ "hello": "Choose a walk on the small screen.",
+ "modes": {
+  "walk": {
+   "name": "The walk",
+   "text": "Look for the minaret, and do good on the way."
+  },
+  "azaan": {
+   "name": "Follow the azaan",
+   "text": "It is misty. Let the call show you the way."
+  },
+  "fajr": {
+   "name": "Fajr by lantern",
+   "text": "It is dark. Get there before the sun comes up."
+  }
+ },
+ "sizes": {
+  "small": "Small town",
+  "town": "Town",
+  "big": "Big town"
+ },
+ "how_big": "How big is the town?",
+ "go_on": "Carry on",
+ "new": "New walk",
+ "back": "Back",
+ "start": "Start",
+ "best": "Best walks",
+ "no_best": "No walks yet. Yours could be the first!",
+ "go_home": "Get ready first: make wudu, take your cap or scarf, and find your prayer mat.",
+ "door_open": "You are ready! The door is open.",
+ "go_out": {
+  "walk": "Look up for the tall minaret. The mosque is beside it.",
+  "azaan": "You cannot see far. Listen! The azaan is louder when you face the way to go.",
+  "fajr": "Follow your lantern. The sky will get lighter as you come near."
+ },
+ "ready": "Getting ready: {n} of {total}",
+ "count": "Good deeds: {n} of {total}",
+ "this_way": "Follow the lights.",
+ "mist_lifts": "The mist is lifting. Look for the minaret!",
+ "items": {
+  "wudu": {
+   "name": "Wudu",
+   "fact": "You washed at home before setting out. A good way to begin the walk."
+  },
+  "cap": {
+   "name": "Cap and scarf",
+   "fact": "We wear clean, modest clothes when we go to pray."
+  },
+  "mat": {
+   "name": "Prayer mat",
+   "fact": "Any clean place will do for prayer, and a mat is an easy way to have one."
+  }
+ },
+ "took": {
+  "wudu": "You have made wudu.",
+  "cap": "You have your cap or scarf.",
+  "mat": "You have your prayer mat."
+ },
+ "find": {
+  "wudu": "The water is over here.",
+  "cap": "Look on the pegs.",
+  "mat": "The mat is over here."
+ },
+ "deeds": {
+  "branch": {
+   "name": "A branch in the way",
+   "did": "You moved the branch out of the way.",
+   "fact": "The Prophet ﷺ said that taking something harmful off the path is charity.",
+   "see": "Something is lying in the way."
+  },
+  "cat": {
+   "name": "A thirsty cat",
+   "did": "You gave the cat some water.",
+   "fact": "The Prophet ﷺ said there is a reward for kindness to every living thing.",
+   "see": "Someone here is thirsty."
+  },
+  "litter": {
+   "name": "Rubbish in the street",
+   "did": "You put the rubbish in the bin.",
+   "fact": "Keeping things clean is part of our faith.",
+   "see": "The street is not clean here."
+  },
+  "salaam": {
+   "name": "A neighbour",
+   "did": "You gave your neighbour salaam.",
+   "fact": "Assalamu alaykum means “peace be upon you”. We answer: wa alaykum assalam.",
+   "see": "A neighbour is sitting here."
+  },
+  "oranges": {
+   "name": "Spilled oranges",
+   "did": "You picked up the oranges.",
+   "fact": "Helping someone who is in difficulty is a good deed.",
+   "see": "Something has fallen out of a basket."
+  },
+  "tap": {
+   "name": "A running tap",
+   "did": "You turned off the tap.",
+   "fact": "We try not to waste water, even when we make wudu.",
+   "see": "You can hear water running."
+  },
+  "plant": {
+   "name": "A dry plant",
+   "did": "You watered the plant.",
+   "fact": "When a bird, a person or an animal eats from something a Muslim planted, it counts as charity.",
+   "see": "These flowers need some water."
+  },
+  "birds": {
+   "name": "Hungry birds",
+   "did": "You gave the birds some seeds.",
+   "fact": "Feeding a bird is a kindness, and kindness is rewarded.",
+   "see": "Some birds are looking for food."
+  }
+ },
+ "map": "Your map",
+ "map_help": "Tap a street you know to go back there.",
+ "look": "Hint",
+ "hints": {
+  "home": "Tap a glowing thing to go to it.",
+  "walk": "The minaret is taller than any house. You can see it best from the bridges and the square.",
+  "azaan": "Turn round slowly. When the bars are full, you are facing the way to go.",
+  "fajr": "Your map remembers every street you have walked in.",
+  "lost": "This way leads further from the mosque.",
+  "near": "You are very close now!",
+  "plaza": "There is the mosque! Go to the door."
+ },
+ "loud": "How loud the azaan is",
+ "show_me": "Show me the way",
+ "show_home": "Show me where it is",
+ "which_foot": "You are at the door. Which foot goes in first?",
+ "right": "Right",
+ "left": "Left",
+ "other_foot": "Try the other foot. We go into the mosque with the right foot first.",
+ "bismillah": "You step inside with your right foot.",
+ "end": {
+  "walk": "You walked all the way to the mosque!",
+  "azaan": "You followed the call to the mosque!",
+  "fajr": "You reached the mosque for Fajr!"
+ },
+ "end_text": "Every step on the way to the mosque counts.",
+ "calm": "The Prophet ﷺ told us to walk to the prayer calmly, and not to run.",
+ "deeds_done": "Good deeds",
+ "wrong": "Wrong turnings",
+ "steps": "Steps",
+ "helped": "Help used",
+ "go_in": "Go inside the mosque",
+ "sign": "You are on the board! Choose your letters.",
+ "done": "Done",
+ "place": "Good deeds: {deeds}, wrong turnings: {wrong}"
+}

@@ -1,0 +1,251 @@
+{
+ "title": "Luz hacia la Kaaba",
+ "close": "Cerrar",
+ "start_text": "Estemos donde estemos, nos orientamos hacia la Kaaba al rezar. Gira el mihrab y envía una luz a La Meca.",
+ "modes": {
+  "light": {
+   "name": "Ilumina el mundo",
+   "text": "Encuentra la alquibla desde diez ciudades, cercanas y lejanas."
+  },
+  "where": {
+   "name": "¿Dónde estoy?",
+   "text": "El mihrab mira a La Meca. ¿Qué ciudad es esta?"
+  },
+  "sky": {
+   "name": "Brújula perdida",
+   "text": "Encuentra el camino por el sol y las estrellas."
+  }
+ },
+ "go_on": "Continuar",
+ "new": "Nueva partida",
+ "more": "Otra pista",
+ "next": "Siguiente",
+ "hello": "Elige un juego en la pantalla pequeña.",
+ "kaaba": "La Kaaba",
+ "makkah": "La Meca",
+ "go": {
+  "light": "Desliza el dedo para girar el mihrab. Luego envía la luz.",
+  "where": "Desliza para mirar alrededor. Luego elige una ciudad.",
+  "sky": "Mira el cielo y la sombra. Luego gira el mihrab."
+ },
+ "ask": {
+  "light": "Mira hacia la alquibla desde {city}",
+  "where": "¿Qué ciudad es esta?",
+  "sky": "La alquibla está al {point}. ¡Encuéntrala!"
+ },
+ "send": "Enviar la luz",
+ "points": {
+  "n": "Norte",
+  "ne": "Noreste",
+  "e": "Este",
+  "se": "Sureste",
+  "s": "Sur",
+  "sw": "Suroeste",
+  "w": "Oeste",
+  "nw": "Noroeste"
+ },
+ "points_in": {
+  "n": "norte",
+  "ne": "noreste",
+  "e": "este",
+  "se": "sureste",
+  "s": "sur",
+  "sw": "suroeste",
+  "w": "oeste",
+  "nw": "noroeste"
+ },
+ "spot_on": "¡Sí! Directa a la Kaaba.",
+ "right": "¡Sí! La luz ha encontrado la Kaaba.",
+ "right_city": "¡Sí! Esto es {city}.",
+ "not_city": "No es {city}. Su alquibla está al {point}.",
+ "missed": "La luz cayó a {km} km de La Meca.",
+ "turn": {
+  "right": "Gira un poco a la derecha.",
+  "left": "Gira un poco a la izquierda.",
+  "far_right": "Gira mucho a la derecha.",
+  "far_left": "Gira mucho a la izquierda."
+ },
+ "progress": "{n} de {total}",
+ "look": "Pista",
+ "facing": "Estás mirando al",
+ "qibla": "Alquibla: {point}, {n}°",
+ "far": "{km} km hasta La Meca",
+ "curve": "La luz tomó el camino más corto sobre la Tierra redonda. En un mapa plano, ese camino parece curvo.",
+ "hints": {
+  "light": [
+   "Busca {city} y La Meca en el mapa. ¿Hacia dónde queda?",
+   "La alquibla aquí está al {point}.",
+   "Gira hasta que la brújula marque unos {n}°."
+  ],
+  "round": "La Tierra es redonda, así que el camino más corto puede no ser el que parece en un mapa plano.",
+  "where": [
+   "El mihrab mira al {point}. ¿Desde cuál de estas ciudades queda La Meca en esa dirección?",
+   "Mira los mapas pequeños. La Meca es la luz dorada.",
+   "La Meca está a {km} km de aquí."
+  ],
+  "noon": [
+   "Es mediodía. Mira la sombra del palo.",
+   "A mediodía aquí el sol está al sur, así que la sombra señala al norte.",
+   "Ponte con la sombra delante de ti. Estás mirando al norte."
+  ],
+  "sunrise": [
+   "El sol acaba de salir. Búscalo.",
+   "El sol sale por el este.",
+   "Mira hacia el sol. El norte queda a tu izquierda y el sur a tu derecha."
+  ],
+  "sunset": [
+   "El sol está a punto de ponerse. Búscalo.",
+   "El sol se pone por el oeste.",
+   "Mira hacia el sol. El norte queda a tu derecha y el sur a tu izquierda."
+  ],
+  "star": [
+   "Es una noche despejada. Hay una estrella que no se mueve en toda la noche.",
+   "Es la estrella Polar. Las dos estrellas del extremo del Carro la señalan.",
+   "Mira la estrella Polar. El este queda a tu derecha y el oeste a tu izquierda."
+  ]
+ },
+ "signs": {
+  "noon": "Mediodía en {city}",
+  "sunrise": "Amanecer en {city}",
+  "sunset": "Atardecer en {city}",
+  "star": "Noche en {city}"
+ },
+ "plough": "El Carro",
+ "north_star": "La estrella Polar",
+ "no_compass": "La alquibla aquí está al {point}. ¿Puedes encontrarla sin brújula?",
+ "end": {
+  "light": "¡Has iluminado el mundo!",
+  "where": "¡Has encontrado todas las ciudades!",
+  "sky": "¡Sabes encontrar el camino!"
+ },
+ "end_text": "Desde todos los lados de la Tierra, todos nos volvemos hacia un mismo lugar.",
+ "stars": "Estrellas: {n} de {total}",
+ "star_help": "Una estrella significa que acertaste a la primera.",
+ "cities": {
+  "home": {
+   "name": "casa",
+   "country": "",
+   "fact": "Esta es la alquibla desde donde vives. Cuando viajas, cambia."
+  },
+  "madinah": {
+   "name": "Medina",
+   "country": "Arabia Saudí",
+   "fact": "Aquí está Masyid al-Qiblatayn, la mezquita de las dos alquiblas. Los musulmanes rezaban hacia Jerusalén antes de que se les mandara mirar a la Kaaba."
+  },
+  "cairo": {
+   "name": "El Cairo",
+   "country": "Egipto",
+   "fact": "Al-Azhar, en El Cairo, es mezquita y lugar de estudio desde hace más de mil años."
+  },
+  "baghdad": {
+   "name": "Bagdad",
+   "country": "Irak",
+   "fact": "Hace más de mil años, los sabios de Bagdad descubrieron cómo calcular la alquibla."
+  },
+  "khartoum": {
+   "name": "Jartum",
+   "country": "Sudán",
+   "fact": "Aquí se juntan el Nilo Azul y el Nilo Blanco. La Meca está al otro lado del mar Rojo."
+  },
+  "istanbul": {
+   "name": "Estambul",
+   "country": "Turquía",
+   "fact": "La mezquita de Süleymaniye lleva en una de sus colinas más de 450 años."
+  },
+  "nairobi": {
+   "name": "Nairobi",
+   "country": "Kenia",
+   "fact": "Desde aquí la alquibla está casi al norte."
+  },
+  "zanzibar": {
+   "name": "Zanzíbar",
+   "country": "Tanzania",
+   "fact": "Desde esta isla del océano Índico, La Meca está casi exactamente al norte."
+  },
+  "samarkand": {
+   "name": "Samarcanda",
+   "country": "Uzbekistán",
+   "fact": "Hace unos 600 años, Ulugh Beg construyó aquí un gran observatorio para estudiar las estrellas."
+  },
+  "lahore": {
+   "name": "Lahore",
+   "country": "Pakistán",
+   "fact": "En el patio de la mezquita Badshahi caben decenas de miles de personas."
+  },
+  "delhi": {
+   "name": "Delhi",
+   "country": "India",
+   "fact": "La Jama Masyid se construyó para Shah Jahan, quien también mandó hacer el Taj Mahal."
+  },
+  "sarajevo": {
+   "name": "Sarajevo",
+   "country": "Bosnia y Herzegovina",
+   "fact": "La mezquita de Gazi Husrev-beg está aquí desde hace casi 500 años."
+  },
+  "cordoba": {
+   "name": "Córdoba",
+   "country": "España",
+   "fact": "El mihrab de su Gran Mezquita es famoso por sus mosaicos dorados."
+  },
+  "fez": {
+   "name": "Fez",
+   "country": "Marruecos",
+   "fact": "Se dice que la mezquita Qarawiyyin la fundó una mujer, Fatima al-Fihri, en el año 859."
+  },
+  "london": {
+   "name": "Londres",
+   "country": "Reino Unido",
+   "fact": "Desde Gran Bretaña la alquibla está al sureste."
+  },
+  "dhaka": {
+   "name": "Daca",
+   "country": "Bangladés",
+   "fact": "A Daca se la llama a menudo la ciudad de las mezquitas."
+  },
+  "timbuktu": {
+   "name": "Tombuctú",
+   "country": "Malí",
+   "fact": "Sus mezquitas son de barro y aquí se guardan miles de libros antiguos escritos a mano."
+  },
+  "capetown": {
+   "name": "Ciudad del Cabo",
+   "country": "Sudáfrica",
+   "fact": "La luz recorre casi todo el largo de África."
+  },
+  "xian": {
+   "name": "Xi’an",
+   "country": "China",
+   "fact": "Su Gran Mezquita está hecha como un jardín chino, con patios y pabellones de madera."
+  },
+  "jakarta": {
+   "name": "Yakarta",
+   "country": "Indonesia",
+   "fact": "Indonesia tiene más musulmanes que casi cualquier otro país. Desde Yakarta la alquibla está al noroeste."
+  },
+  "tokyo": {
+   "name": "Tokio",
+   "country": "Japón",
+   "fact": "En un mapa plano La Meca parece quedar al oeste. El camino más corto sale en realidad hacia el noroeste."
+  },
+  "newyork": {
+   "name": "Nueva York",
+   "country": "Estados Unidos",
+   "fact": "En un mapa plano La Meca parece quedar al este. El camino más corto sale en realidad hacia el noreste."
+  },
+  "losangeles": {
+   "name": "Los Ángeles",
+   "country": "Estados Unidos",
+   "fact": "El camino más corto a La Meca va hacia el norte, por el borde del Ártico."
+  },
+  "saopaulo": {
+   "name": "São Paulo",
+   "country": "Brasil",
+   "fact": "La luz cruza el océano Atlántico y luego toda África."
+  },
+  "sydney": {
+   "name": "Sídney",
+   "country": "Australia",
+   "fact": "La luz cruza Australia y todo el océano Índico."
+  }
+ }
+}

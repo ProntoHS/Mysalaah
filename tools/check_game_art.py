@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every picture a game names must be on the mat.
 
-    python3 tools/check_game_art.py salaah/qibla_quest.py
+    python3 tools/check_game_art.py salaah/star_rally.py
 
 A game that asks for a file which is not there does not crash and does not fail any test. It
 draws an empty box with a word under it, and the child is asked to choose between a picture and
@@ -57,7 +57,7 @@ def main() -> int:
         print(f"\n  {path.name}: names {len(wanted)} picture(s)")
         for name in wanted:
             # BY NAME ANYWHERE UNDER assets/, not as a path from the top. A module usually
-            # assembles its path -- window.assets / "children" / "qibla-quest.png" -- so the
+            # assembles its path -- window.assets / "children" / "name.png" -- so the
             # string in the source is only the last part of it. The first version of this
             # resolved every literal against assets/ and reported the two games that were
             # working as missing their artwork, which would have had somebody "fixing" a file

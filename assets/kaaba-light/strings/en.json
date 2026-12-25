@@ -1,0 +1,251 @@
+{
+ "title": "Light to the Ka‘bah",
+ "close": "Close",
+ "start_text": "Wherever we are in the world, we turn to face the Ka‘bah when we pray. Turn the mihrab, and send a light to Makkah.",
+ "modes": {
+  "light": {
+   "name": "Light the world",
+   "text": "Find the qibla from ten cities, near and far."
+  },
+  "where": {
+   "name": "Where am I?",
+   "text": "The mihrab faces Makkah. Which city is this?"
+  },
+  "sky": {
+   "name": "Lost compass",
+   "text": "Find the way by the sun and the stars."
+  }
+ },
+ "go_on": "Carry on",
+ "new": "New game",
+ "more": "Another hint",
+ "next": "Next",
+ "hello": "Choose a game on the small screen.",
+ "kaaba": "The Ka‘bah",
+ "makkah": "Makkah",
+ "go": {
+  "light": "Slide your finger to turn the mihrab. Then send the light.",
+  "where": "Slide to look around. Then choose a city.",
+  "sky": "Look at the sky and the shadow. Then turn the mihrab."
+ },
+ "ask": {
+  "light": "Face the qibla from {city}",
+  "where": "Which city is this?",
+  "sky": "The qibla is {point}. Find it!"
+ },
+ "send": "Send the light",
+ "points": {
+  "n": "North",
+  "ne": "North-east",
+  "e": "East",
+  "se": "South-east",
+  "s": "South",
+  "sw": "South-west",
+  "w": "West",
+  "nw": "North-west"
+ },
+ "points_in": {
+  "n": "north",
+  "ne": "north-east",
+  "e": "east",
+  "se": "south-east",
+  "s": "south",
+  "sw": "south-west",
+  "w": "west",
+  "nw": "north-west"
+ },
+ "spot_on": "Yes! Straight to the Ka‘bah.",
+ "right": "Yes! The light has found the Ka‘bah.",
+ "right_city": "Yes! This is {city}.",
+ "not_city": "Not {city}. Its qibla is {point}.",
+ "missed": "The light came down {km} km from Makkah.",
+ "turn": {
+  "right": "Turn a little to the right.",
+  "left": "Turn a little to the left.",
+  "far_right": "Turn a long way to the right.",
+  "far_left": "Turn a long way to the left."
+ },
+ "progress": "{n} of {total}",
+ "look": "Hint",
+ "facing": "You are facing",
+ "qibla": "Qibla: {point}, {n}°",
+ "far": "{km} km to Makkah",
+ "curve": "The light took the shortest way over the round Earth. On a flat map, that way looks bent.",
+ "hints": {
+  "light": [
+   "Find {city} and Makkah on the map. Which way is it?",
+   "The qibla here is {point}.",
+   "Turn until the compass says about {n}°."
+  ],
+  "round": "The Earth is round, so the shortest way may not be the way it looks on a flat map.",
+  "where": [
+   "The mihrab faces {point}. From which of these cities is Makkah that way?",
+   "Look at the little maps. Makkah is the golden light.",
+   "Makkah is {km} km from here."
+  ],
+  "noon": [
+   "It is the middle of the day. Look at the shadow of the stick.",
+   "At midday here the sun is in the south, so the shadow points north.",
+   "Stand with the shadow in front of you. You are facing north."
+  ],
+  "sunrise": [
+   "The sun has just come up. Look for it.",
+   "The sun comes up in the east.",
+   "Face the sun. North is on your left, and south is on your right."
+  ],
+  "sunset": [
+   "The sun is about to go down. Look for it.",
+   "The sun goes down in the west.",
+   "Face the sun. North is on your right, and south is on your left."
+  ],
+  "star": [
+   "It is a clear night. One star stays in the same place all night long.",
+   "That is the North Star. The two end stars of the Plough point to it.",
+   "Face the North Star. East is on your right, and west is on your left."
+  ]
+ },
+ "signs": {
+  "noon": "Midday in {city}",
+  "sunrise": "Sunrise in {city}",
+  "sunset": "Sunset in {city}",
+  "star": "Night in {city}"
+ },
+ "plough": "The Plough",
+ "north_star": "The North Star",
+ "no_compass": "The qibla here is {point}. Can you find it without a compass?",
+ "end": {
+  "light": "You lit up the world!",
+  "where": "You found every city!",
+  "sky": "You can find your way!"
+ },
+ "end_text": "From every side of the Earth, we all turn to one place.",
+ "stars": "Stars: {n} of {total}",
+ "star_help": "A star means you got it at the first try.",
+ "cities": {
+  "home": {
+   "name": "home",
+   "country": "",
+   "fact": "This is the qibla from where you live. Wherever you travel, it changes."
+  },
+  "madinah": {
+   "name": "Madinah",
+   "country": "Saudi Arabia",
+   "fact": "Masjid al-Qiblatayn, the Mosque of the Two Qiblas, is here. The Muslims prayed towards Jerusalem before they were told to face the Ka‘bah."
+  },
+  "cairo": {
+   "name": "Cairo",
+   "country": "Egypt",
+   "fact": "Al-Azhar in Cairo has been a mosque and a place of study for more than a thousand years."
+  },
+  "baghdad": {
+   "name": "Baghdad",
+   "country": "Iraq",
+   "fact": "More than a thousand years ago, scholars in Baghdad worked out ways to calculate the qibla."
+  },
+  "khartoum": {
+   "name": "Khartoum",
+   "country": "Sudan",
+   "fact": "The Blue Nile and the White Nile meet here. Makkah is just across the Red Sea."
+  },
+  "istanbul": {
+   "name": "Istanbul",
+   "country": "Türkiye",
+   "fact": "The Süleymaniye Mosque has stood on one of its hills for more than 450 years."
+  },
+  "nairobi": {
+   "name": "Nairobi",
+   "country": "Kenya",
+   "fact": "From here the qibla is almost due north."
+  },
+  "zanzibar": {
+   "name": "Zanzibar",
+   "country": "Tanzania",
+   "fact": "From this island in the Indian Ocean, Makkah is almost exactly north."
+  },
+  "samarkand": {
+   "name": "Samarkand",
+   "country": "Uzbekistan",
+   "fact": "About 600 years ago, Ulugh Beg built a great observatory here to study the stars."
+  },
+  "lahore": {
+   "name": "Lahore",
+   "country": "Pakistan",
+   "fact": "The courtyard of the Badshahi Mosque can hold tens of thousands of people."
+  },
+  "delhi": {
+   "name": "Delhi",
+   "country": "India",
+   "fact": "The Jama Masjid was built for Shah Jahan, who also built the Taj Mahal."
+  },
+  "sarajevo": {
+   "name": "Sarajevo",
+   "country": "Bosnia and Herzegovina",
+   "fact": "The Gazi Husrev-beg Mosque has stood here for almost 500 years."
+  },
+  "cordoba": {
+   "name": "Córdoba",
+   "country": "Spain",
+   "fact": "The mihrab of its Great Mosque is famous for its golden mosaics."
+  },
+  "fez": {
+   "name": "Fez",
+   "country": "Morocco",
+   "fact": "The Qarawiyyin mosque is said to have been founded by a woman, Fatima al-Fihri, in the year 859."
+  },
+  "london": {
+   "name": "London",
+   "country": "United Kingdom",
+   "fact": "From Britain the qibla is south-east."
+  },
+  "dhaka": {
+   "name": "Dhaka",
+   "country": "Bangladesh",
+   "fact": "Dhaka is often called the city of mosques."
+  },
+  "timbuktu": {
+   "name": "Timbuktu",
+   "country": "Mali",
+   "fact": "Its mosques are built of mud, and thousands of old handwritten books are kept here."
+  },
+  "capetown": {
+   "name": "Cape Town",
+   "country": "South Africa",
+   "fact": "The light travels almost the whole length of Africa."
+  },
+  "xian": {
+   "name": "Xi’an",
+   "country": "China",
+   "fact": "Its Great Mosque is built like a Chinese garden, with courtyards and wooden pavilions."
+  },
+  "jakarta": {
+   "name": "Jakarta",
+   "country": "Indonesia",
+   "fact": "Indonesia has more Muslims than almost any other country. From Jakarta the qibla is north-west."
+  },
+  "tokyo": {
+   "name": "Tokyo",
+   "country": "Japan",
+   "fact": "On a flat map Makkah looks west of here. The shortest way really sets off north-west."
+  },
+  "newyork": {
+   "name": "New York",
+   "country": "United States",
+   "fact": "On a flat map Makkah looks east of here. The shortest way really sets off north-east."
+  },
+  "losangeles": {
+   "name": "Los Angeles",
+   "country": "United States",
+   "fact": "The shortest way to Makkah goes north, over the edge of the Arctic."
+  },
+  "saopaulo": {
+   "name": "São Paulo",
+   "country": "Brazil",
+   "fact": "The light crosses the Atlantic Ocean, and then the whole of Africa."
+  },
+  "sydney": {
+   "name": "Sydney",
+   "country": "Australia",
+   "fact": "The light crosses Australia and the whole Indian Ocean."
+  }
+ }
+}

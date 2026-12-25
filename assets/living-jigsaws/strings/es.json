@@ -1,0 +1,129 @@
+{
+ "title": "Rompecabezas vivientes",
+ "close": "Cerrar",
+ "start_text": "Cada pieza está cortada de una imagen que se mueve. Móntala y entra en ella.",
+ "hello": "Elige un rompecabezas en la pantalla pequeña.",
+ "modes": {
+  "living": {
+   "name": "Imagen viva",
+   "text": "Una imagen que se mueve. Termínala y entra."
+  },
+  "pattern": {
+   "name": "Rompecabezas de dibujos",
+   "text": "Un dibujo de azulejos nuevo cada vez."
+  },
+  "day": {
+   "name": "Día y noche",
+   "text": "El día pasa mientras montas."
+  }
+ },
+ "go_on": "Continuar",
+ "new": "Nuevo rompecabezas",
+ "back": "Atrás",
+ "start": "Empezar",
+ "choose": "Elige una imagen",
+ "moving": "Con movimiento",
+ "painted": "Pintadas",
+ "how_many": "¿Cuántas piezas?",
+ "turned": "Piezas giradas",
+ "turned_text": "Algunas piezas hay que girarlas primero.",
+ "on": "Sí",
+ "off": "No",
+ "another": "Otro dibujo",
+ "go": "Coge una pieza del estante y ponla en su sitio.",
+ "go_turned": "Coge una pieza del estante. Toca la pieza elegida para girarla.",
+ "edges": "Primero los bordes",
+ "turn": "Girar",
+ "choose_first": "Toca primero una pieza.",
+ "here": "Va aquí.",
+ "here_turned": "Va aquí. Gírala primero.",
+ "where": "Muéstrame dónde va",
+ "progress": "{n} de {total} piezas",
+ "tip": "Pista",
+ "tips": [
+  "Empieza por los bordes. Tienen un lado recto.",
+  "Busca piezas con los mismos colores y júntalas sobre la mesa.",
+  "Toca una pieza y luego su sitio, o deslízala hasta allí.",
+  "¿Atascado? Elige una pieza y toca «Muéstrame dónde va»."
+ ],
+ "end": "¡La imagen ha cobrado vida!",
+ "end_still": "¡Has terminado la imagen!",
+ "end_text": "Desliza el dedo para mirar alrededor.",
+ "alone": "¡Lo has hecho todo tú solo!",
+ "helped": "Has pedido ayuda {n} veces.",
+ "helped_once": "Has pedido ayuda una vez.",
+ "scenes": {
+  "haram": {
+   "name": "La Kaaba",
+   "facts": [
+    "Los musulmanes de todo el mundo se orientan hacia la Kaaba cuando rezan.",
+    "El profeta Ibrahim y su hijo Ismail, la paz sea con ellos, levantaron los muros de la Kaaba.",
+    "La tela negra que cubre la Kaaba se llama kiswah.",
+    "Los peregrinos dan siete vueltas a la Kaaba. Esto se llama tawaf."
+   ]
+  },
+  "mosque": {
+   "name": "El jardín de la mezquita",
+   "facts": [
+    "La cúpula ayuda a que la voz del imán llegue por toda la sala.",
+    "La llamada a la oración se hacía desde lo alto del alminar. Ahora sale de altavoces.",
+    "Muchas mezquitas antiguas tienen una fuente donde la gente hacía el wudu.",
+    "Entramos en la mezquita primero con el pie derecho."
+   ]
+  },
+  "harbour": {
+   "name": "El puerto al atardecer",
+   "facts": [
+    "El Magrib empieza en cuanto se pone el sol.",
+    "Los marineros encontraban su camino por el mar gracias a las estrellas.",
+    "Ibn Battuta salió a hacer el Hayy a los veintiún años y siguió viajando casi treinta.",
+    "El Isha empieza cuando desaparece la última luz del cielo."
+   ]
+  },
+  "arafah": {
+   "name": "La llanura de Arafah",
+   "facts": [
+    "Los peregrinos llegan a Arafah el noveno día de Dhul-Hiyya.",
+    "El monte se llama Yabal al-Rahma, el Monte de la Misericordia.",
+    "Los peregrinos se quedan aquí rezando y haciendo dua hasta que se pone el sol.",
+    "El Profeta ﷺ pronunció aquí su Sermón de Despedida."
+   ]
+  },
+  "bridge": {
+   "name": "El puente hacia la mezquita",
+   "facts": [
+    "Hay cinco oraciones cada día.",
+    "Las cinco oraciones suman diecisiete rakas obligatorias.",
+    "Hay una recompensa por cada paso camino de la mezquita.",
+    "Rezar juntos es mejor que rezar solo."
+   ]
+  },
+  "earth": {
+   "name": "Una sola dirección",
+   "facts": [
+    "Desde todos los lados de la Tierra, los musulmanes se vuelven hacia el mismo lugar.",
+    "Una de cada cuatro personas del mundo, más o menos, es musulmana.",
+    "En Asia viven más musulmanes que en ningún otro lugar.",
+    "La Tierra es redonda, así que el camino más corto a La Meca puede sorprender."
+   ]
+  },
+  "pattern": {
+   "name": "Un dibujo de estrellas",
+   "facts": [
+    "Dibujos como este adornan mezquitas de todo el mundo.",
+    "Se hacían solo con una regla y un compás.",
+    "La mayoría empieza con un círculo dividido en partes iguales.",
+    "Un dibujo como este podría seguir para siempre."
+   ]
+  },
+  "painting": {
+   "name": "Un cuadro",
+   "facts": [
+    "¡Un cuarto hecho!",
+    "¡La mitad hecha!",
+    "¡Ya casi está!",
+    "Cada pieza está en su sitio."
+   ]
+  }
+ }
+}

@@ -531,8 +531,8 @@ class Screen(QtWidgets.QWidget):
                     "flame": t("lightletters.flame")}.get(game.last, "")
         self.status.setText(said)
         self.level_button.setText(t("lightletters.level." + LEVELS[game.level][0]))
-        self.new_button.setText(t("mosque_maze.new_game"))
-        self.exit_button.setText(t("mosque_maze.exit"))
+        self.new_button.setText(t("praise.new_game"))
+        self.exit_button.setText(t("praise.exit"))
         sheets = self._load_sheets()
         side = self.win.side_px(72)
         for i, w in enumerate(self.flame_icons):
