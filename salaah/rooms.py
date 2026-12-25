@@ -1,0 +1,304 @@
+"""The salaah pages and the Qur'an room (3.38).
+
+Both are packages that know nothing about this app (salaah/salaah_doors/ and salaah/quran_room/).
+Everything that joins them is here. Each has its drawings or its list behind it: where a screen cannot
+draw in 3D, the mat behaves as it did before.
+
+The walk into an arch and the movement in the Qur'an room each have a window of their own ABOVE EVERY
+WIDGET, so whatever wants the screen stops them first (Rooms.stop_moving).
+"""
+from __future__ import annotations
+
+import sys
+import time
+from datetime import datetime
+
+from . import theme
+from .qt import QtCore
+from .quran_room import Panel, Places, QuranRoom
+from .render import Fonts
+from .salaah_doors import Arches, Parts, Prayed, Walk
+
+#: The two ways the thirty parts are divided. See quran_room/juz.py.
+DIVISIONS = ("madinah", "indopak")
+
+#: How often the place is written down again while a page is just being looked at, in ms.
+LOOK_EVERY = 5000
+
+
+def door_theme() -> str:
+    return "colour" if theme.is_colour() else "dark" if theme.is_dark() else "light"
+
+
+class Rooms(QtCore.QObject):
+    def __init__(self, window):
+        super().__init__(window)
+        self.win = window
+        self.walk = Walk(window)
+        self.prayed = Prayed(window.settings.prayed)
+        self.praying = None          # (prayer, which part) while a prayer is on
+        self.parts = None            # the 7" beside a hall, made when first needed
+        self.room = None
+        self.panel = None
+        self.places = Places(window.settings.quran_places)
+        self.came_from = "list"      # where the reader's Back goes
+        self.looking = QtCore.QTimer(self)
+        self.looking.setInterval(LOOK_EVERY)
+        self.looking.timeout.connect(self.look_at)
+
+    # ---- stopping ----
+    def stop_moving(self) -> None:
+        """The walk and the Qur'an room's movement. The page underneath has already changed."""
+        if self.walk.running:
+            self.walk.stop()
+        glide = getattr(self.room, "glide", None)
+        if glide is not None and glide.running:
+            glide.stop()
+
+    # ---- the salaah pages ----
+    def arches(self, kinds=None):
+        """The mosque, or one prayer's hall. None where this screen cannot draw it."""
+        screen = Arches(kinds, theme=door_theme, clock_font=Fonts.english_family)
+        if screen.ready:
+            return screen
+        screen.deleteLater()
+        return None
+
+    def words_lang(self) -> str:
+        """The Arabic pack is never given new strings: its new screens are in English, and so
+        laid out left to right."""
+        lang = self.win.settings.lang
+        return "en" if lang == "ar" else lang
+
+    def face(self) -> str:
+        """The face for the new panels. Urdu needs one that can join its letters (3.25)."""
+        if self.words_lang() == "ur":
+            return Fonts.arabic("noto")
+        return self.win.pack_face()
+
+    def fajr(self, now: datetime):
+        return self.win.prayer_times(now).get("fajr")
+
+    def dress_hall(self, pid: str, screen, entries) -> None:
+        """The lamps, and the 7" beside it."""
+        now = datetime.now()
+        done = self.prayed.today(pid, now, self.fajr(now))
+        screen.set_done(done)
+        if self.win.side is None:
+            return
+        if self.parts is None:
+            self.parts = Parts(lang=self.words_lang(), theme=door_theme,
+                               font=self.face())
+            self.parts.chosen.connect(self._from_the_parts)
+        rakats = []
+        for entry in entries:
+            unit = self.win.content.units.get(entry.unit_id)
+            rakats.append(unit.rakats if unit else 0)
+        self.parts.show_prayer(pid, [e.kind for e in entries], rakats, done)
+
+    def _from_the_parts(self, name: str) -> None:
+        """A row on the 7" is the same as its arch."""
+        win = self.win
+        if not win.asleep and win.stack.currentWidget() is win.pick and win.notice is None:
+            win.stir()
+            win.touched_unit(win.prayer, name)
+
+    def began(self, prayer: str, entry) -> None:
+        entries = self.win.school.prayers.get(prayer, [])
+        # BY WHICH ONE IT IS, not by what it is: two parts of a prayer can read the same.
+        at = next((i for i, e in enumerate(entries) if e is entry), None)
+        self.praying = None if at is None else (prayer, at)
+
+    def finished(self) -> None:
+        """A prayer was followed to its last page: its lamp is lit."""
+        if self.praying is None:
+            return
+        now = datetime.now()
+        self.prayed.mark(*self.praying, now, self.fajr(now))
+        self.praying = None
+        self.win.settings.prayed = self.prayed.dump()
+        self.win.persist()
+
+    # ---- the Qur'an room ----
+    def build_room(self):
+        """The room, for the corner's stack; None if there is no Qur'an on this mat.
+        Called again when the screens are rebuilt, so last time's are let go first."""
+        win = self.win
+        for name in ("panel", "parts"):
+            old = getattr(self, name)
+            if old is not None and win.side is not None:
+                win.side.stack.removeWidget(old)
+                old.deleteLater()
+            setattr(self, name, None)
+        self.room = None
+        if not win.quran.there:
+            return None
+        look = dict(lang=self.words_lang(), theme=door_theme, font=self.face(),
+                    arabic_font=Fonts.arabic(win.settings.arabic_font),
+                    division=self.division())
+        self.room = QuranRoom(win.quran.index, self.places, **look)
+        self.room.opened.connect(self.open_from_the_room)
+        self.room.allSurahs.connect(win.open_corner_list)
+        self.room.looked.connect(self._looked)
+        if win.side is not None:
+            self.panel = Panel(win.quran.index, self.places, **look)
+            self.panel.opened.connect(self.open_from_the_room)
+            self.panel.listen.connect(self._listen)
+            self.panel.stopped.connect(self._hush)
+            self.panel.changed.connect(self.save_places)
+        return self.room
+
+    def division(self) -> str:
+        chosen = self.win.settings.juz_division
+        return chosen if chosen in DIVISIONS else DIVISIONS[0]
+
+    def set_division(self, division: str) -> None:
+        self.win.settings.juz_division = division
+        self.win.persist()
+        for screen in (self.room, self.panel):
+            if screen is not None:
+                screen.division = self.division()
+                screen.update()
+
+    @property
+    def ready(self) -> bool:
+        return self.room is not None and self.room.ready
+
+    def enter_the_room(self) -> bool:
+        """The Qur'an tile. False where it cannot be drawn: the list opens instead."""
+        if not self.ready:
+            return False
+        win = self.win
+        self.room.to_the_shelf()
+        if self.panel is not None:
+            self.panel.show_choosing()
+        self.room.set_sky(*win.the_sky())
+        win.corner_screen.setCurrentWidget(self.room)
+        win.stack.setCurrentWidget(win.corner_page)
+        self.sync()
+        return True
+
+    def open_from_the_room(self, surah: int, verse: int = 1) -> None:
+        win = self.win
+        if win.asleep or win.playing:
+            return
+        win.stir()
+        current = win.corner_screen.currentWidget()
+        if current is not win.reader:
+            self.came_from = "list" if current is win.surah_list else "room"
+        win.open_surah(surah, verse)
+
+    def open_from_the_list(self, surah: int) -> None:
+        self.places.opened(surah)
+        self.save_places()
+        self.came_from = "list"
+        self.win.open_surah(surah)
+
+    def leave_the_reader(self) -> None:
+        """The reading page's Back: to wherever it was opened from."""
+        win = self.win
+        self.places.closed()
+        if self.came_from != "room" or not self.ready:
+            win.open_corner_list()
+            return
+        win.reader.stop_reciting()
+        self.room.refresh()
+        if self.panel is not None:
+            self.panel.show_choosing(self.room.juz)
+        win.corner_screen.setCurrentWidget(self.room)
+
+    def ring_in_the_room(self) -> bool:
+        """The ring's middle button: put the volume back, or leave the room. True if it was ours."""
+        win = self.win
+        if self.room is None or not win.showing(self.room):
+            return False
+        if not self.room.go_back():
+            win.go_home()
+        return True
+
+    def _looked(self, juz) -> None:
+        if self.panel is not None:
+            self.panel.show_choosing(juz)
+
+    def _listen(self, repeat) -> None:
+        if self.win.showing(self.win.reader):
+            self.win.stir()
+            self.win.reader.listen(repeat)
+        elif self.panel is not None:
+            self.panel.set_playing(None)
+
+    def _hush(self) -> None:
+        self.win.reader.stop_reciting()
+
+    def playing(self, repeat, turn: bool = False) -> None:
+        """What the reader is saying over and over, for the 7"."""
+        if self.panel is not None:
+            self.panel.set_playing(repeat, turn=turn)
+
+    # ---- the place ----
+    def look_at(self) -> None:
+        """Write down the verse in front of the reader, and tell the 7"."""
+        win = self.win
+        reader = getattr(win, "reader", None)
+        if reader is None or win.asleep or not win.showing(reader):
+            return
+        verse = reader.verse_in_front()
+        if verse is None:
+            return
+        if self.places.look(reader.number, verse, time.monotonic()):
+            self.save_places()
+        if self.panel is not None:
+            self.panel.show_reading(reader.number, verse)
+
+    def save_places(self) -> None:
+        self.win.settings.quran_places = self.places.dump()
+        self.win.persist()
+
+    # ---- which panel the 7" has ----
+    def sync(self, _index: int = 0) -> None:
+        """Called whenever either stack changes page: the 7" goes with what is on the big one."""
+        win = self.win
+        front = win.stack.currentWidget()
+        corner = getattr(win, "corner_screen", None)
+        current = None
+        if corner is not None and front is getattr(win, "corner_page", None):
+            current = corner.currentWidget()
+        reading = current is not None and current is win.reader
+        if reading and self.room is not None:
+            if not self.looking.isActive():
+                self.looking.start()
+        elif self.looking.isActive():
+            self.looking.stop()
+            self.places.closed()          # left by any door: a glance next time is a glance
+        side = win.side
+        if side is None:
+            return
+        shown = side.stack.currentWidget()
+        in_hall = (win.prayer_mosque_is_a_hall() and front is win.pick)
+        in_quran = self.ready and current is not None and (
+            current is self.room or current is win.reader or current is win.surah_list)
+        if in_hall and self.parts is not None:
+            if shown is not self.parts:
+                side.show_game(self.parts)
+        elif in_quran and self.panel is not None:
+            if current is not win.reader:
+                if self.panel.surah is not None:
+                    self.panel.show_choosing(self.room.juz if current is self.room else None)
+            if shown is not self.panel:
+                side.show_game(self.panel)
+            if reading:
+                self.look_at()
+        elif shown is not None and shown in (self.parts, self.panel):
+            side.show_idle()
+
+    def set_arabic(self, family: str) -> None:
+        for screen in (self.room, self.panel):
+            if screen is not None:
+                screen.arabic = family
+                screen.still = None
+                screen.update()
+
+    def follow_theme(self) -> None:
+        for screen in (self.parts, self.panel):
+            if screen is not None:
+                screen.follow_theme()

@@ -35117,3 +35117,461 @@ class TheThreeGamesOf337Test(unittest.TestCase):
 
 from datetime import datetime as datetime_337, timedelta as timedelta_337      # noqa: E402
 from salaah.mosque_explorer import view as _mosque_V337                        # noqa: E402
+
+
+# ---- 3.38: the salaah pages and the Qur'an room ----
+from pack_doors import (Taps as TheDoorsTapsTest, Heights as TheDoorsHeightsTest,             # noqa: E402
+                        Lamps as TheDoorsLampsTest, Side as TheDoorsSideTest,
+                        NeverStuck as TheDoorsNeverStuckTest, Pictures as TheDoorsPicturesTest,
+                        Walking as TheDoorsWalkingTest, Tidy as TheDoorsTidyTest)
+from pack_quran import (Divisions as TheQuranDivisionsTest, Memory as TheQuranMemoryTest,     # noqa: E402
+                        Saying as TheQuranSayingTest, Taps as TheQuranTapsTest,
+                        Side as TheQuranSideTest, NeverStuck as TheQuranNeverStuckTest,
+                        Pictures as TheQuranPicturesTest, Moving as TheQuranMovingTest)
+from salaah.salaah_doors import Arches as _Arches, Parts as _Parts      # noqa: E402
+from salaah.quran_room import QuranRoom as _Room, Panel as _Panel, Repeat as _Repeat  # noqa: E402
+
+
+class TheSalaahPagesAndTheQuranRoomOf338Test(unittest.TestCase):
+    """3.38: how the two packs are joined to the app. There are no graphics here, so the two 3D
+    screens are told they can draw and given nothing to draw with; what is tested is the joining."""
+
+    def window(self, drawn=True, **settings):
+        import tempfile
+        from salaah.recite import Store
+        if drawn:
+            for cls in (_Arches, _Room):
+                for name, value in (("ready", property(lambda _s: True)),
+                                    ("prepare", lambda _s: False)):
+                    patch = mock.patch.object(cls, name, value)
+                    patch.start()
+                    self.addCleanup(patch.stop)
+            patch = mock.patch.object(_Arches, "walk", lambda *_a: None)
+            patch.start()
+            self.addCleanup(patch.stop)
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, "place": "Bury",
+                                   **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        settle()
+        room = Path(tempfile.mkdtemp())
+        w.verses = Store(room=room, opener=_offline)
+        for surah, last in ((1, 7), (2, 40), (36, 12)):
+            for v in range(1, last + 1):
+                path = w.verses.path_for(surah, v)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"ID3" + b"\0" * 4000)
+        w.recitation = FakePlayer()
+        self.addCleanup(lambda: (shut(w), shutil.rmtree(room, ignore_errors=True)))
+        return w
+
+    def pray(self, w, prayer, at):
+        w.go_to_prayers()
+        w.enter_prayer(prayer)
+        w.touched_unit(prayer, str(at + 1))
+        settle()
+
+    def finish(self, w):
+        """To the last page, the way the ring does it, and OK on the box."""
+        for _ in range(500):
+            if w.session.finished:
+                break
+            w.session.next()
+        self.assertTrue(w.session.finished)
+        w.end_of_salaah()
+        settle()
+        w.end_box.accept()
+        settle()
+
+    # -- the salaah pages --
+
+    def test_the_mosque_and_the_halls_are_the_new_ones(self):
+        w = self.window()
+        self.assertIsInstance(w.mosque, _Arches)
+        w.go_to_prayers()
+        for pid in PRAYERS:
+            with self.subTest(pid):
+                w.go_to_prayers()
+                w.enter_prayer(pid)
+                entries = w.school.prayers[pid]
+                hall = w.prayer_mosque
+                self.assertIsInstance(hall, _Arches)
+                self.assertEqual([e.kind for e in entries], list(hall.kinds))
+                self.assertIsInstance(w.side.stack.currentWidget(), _Parts)
+                said = [str(w.content.units[e.unit_id].rakats) for e in entries]
+                self.assertEqual(said, [hall.labels[n][0] for n in hall.arches])
+
+    def test_where_it_cannot_be_drawn_the_drawings_are_used(self):
+        with mock.patch.object(_Arches, "ready", property(lambda _s: False)):
+            w = self.window(drawn=False)
+            self.assertNotIsInstance(w.mosque, _Arches)
+            w.go_to_prayers()
+            w.enter_prayer("dhuhr")
+            settle()
+            self.assertNotIsInstance(w.prayer_mosque, _Arches)
+            self.assertNotIsInstance(w.side.stack.currentWidget(), _Parts)
+
+    def test_a_row_on_the_seven_inch_is_the_same_as_its_arch(self):
+        w = self.window()
+        w.go_to_prayers()
+        w.enter_prayer("dhuhr")
+        w.side.stack.currentWidget().chosen.emit("2")
+        settle()
+        self.assertTrue(w.playing)
+        self.assertEqual(w.school.prayers["dhuhr"][1].unit_id, w.session.unit.id)
+
+    def test_a_finished_prayer_lights_its_own_lamp_and_no_other(self):
+        w = self.window()
+        self.pray(w, "dhuhr", 2)
+        self.finish(w)
+        self.assertIsInstance(w.prayer_mosque, _Arches)
+        self.assertEqual({2}, set(w.prayer_mosque.done))
+        self.assertIsInstance(w.side.stack.currentWidget(), _Parts)
+        self.assertEqual({"dhuhr": [2]}, w.settings.prayed["parts"])
+        w.go_to_prayers()
+        w.enter_prayer("asr")
+        self.assertEqual(set(), set(w.prayer_mosque.done))
+        w.go_to_prayers()
+        w.enter_prayer("dhuhr")
+        self.assertEqual({2}, set(w.prayer_mosque.done))
+
+    def test_leaving_early_lights_nothing(self):
+        for leave in ("stop", "go_home"):
+            with self.subTest(leave):
+                w = self.window()
+                self.pray(w, "dhuhr", 1)
+                getattr(w, leave)()
+                settle()
+                w.end_of_salaah()
+                self.assertFalse(w.settings.prayed)
+                self.assertIsNone(w.rooms.praying)
+
+    def test_the_lamps_are_still_lit_after_a_restart(self):
+        w = self.window()
+        self.pray(w, "asr", 1)
+        self.finish(w)
+        again = self.window(prayed=w.settings.prayed)
+        again.go_to_prayers()
+        again.enter_prayer("asr")
+        self.assertEqual({1}, set(again.prayer_mosque.done))
+
+    def test_leaving_the_hall_gives_the_seven_inch_back(self):
+        w = self.window()
+        for leave in (w.go_home, w.go_to_prayers, w.open_settings):
+            w.go_to_prayers()
+            w.enter_prayer("fajr")
+            self.assertIsInstance(w.side.stack.currentWidget(), _Parts)
+            leave()
+            settle()
+            self.assertNotIsInstance(w.side.stack.currentWidget(), _Parts, leave.__name__)
+
+    def test_a_walk_is_stopped_by_whatever_takes_the_screen(self):
+        w = self.window()
+        for what, act in (("the ring", lambda: w.on_button(LOUDER)),
+                          ("going home", w.go_home),
+                          ("a box", lambda: w.say("x")),
+                          ("settings", w.open_settings),
+                          ("a touch", lambda: APP.sendEvent(w, QtGui.QKeyEvent(
+                              QtCore.QEvent.Type.KeyPress, Qt.Key.Key_A,
+                              Qt.KeyboardModifier.NoModifier)))):
+            with self.subTest(what):
+                with mock.patch.object(type(w.rooms.walk), "running",
+                                       property(lambda _s: True)), \
+                        mock.patch.object(w.rooms.walk, "stop") as stopped:
+                    act()
+                    self.assertTrue(stopped.called)
+
+    def test_an_arch_walks_in(self):
+        w = self.window()
+        plan = {"made": "up"}
+        with mock.patch.object(_Arches, "walk", lambda _s, name, over: dict(plan, name=name)), \
+                mock.patch.object(w.rooms.walk, "start") as start:
+            w.go_to_prayers()
+            w.enter_prayer("isha")
+            self.assertEqual("isha", start.call_args[0][0]["name"])
+            self.assertIs(w.prayer_mosque, start.call_args[0][1])
+            w.touched_unit("isha", "2")
+            self.assertEqual("2", start.call_args[0][0]["name"])
+
+    # -- the Qur'an room --
+
+    def read(self, w, surah, verse=1):
+        w.open_corner("quran")
+        w.rooms.room.open(surah, verse)
+        settle()
+
+    def test_the_quran_tile_opens_the_room_with_its_panel(self):
+        w = self.window()
+        w.open_corner("quran")
+        settle()
+        self.assertIs(w.rooms.room, w.corner_screen.currentWidget())
+        self.assertIsInstance(w.side.stack.currentWidget(), _Panel)
+        w.go_home()
+        self.assertNotIsInstance(w.side.stack.currentWidget(), _Panel)
+
+    def test_where_it_cannot_be_drawn_the_list_opens(self):
+        with mock.patch.object(_Room, "ready", property(lambda _s: False)):
+            w = self.window(drawn=False)
+            w.open_corner("quran")
+            settle()
+            self.assertIs(w.surah_list, w.corner_screen.currentWidget())
+            self.assertNotIsInstance(w.side.stack.currentWidget(), _Panel)
+
+    def test_every_surah_counts_its_verses_from_one(self):
+        """open_surah and listen and repeat find a verse by its place in the list."""
+        w = self.window()
+        for s in w.quran.index:
+            w.reader.open(s.number)
+            self.assertEqual(list(range(1, s.verses + 1)),
+                             [v.number for v in w.reader.spread.verses], s.number)
+
+    def test_a_surah_opens_at_the_verse_asked_for_at_every_text_size(self):
+        for size in range(len(TEXT_STEPS)):
+            with self.subTest(size):
+                w = self.window(text_step=size)
+                self.read(w, 2, 30)
+                spread = w.reader.spread
+                start, end = spread.pages[spread.at]
+                self.assertTrue(start <= 29 < end, (start, end, len(spread.pages)))
+                self.assertGreater(spread.at, 0)
+                self.assertEqual(30, w.reader.verse_in_front())
+                # Laid out again in half the height, as it is when the widget is given its real
+                # size after it has been opened: the verse stays in front.
+                before = len(spread.pages)
+                spread.resize(spread.width(), spread.height() // 2)
+                spread.repaginate()
+                self.assertGreater(len(spread.pages), before)
+                start, end = spread.pages[spread.at]
+                self.assertTrue(start <= 29 < end, (start, end))
+
+    def test_back_goes_where_the_surah_was_opened_from(self):
+        w = self.window()
+        self.read(w, 36)
+        w.reader.back.emit()
+        settle()
+        self.assertIs(w.rooms.room, w.corner_screen.currentWidget())
+        w.open_corner_list()
+        w.surah_list.chose.emit(1)
+        settle()
+        w.reader.back.emit()
+        settle()
+        self.assertIs(w.surah_list, w.corner_screen.currentWidget())
+
+    def test_the_ring_puts_the_volume_back_then_leaves(self):
+        w = self.window()
+        w.open_corner("quran")
+        w.rooms.room.take(5)
+        w.on_button(NEXT)
+        self.assertIsNone(w.rooms.room.juz)
+        self.assertIs(w.rooms.room, w.corner_screen.currentWidget())
+        w.on_button(NEXT)
+        settle()
+        self.assertIsNot(w.corner_page, w.stack.currentWidget())
+
+    def test_the_place_is_kept_through_a_glance_a_page_turn_and_a_restart(self):
+        w = self.window()
+        self.read(w, 2, 20)
+        self.assertEqual((2, 20), w.rooms.places.place)
+        w.go_home()
+        w.open_corner_list()
+        w.surah_list.chose.emit(36)             # a look at another surah
+        settle()
+        self.assertEqual((2, 20), w.rooms.places.place)
+        w.reader.turn(True)
+        settle()
+        self.assertEqual(36, w.rooms.places.place[0])
+        again = self.window(quran_places=w.settings.quran_places)
+        self.assertEqual(w.rooms.places.place, again.rooms.places.place)
+
+    def test_leaving_by_home_forgets_the_glance(self):
+        w = self.window()
+        self.read(w, 2, 20)
+        w.go_home()
+        self.assertIsNone(w.rooms.places.glance)
+        self.assertFalse(w.rooms.looking.isActive())
+
+    def test_a_ribbon_is_saved(self):
+        w = self.window()
+        self.read(w, 36, 3)
+        w.rooms.panel.places.ribbon(36, 3)
+        w.rooms.panel.changed.emit()
+        self.assertEqual([[36, 3]], w.settings.quran_places["ribbons"])
+
+    def test_the_seven_inch_follows_the_page(self):
+        w = self.window()
+        self.read(w, 2, 30)
+        panel = w.rooms.panel
+        self.assertEqual((2, 30), (panel.surah, panel.verse))
+        w.reader.turn(True)
+        settle()
+        start, _ = w.reader.spread.pages[w.reader.spread.at]
+        self.assertEqual(start + 1, panel.verse)
+
+    # -- listen and repeat --
+
+    def said(self, w):
+        return [int(name[-7:-4]) for name in w.recitation.played]
+
+    def run_out(self, w, most=4000):
+        """Let each saying finish, and the gaps pass, until it stops. Returns the gaps."""
+        reader, gaps = w.reader, []
+        for _ in range(most):
+            if not reader.reciting:
+                return gaps
+            if reader.resting > 0:
+                if not gaps or gaps[-1][0] != len(w.recitation.played):
+                    gaps.append((len(w.recitation.played), reader.resting))
+            else:
+                w.recitation.finish()
+            reader.tick()
+        self.fail("it never stopped")
+
+    def listen(self, w, repeat):
+        w.rooms.panel.set_playing(repeat)
+        w.rooms.panel.listen.emit(repeat)
+        w.reader.follow.stop()           # the test ticks it itself
+
+    def test_three_verses_three_times_each(self):
+        w = self.window()
+        self.read(w, 36)
+        self.listen(w, _Repeat(2, 4, each=3))
+        self.assertEqual([], self.run_out(w))
+        self.assertEqual([2, 2, 2, 3, 3, 3, 4, 4, 4], self.said(w))
+        self.assertIsNone(w.rooms.panel.playing)
+
+    def test_the_whole_of_them_again(self):
+        w = self.window()
+        self.read(w, 36)
+        self.listen(w, _Repeat(1, 2, each=1, whole=3))
+        self.run_out(w)
+        self.assertEqual([1, 2] * 3, self.said(w))
+
+    def test_a_gap_after_every_saying_and_the_turn_is_shown(self):
+        w = self.window()
+        self.read(w, 36)
+        self.listen(w, _Repeat(2, 3, each=2, wait=True))
+        w.recitation.finish()
+        w.reader.tick()
+        self.assertGreaterEqual(w.reader.resting, 1.5)
+        self.assertTrue(w.rooms.panel.turn)
+        self.assertTrue(w.reader.reciting, "the gap counts as reciting")
+        self.assertEqual(1, len(w.recitation.played))
+        gaps = self.run_out(w)
+        self.assertEqual([2, 2, 3, 3], self.said(w))
+        self.assertEqual([1, 2, 3, 4], [n for n, _ in gaps])
+        self.assertFalse(w.rooms.panel.turn)
+
+    def test_the_ring_holds_the_gap(self):
+        w = self.window()
+        self.read(w, 36)
+        self.listen(w, _Repeat(2, 2, each=2, wait=True))
+        w.recitation.finish()
+        w.reader.tick()
+        left = w.reader.resting
+        w.on_button(NEXT)
+        for _ in range(500):
+            w.reader.tick()
+        self.assertEqual(left, w.reader.resting)
+        self.assertEqual(1, len(w.recitation.played))
+        w.on_button(NEXT)
+        self.run_out(w)
+        self.assertEqual([2, 2], self.said(w))
+
+    def test_stop_and_leaving_end_it(self):
+        for what in ("stop", "home", "back", "a prayer", "the play button"):
+            with self.subTest(what):
+                w = self.window()
+                self.read(w, 36)
+                self.listen(w, _Repeat(1, 3, each=5, wait=True))
+                w.recitation.finish()
+                w.reader.tick()
+                {"stop": w.rooms.panel.stopped.emit,
+                 "home": w.go_home,
+                 "back": w.reader.back.emit,
+                 "a prayer": lambda: w.start("fajr", w.school.prayers["fajr"][0]),
+                 "the play button": w.reader.recite_button.click}[what]()
+                settle()
+                self.assertFalse(w.reader.reciting)
+                self.assertIsNone(w.reader.repeat)
+                self.assertEqual(0.0, w.reader.resting)
+                self.assertIsNone(w.rooms.panel.playing)
+
+    def test_the_page_follows_the_verse_being_repeated(self):
+        w = self.window()
+        self.read(w, 2)
+        self.listen(w, _Repeat(30, 31))
+        self.assertGreater(w.reader.spread.at, 0)
+        self.assertEqual(30, w.reader.verse_in_front())
+        self.run_out(w)
+        self.assertEqual([30, 31], self.said(w))
+
+    def test_with_nothing_to_play_it_on_the_button_goes_back(self):
+        w = self.window()
+        self.read(w, 36)
+        w.recitation.available = False
+        self.listen(w, _Repeat(1, 3))
+        self.assertFalse(w.reader.reciting)
+        self.assertIsNone(w.rooms.panel.playing)
+
+    # -- the rest --
+
+    def test_the_juz_setting(self):
+        w = self.window()
+        self.assertEqual("madinah", w.rooms.room.division)
+        self.assertEqual("Juz: Madinah", w.juz_button.text())
+        w.juz_button.click()
+        self.assertEqual(("indopak",) * 3, (w.settings.juz_division, w.rooms.room.division,
+                                            w.rooms.panel.division))
+        self.assertEqual("Juz: Indo-Pak", w.juz_button.text())
+        again = self.window(juz_division="indopak")
+        self.assertEqual("indopak", again.rooms.room.division)
+        self.assertEqual("madinah", self.window(juz_division="nonsense").rooms.room.division)
+
+    def test_the_languages(self):
+        for lang in ("en", "ur", "es", "fr", "pt", "ru", "hi", "bn", "zh", "ar"):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                w.go_to_prayers()
+                w.enter_prayer("dhuhr")
+                parts = w.side.stack.currentWidget()
+                room = w.rooms.room
+                self.assertEqual(lang == "ur", parts.rtl)
+                self.assertEqual(lang == "ur", room.rtl)
+                english = lang in ("en", "ar")
+                self.assertEqual(english, room.words["carry"] == "Carry on")
+                self.assertEqual(english, parts.words["next"] == "Next")
+
+    def test_an_urdu_mat_joins_its_letters(self):
+        """The Latin face's stand-in has some Urdu letters and not others (3.25)."""
+        w = self.window(lang="ur")
+        w.go_to_prayers()
+        w.enter_prayer("dhuhr")
+        noto = Fonts.arabic("noto")
+        self.assertEqual((noto,) * 3, (w.rooms.parts.face, w.rooms.room.face, w.rooms.panel.face))
+
+    def test_rebuilding_leaves_one_of_each_panel(self):
+        w = self.window()
+        def visit():
+            w.open_corner("quran")
+            w.go_to_prayers()
+            w.enter_prayer("dhuhr")
+        visit()
+        w.rebuild()
+        settle()
+        APP.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        visit()
+        APP.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        self.assertEqual(1, len(w.side.findChildren(_Parts)))
+        self.assertEqual(1, len(w.side.findChildren(_Panel)))
+
+    def test_the_two_new_screens_follow_the_sky_and_the_theme(self):
+        w = self.window()
+        self.assertIn(w.rooms.room, w.every_sky())
+        w.go_to_prayers()
+        w.enter_prayer("dhuhr")
+        with mock.patch.object(w.rooms.parts, "follow_theme") as parts, \
+                mock.patch.object(w.rooms.panel, "follow_theme") as panel:
+            w.set_theme("dark")
+            self.assertTrue(parts.called and panel.called)

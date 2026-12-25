@@ -351,6 +351,9 @@ class Spread(QtWidgets.QWidget):
         self.pages: list[tuple[int, int]] = []     # (first verse index, one past the last)
         self.at = 0
         self._measured = None                      # the size the pages were worked out for
+        #: The verse asked for, until somebody turns the page: the pages are laid out again when
+        #: the widget gets its real size, and it is this verse that must stay in front (3.38).
+        self.wanted: int | None = None
         self._down: QtCore.QPoint | None = None
 
         lay = QtWidgets.QHBoxLayout(self)
@@ -407,6 +410,7 @@ class Spread(QtWidgets.QWidget):
         reader cares about is the verse in front of them, not the number of the page it is on.
         """
         self.win.settings.text_step = max(0, min(int(at), len(TEXT_STEPS) - 1))
+        self.wanted = None
         if keep_verse is None and self.pages:
             keep_verse = self.pages[max(0, min(self.at, len(self.pages) - 1))][0]
         self.size_the_boxes()
@@ -422,6 +426,7 @@ class Spread(QtWidgets.QWidget):
         self.verses = verses
         self.rtl_meaning = rtl_meaning
         self.face_the_meaning()
+        self.wanted = None
         self.at = 0
         self._measured = None
         self.repaginate()
@@ -476,6 +481,8 @@ class Spread(QtWidgets.QWidget):
             return
         self.pages = list(self.walk())
         self.at = min(self.at, len(self.pages) - 1)
+        if self.wanted is not None:
+            self.at = self.page_of(self.wanted)
         self.show_page()
         # Where the pages fall is not known until the widget has a size, and a surah is often
         # opened before it has one. Saying so here is what keeps "page 1 of 8" from being the
@@ -622,6 +629,7 @@ class Spread(QtWidgets.QWidget):
         wanted = self.at + (1 if forward else -1)
         if not 0 <= wanted < len(self.pages):
             return False
+        self.wanted = None
         self.at = wanted
         self.show_page()
         self.turned.emit()
@@ -635,6 +643,7 @@ class Spread(QtWidgets.QWidget):
         return max(0, len(self.pages) - 1)
 
     def go_to(self, page: int) -> None:
+        self.wanted = None               # a page chosen since: by a finger, or by the recitation
         self.at = max(0, min(page, len(self.pages) - 1))
         self.show_page()
         self.turned.emit()
@@ -798,6 +807,48 @@ class Reader(QtWidgets.QWidget):
         self.follow = QtCore.QTimer(self)
         self.follow.setInterval(50)     # often enough that a word lights when it is said
         self.follow.timeout.connect(self.tick)
+        # Listen and repeat (3.38): a quran_room.Repeat says which verse comes next, and
+        # resting is the seconds left of the gap in which the listener says it.
+        self.repeat = None
+        self.resting = 0.0
+        self.rest_held = False           # the ring's middle button, pressed in the gap
+        self.spread.turned.connect(self.say_the_place)
+
+    def say_the_place(self) -> None:
+        """The page has turned, or a verse has begun: where the reader is now (3.38)."""
+        QtCore.QTimer.singleShot(0, self.win.rooms.look_at)
+
+    def show_verse(self, index: int) -> None:
+        """Open at the page the verse at [index] is on."""
+        if not 0 <= index < len(self.spread.verses):
+            return
+        self.spread.go_to(self.spread.page_of(index))
+        self.spread.wanted = index
+
+    def verse_in_front(self) -> int | None:
+        """The number of the verse being said; else the one asked for, while its page is still
+        up; else the first on the page."""
+        spread = self.spread
+        if not spread.verses or not spread.pages:
+            return None
+        start, end = spread.pages[max(0, min(spread.at, len(spread.pages) - 1))]
+        if self.reciting and 0 <= self.at_verse < len(spread.verses):
+            index = self.at_verse
+        elif spread.wanted is not None and start <= spread.wanted < end:
+            index = spread.wanted
+        else:
+            index = start
+        return spread.verses[index].number if 0 <= index < len(spread.verses) else None
+
+    def listen(self, repeat) -> None:
+        """Say some verses over and over, from the 7"."""
+        self.stop_reciting()
+        self.start_reciting(at=repeat.start() - 1)
+        if self.reciting:
+            self.repeat = repeat
+            self.win.rooms.playing(repeat)
+        else:
+            self.win.rooms.playing(None)          # no recording to be had
 
     def open(self, number: int) -> None:
         if self.reciting:
@@ -941,7 +992,7 @@ class Reader(QtWidgets.QWidget):
     def toggle_reciting(self) -> None:
         self.stop_reciting() if self.reciting else self.start_reciting()
 
-    def start_reciting(self) -> None:
+    def start_reciting(self, at: int | None = None) -> None:
         """Begin at the top of the page being looked at, not at the top of the surah: somebody
         on page nine of Al-Baqarah wants to hear page nine."""
         if not self.spread.verses:
@@ -952,7 +1003,7 @@ class Reader(QtWidgets.QWidget):
         start, _end = self.spread.pages[max(0, min(self.spread.at, len(self.spread.pages) - 1))]
         self.reciting = True
         self.spread.clear_progress()
-        self.at_verse = start
+        self.at_verse = start if at is None else at
         self.reciting_now = True
         self.draw_recite_mark()
         self.recite_button.setToolTip(self.win.t("quran.stop_reciting"))
@@ -966,6 +1017,10 @@ class Reader(QtWidgets.QWidget):
         self.follow.stop()
         self.reciting = False
         self.waiting = False
+        was_repeating, self.repeat, self.resting = self.repeat, None, 0.0
+        self.rest_held = False
+        if was_repeating is not None:
+            self.win.rooms.playing(None)
         self.win.recitation.stop()
         self.spread.clear_highlight()
         if keep_red:
@@ -1002,6 +1057,7 @@ class Reader(QtWidgets.QWidget):
         self.win.verses.want(soon)
         self.waiting = True
         self.waited = 0.0
+        self.say_the_place()
         self.play_now()
 
     def play_now(self) -> bool:
@@ -1023,12 +1079,27 @@ class Reader(QtWidgets.QWidget):
         """Fifty times a second: light the word being said, and move on at the end of a verse."""
         if not self.reciting:
             return
+        if self.resting > 0:                             # the listener is saying it
+            if self.rest_held:
+                return
+            self.resting -= self.follow.interval() / 1000.0
+            if self.resting <= 0:
+                self.resting = 0.0
+                if self.repeat is None or self.repeat.over:
+                    self.stop_reciting()
+                else:
+                    self.win.rooms.playing(self.repeat)
+                    self.spread.clear_progress()
+                    self.begin_verse()
+            return
         if self.waiting:
             self.waited += self.follow.interval() / 1000.0
             self.play_now()
             return
         position = self.win.recitation.position()
         if position is None and not self.win.recitation.busy:
+            if self.repeat is not None:
+                return self.after_a_repeat()
             self.at_verse += 1              # that verse is done; on to the next
             self.spread.clear_highlight()
             if self.at_verse >= len(self.spread.verses):
@@ -1045,6 +1116,23 @@ class Reader(QtWidgets.QWidget):
             return
         word = self.win.word_times.word_at(self.number, number, position)
         self.spread.highlight_at(self.at_verse, word)
+
+    def after_a_repeat(self) -> None:
+        """A verse of listen and repeat has ended."""
+        said = self.spread.verses[self.at_verse].number
+        verse, wait = self.repeat.after()
+        if verse is not None:
+            self.at_verse = verse - 1
+        if wait:
+            self.resting = max(1.5, 1.1 * self.win.word_times.length(self.number, said))
+            self.win.rooms.playing(self.repeat, turn=True)
+            return
+        if verse is None:
+            return self.stop_reciting()
+        self.win.rooms.playing(self.repeat)
+        self.spread.clear_highlight()
+        self.spread.clear_progress()
+        self.begin_verse()
 
     def keep_up(self) -> None:
         """Turn the page when the recitation leaves it.

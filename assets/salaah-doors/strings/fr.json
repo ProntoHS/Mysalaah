@@ -1,0 +1,27 @@
+{
+ "parts": "Les parties de cette prière",
+ "tap": "Touchez une arche pour commencer.",
+ "today": "Une lampe allumée indique que vous l'avez priée aujourd'hui.",
+ "next": "Suivante",
+ "names": {
+  "fajr": "Fajr",
+  "dhuhr": "Dhouhr",
+  "asr": "Asr",
+  "maghrib": "Maghrib",
+  "isha": "Icha"
+ },
+ "kinds": {
+  "sunnah": "Sunna",
+  "farz": "Fardh",
+  "nafl": "Nafl",
+  "witr": "Witr"
+ },
+ "about": {
+  "farz": "La partie obligatoire. Tout le monde la prie.",
+  "sunnah_before": "Le Prophète ﷺ la priait avant le fardh et ne la délaissait pas.",
+  "sunnah_before_light": "Recommandée avant le fardh, si vous avez le temps.",
+  "sunnah_after": "Le Prophète ﷺ la priait après le fardh et ne la délaissait pas.",
+  "nafl": "Une prière en plus, pour qui le souhaite.",
+  "witr": "À prier : elle est wajib dans l'école hanafite. Après Icha, avant le début de Fajr."
+ }
+}

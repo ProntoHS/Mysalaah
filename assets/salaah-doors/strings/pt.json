@@ -1,0 +1,27 @@
+{
+ "parts": "As partes desta oração",
+ "tap": "Toque num arco para começar.",
+ "today": "Uma lâmpada acesa indica que já a rezou hoje.",
+ "next": "Seguinte",
+ "names": {
+  "fajr": "Fajr",
+  "dhuhr": "Dhuhr",
+  "asr": "Asr",
+  "maghrib": "Maghrib",
+  "isha": "Isha"
+ },
+ "kinds": {
+  "sunnah": "Sunnah",
+  "farz": "Fard",
+  "nafl": "Nafl",
+  "witr": "Witr"
+ },
+ "about": {
+  "farz": "A parte obrigatória. Todos a rezam.",
+  "sunnah_before": "O Profeta ﷺ rezava-a antes do fard e não a deixava.",
+  "sunnah_before_light": "Recomendada antes do fard, se tiver tempo.",
+  "sunnah_after": "O Profeta ﷺ rezava-a depois do fard e não a deixava.",
+  "nafl": "Uma oração extra, para quem quiser.",
+  "witr": "Deve ser rezada: é wajib na escola hanafi. Depois de Isha, antes de começar o Fajr."
+ }
+}

@@ -150,6 +150,11 @@ class Settings:
     living_jigsaws: dict = field(default_factory=dict)
     kaaba_light: dict = field(default_factory=dict)
     mosque_walk: dict = field(default_factory=dict)
+    #: The salaah pages (3.38): which parts have been prayed today, for the lamps.
+    prayed: dict = field(default_factory=dict)
+    #: The Qur'an room (3.38): the place, the ribbons, the surahs opened most.
+    quran_places: dict = field(default_factory=dict)
+    juz_division: str = "madinah"   # or "indopak", as copies printed in India and Pakistan
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

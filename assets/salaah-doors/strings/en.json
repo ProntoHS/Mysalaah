@@ -1,0 +1,27 @@
+{
+ "parts": "The parts of this prayer",
+ "tap": "Tap an arch to begin.",
+ "today": "A lit lamp means you have prayed it today.",
+ "next": "Next",
+ "names": {
+  "fajr": "Fajr",
+  "dhuhr": "Dhuhr",
+  "asr": "Asr",
+  "maghrib": "Maghrib",
+  "isha": "Isha"
+ },
+ "kinds": {
+  "sunnah": "Sunnah",
+  "farz": "Fardh",
+  "nafl": "Nafl",
+  "witr": "Witr"
+ },
+ "about": {
+  "farz": "The obligatory part. Everyone prays it.",
+  "sunnah_before": "The Prophet ﷺ prayed this before the fardh and did not leave it.",
+  "sunnah_before_light": "Recommended before the fardh, if you have time.",
+  "sunnah_after": "The Prophet ﷺ prayed this after the fardh and did not leave it.",
+  "nafl": "An extra prayer, for anyone who wishes.",
+  "witr": "Must be prayed: it is wajib in the Hanafi school. After Isha, before Fajr begins."
+ }
+}

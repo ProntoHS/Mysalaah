@@ -20,6 +20,8 @@ from .effects import Effects
 from .content import PRAYERS, Content, LanguagePack, StepRef, UnitEntry
 from .filmsheet import KEEP, STAMP, film_now, how_it_turns, turn_inside_out
 from .mosque import ArchButton, ArchShape, GearButton, MosqueScreen, ZoomVeil
+from .rooms import DIVISIONS, Rooms
+from .salaah_doors import Arches
 from .prayer_times import Place, current_prayer, day_fraction, next_prayer, times_for
 from .pages import TextPage, build_pages
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
@@ -2054,6 +2056,7 @@ class MainWindow(QtWidgets.QWidget):
         self.blackout.hide()
         self.faces: dict[str, str] = {}          # the menu face per interface language
         self.veil = ZoomVeil(self)               # the walk into an arch, laid over the top
+        self.rooms = Rooms(self)                 # the salaah pages and the Qur'an room (3.38)
         self.facing = Facing(compass or NoCompass(), settings.compass_declination,
                              settings.compass_mounting)
         # AUTO'S LAST DECISION. Every mat that has not been touched says "auto", because that
@@ -2380,6 +2383,7 @@ class MainWindow(QtWidgets.QWidget):
         found = [getattr(self, "mosque", None), getattr(self, "welcome_mosque", None),
                  getattr(self, "prayer_mosque", None)]
         found += [menu.mosque for menu in getattr(self, "arch_menus", {}).values()]
+        found.append(self.rooms.room)
         return [s for s in found if s is not None and hasattr(s, "flutter")]
 
     @property
@@ -2753,6 +2757,8 @@ class MainWindow(QtWidgets.QWidget):
             self.clock.stop()
         if self.veil.running:
             self.veil.stop()
+        self.rooms.looking.stop()
+        self.rooms.stop_moving()
         # An nmcli errand can still be out when the window goes. It holds a signal into this
         # window, so it is waited for rather than left to land on something that has gone.
         errand = getattr(self, "wifi_errand", None)
@@ -3171,6 +3177,10 @@ class MainWindow(QtWidgets.QWidget):
                                                      padding:{max(0, pill_pad - px(1))}px {px(30)}px; }}
             QWidget#settingsRoot QPushButton#pill[paired="true"] {{ padding-left:{px(6)}px;
                                                                     padding-right:{px(6)}px; }}
+            /* The juz button shares a line with a switch, so it is no taller than the switch
+               (3.38): a full pill there made the Chinese page scroll. */
+            QWidget#settingsRoot QPushButton#pill[slim="true"] {{ padding-top:0px;
+                                                                  padding-bottom:0px; }}
             /* Square, and no side padding: the width is set in make_banner to match its own
                height, and padding would fight that. Its red and white are deliberately NOT
                the strip's -- it is the one thing on the banner you press, and red is what
@@ -3669,8 +3679,10 @@ class MainWindow(QtWidgets.QWidget):
     def build_home(self) -> QtWidgets.QWidget:
         """The mosque: an arch per prayer, the time on the dome, and the prayer whose time it is
         lit up. If the picture is missing for any reason, fall back to plain buttons."""
-        self.mosque = MosqueScreen(self.assets, Fonts.english_family,
-                                   lang=self.settings.lang, rtl=self.pack.rtl)
+        self.mosque = self.rooms.arches()
+        if self.mosque is None:          # no 3D on this screen: the drawings, as before
+            self.mosque = MosqueScreen(self.assets, Fonts.english_family,
+                                       lang=self.settings.lang, rtl=self.pack.rtl)
         if not self.mosque.ready:
             return self.build_plain_home()
         self.mosque.chosen.connect(self.enter_prayer)
@@ -4219,12 +4231,16 @@ class MainWindow(QtWidgets.QWidget):
         stack.setObjectName("corner")
 
         self.surah_list = SurahList(self, self.quran)
-        self.surah_list.chose.connect(self.open_surah)
+        self.surah_list.chose.connect(self.rooms.open_from_the_list)
         stack.addWidget(self.surah_list)
 
         self.reader = Reader(self, self.quran)
-        self.reader.back.connect(self.open_corner_list)
+        self.reader.back.connect(self.rooms.leave_the_reader)
         stack.addWidget(self.reader)
+
+        room = self.rooms.build_room()
+        if room is not None:
+            stack.addWidget(room)
 
         # The two shorter sections. Same widgets for both, told apart by which file they read
         # and what the list is headed.
@@ -4564,7 +4580,8 @@ class MainWindow(QtWidgets.QWidget):
         if which == "salaah":
             return self.go_to_prayers()
         if which == "quran" and self.quran.there:
-            self.open_corner_list()
+            if not self.rooms.enter_the_room():
+                self.open_corner_list()
             return
         # The kinds are worth offering only if there is something behind them. On a mat whose
         # assets were half copied there are no du'as at all, and eighteen tiles that every one
@@ -4798,7 +4815,9 @@ class MainWindow(QtWidgets.QWidget):
         box.choose("", ((self.t("challenge.ok"), box.accept, False),))
 
     def close_the_explorer(self) -> None:
-        """A 3D game draws over everything, so whatever wants the screen closes it first."""
+        """A 3D game draws over everything, so whatever wants the screen closes it first.
+        So do the walk into the mosque and the Qur'an room's movement (3.38)."""
+        self.rooms.stop_moving()
         for walk in self.walks.values():
             walk.close()
 
@@ -5026,10 +5045,17 @@ class MainWindow(QtWidgets.QWidget):
         self.corner_screen.setCurrentWidget(reader)
         self.stack.setCurrentWidget(self.corner_page)
 
-    def open_surah(self, number: int) -> None:
+    def the_sky(self):
+        now = datetime.now()
+        return day_fraction(now, self.prayer_times(now))
+
+    def open_surah(self, number: int, verse: int = 1) -> None:
         self.reader.open(number)
         self.corner_screen.setCurrentWidget(self.reader)
         self.stack.setCurrentWidget(self.corner_page)
+        if verse > 1:
+            self.reader.show_verse(verse - 1)
+        self.rooms.sync()
 
     @property
     def reading(self) -> bool:
@@ -5412,10 +5438,14 @@ class MainWindow(QtWidgets.QWidget):
 
     def tick(self) -> None:
         self.apply_theme()
-        if not hasattr(self, "mosque") or not self.mosque.ready:
+        # A 3D mosque whose graphics are lost keeps its last picture, and the banner its clock.
+        if not hasattr(self, "mosque") or not (self.mosque.ready
+                                               or isinstance(self.mosque, Arches)):
             return
         now = datetime.now()
         times = self.prayer_times(now)
+        if self.rooms.room is not None:
+            self.rooms.room.set_sky(*day_fraction(now, times))
         self.mosque.set_time(now.strftime("%H:%M"))
         self.mosque.set_lit(current_prayer(now, times))
         self.mosque.set_sky(*day_fraction(now, times))
@@ -5594,6 +5624,7 @@ class MainWindow(QtWidgets.QWidget):
             self.slide.follow_theme()
         if self.side is not None:
             self.side.follow_theme()
+        self.rooms.follow_theme()      # the 7" panels of the halls and the Qur'an room
         # The map pin, which is a picture rather than anything the sheet can reach. See
         # make_banner: it is lapis now, and lapis differs between the light strip and the dark
         # one, so the theme changing means the pin has to be drawn again.
@@ -5615,14 +5646,20 @@ class MainWindow(QtWidgets.QWidget):
         first moment whatever the animation does, and anything else that opens a prayer - a
         test, a button - simply gets no animation.
         """
-        walk = None
-        if getattr(self, "mosque", None) is not None and self.stack.currentWidget() is self.home:
+        walk = plan = None
+        ask = getattr(getattr(self, "mosque", None), "walk", None)
+        if ask is not None and self.stack.currentWidget() is self.home:
+            plan = ask(pid, self)
+        if plan is None and getattr(self, "mosque", None) is not None \
+                and self.stack.currentWidget() is self.home:
             focus = self.mosque.arch_centre(pid)
             if focus is not None:
                 walk = (self.stack.grab(), self.stack.geometry(),
                         self.mosque.mapTo(self.stack, focus))
         self.open_prayer(pid)
-        if walk is not None:
+        if plan is not None:
+            self.rooms.walk.start(plan, self.prayer_mosque)
+        elif walk is not None:
             self.veil.start(*walk)
 
     def touched_unit(self, pid: str, name: str) -> None:
@@ -5634,15 +5671,19 @@ class MainWindow(QtWidgets.QWidget):
             entry = entries[int(name) - 1]
         except (ValueError, IndexError):
             return
-        walk = None
+        walk = plan = None
         front = getattr(self, "prayer_mosque", None)
         if front is not None and self.stack.currentWidget() is self.pick:
-            focus = front.arch_centre(name)
+            ask = getattr(front, "walk", None)
+            plan = ask(name, self) if ask is not None else None
+            focus = front.arch_centre(name) if plan is None else None
             if focus is not None:
                 walk = (self.stack.grab(), self.stack.geometry(),
                         front.mapTo(self.stack, focus))
         self.start(pid, entry)
-        if walk is not None:
+        if plan is not None:
+            self.rooms.walk.start(plan)
+        elif walk is not None:
             self.veil.start(*walk)
 
     def enter_unit(self, pid: str, entry, arch=None) -> None:
@@ -5671,6 +5712,10 @@ class MainWindow(QtWidgets.QWidget):
         the old screen rather than an empty one.
         """
         entries = self.school.prayers.get(pid, [])
+        if entries:
+            hall = self.rooms.arches([e.kind for e in entries])
+            if hall is not None:
+                return hall
         if not entries or not (self.assets / "prayers" / pid / "mosque.json").is_file():
             return None
         screen = MosqueScreen(self.assets, Fonts.english_family, folder=f"prayers/{pid}",
@@ -5694,6 +5739,11 @@ class MainWindow(QtWidgets.QWidget):
             unit = self.content.units.get(entry.unit_id)
             said[str(i)] = (str(unit.rakats if unit else ""), self.t(f"kind.{entry.kind}"))
         screen.set_labels(said, self.pack_face())
+        if isinstance(screen, Arches):
+            self.rooms.dress_hall(pid, screen, entries)
+
+    def prayer_mosque_is_a_hall(self) -> bool:
+        return isinstance(getattr(self, "prayer_mosque", None), Arches)
 
     def open_prayer(self, pid: str) -> None:
         """The units of this prayer, each as an arch like the ones on the mosque."""
@@ -5720,6 +5770,7 @@ class MainWindow(QtWidgets.QWidget):
             self.stack.removeWidget(old)
             old.deleteLater()
             self.stack.setCurrentWidget(page)
+            self.rooms.sync()
             return
 
         self.prayer_mosque = None
@@ -5797,8 +5848,10 @@ class MainWindow(QtWidgets.QWidget):
         self.close_the_explorer()
         self.quieten()
         self.session = None
+        self.rooms.praying = None
         if self.veil.running:
             self.veil.stop()        # don't walk into an arch we have just walked back out of
+        self.rooms.stop_moving()
         if hasattr(self, "compass_screen"):
             self.compass_screen.close_screen()
         # AND GIVE THE 7in BACK. It was the one thing this did not put down, so Menu in the
@@ -5815,6 +5868,7 @@ class MainWindow(QtWidgets.QWidget):
 
     def corner_screen_changed(self, _index: int = 0) -> None:
         """Something else is in front now. Anything the Qur'an reader was saying stops.
+        The 7" is put right for it too, where it goes with the screen (3.38).
 
         Asked of the widget rather than of the navigation: `isVisible()` is false the moment
         the reader is not the shown page of a shown stack, which covers leaving by the back
@@ -5832,6 +5886,7 @@ class MainWindow(QtWidgets.QWidget):
             return
         if reader.reciting and not reader.isVisible():
             reader.stop_reciting()
+        self.rooms.sync()
 
     def go_home(self) -> None:
         self.put_it_all_down()
@@ -6191,6 +6246,7 @@ class MainWindow(QtWidgets.QWidget):
         unit = self.content.units[entry.unit_id]
         session = PrayerSession(unit, self.content, self.school.step_overrides)
         self.session = session
+        self.rooms.began(prayer, entry)
         self.prayer = prayer
         self.kind = entry.kind
         if self.counts_dhikr:
@@ -6233,6 +6289,7 @@ class MainWindow(QtWidgets.QWidget):
     def stop(self) -> None:
         self.stop_audio()
         self.session = None
+        self.rooms.praying = None
         if self.side is not None:
             self.side.show_idle()
         self.text_pages = []
@@ -6671,6 +6728,8 @@ class MainWindow(QtWidgets.QWidget):
         stop() is already that road: it opens self.prayer's menu. Only once per prayer, and not
         over another box -- the shutdown question, an update -- which keep the screen.
         """
+        if self.session is not None:
+            self.rooms.finished()         # the lamp, box or no box (3.38)
         if self.session is None or self.notice is not None:
             return
         self.say("", title="player.end_title")
@@ -6748,6 +6807,7 @@ class MainWindow(QtWidgets.QWidget):
             self.cancel_the_sleep_warning()
             return
         self.stir()
+        self.rooms.stop_moving()       # the ring is a touch too, and it is not a Qt event
         # WHILE THE SHUTDOWN QUESTION IS UP, THE RING ANSWERS IT: the volume buttons step
         # through Restart app / Sleep / Yes and the middle button presses the one chosen.
         # Ahead of the volume rule below, which is the one place a volume button stops
@@ -6837,6 +6897,8 @@ class MainWindow(QtWidgets.QWidget):
         if action == NEXT and self.ending:
             self.end_box.accept()
             return
+        if action == NEXT and not self.playing and self.rooms.ring_in_the_room():
+            return
         if not self.playing:
             # THE RADIO SCREEN FIRST, and as a touch rather than a pause -- see middle().
             radio = getattr(self, "radio_screen", None)
@@ -6852,6 +6914,12 @@ class MainWindow(QtWidgets.QWidget):
             # button is pressed." One method, one debouncer, so a press that arrives by both roads
             # is still one press.
             if action == NEXT and self.ring_on_the_kalima():
+                return
+            # IN THE GAP OF LISTEN AND REPEAT nothing is sounding, so the press holds the gap
+            # itself: the listener is not hurried on to the next saying (3.38).
+            reader = getattr(self, "reader", None)
+            if action == NEXT and reader is not None and self.showing(reader) and reader.resting > 0:
+                reader.rest_held = not reader.rest_held
                 return
             held = self.sound_to_hold()
             if held is not None:
@@ -7086,6 +7154,10 @@ class MainWindow(QtWidgets.QWidget):
         if self.veil.running and ev.type() in (QtCore.QEvent.Type.MouseButtonPress,
                                                QtCore.QEvent.Type.KeyPress):
             self.veil.stop()
+        rooms = getattr(self, "rooms", None)
+        if rooms is not None and ev.type() in (QtCore.QEvent.Type.MouseButtonPress,
+                                               QtCore.QEvent.Type.KeyPress):
+            rooms.stop_moving()
         if ev.type() == QtCore.QEvent.Type.KeyPress:
             key = ev.key()
             if ev.modifiers() & Qt.KeyboardModifier.ControlModifier and key == Qt.Key.Key_Q:
@@ -7475,6 +7547,7 @@ class MainWindow(QtWidgets.QWidget):
         self.stack.setCurrentWidget(page)
 
     def open_settings(self) -> None:
+        self.rooms.stop_moving()
         self.refresh_attached()
         self.ask_the_radio()
         self.ask_the_speaker()
@@ -8062,13 +8135,26 @@ class MainWindow(QtWidgets.QWidget):
             # a switch called "Play the recitation" does, which is the kind of note that is only
             # read once and is in the way every time after.
             section(right, "settings.recitation")
-            right.addLayout(self.switch_row(
+            played = self.switch_row(
                 self.settings.recitation,
-                lambda yes: self.set_recitation("1" if yes else "0"), "recitationSwitch"))
+                lambda yes: self.set_recitation("1" if yes else "0"), "recitationSwitch")
+            right.addLayout(played)
             if not self.recitation.available:
                 right.addWidget(self.value_label(self.t("settings.no_player")))
             # No button for tapping the timings in: that is a job for whoever is building the
             # mat, not for whoever is praying on it. Start with --tap-timings to get at it.
+
+        # HOW THE QUR'AN'S THIRTY PARTS ARE DIVIDED (3.38). At the far end of the recitation's
+        # line, or on a line of its own where there is none: neither column has room for another
+        # heading, and About and Where the words come from stay the one size (3.29).
+        self.juz_button = None
+        if self.quran.there:
+            self.juz_button = no_focus(QtWidgets.QPushButton(""))
+            self.juz_button.setObjectName("pill")
+            self.juz_button.setProperty("slim", True)
+            self.juz_button.clicked.connect(self.change_the_division)
+            self.say_the_division()
+            (played if self.timings else right).addWidget(self.juz_button)
 
         # Directly under the recitation: the two settings that decide whether the mat makes a
         # sound sit together, instead of one in each column with the page between them.
@@ -8868,6 +8954,14 @@ class MainWindow(QtWidgets.QWidget):
         if not self.settings.azaan and self.call_box is not None:
             self.call_box.accept()       # turned off while it was calling: stop calling
 
+    def say_the_division(self) -> None:
+        self.juz_button.setText(self.t(f"settings.juz_{self.rooms.division()}"))
+
+    def change_the_division(self) -> None:
+        first, second = DIVISIONS
+        self.rooms.set_division(second if self.rooms.division() == first else first)
+        self.say_the_division()
+
     def open_online_play(self) -> None:
         """Settings' "Online play": behind the grown-ups' PIN (salaah/challenge_ui.py)."""
         from .challenge_ui import GrownUps
@@ -9142,6 +9236,7 @@ class MainWindow(QtWidgets.QWidget):
         self.persist()
         self.slide.arabic.set_family(Fonts.arabic(key))
         self.slide.parallel.set_family(Fonts.arabic(key))
+        self.rooms.set_arabic(Fonts.arabic(key))
         self.setStyleSheet(self.stylesheet())   # the banner name uses it too
 
     # Both of these start the app over rather than rebuilding the screens in place. See
