@@ -1,9 +1,10 @@
-"""The 7" beside the Qur'an. While you choose: where you stopped, and your ribbons. While you read: listen to a verse again and again, and leave a ribbon.
+"""The 7" beside the Qur'an. While you choose: where you stopped, the surahs you open most, your ribbons, and which shelf the big screen shows. While you read: listen to a verse again and again, and leave a ribbon.
 A plain QWidget, laid out for 600 x 1024 and scaled to whatever size it is given."""
 from .qt import Qt, QtCore, QtGui, QtWidgets, Signal
 from . import juz as J
 from .places import Places, Repeat
 from .room import RTL, Pen, load_words
+from .stage import EACH
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 W, H = 600, 1024
@@ -16,11 +17,13 @@ class Panel(QtWidgets.QWidget):
     listen = Signal(object)             # a Repeat: say these verses
     stopped = Signal()                  # stop saying them
     changed = Signal()                  # a ribbon was left or taken out: save the places
+    bookcase = Signal(int)              # go to this bookcase, 0 to 2: QuranRoom.go_to
+    shelf = Signal(str)                 # 'surah' or 'juz': QuranRoom.show_shelf
     divided = Signal(str)               # the other way of dividing the juz was chosen
     divisions = ()                      # [(name, words)], to be offered while you choose; none: it is not asked
 
     def __init__(self, surahs, places=None, lang='en', theme='colour', font='', arabic_font='', division='madinah', parent=None):
-        super().__init__(parent); self.surahs = {s.number: s for s in surahs}; self.places = places if places is not None else Places(); self._theme = theme; self.arabic = arabic_font; self.division = division; self.surah = None; self.verse = 1; self.first = self.last = 1; self.each = 3; self.whole = 1; self.wait = False; self.playing = None; self.turn = False; self.volume = None; self.spots = []; self.down = None; self.set_language(lang, font); self.setMinimumSize(200, 340); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
+        super().__init__(parent); self.surahs = {s.number: s for s in surahs}; self.places = places if places is not None else Places(); self._theme = theme; self.arabic = arabic_font; self.division = division; self.surah = None; self.verse = 1; self.first = self.last = 1; self.each = 3; self.whole = 1; self.wait = False; self.playing = None; self.turn = False; self.volume = None; self.view = 'surah'; self.case = 0; self.spots = []; self.down = None; self.set_language(lang, font); self.setMinimumSize(200, 340); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
         self.held = QtCore.QTimer(self); self.held.timeout.connect(self._again); self.times = 0
     # ---- what the app calls ----
     def set_language(self, lang, font=''): self.words = load_words(lang); self.rtl = lang in RTL; self.face = font; self.update()
@@ -29,6 +32,9 @@ class Panel(QtWidgets.QWidget):
     def show_choosing(self, volume=None):
         """The room is on the big screen. volume: the one that is open there, or None."""
         self.surah = None; self.playing = None; self.turn = False; self.volume = volume; self.held.stop(); self.update()
+    def show_shelf(self, view, case):
+        """Which shelf the big screen is at: QuranRoom.moved."""
+        self.view = view; self.case = case; self.update()
     def show_reading(self, surah, verse=1):
         """A surah is open on the big screen, and this verse is at the top of the page (or is being said)."""
         if surah != self.surah: self.surah = surah; self.playing = None; self.turn = False; self.first = self.last = self.verse = verse
@@ -59,20 +65,27 @@ class Panel(QtWidgets.QWidget):
     # ---- while you choose ----
     def choosing(self, q):
         c, w, p = self.c, self.words, self.p; start = AL.AlignRight if self.rtl else AL.AlignLeft; end = AL.AlignLeft if self.rtl else AL.AlignRight
-        p.line(QRectF(36, 14, W-72, 76), w['quran'] if self.volume is None else w['juz'].format(n=self.volume), 44, c['barink'], start); y = 126
-        p.line(QRectF(30, y, W-60, 36), w['place'], 25, c['soft'], start); y += 44
+        p.line(QRectF(36, 14, W-72, 76), w['quran'] if self.volume is None else w['juz'].format(n=self.volume), 44, c['barink'], start)
+        y = 114; p.line(QRectF(30, y, W-60, 32), w['place'], 22, c['soft'], start); y = 148
         if self.places.place:
-            s, v = self.places.place; u = self.surahs[s]; r = QRectF(24, y, W-48, 236); self.box(q, r, thick=3); self.ribbon(q, self.side(46, 26), y-4, 74, 26); p.line(QRectF(90, y+10, W-180, 84), u.arabic, 62, c['ink'], arabic=True); p.line(QRectF(44, y+96, W-88, 42), f"{u.name}, {w['verse'].format(n=v)}", 32, c['ink']); p.line(QRectF(44, y+136, W-88, 30), self.about(s), 20, c['soft'], bold=False)
-            self.button(q, QRectF(130, y+172, W-260, 52), w['carry'], ('open', s, v), px=26, fill=c['go'], ink=c['goink']); y += 260
-        else: self.box(q, QRectF(24, y, W-48, 110)); p.line(QRectF(44, y, W-88, 110), w['nothing'], 26, c['ink'], bold=False); y += 134
-        p.line(QRectF(30, y, W-60, 36), w['ribbons'], 25, c['soft'], start); y += 44
-        if not self.places.ribbons: self.para(q, QRectF(40, y, W-80, 110), w['none'], 24, c['ink'])
+            s, v = self.places.place; u = self.surahs[s]; r = QRectF(24, y, W-48, 192); self.box(q, r, thick=3); self.ribbon(q, self.side(46, 26), y-4, 66, 26); p.line(QRectF(90, y+2, W-180, 68), u.arabic, 50, c['ink'], arabic=True); p.line(QRectF(44, y+68, W-88, 36), f"{u.name}, {w['verse'].format(n=v)}", 29, c['ink']); p.line(QRectF(44, y+102, W-88, 26), self.about(s), 19, c['soft'], bold=False)
+            self.button(q, QRectF(110, y+132, W-220, 52), w['carry'], ('open', s, v), px=27, fill=c['go'], ink=c['goink'])
+        else: self.box(q, QRectF(24, y, W-48, 110)); p.line(QRectF(44, y, W-88, 110), w['nothing'], 26, c['ink'], bold=False)
+        p.line(QRectF(30, 348, W-60, 32), w['often'], 22, c['soft'], start); each = (W-48-20)/3
+        for i, s in enumerate(self.places.favourites()): self.button(q, QRectF(self.side(24+i*(each+10), each), 382, each, 58), self.surahs[s].name, ('open', s, 1), px=25)
+        p.line(QRectF(30, 450, W-60, 32), w['ribbons'], 22, c['soft'], start); y = 486
+        if not self.places.ribbons: self.para(q, QRectF(40, y, W-80, 100), w['none'], 23, c['ink'])
         for s, v in reversed(self.places.ribbons):
-            u = self.surahs[s]; r = QRectF(24, y, W-48, 82); self.box(q, r); self.ribbon(q, self.side(40, 18), y-3, 52, 18); p.line(QRectF(self.side(74, 250), y+8, 250, 38), u.name, 28, c['ink'], start); p.line(QRectF(self.side(74, 250), y+44, 250, 30), w['verse'].format(n=v), 21, c['soft'], start, bold=False); p.line(QRectF(self.side(330, 160), y+4, 160, 70), u.arabic, 34, c['ink'], end, arabic=True)
-            x = self.side(506, 56); q.setPen(QPen(QColor(c['soft']), 3.5)); m = QPointF(x+28, y+41); [q.drawLine(m+QPointF(-10, -10*e), m+QPointF(10, 10*e)) for e in (-1, 1)]; self._spot(QRectF(x-6, y, 68, 82), ('take', s, v)); self._spot(r, ('open', s, v)); y += 92
-        if self.divisions:
-            p.line(QRectF(30, 927, W-60, 32), w.get('division', ''), 22, c['soft']); n = len(self.divisions); each = (W-48-12*(n-1))/n
-            for i, (d, text) in enumerate(self.divisions): self.button(q, QRectF(self.side(24+i*(each+12), each), 960, each, 52), text, ('divide', d), on=d == self.division)
+            u = self.surahs[s]; r = QRectF(24, y, W-48, 54); self.box(q, r); self.ribbon(q, self.side(40, 16), y-3, 40, 16); p.line(QRectF(self.side(70, 272), y, 272, 54), f"{u.name}, {w['verse'].format(n=v)}", 25, c['ink'], start); p.line(QRectF(self.side(352, 140), y-2, 140, 52), u.arabic, 28, c['ink'], end, arabic=True)
+            x = self.side(506, 56); q.setPen(QPen(QColor(c['soft']), 3.5)); m = QPointF(x+28, y+27); [q.drawLine(m+QPointF(-10, -10*e), m+QPointF(10, 10*e)) for e in (-1, 1)]; self._spot(QRectF(x-6, y, 68, 54), ('take', s, v)); self._spot(r, ('open', s, v)); y += 60
+        q.setPen(QPen(QColor(c['line']), 2)); q.drawLine(24, 798, W-24, 798); p.line(QRectF(30, 806, W-60, 32), w['shelf'], 22, c['soft'], start); each = (W-48-10)/2
+        for i, k in enumerate(('surah', 'juz')): self.button(q, QRectF(self.side(24+i*(each+10), each), 840, each, 58), w['by_'+k], ('shelf', k), on=self.view == k, px=28)
+        if self.view == 'surah':
+            each = (W-48-20)/3
+            for i in range(3): self.button(q, QRectF(self.side(24+i*(each+10), each), 916, each, 64), f'{i*EACH+1}–{(i+1)*EACH}', ('case', i), on=self.case == i, px=27)
+        elif self.divisions:
+            p.line(QRectF(30, 906, W-60, 30), w['division'], 21, c['soft']); n = len(self.divisions); each = (W-48-12*(n-1))/n
+            for i, (d, text) in enumerate(self.divisions): self.button(q, QRectF(self.side(24+i*(each+12), each), 942, each, 54), text, ('divide', d), on=d == self.division)
     def para(self, q, box, text, px, colour): o = QtGui.QTextOption(MID); o.setTextDirection(Qt.LayoutDirection.RightToLeft if self.rtl else Qt.LayoutDirection.LeftToRight); q.setFont(self.p.font(px, bold=False)); q.setPen(QColor(colour)); q.drawText(box, text, o)
     # ---- while you read ----
     def reading(self, q):
@@ -108,6 +121,8 @@ class Panel(QtWidgets.QWidget):
         a = h[0]
         if a == 'step': self.down = h[1:]; self.times = 0; self.step(*h[1:]); self.held.start(420)
         elif a == 'open': self.opened.emit(h[1], h[2])
+        elif a == 'case': self.bookcase.emit(h[1])
+        elif a == 'shelf': h[1] != self.view and self.shelf.emit(h[1])
         elif a == 'divide': h[1] != self.division and self.divided.emit(h[1])
         elif a == 'take': self.places.ribbon(h[1], h[2]); self.update(); self.changed.emit()
         elif a == 'ribbon': self.places.ribbon(self.surah, self.verse); self.update(); self.changed.emit()

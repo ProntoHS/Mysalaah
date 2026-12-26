@@ -107,6 +107,8 @@ class SettingsTidiedTest(unittest.TestCase):
     def test_the_juz_is_asked_in_the_quran_room(self):
         from salaah.quran_room import Panel
         w = self.window(side=True); self.assertIsNone(w.juz_button); p = w.rooms.panel; self.assertIsInstance(p, Panel); p.resize(600, 1024); p.show_choosing(); p.grab()
+        self.assertNotIn("divide", [h[0] for _, h in p.spots])   # since 3.42 only with Juz chosen
+        p.show_shelf("juz", 0); p.grab()
         spot = {h[1]: r for r, h in p.spots if h[0] == "divide"}; self.assertEqual({"madinah", "indopak"}, set(spot)); p.divided.emit("indopak"); self.assertEqual(("indopak",) * 3, (w.settings.juz_division, p.division, w.rooms.room.division))
         for n in range(1, 6): w.rooms.places.ribbon(n, 1)
         w.rooms.places.place = (2, 100); p.grab(); rows = [r for r, h in p.spots if h[0] == "open"]; top = min(r.top() for r, h in p.spots if h[0] == "divide")

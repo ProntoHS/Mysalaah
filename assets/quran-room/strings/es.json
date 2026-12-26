@@ -13,7 +13,7 @@
  "makkan": "Mequí",
  "madinan": "Medinense",
  "place": "Donde lo dejaste",
- "nothing": "Toca un volumen de la estantería para empezar.",
+ "nothing": "Toca un libro de la estantería para empezar.",
  "ribbons": "Tus cintas",
  "none": "Mientras lees, puedes dejar una cinta en una aleya para volver a ella.",
  "repeat": "Escuchar y repetir",
@@ -31,5 +31,9 @@
  "count": "{n} de {of}",
  "round": "vuelta {n} de {of}",
  "turn": "Tu turno",
- "division": "Ajusta los yuz a tu Corán de casa"
+ "division": "Ajusta los yuz a tu Corán de casa",
+ "by_surah": "Sura",
+ "by_juz": "Yuz",
+ "often": "Muy leídas",
+ "shelf": "La estantería"
 }

@@ -175,6 +175,8 @@
   "radio.empty": "Aucune station pour l'instant.",
   "radio.offline": "Le tapis n'est pas connecté à internet. Rejoignez un réseau Wi-Fi pour écouter la radio.",
   "radio.silent": "Pas de réponse — essayez une autre station",
+  "radio.stop_after": "Arrêter après {n} minutes",
+  "radio.stops_in": "Arrêt dans {n} min",
   "recording.alhamdulillah": "Alhamdoulillâh",
   "recording.allahu_akbar": "Allâhu akbar (dhikr)",
   "recording.ameen": "Âmîn",

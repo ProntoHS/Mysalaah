@@ -22,7 +22,7 @@ import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from .audio import WHOLE, Span
+from .audio import WHOLE, Span, heard
 from .mosque import MosqueScreen
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .reading import RECITE_SHARE
@@ -788,7 +788,7 @@ class PassageReader(QtWidgets.QWidget):
         if position is None:
             return
         item = self.passages.at(self.at)
-        word = item.word_at(position) if item else None
+        word = item.word_at(heard(position)) if item else None
         self.arabic.set_highlight(None if word is None else (0, word))
         if word is not None:
             # EVERY WORD SAID STAYS RED, as on the Qur'an pages (2.81): the line fills as it is

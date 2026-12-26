@@ -175,6 +175,8 @@
   "radio.empty": "ابھی کوئی اسٹیشن نہیں۔",
   "radio.offline": "میٹ انٹرنیٹ سے منسلک نہیں ہے۔ ریڈیو سننے کے لیے وائی فائی سے جڑیں۔",
   "radio.silent": "کوئی جواب نہیں — دوسرا اسٹیشن آزمائیں",
+  "radio.stop_after": "{n} منٹ بعد بند کریں",
+  "radio.stops_in": "{n} منٹ میں بند ہوگا",
   "recording.alhamdulillah": "الحمد للہ",
   "recording.allahu_akbar": "اللہ اکبر (ذکر)",
   "recording.ameen": "آمین",

@@ -175,6 +175,8 @@
   "radio.empty": "Ainda não há estações.",
   "radio.offline": "O tapete não está ligado à internet. Ligue-se a uma rede Wi-Fi para ouvir rádio.",
   "radio.silent": "Não responde — experimente outra estação",
+  "radio.stop_after": "Parar após {n} minutos",
+  "radio.stops_in": "Para em {n} min",
   "recording.alhamdulillah": "Alhamdulillah",
   "recording.allahu_akbar": "Allahu akbar (dhikr)",
   "recording.ameen": "Âmin",

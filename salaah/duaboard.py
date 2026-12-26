@@ -496,5 +496,6 @@ class DuaBoard(QtWidgets.QWidget):
             return self.stop_saying()
         if position is None:
             return
-        word = self.said_by.item.word_at(position)
+        from .audio import heard
+        word = self.said_by.item.word_at(heard(position))
         self.said_by.words.set_highlight(None if word is None else (0, word))

@@ -4702,7 +4702,9 @@ class RadioTest(unittest.TestCase):
 
     def window(self, online=True, **settings):
         w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(**{"theme": "dark", "recitation": False, "place": "Bury",
+                       # The sound ON: a silenced mat plays no station, since a press on one
+                       # used to bring it on out loud. See RadioScreen.play.
+                       Settings(**{"theme": "dark", "recitation": True, "place": "Bury",
                                    **settings}),
                        scale=1.0, save_settings=False, aspect=None, side=True)
         w.resize(1920, 1080)
@@ -4804,25 +4806,28 @@ class RadioTest(unittest.TestCase):
                          "the 7in menu could not get off the radio screen")
         self.assertFalse(screen.player.playing, "it left the station playing behind it")
 
-    def test_ten_stations_go_five_and_five(self):
-        """Harry: "this will make 10 in total, shrink the others slight to fit these, 5 top,
-        5 bottom, centred".
+    def test_twelve_stations_go_six_and_six(self):
+        """Harry, 26 December 2026: "lets expand to 12 and drop ikhlas completely". Before that
+        there were ten: "this will make 10 in total, shrink the others slight to fit these, 5
+        top, 5 bottom, centred".
 
-        Which is what the block arithmetic already does -- ten rounded up to the square root
-        is four, and four leaves a gap, so it takes the next count that divides ten evenly --
-        and this is here so it cannot quietly stop doing it.
+        Four by three is the tidier sum and it is taller than the screen, so across() goes on to
+        the next count that divides twelve evenly. This is here so it cannot quietly stop.
         """
         w = self.window()
         screen = self.screen(w)
-        self.assertEqual(10, len(screen.boxes), "the list is no longer ten stations")
+        self.assertEqual(12, len(screen.boxes), "the list is no longer twelve stations")
+        self.assertNotIn("radio-ikhlas", [s["key"] for s in screen.rows_for])
+        self.assertEqual(6, screen.across(12))
+        self.assertEqual(0, screen.scroll.verticalScrollBar().maximum(), "the page slides")
         self.assertEqual(5, screen.across(10))
         tops = sorted({b.mapTo(screen, QtCore.QPoint(0, 0)).y() for b in screen.boxes})
         self.assertEqual(2, len(tops), "they are not in two rows")
         for row in tops:
             across = [b for b in screen.boxes
                       if b.mapTo(screen, QtCore.QPoint(0, 0)).y() == row]
-            self.assertEqual(5, len(across), "that row is not five squares")
-        for how_many, want in ((4, 2), (6, 3), (8, 4), (9, 3), (10, 5), (12, 4), (16, 4)):
+            self.assertEqual(6, len(across), "that row is not six squares")
+        for how_many, want in ((4, 2), (6, 3), (8, 4), (9, 3), (10, 5), (12, 6), (16, 4)):
             with self.subTest(how_many):
                 across = screen.across(how_many)
                 self.assertEqual(want, across)
@@ -4902,6 +4907,7 @@ class RadioTest(unittest.TestCase):
         station = screen.rows_for[0]
         screen.touched(station)
         for _ in range(40):
+            time.sleep(0.05)         # the stand-in takes a moment to be gone
             settle()
             screen.look()
             if screen.silent is not None:
@@ -5349,7 +5355,11 @@ class RadioTest(unittest.TestCase):
         w = self.window()
         by_key = {s["key"]: s for s in w.stations.items}
         for key, url in (("buzz-islam", "https://tunein.buzzislam.com/radio/8000/radio.mp3"),
-                         ("radio-ikhlas", "https://radio.canstream.co.uk:8050/live.mp3"),
+                         ("heritage-radio", "https://s4.citrus3.com:8068/stream"),
+                         ("quran-english", "https://backup.qurango.net/radio/"
+                                           "translation_quran_english_walk_basit"),
+                         ("quran-urdu", "https://backup.qurango.net/radio/"
+                                        "translation_quran_urdu_basit"),
                          ("radio-seerah", "https://icecast.maxxwave.co.uk/radioseerah"),
                          ("unity-fm", "http://live.canstream.co.uk:8000/unity.mp3"),
                          ("inspire-fm",
@@ -9473,6 +9483,12 @@ class PassageScreenTest(unittest.TestCase):
             settle()
             w.grab().save(str(SHOTS / f"{which}-dark.png"))
             self.assertTrue(w.section_readers[which].arabic.lines)
+
+
+# THE STAND-IN PLAYER IS HEARD AT ONCE, so these tests say where the voice is and nothing is
+# added for a real player's slowness. That wait has tests of its own: test_words_in_time.py.
+import salaah.audio as _the_audio  # noqa: E402
+_the_audio.LATE = 0.0
 
 
 class FakePlayer:

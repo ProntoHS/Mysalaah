@@ -13,7 +13,7 @@
  "makkan": "Makkan",
  "madinan": "Madinan",
  "place": "Where you stopped",
- "nothing": "Tap a volume on the shelf to begin.",
+ "nothing": "Touch a book on the shelf to begin.",
  "ribbons": "Your ribbons",
  "none": "While you read, you can leave a ribbon at a verse to come back to it.",
  "repeat": "Listen and repeat",
@@ -31,5 +31,9 @@
  "count": "{n} of {of}",
  "round": "round {n} of {of}",
  "turn": "Your turn",
+ "by_surah": "Surah",
+ "by_juz": "Juz",
+ "often": "Often read",
+ "shelf": "The shelf",
  "division": "Match the juz to your Qur'an at home"
 }

@@ -175,6 +175,8 @@
   "radio.empty": "Aún no hay emisoras.",
   "radio.offline": "La alfombra no está conectada a internet. Conéctate a una red Wi-Fi para escuchar la radio.",
   "radio.silent": "No responde — prueba otra emisora",
+  "radio.stop_after": "Parar en {n} minutos",
+  "radio.stops_in": "Se para en {n} min",
   "recording.alhamdulillah": "Alhamdulillah",
   "recording.allahu_akbar": "Allahu akbar (dhikr)",
   "recording.ameen": "Amín",

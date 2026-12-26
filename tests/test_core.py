@@ -13714,3 +13714,35 @@ class TheTileFilmsOf311Test(unittest.TestCase):
         # the whole release is about 650MB against a 1GiB cap, so this still guards a runaway.
         self.assertLess(total, 32 * 1024 * 1024, total)
 
+
+
+class TheNewWordsOf342Test(unittest.TestCase):
+    """3.42: the radio's "stop after" button and the Qur'an room's three bookcases."""
+
+    LANGS = ("fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
+
+    def test_the_stop_button_has_words_in_every_language_but_arabic(self):
+        def words(lang):
+            return json.loads((ASSETS / "content" / "packs" / lang / "pack.json").read_text(encoding="utf-8"))
+        def find(d, key):
+            if key in d:
+                return d[key]
+            return next((v[key] for v in d.values() if isinstance(v, dict) and key in v), None)
+        for key in ("radio.stop_after", "radio.stops_in"):
+            english = find(words("en"), key)
+            for lang in self.LANGS:
+                with self.subTest(key=key, lang=lang):
+                    said = find(words(lang), key)
+                    self.assertTrue(said and said != english)
+                    self.assertIn("{n}", said)
+            self.assertIsNone(find(words("ar"), key))
+
+    def test_the_qur_an_room_has_words_in_every_language(self):
+        folder = ASSETS / "quran-room" / "strings"
+        english = json.loads((folder / "en.json").read_text(encoding="utf-8"))
+        for lang in self.LANGS:
+            with self.subTest(lang):
+                said = json.loads((folder / f"{lang}.json").read_text(encoding="utf-8"))
+                self.assertEqual(set(english), set(said))
+                for key in ("by_surah", "often", "shelf", "division", "nothing"):
+                    self.assertNotEqual(english[key], said[key], key)

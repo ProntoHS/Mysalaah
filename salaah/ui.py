@@ -14,7 +14,7 @@ from . import __version__
 from .buttons import BACK, LOUDER, NEXT, QUIETER, SEQUENCE_PRESSES, VOLUME_STEP, VolumeSequence
 from .backlight import Backlight
 from . import audio
-from .audio import Call, Recitation, Timings, clamp_volume
+from .audio import Call, Recitation, Timings, clamp_volume, heard
 from .audio import Span
 from .effects import Effects
 from .content import PRAYERS, Content, LanguagePack, StepRef, UnitEntry
@@ -6694,6 +6694,7 @@ class MainWindow(QtWidgets.QWidget):
         # The words are split where the recording pauses but shown as one line, so count
         # through the parts to find the word's place in the line.
         timings, lit, before = self.timings[key], None, 0
+        position = heard(position, timings)
         for part in range(len(timings.segments)):
             word = timings.word_at(part, position) if position is not None else None
             if word is not None:
@@ -6734,7 +6735,7 @@ class MainWindow(QtWidgets.QWidget):
             return
         for line in range(len(page.arabic)):
             segment = page.first_segment + line
-            word = timings.word_at(segment, position)
+            word = timings.word_at(segment, heard(position, timings))
             if word is not None:
                 self.slide.set_highlight((line, word))
                 return
@@ -9293,6 +9294,15 @@ class MainWindow(QtWidgets.QWidget):
         self.open_the_volume(key)
         self.show_volume()              # the slider was built a moment ago; put it where it goes
 
+    def show_that_the_sound_is_off(self) -> None:
+        """Something was asked to sound and the mat is silenced: open the volume, which is what
+        has to be moved. The speaker beside it is already crossed out."""
+        key = next((k for k in getattr(self, "banner_volumes", ())
+                    if not sip_deleted(k) and k.isVisible()), None)
+        if key is not None:
+            self.open_the_volume(key)
+            self.show_volume()
+
     def set_volume(self, volume: int) -> None:
         """The bar in the top row, which is the volume and the on-off switch in one: all the
         way down is silence. Turning it up takes effect on the next screen rather than straight
@@ -9309,6 +9319,12 @@ class MainWindow(QtWidgets.QWidget):
             self.the_output.set(volume)
         else:
             self.stop_audio()
+            # AND THE RADIO, which stop_audio leaves alone because sleep calls that too, and the
+            # radio plays on through sleep. The level on the output is not touched on the way to
+            # silence, so a station went on playing, at the last level, from a mat turned off.
+            radio = getattr(self, "radio_screen", None)
+            if radio is not None and not sip_deleted(radio):
+                radio.stop()
         for walk in self.walks.values():
             if walk.is_open:
                 walk.game.sound.set_volume(walk.level())

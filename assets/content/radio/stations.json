@@ -51,15 +51,6 @@
       "source": "sent by Harry"
     },
     {
-      "key": "radio-ikhlas",
-      "name": "Radio Ikhlas",
-      "url": "https://radio.canstream.co.uk:8050/live.mp3",
-      "about": "The voice of sincerity",
-      "country": "GB",
-      "lang": "en",
-      "source": "sent by Harry"
-    },
-    {
       "key": "radio-seerah",
       "name": "Radio Seerah",
       "url": "https://icecast.maxxwave.co.uk/radioseerah",
@@ -94,6 +85,33 @@
       "country": "GB",
       "lang": "en",
       "source": "sent by Harry"
+    },
+    {
+      "key": "heritage-radio",
+      "name": "Heritage Radio",
+      "url": "https://s4.citrus3.com:8068/stream",
+      "about": "Manchester's Muslim community radio",
+      "country": "GB",
+      "lang": "en",
+      "source": "the station's own page, bmhc.org.uk/radio; heard on Harry's mat, 26 December 2026"
+    },
+    {
+      "key": "quran-english",
+      "name": "Qur'an with English",
+      "url": "https://backup.qurango.net/radio/translation_quran_english_walk_basit",
+      "about": "Recitation, then its meaning in English",
+      "country": "",
+      "lang": "en",
+      "source": "mp3quran.net's own list of radios; heard on Harry's mat, 26 December 2026"
+    },
+    {
+      "key": "quran-urdu",
+      "name": "Qur'an with Urdu",
+      "url": "https://backup.qurango.net/radio/translation_quran_urdu_basit",
+      "about": "Recitation, then its meaning in Urdu",
+      "country": "",
+      "lang": "ur",
+      "source": "mp3quran.net's own list of radios; heard on Harry's mat, 26 December 2026"
     }
   ]
 }

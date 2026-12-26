@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 from pathlib import Path
 
 from .audio import Stream
@@ -78,6 +79,15 @@ LOGO_TALL = 0.74
 CARD_FILL = "#13231F"
 
 
+# HOW LONG IT PLAYS FOR WHEN ASKED TO STOP BY ITSELF, in minutes, and how a dropped station is
+# rejoined: how many seconds to wait before each go, and how long it must then play before the
+# goes are counted from the beginning again. A Wi-Fi blip is over in a second or two; a station
+# that has gone off the air will not be back within all three, and the screen says so.
+STOP_AFTER = 30
+AGAIN_AFTER = (1.0, 3.0, 6.0)
+STEADY = 30.0
+
+
 class StationBox(QtWidgets.QAbstractButton):
     """One station: a square with a bold white border and the station's mark in the middle.
 
@@ -109,6 +119,9 @@ class StationBox(QtWidgets.QAbstractButton):
         # the message and the station's own description went through the same field and the
         # square had to compare its text against a translation to know which it was holding.
         self.silent = False
+        # Pressed, and not heard yet. Its border breathes towards red until the sound begins,
+        # and only then does the square turn red: red means that you can hear it.
+        self.waiting = False
         self.logo = QtGui.QPixmap(station["logo"]) if station.get("logo") else QtGui.QPixmap()
         if self.logo.isNull():
             self.logo = None
@@ -165,6 +178,12 @@ class StationBox(QtWidgets.QAbstractButton):
             self.silent = yes
             self.update()
 
+    def hold_on(self, yes: bool) -> None:
+        """Whether this station has been pressed and is still being reached."""
+        if yes != self.waiting:
+            self.waiting = yes
+            self.update()
+
     def paintEvent(self, _):
         # Imported here rather than at the top: ui imports this module, so a plain import
         # would close the circle. The same dodge duaboard uses for ARABIC_ONLY.
@@ -178,8 +197,17 @@ class StationBox(QtWidgets.QAbstractButton):
         # IN COLOUR (3.09) A STATION IS A DARK CARD ON THE PARCHMENT, like the menu tiles: the
         # coloured logos were drawn for black and their pale parts vanish on cream.
         card = c.colour
-        pen = QtGui.QPen(QtGui.QColor(c.line if card else c.ink))
-        pen.setWidthF(edge)
+        line, thick = QtGui.QColor(c.line if card else c.ink), float(edge)
+        if self.waiting:
+            # Once in a second and a half, slowly, and never quite back to how it was: a border
+            # that flashed would say that something is wrong.
+            much = 0.6 - 0.4 * math.cos(2 * math.pi * time.monotonic() / 1.5)
+            to = QtGui.QColor(BRICK)
+            line = QtGui.QColor(*(int(a + (b - a) * much) for a, b in
+                                  zip(line.getRgb()[:3], to.getRgb()[:3])))
+            thick = edge * (1 + 0.5 * much)
+        pen = QtGui.QPen(line)
+        pen.setWidthF(thick)
         p.setPen(pen)
         if card:
             idle = QtGui.QColor("#333333" if self.isDown() else CARD_FILL)
@@ -261,6 +289,80 @@ class StationBox(QtWidgets.QAbstractButton):
             size -= 2
         font.setPixelSize(size)
         return font
+
+
+class StopAfter(QtWidgets.QAbstractButton):
+    """The one other thing on this screen, and only while a station is playing: stop by itself.
+
+    A station plays until it is turned off, on through the screens going dark, which is as Harry
+    asked. It also means the Qur'an put on at bedtime is still going at four in the morning. One
+    press and it stops in half an hour; press again and it does not.
+
+    ON THIS SCREEN AND NOT ON THE 7", which is showing the menu the whole time the radio is up
+    because that is the way out of here. It lies in the empty space under the stations, so
+    nothing moves when it comes and goes.
+    """
+
+    def __init__(self, window, parent):
+        super().__init__(parent)
+        self.win = window
+        self.left: int | None = None        # whole minutes, or None when it is not set
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setObjectName("radioStopAfter")
+        self.tell(None)
+
+    def tell(self, left: int | None) -> None:
+        said = (self.win.t("radio.stop_after", n=STOP_AFTER) if left is None
+                else self.win.t("radio.stops_in", n=left))
+        if left != self.left or said != self.text():
+            self.left = left
+            self.setText(said)
+            self.setFixedSize(self.sizeHint())
+            self.update()
+
+    def face(self) -> QtGui.QFont:
+        font = QtGui.QFont(self.win.pack_face())
+        font.setBold(True)
+        font.setPixelSize(max(12, self.win.px(26)))
+        return font
+
+    def sizeHint(self) -> QtCore.QSize:
+        words = QtGui.QFontMetrics(self.face()).horizontalAdvance(self.text())
+        return QtCore.QSize(words + self.win.px(118), self.win.px(66))
+
+    def paintEvent(self, _):
+        from .theme import palette
+        c, on = palette(), self.left is not None
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        edge = max(2, self.win.px(3))
+        box = QtCore.QRectF(self.rect()).adjusted(edge / 2, edge / 2, -edge / 2, -edge / 2)
+        pen = QtGui.QPen(QtGui.QColor(c.green if on else c.line if c.colour else c.ink))
+        pen.setWidthF(edge)
+        p.setPen(pen)
+        p.setBrush(QtGui.QColor(c.pressed if self.isDown() else c.green if on else c.paper))
+        p.drawRoundedRect(box, box.height() / 2, box.height() / 2)
+        # A new moon: this is for the end of the day.
+        ink = QtGui.QColor(c.paper if on else c.ink)
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        size = box.height() * 0.46
+        at = self.win.px(32)
+        moon = QtCore.QRectF(box.right() - at - size if rtl else box.x() + at,
+                             box.center().y() - size / 2, size, size)
+        whole, bite = QtGui.QPainterPath(), QtGui.QPainterPath()
+        whole.addEllipse(moon)
+        bite.addEllipse(moon.translated(size * 0.34, -size * 0.14))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(ink)
+        p.drawPath(whole.subtracted(bite))
+        p.setPen(ink)
+        p.setFont(self.face())
+        gap = self.win.px(16)
+        words = (QtCore.QRectF(box.x() + gap, box.y(), moon.x() - gap * 2, box.height()) if rtl
+                 else QtCore.QRectF(moon.right() + gap, box.y(),
+                                    box.right() - moon.right() - gap * 2, box.height()))
+        p.drawText(words, int(Qt.AlignmentFlag.AlignCenter), self.text())
 
 
 class Stations:
@@ -420,6 +522,21 @@ class RadioScreen(QtWidgets.QWidget):
         self.watch = QtCore.QTimer(self)
         self.watch.setInterval(400)
         self.watch.timeout.connect(self.look)
+        #: Whether the station can be heard, and since when. Asked of the player: see audio.Ear.
+        self.heard = False
+        self.heard_since: float | None = None
+        #: How many times a dropped station has been rejoined, and when to do it next.
+        self.goes = 0
+        self.again_at: float | None = None
+        #: When to stop by itself, or None.
+        self.stop_at: float | None = None
+        # Only while a station is being reached, and only the one square.
+        self.breath = QtCore.QTimer(self)
+        self.breath.setInterval(60)
+        self.breath.timeout.connect(self.breathe)
+        self.stop_after = StopAfter(window, self)
+        self.stop_after.clicked.connect(self.set_the_stop)
+        self.stop_after.hide()
 
     # What is on the list
 
@@ -472,6 +589,12 @@ class RadioScreen(QtWidgets.QWidget):
         by three. A prime number of stations has no such count worth having (seven would go
         in one long row), so past twice the square root it gives up and takes the ragged
         block, which is the better of the two bad answers.
+
+        AND SHORT ENOUGH TO SEE ALL OF, since twelve. Twelve go four by three by the sum above,
+        and three rows of squares are taller than the screen: the page slid, and the button
+        under the stations lay on top of them. So if there is a wider block with no gap in it
+        that is not too tall, that is the one. Twelve go six and six, as Harry asked, 26
+        December 2026. Where there is no such block, the answer is what it always was.
         """
         if how_many < 1:
             return 1
@@ -482,17 +605,32 @@ class RadioScreen(QtWidgets.QWidget):
                    // (self.win.px(BOX_LEAST) + self.win.px(BOX_GAP)))
         whole = next((n for n in range(tidy, min(how_many, 2 * tidy) + 1)
                       if how_many % n == 0), tidy)
-        return max(1, min(whole, fits))
+        whole = max(1, min(whole, fits))
+        if self.tall(how_many, whole) > self.height():
+            whole = next((n for n in range(whole + 1, min(how_many, fits) + 1)
+                          if how_many % n == 0 and self.tall(how_many, n) <= self.height()),
+                         whole)
+        return whole
+
+    def side(self, across: int) -> int:
+        """How big a square is with [across] to a row."""
+        room = max(self.width() - self.win.px(2 * BOX_SIDE_ROOM),
+                   self.win.px(BOX_LEAST))
+        side = (room - self.win.px(BOX_GAP) * (across - 1)) // across
+        return max(self.win.px(BOX_LEAST), min(self.win.px(BOX_MOST), side))
+
+    def tall(self, how_many: int, across: int) -> int:
+        """How much of the screen that many squares take, top to bottom, with their margins."""
+        rows = math.ceil(how_many / across)
+        return (rows * self.side(across) + (rows - 1) * self.win.px(BOX_GAP * ROW_GAP_TIMES)
+                + 2 * self.win.px(20))
 
     def size_the_boxes(self) -> None:
         """Every square the same size, as large as the row allows and no larger."""
         if not self.boxes:
             return
         across = self.across(len(self.boxes))
-        room = max(self.width() - self.win.px(2 * BOX_SIDE_ROOM),
-                   self.win.px(BOX_LEAST))
-        side = (room - self.win.px(BOX_GAP) * (across - 1)) // across
-        side = max(self.win.px(BOX_LEAST), min(self.win.px(BOX_MOST), side))
+        side = self.side(across)
         for box in self.boxes:
             box.setFixedSize(side, side)
         # And laid out again if the number of columns has changed under a resize.
@@ -529,10 +667,47 @@ class RadioScreen(QtWidgets.QWidget):
         """Show which square is playing, and whichever one is not answering."""
         for box in self.boxes:
             station = box.station
-            box.setChecked(station is self.playing)
+            box.setChecked(station is self.playing and self.heard)
+            box.hold_on(station is self.playing and not self.heard)
             box.not_answering(station is self.silent)
             box.say(station.get("about", ""))
             box.update()
+        waiting = self.playing is not None and not self.heard
+        if waiting != self.breath.isActive():
+            self.breath.start() if waiting else self.breath.stop()
+        self.show_the_stop()
+
+    def breathe(self) -> None:
+        if self.isVisible():
+            for box in self.boxes:
+                if box.waiting:
+                    box.update()
+
+    # Stopping by itself
+
+    def set_the_stop(self) -> None:
+        """Pressed: stop in half an hour, or, if it was going to, do not."""
+        self.win.stir()
+        self.stop_at = None if self.stop_at else time.monotonic() + STOP_AFTER * 60
+        self.show_the_stop()
+
+    def show_the_stop(self) -> None:
+        self.stop_after.tell(None if self.stop_at is None else
+                             max(1, math.ceil((self.stop_at - time.monotonic()) / 60)))
+        self.stop_after.setVisible(self.playing is not None and self.online())
+        self.place_the_stop()
+
+    def place_the_stop(self) -> None:
+        """In the middle of the space under the stations, or at the foot if there is little."""
+        if not self.stop_after.isVisible() or not self.boxes:
+            return
+        last = self.boxes[-1]
+        foot = last.mapTo(self, QtCore.QPoint(0, last.height())).y()
+        tall = self.stop_after.height()
+        self.stop_after.move((self.width() - self.stop_after.width()) // 2,
+                             min(self.height() - tall - self.win.px(10),
+                                 max(foot + self.win.px(14), (foot + self.height() - tall) // 2)))
+        self.stop_after.raise_()
 
     # Playing one
 
@@ -564,11 +739,26 @@ class RadioScreen(QtWidgets.QWidget):
             self.touched(self.last)
 
     def play(self, station: dict) -> None:
+        """A station was pressed. NOT WHILE THE SOUND IS OFF: the mat's level is kept while it
+        is silenced, so the station came on at that level out of a mat that had been hushed. The
+        press shows the volume instead, which is what has to be moved first."""
         self.win.stir()
         self.last = station
         self.silent = None
+        if not self.win.settings.recitation or self.win.settings.volume <= 0:
+            self.stop()
+            self.win.show_that_the_sound_is_off()
+            return
+        self.goes = 0
+        self.join(station)
+
+    def join(self, station: dict) -> None:
+        """Reach for a station, the first time or again."""
+        self.again_at = None
+        self.heard, self.heard_since = False, None
         self.player.volume = self.win.settings.volume
         self.playing = station if self.player.play(station["url"]) else None
+        self.heard = self.player.sounding
         self.mark()
         if self.playing is not None:
             self.watch.start()
@@ -576,6 +766,8 @@ class RadioScreen(QtWidgets.QWidget):
     def stop(self) -> None:
         self.player.stop()
         self.playing = None
+        self.heard, self.heard_since, self.again_at, self.stop_at = False, None, None, None
+        self.goes = 0
         self.watch.stop()
         self.mark()
 
@@ -585,14 +777,39 @@ class RadioScreen(QtWidgets.QWidget):
         self.stop()
 
     def look(self) -> None:
-        """The station stopped sounding. Either it never answered or it has dropped; both are
-        shown the same way, because to somebody stood in front of it they are the same thing."""
+        """How the station is getting on, twice a second or so.
+
+        Red once it can be heard. If it never is, the square says that it is not answering. If it
+        WAS heard and then went -- a Wi-Fi blip, most likely -- it is rejoined, three times at
+        the most, with the border breathing as it did at the start; and only then is it given up,
+        which is shown the same way, because to somebody stood in front of it they are the same.
+        """
         if self.playing is None:
             return
-        if self.player.playing:
-            return self.mark()      # still going
-        self.watch.stop()
-        self.silent, self.playing = self.playing, None
+        now = time.monotonic()
+        if self.stop_at is not None and now >= self.stop_at:
+            return self.stop()
+        if self.again_at is not None:               # between one go and the next
+            if now >= self.again_at:
+                self.join(self.playing)
+            return self.show_the_stop()
+        if self.player.playing and not self.player.lost:
+            was, self.heard = self.heard, self.player.sounding
+            if self.heard and self.heard_since is None and self.player.proved:
+                self.heard_since = now
+            if self.goes and self.heard_since is not None and now - self.heard_since > STEADY:
+                self.goes = 0
+            return self.mark() if was != self.heard else self.show_the_stop()
+        dropped = self.heard_since is not None or self.goes > 0
+        self.player.stop()
+        self.heard, self.heard_since = False, None
+        if dropped and self.goes < len(AGAIN_AFTER):
+            self.again_at = now + AGAIN_AFTER[self.goes]
+            self.goes += 1
+            return self.mark()
+        silent = self.playing
+        self.stop()
+        self.silent = silent
         self.mark()
 
     @property
@@ -623,6 +840,7 @@ class RadioScreen(QtWidgets.QWidget):
         # The squares are sized from the screen, so a different screen is a different size.
         super().resizeEvent(ev)
         self.size_the_boxes()
+        QtCore.QTimer.singleShot(0, self.place_the_stop)     # when the squares have moved
 
     def hideEvent(self, ev):
         """Walking off this screen stops the station -- unless the mat is going to sleep.

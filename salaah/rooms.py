@@ -163,13 +163,15 @@ class Rooms(QtCore.QObject):
         look = dict(lang=self.words_lang(), theme=door_theme, font=self.face(),
                     arabic_font=Fonts.arabic(win.settings.arabic_font),
                     division=self.division())
-        self.room = QuranRoom(win.quran.index, self.places, **look)
+        self.room = QuranRoom(win.quran.index, self.places, side=win.side is not None, **look)
         self.room.opened.connect(self.open_from_the_room)
-        self.room.allSurahs.connect(win.open_corner_list)
         self.room.looked.connect(self._looked)
+        self.room.moved.connect(self._moved)
         if win.side is not None:
             self.panel = Panel(win.quran.index, self.places, **look)
-            self.panel.opened.connect(self.open_from_the_room)
+            self.panel.opened.connect(self.open_from_the_panel)
+            self.panel.bookcase.connect(self._to_the_bookcase)
+            self.panel.shelf.connect(self._to_the_shelf_of)
             self.panel.listen.connect(self._listen)
             self.panel.stopped.connect(self._hush)
             self.panel.changed.connect(self.save_places)
@@ -217,6 +219,35 @@ class Rooms(QtCore.QObject):
             self.came_from = "list" if current is win.surah_list else "room"
         win.open_surah(surah, verse)
 
+    def open_from_the_panel(self, surah: int, verse: int = 1) -> None:
+        """Chosen on the 7". With the room on the big screen its book comes down to the stand,
+        as if it had been touched there; from anywhere else it just opens."""
+        win = self.win
+        if win.asleep or win.playing:
+            return
+        if self.ready and win.showing(self.room):
+            self.room.open(surah, verse)
+        else:
+            self.open_from_the_room(surah, verse)
+
+    def _to_the_bookcase(self, case: int) -> None:
+        if self._show_the_room():
+            self.room.go_to(case)
+
+    def _to_the_shelf_of(self, view: str) -> None:
+        if self._show_the_room():
+            self.room.show_shelf(view)
+
+    def _show_the_room(self) -> bool:
+        """The shelf was asked for on the 7". The big screen may be on the list of surahs."""
+        win = self.win
+        if win.asleep or win.playing or not self.ready:
+            return False
+        win.stir()
+        if not win.showing(self.room):
+            win.corner_screen.setCurrentWidget(self.room)
+        return True
+
     def open_from_the_list(self, surah: int) -> None:
         self.places.opened(surah)
         self.save_places()
@@ -248,6 +279,11 @@ class Rooms(QtCore.QObject):
     def _looked(self, juz) -> None:
         if self.panel is not None:
             self.panel.show_choosing(juz)
+
+    def _moved(self, view: str, case: int) -> None:
+        """Which shelf the big screen is at, for the 7"."""
+        if self.panel is not None:
+            self.panel.show_shelf(view, case)
 
     def _listen(self, repeat) -> None:
         if self.win.showing(self.win.reader):

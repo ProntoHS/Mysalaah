@@ -175,6 +175,8 @@
   "radio.empty": "暂无电台。",
   "radio.offline": "垫子没有连接互联网。请连接 Wi-Fi 来收听广播。",
   "radio.silent": "无响应 — 试试其他电台",
+  "radio.stop_after": "{n}分钟后停止",
+  "radio.stops_in": "{n}分钟后停止播放",
   "recording.alhamdulillah": "赞颂归安拉",
   "recording.allahu_akbar": "安拉至大（赞念）",
   "recording.ameen": "阿敏",

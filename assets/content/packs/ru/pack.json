@@ -175,6 +175,8 @@
   "radio.empty": "Пока нет станций.",
   "radio.offline": "Коврик не подключён к интернету. Подключитесь к сети Wi-Fi, чтобы слушать радио.",
   "radio.silent": "Не отвечает — попробуйте другую станцию",
+  "radio.stop_after": "Выключить через {n} минут",
+  "radio.stops_in": "Выключится через {n} мин",
   "recording.alhamdulillah": "Альхамдулиллях",
   "recording.allahu_akbar": "Аллаху акбар (зикр)",
   "recording.ameen": "Аминь",

@@ -13,7 +13,7 @@
  "makkan": "De Meca",
  "madinan": "De Medina",
  "place": "Onde parou",
- "nothing": "Toque num volume na estante para começar.",
+ "nothing": "Toque num livro da estante para começar.",
  "ribbons": "Os seus marcadores",
  "none": "Enquanto lê, pode deixar um marcador num versículo para voltar a ele.",
  "repeat": "Ouvir e repetir",
@@ -31,5 +31,9 @@
  "count": "{n} de {of}",
  "round": "volta {n} de {of}",
  "turn": "A sua vez",
- "division": "Ajuste os juz ao seu Alcorão de casa"
+ "division": "Ajuste os juz ao seu Alcorão de casa",
+ "by_surah": "Surata",
+ "by_juz": "Juz",
+ "often": "Muito lidas",
+ "shelf": "A estante"
 }

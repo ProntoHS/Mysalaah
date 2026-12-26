@@ -13,7 +13,7 @@
  "makkan": "Mecquoise",
  "madinan": "Médinoise",
  "place": "Là où vous vous êtes arrêté",
- "nothing": "Touchez un volume sur l'étagère pour commencer.",
+ "nothing": "Touchez un livre sur l'étagère pour commencer.",
  "ribbons": "Vos signets",
  "none": "En lisant, vous pouvez poser un signet sur un verset pour y revenir.",
  "repeat": "Écouter et répéter",
@@ -31,5 +31,9 @@
  "count": "{n} sur {of}",
  "round": "tour {n} sur {of}",
  "turn": "À vous",
- "division": "Accordez les juz à votre Coran à la maison"
+ "division": "Accordez les juz à votre Coran à la maison",
+ "by_surah": "Sourate",
+ "by_juz": "Juz",
+ "often": "Souvent lues",
+ "shelf": "L'étagère"
 }

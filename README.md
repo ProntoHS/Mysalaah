@@ -906,6 +906,14 @@ settings (`local_mosques`, `our_world`), behind the grown-ups' PIN where one is 
 **Before selling:** the mosque directory belongs to Mehmood Naqshbandi (MuslimsInBritain.org) and needs his
 permission for commercial use.
 
+## The radio, and the Qur'an shelves (3.42)
+
+Twelve stations, six across. A square turns red only when the station can be heard (`audio.Ear` reads ffplay).
+The Qur'an room has three bookcases of 38 surahs; the thirty juz have their own shelf, chosen on the 7in.
+
+**Before selling:** written permission from every station and from mp3quran.net; a scholar to approve the two
+translations; Heritage Radio's square is its name in plain letters, not its logo, until the station sends one.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

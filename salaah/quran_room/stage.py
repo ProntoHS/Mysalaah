@@ -3,7 +3,8 @@
 OpenGL ES 2 (Raspberry Pi 4), on a surface that is never shown, so the app's own screens, boxes and banner are not affected at
 all. If anything goes wrong the stage says so once and gives nothing, and the app opens its list of surahs as it always has.
 
-The wall stands at z 0 and you stand at +z, looking at it. The floor is y 0. The thirty volumes are in two rows of fifteen.
+The wall stands at z 0 and you stand at +z, looking at it. The floor is y 0. Four bookcases stand along it, PITCH apart: 0, 1 and 2 hold the
+114 surahs, 38 each in two rows of nineteen, and 3 holds the thirty juz in two rows of fifteen. Each has its own stand in front of it.
 """
 import bisect, functools, json, math, os, random, struct, sys, time
 from array import array
@@ -14,8 +15,12 @@ DATA = os.path.join(ASSETS, 'data')
 with open(os.path.join(DATA, 'pieces.json'), encoding='utf-8') as _f: PIECES = json.load(_f)
 PARTS, SKYBALL, TEX = PIECES['parts'], PIECES['sky'], PIECES['tex']
 RAD = math.pi/180
-ROW = 15; GAP = .291                    # volumes to a shelf, and from one to the next
-SHELF = (1.535+.372, .65+.372)          # how high the middle of a volume stands on each shelf
+PITCH = 6.4                             # from the middle of one bookcase to the next
+EACH = 38; JUZ = 3                      # surahs to a bookcase; the bookcase with the thirty juz
+BOARD = (1.90, .98)                     # the tops of the two boards, the upper one first
+WIDE, TALL, DEEP = 4.64, .84, .62       # a row of books from end to end; how tall and how deep they stand
+FRONT = .672                            # where their spines come to
+MADINAN = frozenset((2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 98, 99, 110))      # these are red and the rest green, as the app's own list has them
 
 I, U, F, P = c_int, c_uint, c_float, c_void_p
 SIG = dict(ClearColor=(None, F, F, F, F), Clear=(None, U), Enable=(None, U), Disable=(None, U), CullFace=(None, U), DepthMask=(None, c_ubyte),
@@ -102,32 +107,50 @@ def halves(eye, shape):
     """How much is seen to the side and up, as tangents, on a screen of this shape: at least what the eye asks for, both ways."""
     w = max(eye.wide, eye.tall*shape); return w, w/shape
 
-HOME = Eye(0., 1.95, 7.1, wide=.50, tall=.293, shift=-.135)
-SPINE = .123; SPINE_Z = .575            # how round a spine is, and where its middle stands on the shelf
+HOME = Eye(0., 1.95, 5.90, wide=.50, tall=.293, shift=-.082)
+SHEET = (-2.42, .98, 2.42, 2.78)        # the front of a bookcase that is written on: left, bottom, right, top
 LID = .107                              # the lid of a closed volume, in front of its middle
-PAGE = (.58, .715)                      # one page: from the fold to the edge, and its height
-BOOK = (0., 1.02, 2.05)                 # the open book on the stand
+PAGE = (.58, .715)                      # one page of a volume held up to you: from the fold to the edge, and its height
+FOLD = .37; REST = (0., .787, 1.55)     # the open book on the stand: how far each side is raised, and where its spine lies
+HALF = .70                              # from the spine of a surah's book to its edge
 
-def spot_of(i, rtl=False):
-    """Where volume i (0 to 29) stands: x, and the height of its middle."""
-    k = i % ROW; return ((ROW-1)/2-k if rtl else k-(ROW-1)/2)*GAP, SHELF[i//ROW]
+def along(case, rtl=False): """Where a bookcase stands. They run to the right, or to the left in Arabic and Urdu."""; return case*PITCH*(-1 if rtl else 1)
+def home(at=0., rtl=False): e = HOME; return Eye(along(at, rtl), e.y, e.z, 0., 0., e.wide, e.tall, e.shift)
+def row_of(case): return 15 if case == JUZ else 19
+def books(case): return 30 if case == JUZ else EACH
+def spot_of(case, i, rtl=False):
+    """Where book i of a bookcase stands: x, the height of its middle, and how much room it has."""
+    n = row_of(case); g = WIDE/n; k = i % n; return along(case, rtl)+((n-1)/2-k if rtl else k-(n-1)/2)*g, BOARD[i//n]+TALL/2, g
+def kind_of(case, i): """Which cloth: a, green, or b, red."""; return 'ab'[(i//5) % 2] if case == JUZ else 'ab'[case*EACH+i+1 in MADINAN]
 def held(eye):
     """Where an opened volume is held up to you, so that its two pages fill the screen from top to bottom."""
-    a, b = halves(eye, 1.7); d = max(PAGE[1]/(2*b*.93), 2*PAGE[0]/(2*a*.97)); return 0., eye.y+eye.shift*d, eye.z-d-LID
+    a, b = halves(eye, 1.7); d = max(PAGE[1]/(2*b*.93), 2*PAGE[0]/(2*a*.97)); return eye.x, eye.y+eye.shift*d, eye.z-d-LID
 def volume_at(i, t, rtl=False):
-    """A volume on its way from the shelf to you, t from 0 to 1: place, turn, and how far its lid is open (0 to pi). It slides out, comes round to show its front, and opens."""
-    x, y = spot_of(i, rtl); a = ease(t/.30); b = ease((t-.20)/.55); c = ease((t-.52)/.48); X, Y, Z = held(HOME); out = SPINE_Z+.95*a
+    """A juz on its way from the shelf to you, t from 0 to 1: place, turn, how far its lid is open (0 to pi), and its size. It slides out, comes round to show its front, and opens."""
+    x, y, g = spot_of(JUZ, i, rtl); a = ease(t/.30); b = ease((t-.20)/.55); c = ease((t-.52)/.48); X, Y, Z = held(home(JUZ, rtl)); back = FRONT-.13; out = back+.95*a
     x0 = -.29*(1-c)*b*-1                                                         # until it opens, the middle of the closed book is in front of you, not its spine
-    return (x+(X+x0-x)*b, y+(Y-y)*b, out+(Z-out)*b), -math.pi/2*(1-ease((t-.24)/.46)), math.pi*c
-def lean_in(t):
+    k = tuple(p+(1-p)*b for p in (1., TALL/.74, g/.262)); return (x+(X+x0-x)*b, y+(Y-y)*b, out+(Z-out)*b), -math.pi/2*(1-ease((t-.24)/.46)), math.pi*c, k
+def surah_at(case, i, t, rtl=False):
+    """A surah's book on its way from the shelf to the stand, t from 0 to 1: where its spine is, its turn about the upright, how far it is stood up (0 lying, pi/2 upright),
+    how far each cover is raised (pi/2 shut) and how thick it is. It slides out, comes round to show its front, waits there, then goes down to the stand and opens on it."""
+    x, y, g = spot_of(case, i, rtl); a = ease(t/.17); b = ease((t-.13)/.24); c = ease((t-.45)/.37); e = home(case, rtl); d = 2.55; up = (e.x+HALF/2, e.y+e.shift*d+.04, e.z-d); X, Y, Z = REST; out = FRONT-.04+.88*a
+    p = (x+(up[0]-x)*b, y+(up[1]-y)*b, out+(up[2]-out)*b); w = (e.x+X, Y, Z); arc = .22*math.sin(math.pi*c)
+    return (p[0]+(w[0]-p[0])*c, p[1]+(w[1]-p[1])*c+arc, p[2]+(w[2]-p[2])*c), math.pi*(1+.5*b+.5*c), math.pi/2*(1-ease((c-.15)/.85)), math.pi/2-(math.pi/2-FOLD)*ease((t-.50)/.34), 1.25-.25*c
+def leaving(case, t, rtl=False):
+    """The book that was on the stand, making room: it shuts and goes off to one side. The same five things."""
+    a = ease(t/.16); b = ease((t-.10)/.26); X, Y, Z = REST; return (along(case, rtl)+X-(-1 if rtl else 1)*3.9*b, Y+.10*a, Z+.25*b), 0., 0., FOLD+(math.pi/2-FOLD)*a, 1.
+def lean_in(t, at=0., rtl=False):
     """From where you stand to over the open book on its stand."""
-    u = ease(t); m = lambda a, b, k=u: a+(b-a)*k; e = HOME; k = ease(t*1.7); y, z = m(e.y, BOOK[1]+.86), m(e.z, BOOK[2]+.33); return Eye(0., y, z, 0., math.atan2(BOOK[1]-.06-y, z-BOOK[2])*k, m(e.wide, .56), m(e.tall, .33), e.shift*(1-k))      # the book stays in the middle all the way
-def closer(t): e = HOME; u = ease(t); return Eye(e.x, e.y+e.shift*.16*u, e.z-.16*u, 0., 0., e.wide, e.tall, e.shift)
+    u = ease(t); m = lambda a, b, k=u: a+(b-a)*k; e = home(at, rtl); k = ease(t*1.7); mid = REST[1]+.20; y, z = m(e.y, mid+1.24), m(e.z, REST[2]+.40); return Eye(e.x, y, z, 0., math.atan2(mid-.02-y, z-REST[2])*k, m(e.wide, .56), m(e.tall, .33), e.shift*(1-k))      # the book stays in the middle all the way
+def fly(case, i, t, start=None, rtl=False):
+    """Where you are while a surah's book goes to the stand. start: the bookcase you were at, if it was another one: you go along the wall first. Gives where you are, and how far the book has got."""
+    w = .22+.10*abs(case-start) if start is not None and start != case else 0.; at = start+(case-start)*ease(t/w) if w else case; u = max(0., (t-w*.8)/(1-w*.8)) if w else t; k = max(0., (u-.52)/.48); return (lean_in(k, case, rtl) if k > 0 else home(at, rtl)), u
+def closer(t, at=0., rtl=False): e = home(at, rtl); u = ease(t); return Eye(e.x, e.y+e.shift*.16*u, e.z-.16*u, 0., 0., e.wide, e.tall, e.shift)
 
 class Look:
-    """What there is to see. up: the sun's height in degrees. place: the volume with the ribbon in it, 0 to 29, or None. open: whether there is a book to carry on with.
-    out: (volume, t), one on its way; page: (key, how to paint it, how solid): what is written on its two pages."""
-    def __init__(self): self.up = 40.; self.morning = 0.; self.body = ('sun', .5); self.theme = 'colour'; self.place = None; self.out = None; self.page = None; self.rtl = False; self.numbers = {}; self.veil = 0.
+    """What there is to see. up: the sun's height in degrees. place: (surah, juz) with the ribbon in it, or None. sheets: what is written on the books, by bookcase: (key, how to paint it).
+    out: (bookcase, book, t), one on its way; page: (key, how to paint it, how solid): what is written on the two pages of an open juz; title: (key, how to paint it): on the front of a surah's book."""
+    def __init__(self): self.up = 40.; self.morning = 0.; self.body = ('sun', .5); self.theme = 'colour'; self.place = None; self.out = None; self.page = None; self.rtl = False; self.sheets = {}; self.title = None; self.veil = 0.
 
 # puts a finished picture on a window. z: 1 for one of ours (blue first, top row first), 0 for one that came from Qt
 LAY_V = b"""attribute vec2 p; uniform vec4 r; uniform mediump float z; varying mediump vec2 t; void main(){ vec2 u = p+.5; t = vec2(u.x, z > .5 ? 1.0-u.y : u.y); gl_Position = vec4(mix(r.xy, r.zw, u), 0.0, 1.0); }"""
@@ -158,12 +181,12 @@ class Stage:
         s.world = s.prog(WORLD_V, WORLD_F, [b'p', b'u', b'c', b'n'], [b'm', b's', b'e', b'L', b'S', b'A', b'B', b'H', b'G', b'y', b'w', b'q', b'v', b'd']); s.sky = s.prog(SKY_V, SKY_F, [b'p'], [b'm', b'H', b'G', b'Z', b'y', b'h', b'v']); s.dome = s.prog(DOME_V, TINT_F, [b'p', b'u'], [b'm', b'k', b's', b'v']); s.star = s.prog(STAR_V, STAR_F, [b'p'], [b'm', b'z', b'k', b'v'])
         s.spr = s.prog(SPR_V, TINT_F, [b'p'], [b'm', b'o', b'r', b'h', b'k', b's', b'v'])
         s.lay = s.prog(LAY_V, LAY_F, [b'p'], [b'r', b'z', b'k', b's']); s.last = None
-        with open(os.path.join(DATA, 'pieces.bin'), 'rb') as f: s.vb = s.buf(f.read())
+        with open(os.path.join(DATA, 'pieces.bin'), 'rb') as f: s.raw = f.read(); s.vb = s.buf(s.raw)
         s.qb = s.buf(struct.pack('8f', -.5, -.5, .5, -.5, -.5, .5, .5, .5)); rnd = random.Random(7); dots = []
         for i in range(1100): y = rnd.uniform(-1, 1); a = rnd.uniform(0, 2*math.pi); q = math.sqrt(1-y*y); dots += [195*q*math.cos(a), 195*y, 195*q*math.sin(a), .7+2.2*rnd.random()**5]
         s.dots = s.buf(array('f', dots).tobytes()); s.tex = {k: s.upload(QtGui.QImage(os.path.join(DATA, k+'.png')), rep) for k, rep in TEX.items()}; w = QtGui.QImage(2, 2, QtGui.QImage.Format.Format_RGBA8888); w.fill(QtGui.QColor('white')); s.tex[''] = s.upload(w, True)
         for k in ('sun', 'moon'): s.tex[k] = s.upload(s.heavenly(k), False)
-        s.words = {}; s.pages = {}; s.frames = {}; s.count = 0; s.spent = [0., 0.]
+        s.words = {}; s.pages = {}; s.sheets = {}; s.shelves = {}; s.frames = {}; s.count = 0; s.spent = [0., 0.]
     def current(s):
         if not s.context.makeCurrent(s.surface): raise RuntimeError('the graphics went away')
     @staticmethod
@@ -195,9 +218,9 @@ class Stage:
         for a, b in ((0x2801, 0x2703 if mip else 0x2601), (0x2800, 0x2601), (0x2802, 0x2901 if rep else 0x812F), (0x2803, 0x2901 if rep else 0x812F)): g.TexParameteri(TEX2D, a, b)
         return t.value
     def word(s, key, picture):
-        """A picture of some words, kept until the words change. picture() paints it."""
+        """A picture of some words: the front of a book. The last few are kept. picture() paints it."""
         if key not in s.words:
-            if len(s.words) > 120: [s.g.DeleteTextures(1, byref(c_uint(v[0]))) for v in s.words.values()]; s.words = {}
+            if len(s.words) > 2: [s.g.DeleteTextures(1, byref(c_uint(v[0]))) for v in s.words.values()]; s.words = {}
             im = picture(); s.words[key] = (s.upload(im, False), im.width()/im.height())
         return s.words[key]
     def page(s, key, picture):
@@ -206,6 +229,25 @@ class Stage:
             while len(s.pages) > 1: s.g.DeleteTextures(1, byref(c_uint(s.pages.pop(next(iter(s.pages))))))
             s.pages[key] = s.upload(picture(), False, False)
         return s.pages[key]
+    def sheet(s, it, case, gone, rtl):
+        """What is written on the books of one bookcase, as one picture. gone: the book that is out, whose words are left off."""
+        key = (it[0], gone)
+        if key not in s.sheets:
+            for k in [k for k in s.sheets if k[1] is not None or len(s.sheets) > 7]: s.g.DeleteTextures(1, byref(c_uint(s.sheets.pop(k))))
+            im = it[1]()
+            if gone is not None: x, y, w = spot_of(case, gone, rtl); l, b, r, t = SHEET; k = im.width()/(r-l); im = QtGui.QImage(im); q = QtGui.QPainter(im); q.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_Clear); q.fillRect(QtCore.QRectF((x-along(case, rtl)-w/2-l)*k, (t-y-TALL/2)*k, w*k, TALL*k), Qt.GlobalColor.black); q.end()
+            s.sheets[key] = s.upload(im, False, False)
+        return s.sheets[key]
+    def shelf(s, case, rtl):
+        """All the books of one bookcase as one shape: far quicker than one by one. They are in order, so that one can be left out. Gives it, and how many corners a book has."""
+        if (case, rtl) not in s.shelves:
+            out = []
+            for i in range(books(case)):
+                first, n = PARTS['shut'+kind_of(case, i)][0][0][3:5]; f = array('f', s.raw[first*28:(first+n)*28]); w = array('I', s.raw[first*28:(first+n)*28]); x, y, g_ = spot_of(case, i, rtl); x -= 0.; wide = g_*.985
+                for k, (at, by) in enumerate(((x, wide), (y, TALL), (FRONT-.056, DEEP))): w[k::7] = array('I', array('f', [v*by+at for v in f[k::7]]).tobytes())
+                out.append(w.tobytes())
+            s.shelves[case, rtl] = s.buf(b''.join(out)), n
+        return s.shelves[case, rtl]
     def frame(s, w, h):
         """Somewhere to draw a picture of this size. Two are kept: the still one, and the smaller one for walking."""
         if (w, h) in s.frames: return s.frames[w, h]
@@ -266,14 +308,14 @@ class Stage:
         for c in range(3): V += [R[c], T[c], -F_[c], 0]
         s.vp = mul(P, V+[-dot(s.at, R), -dot(s.at, T), dot(s.at, F_), 1]); s.rot = mul(P, V+[0, 0, 0, 1])
         inside = True; plain = look.theme != 'colour'; up = look.up if not plain else 42. if look.theme == 'light' else -20.; day = look.theme == 'light' if plain else up > -1; morning = look.morning if not plain else 0.
-        sky = dict(sky_at(up, morning)); kind, along = look.body; side = (along-.5)*2; L = unit((side*.9, .85, .75)) if not plain else unit((-.5, .8, .75)); Y = unit((side*1.1, 0, -1)); Y = (Y[0], Y[2]); night = sky['stars']; dusk = ease((3-up)/8); lit = ease((up+3.)/7)
+        sky = dict(sky_at(up, morning)); side = (look.body[1]-.5)*2; L = unit((side*.9, .85, .75)) if not plain else unit((-.5, .8, .75)); Y = unit((side*1.1, 0, -1)); Y = (Y[0], Y[2]); night = sky['stars']; dusk = ease((3-up)/8); lit = ease((up+3.)/7)
         if plain: sky.update({k: (1., 1., 1.) if day else (0., 0., 0.) for k in 'HGZ'}); night = 0. if day else 1.
         tone = (0., 0., 1.) if not plain else (1., .02, 1.10) if day else (1., .03, 1.05); own = (0., 0., 1.); grey = own if not plain else (1., 0., .72 if look.theme == 'light' else 1.)      # own: as it is painted
         Sun = tuple(v*lit for v in ((.62, .52, .40) if up > 12 else sky['S'])); A = tuple(v*(1+.45*night) for v in sky['A']); B = tuple(A[i]*(.66, .61, .56)[i]+Sun[i]*.12 for i in range(3))
         g.DepthMask(1); g.ClearColor(sky['H'][2], sky['H'][1], sky['H'][0], 1); g.Clear(0x4100); g.Enable(0x0B71); g.Enable(0x0B44); g.CullFace(0x0404); g.Disable(0x0BE2); s.count = 0
         def mat(u, m): m = array('f', m); g.UniformMatrix4fv(u, 1, 0, m.buffer_info()[0])      # the array must live until the call is over
-        def arrays(k):
-            g.BindBuffer(ARR, s.vb)
+        def arrays(k, b=None):
+            g.BindBuffer(ARR, b or s.vb)
             for i in range(4): (g.EnableVertexAttribArray if i < k else g.DisableVertexAttribArray)(i)
             g.VertexAttribPointer(0, 3, 0x1406, 0, 28, None)
             if k > 1: g.VertexAttribPointer(1, 2, 0x1406, 0, 28, 12)
@@ -292,7 +334,7 @@ class Stage:
             for n_, v in zip('ABS', q): set3(n_, v[0]*k, v[1]*k, v[2]*k)
         def part(name, x=0., y=0., z=0., turn=((1, 0, 0), (0, 1, 0), (0, 0, 1)), size=(1., 1., 1.), window=None):
             rows, ball = PARTS[name]; X, Y_, Z = turn; sx, sy_, sz = size; ex, ey, ez = s.at; bx, by, bz, br = ball; bx *= sx; by *= sy_; bz *= sz; br *= max(size)
-            dx, dy, dz = x+X[0]*bx+Z[0]*bz-ex, y+by-ey, z+X[2]*bx+Z[2]*bz-ez; f_ = dx*F_[0]+dy*F_[1]+dz*F_[2]                  # a ball round it: is any of it in the picture? (every turn is about the upright)
+            dx, dy, dz = x+X[0]*bx+Y_[0]*by+Z[0]*bz-ex, y+X[1]*bx+Y_[1]*by+Z[1]*bz-ey, z+X[2]*bx+Y_[2]*by+Z[2]*bz-ez; f_ = dx*F_[0]+dy*F_[1]+dz*F_[2]                  # a ball round it: is any of it in the picture?
             if f_ < -br or abs(dx*R[0]+dy*R[1]+dz*R[2])-f_*ha > br*ka or abs(dx*T[0]+dy*T[1]+dz*T[2]-f_*eye.shift)-f_*hb > br*kb: return
             mat(u['m'], mul(s.vp, (X[0]*sx, X[1]*sx, X[2]*sx, 0, Y_[0]*sy_, Y_[1]*sy_, Y_[2]*sy_, 0, Z[0]*sz, Z[1]*sz, Z[2]*sz, 0, x, y, z, 1))); e = (ex-x, ey-y, ez-z); D = state[1]; g.Uniform3f(u['e'], dot(e, X)/sx, dot(e, Y_)/sy_, dot(e, Z)/sz); set3('L', dot(D, X), dot(D, Y_), dot(D, Z))
             for tx, l, _, first, n_ in rows:
@@ -301,35 +343,58 @@ class Stage:
                 if tx != tex[0]: tex[0] = tx; g.BindTexture(TEX2D, s.tex[tx])
                 g.DrawArrays(4, first, n_); s.count += n_//3
         near = ease((26.-eye.z)/24.); dark = (1. if inside else ease((29.8-eye.z)/11.)) if plain and not day else 0.; g.Uniform1f(u['d'], dark)      # in the dark theme: how far each material keeps its own darkness (the last byte of its colour)
-        out = look.out; dim = 1.-.42*(ease((out[1]-.15)/.5) if out else 0.); lamps = (.62+.38*(night if not plain else 0.))*dim; light(True, dim); lit_ = not day if plain else dusk > .3
-        moved = None
-        if out: (vx, vy, vz), yaw, lid = moved = volume_at(out[0], out[1], look.rtl); kind_ = 'ab'[(out[0]//5) % 2]; turn = about(yaw); Zv = turn[2]; light(True, 1.); part('vol'+kind_, vx, vy, vz, turn)
-        if out: hx, hz = vx+Zv[0]*LID, vz+Zv[2]*LID; part('lid'+kind_, hx, vy, hz, about(yaw+lid))
-        if out and lid > .08: part('leaf', hx+Zv[0]*.002, vy, hz+Zv[2]*.002, turn); q_ = about(yaw+lid+math.pi); part('leaf', hx+q_[0][0]*.58+q_[2][0]*.003, vy, hz+q_[0][2]*.58+q_[2][2]*.003, q_)
-        light(True, dim); part('stand'); part('open')
-        if look.place is not None: part('rib')
-        side_ = about(-math.pi/2)
-        for i in range(30):
-            if not out or out[0] != i: x, y = spot_of(i, look.rtl); part('vol'+'ab'[(i//5) % 2], x, y, SPINE_Z, side_)
-        if look.place is not None and not (out and out[0] == look.place): x, y = spot_of(look.place, look.rtl); part('tail', x, y-.29, SPINE_Z+SPINE)
-        part('room', window=pane)
-        for e_ in (-1, 1): part('lamp1' if lit_ else 'lamp0', e_*3.02, 2.52, .55, size=(.8,)*3)
+        out = look.out; juz = out and out[0] == JUZ; dim = 1.-.42*(ease((out[2]-.15)/.5) if juz else 0.); light(True, dim); lit_ = not day if plain else dusk > .3; rtl = look.rtl; way = -1 if rtl else 1; mine = lambda x: abs(x-eye.x) < PITCH*1.02
+        stands = [n for n in range(4) if mine(along(n, rtl))]; place = look.place; box = place and ((place[0]-1)//EACH, (place[0]-1) % EACH)
+        def book(kind, pose, ribbon=False):
+            """A surah's book, however far open. Gives the way its front cover lies."""
+            o, yaw, tilt, fold, thick = pose; c, n = math.cos(yaw), math.sin(yaw); C, N = math.cos(tilt), math.sin(tilt); A_ = (c, 0., -n); B_ = (n*N, C, c*N); C_ = (n*C, -N, c*C); k = .088*thick*math.sin(fold); turns = {}
+            for side_, e_ in (('r', 1), ('l', -1)):
+                f, h_ = math.cos(fold), math.sin(fold)*e_; tx_ = tuple(A_[i]*f+B_[i]*h_ for i in range(3)); ty_ = tuple(B_[i]*f-A_[i]*h_ for i in range(3)); at_ = tuple(o[i]+A_[i]*k*e_ for i in range(3)); turns[side_] = at_, (tx_, ty_, C_); part('half'+kind+side_, *at_, turns[side_][1], (1., thick, 1.))
+            if fold > .75: part('back'+kind, *(o[i]+B_[i]*.014 for i in range(3)), (A_, B_, C_), (thick, 1.25, 1.))      # a little way in under the covers, so that there is no gap
+            if ribbon: part('rib', o[0]+B_[0]*.088, o[1]+B_[1]*.088, o[2]+B_[2]*.088, (A_, B_, C_))
+            return turns['r']
+        cover = None
+        if juz: (vx, vy, vz), yaw, lid, big = volume_at(out[1], out[2], rtl); kind_ = kind_of(*out[:2]); turn = about(yaw); Zv = turn[2]; light(True, 1.); part('vol'+kind_, vx, vy, vz, turn, big); hx, hz = vx+Zv[0]*LID*big[2], vz+Zv[2]*LID*big[2]; part('lid'+kind_, hx, vy, hz, about(yaw+lid), (big[0], big[1], 1.))
+        if juz and lid > .08: part('leaf', hx+Zv[0]*.002, vy, hz+Zv[2]*.002, turn); q_ = about(yaw+lid+math.pi); part('leaf', hx+q_[0][0]*.58+q_[2][0]*.003, vy, hz+q_[0][2]*.58+q_[2][2]*.003, q_)
+        if out and not juz: pose = surah_at(*out, rtl); cover = (*book(kind_of(*out[:2]), pose), pose[3])
+        light(True, dim)
+        for n in stands:
+            x = along(n, rtl); part('stand', x)
+            if place:                                                            # the book you are reading lies open on the stand
+                if out and not juz and out[0] == n: out[2] < .40 and book(kind_of(*box), leaving(n, out[2], rtl), True)
+                else: book(kind_of(*box), ((x+REST[0], REST[1], REST[2]), 0., 0., FOLD, 1.), True)
+        for n in stands:
+            b_, count = s.shelf(n, rtl); k = looks[0]; state[0] = k; g.Uniform4f(u['w'], *k); tex[0] = ''; g.BindTexture(TEX2D, s.tex['']); arrays(4, b_); mat(u['m'], s.vp); g.Uniform3f(u['e'], *s.at); set3('L', *state[1])
+            i_ = out[1] if out and out[0] == n else None; runs = ((0, i_), (i_+1, books(n))) if i_ is not None else ((0, books(n)),)
+            for a_, z_ in runs:
+                if z_ > a_: g.DrawArrays(4, a_*count, (z_-a_)*count); s.count += (z_-a_)*count//3
+        arrays(4)
+        if place:
+            for n, i in (box, (JUZ, place[1]-1)):
+                if n in stands and not (out and out[:2] == (n, i)): x, y, _ = spot_of(n, i, rtl); part('tail', x, y-TALL/2, .735)
+        for n in stands: part('case', along(n, rtl))
+        for n in range(-1, 5):
+            x = along(n, rtl)
+            if mine(x): part('wall', x)
+            x += PITCH/2
+            if mine(x): part('win', x, window=pane)
+        lamps_ = [x for x in (along(n, rtl)+e_*2.62 for n in stands for e_ in (-1, 1)) if mine(x)]
+        for x in lamps_: part('lamp1' if lit_ else 'lamp0', x, 2.62, .62, size=(.62,)*3)
         g.Enable(0x0BE2); g.DepthMask(0); g.Disable(0x0B44); p, q = s.spr; g.UseProgram(p); mat(q['m'], s.vp); g.Uniform1i(q['s'], 0); g.Uniform3f(q['v'], *grey); [g.DisableVertexAttribArray(i) for i in (1, 2, 3)]; g.EnableVertexAttribArray(0); g.BindBuffer(ARR, s.qb); g.VertexAttribPointer(0, 2, 0x1406, 0, 8, None)
         def bill(o, a, b=None): b = a if b is None else b; g.Uniform3f(q['o'], *o); g.Uniform3f(q['r'], *(v*a for v in R)); g.Uniform3f(q['h'], *(v*b for v in T)); g.DrawArrays(5, 0, 4)
         def lay(o, r_, h_): g.Uniform3f(q['o'], *o); g.Uniform3f(q['r'], *r_); g.Uniform3f(q['h'], *h_); g.DrawArrays(5, 0, 4)
         def tint(*k): g.Uniform4f(q['k'], *k)
         warm = (1., .80, .44) if not plain else (1., 1., 1.)
         g.BlendFunc(0x0302, 1); g.BindTexture(TEX2D, s.tex['glow'])
-        if lit_: tint(*warm, .50*dim); [bill((e_*3.02, 2.62, .65), 1.5) for e_ in (-1, 1)]; tint(*warm, (.13 if not plain else .06)*dim); bill((0, 1.7, 1.0), 5.2, 3.2)
+        if lit_: tint(*warm, .50*dim); [bill((x, 2.70, .72), 1.2) for x in lamps_]; tint(*warm, (.13 if not plain else .06)*dim); [bill((along(n, rtl), 1.7, 1.0), 5.2, 3.2) for n in stands]
         g.BlendFunc(0x0302, 0x0303); tint(1, 1, 1, 1); g.Uniform3f(q['v'], *own)
         def words(it, *where):
             t, r_ = s.word(*it); g.BindTexture(TEX2D, t); lay(*where)
-        if look.numbers:                                                         # the numbers on the spines
-            tint(dim, dim, dim, 1)
-            for i, it in look.numbers.items():
-                if out and out[0] == i: tint(1, 1, 1, 1); o, d_ = (vx+turn[0][0]*(SPINE+.006), vy+.06, vz+turn[0][2]*(SPINE+.006)), turn[2]; words(it, o, tuple(-v*.21 for v in d_), (0, .21, 0)); tint(dim, dim, dim, 1)
-                else: x, y = spot_of(i, look.rtl); words(it, (x, y+.06, SPINE_Z+SPINE+.006), (.21, 0, 0), (0, .21, 0))
-        if out and look.page and look.page[2] > 0: tint(1, 1, 1, look.page[2]); g.BindTexture(TEX2D, s.page(*look.page[:2])); lay((hx+Zv[0]*.006, vy, hz+Zv[2]*.006), tuple(v*2*PAGE[0] for v in turn[0]), (0, PAGE[1], 0))
+        for n in stands:                                                         # what is written on the books
+            if n in look.sheets:
+                l_, b_, r_, t_ = SHEET; x = along(n, rtl); tint(dim, dim, dim, 1); i = out[1] if out and out[0] == n else None; g.BindTexture(TEX2D, s.sheet(look.sheets[n], n, i, rtl)); lay((x+(l_+r_)/2, (b_+t_)/2, FRONT+.010), ((r_-l_)*.994, 0, 0), (0, t_-b_, 0))      # a little narrower, to lie on the middle of each round spine as it is seen
+        if cover and look.title and cover[2] > .8: (o, (a_, b_, c_), _) = cover; tint(1, 1, 1, 1); words(look.title, tuple(o[i]+a_[i]*.35-b_[i]*.006 for i in range(3)), tuple(-v*.52 for v in a_), tuple(-v*.66 for v in c_))
+        if juz and look.page and look.page[2] > 0: tint(1, 1, 1, look.page[2]); g.BindTexture(TEX2D, s.page(*look.page[:2])); lay((hx+Zv[0]*.006, vy, hz+Zv[2]*.006), tuple(v*2*PAGE[0] for v in turn[0]), (0, PAGE[1], 0))
         g.DepthMask(1)
         if look.veil > 0: g.Disable(0x0B71); g.BindTexture(TEX2D, s.tex['']); tint(*s.shine(look), look.veil); lay(tuple(s.at[i]+F_[i] for i in range(3)), tuple(v*4 for v in R), tuple(v*4 for v in T))
     @staticmethod

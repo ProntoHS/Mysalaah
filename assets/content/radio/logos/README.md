@@ -25,7 +25,6 @@ guess is wrong, which it was for one of these six.
 | `nasheeds.png` | Nasheeds | `a5fef2fe-image.png`, 1200×1200 | guessed: framed in black |
 | `imc-uk.png` | Islam Media Central | `27e77a61-image.png`, 600×600 | guessed: framed in black |
 | `buzz-islam.png` | Buzz Islam | `70adb9c9-image.png`, 330×330 | `--no-invert`: the white corners outside its rounded square fooled the guess |
-| `radio-ikhlas.png` | Radio Ikhlas | `920c9dba-image.png`, 476×476 | guessed: framed in black |
 | `radio-seerah.png` | Radio Seerah | `e5b9cf02-image.png`, 1000×1000 | guessed: framed in black |
 | `unity-fm.png` | Unity FM | `8d47350b-image.png`, 1000×1000 | guessed: framed in black |
 | `inspire-fm.png` | Inspire FM | `a5a555a8-image.png`, 1000×1000 | guessed: framed in black |
@@ -33,8 +32,7 @@ guess is wrong, which it was for one of these six.
 
 ## Where they came from, and on what footing
 
-The first six were sent by Harry on 12 October 2026, with the Buzz Islam and Radio Ikhlas
-addresses, to replace the names that were written on the squares: "the icons should be self
+The first six were sent by Harry on 12 October 2026, with the Buzz Islam address,, to replace the names that were written on the squares: "the icons should be self
 explanatory so no text needed underneath". Radio Seerah and Unity FM came the same evening,
 with theirs, and Inspire FM and Ramadan FM an hour after that.
 
@@ -94,3 +92,9 @@ Three of them are worth knowing about before anybody decides they look wrong:
 
 Nothing here has been checked by anybody qualified, and the same goes for the stations
 themselves — see the note at the top of `../stations.json`.
+
+## Added 26 December 2026
+
+- `heritage-radio.png`, `heritage-radio-colour.png`: Heritage Radio, Manchester. Drawn by Claude for this mat, 26 December 2026. **Not the station's own logo**: its name in plain letters, to be replaced by the logo the station sends with its permission.
+- `quran-english.png`, `quran-english-colour.png`: Qur'an with English. Drawn by Claude for this mat, 26 December 2026. The lines on the pages are plain lines, not writing.
+- `quran-urdu.png`, `quran-urdu-colour.png`: Qur'an with Urdu. Drawn by Claude for this mat, 26 December 2026. The large word is "Urdu", in Scheherazade New, the mat's own face.

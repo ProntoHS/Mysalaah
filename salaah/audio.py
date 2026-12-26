@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -194,6 +196,8 @@ class Timings:
     words: list[list[Span]]
     estimated: bool = True
     reciter: str = ""
+    #: Tapped in on the mat with the ring, so the player's delay is already inside them.
+    tapped: bool = False
 
     @staticmethod
     def load(path: Path) -> "Timings | None":
@@ -210,7 +214,8 @@ class Timings:
         if not segments:
             return None
         return Timings(path.parent / d["file"], segments, words,
-                       bool(d.get("estimated", True)), d.get("reciter", ""))
+                       bool(d.get("estimated", True)), d.get("reciter", ""),
+                       "tapped in by ear on the mat" in str(d.get("note", "")))
 
     def span_for(self, first: int, last: int) -> Span | None:
         """One span covering segments [first..last], which is what a screenful holds."""
@@ -229,6 +234,25 @@ class Timings:
 
 
 REST = 0.5   # seconds of quiet between one saying and the next, when a phrase is repeated
+
+#: HOW LONG A PLAYER TAKES TO BE HEARD, in seconds. position() counts from the moment the player
+#: is launched, and the sound comes about this much later, so words lit by position() go red
+#: before they are said. Set by Harry by ear on the mat, on the du'as and then asked for on the
+#: Qur'an page, 26 December 2026: "i think it needs the 0.5s difference we did earlier".
+LATE = 0.50
+
+
+def heard(position: float | None, timings=None) -> float | None:
+    """What can be HEARD when the player says it is at [position]: ask this which word to light.
+
+    NOT TAKEN OFF position() ITSELF, because two things already allow for it. The du'a house
+    has the same wait of its own (dua_house/voice.py), and so have word timings that were
+    tapped in on the mat, where the delay is inside every tap: see timing.py. Hand those over
+    as [timings] and nothing is taken off them. Below nought no word is lit yet.
+    """
+    if position is None or getattr(timings, "tapped", False):
+        return position
+    return position - LATE
 
 
 class Recitation:
@@ -404,7 +428,8 @@ WHOLE = 3600.0
 # a good many stations use. The other three can, so a mat with any of them installed should
 # use those; find_streamer prefers them for that reason and nothing else.
 STREAMERS = {
-    "ffplay": lambda u, v: ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet",
+    # -stats, so that it says how it is getting on: see Ear, which is what listens.
+    "ffplay": lambda u, v: ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", "-stats",
                             "-volume", str(v), str(u)],
     "mpv": lambda u, v: ["mpv", "--no-video", "--really-quiet", f"--volume={v}", str(u)],
     "cvlc": lambda u, v: ["cvlc", "--intf", "dummy", "--quiet", "--play-and-exit",
@@ -549,6 +574,62 @@ class Call:
         return command[0]
 
 
+class Ear(threading.Thread):
+    """Listens to what ffplay says about itself, to know when a station can really be HEARD.
+
+    A player that is running is not a station that is sounding. It can be connected to a server
+    that has nothing to say, or go on running for ever after the Wi-Fi has gone, and the mat
+    showed both as playing. ffplay -stats settles it. Some thirty times a second it writes
+
+            nan    :  0.000 fd=   0 aq=    0KB ...      still connecting: there is no clock yet
+           4.89 M-A: -0.000 fd=   0 aq=   16KB ...      sounding, with sound waiting to be played
+          11.90 M-A:  0.000 fd=   0 aq=    0KB ...      the clock runs on, but there is no sound
+
+    So a number for a clock means that it has been heard, and aq (the sound that is waiting) at
+    nought for a long while means that it has dried up. Even a station that sends no faster than
+    it plays keeps aq above nought.
+
+    ON A THREAD, because somebody has to keep reading: a pipe that nobody empties fills up, and
+    the player then stops where it stands. It ends by itself when the player does.
+    """
+
+    SAID = re.compile(rb"(nan|-?[\d.]+)\s+(?:M-A|A-V|M-V|\s*):.*?aq=\s*(\d+)KB")
+
+    def __init__(self, pipe):
+        super().__init__(daemon=True)
+        self.pipe = pipe
+        self.spoke = False              # it has told us something, so it can be believed
+        self.heard = False              # sound has begun
+        self.fed = time.monotonic()     # when there was last sound waiting to be played
+
+    def run(self) -> None:
+        rest = b""
+        try:
+            while True:
+                more = self.pipe.read1(4096)
+                if not more:
+                    return
+                lines = (rest + more).split(b"\r")
+                rest = lines.pop()[-400:]
+                for line in lines:
+                    self.take(line)
+        except (OSError, ValueError):       # the pipe was closed under it: the player has gone
+            return
+        finally:
+            self.pipe.close()
+
+    def take(self, line: bytes) -> None:
+        said = self.SAID.search(line)
+        if said is None:
+            return
+        self.spoke = True
+        if int(said[2]) > 0:
+            self.fed = time.monotonic()
+        if not self.heard and said[1] != b"nan" and float(said[1]) > 0:
+            self.heard = True
+            self.fed = time.monotonic()
+
+
 class Stream:
     """Plays a live stream, and keeps playing until it is stopped.
 
@@ -566,12 +647,17 @@ class Stream:
     """
 
     SETTLE = 2.5        # seconds; a stream still going after this answered
+    #: Seconds to be heard in. Ten was the first guess and it was wrong: on Harry's mat, 26
+    #: December 2026, Nasheeds took 11.2 and then played perfectly well.
+    CONNECT = 20.0
+    DRY = 12.0          # seconds with no sound left to play: it is running, and it is silent
 
     def __init__(self, player: str | None = None, volume: int = 80):
         self.player = player or find_streamer()
         self.volume = clamp_volume(volume)
         self._process: subprocess.Popen | None = None
         self._started: float | None = None
+        self._ear: Ear | None = None
         self.url = ""
         self._was = ""                    # the station to rejoin when a hold is let go
 
@@ -592,15 +678,20 @@ class Stream:
             return False
         if self.volume <= MIN_VOLUME:
             return False
+        tells = self.player == "ffplay"         # the only one of the four that says: see Ear
         try:
             self._process = subprocess.Popen(
                 STREAMERS[self.player](str(url).strip(), launch_volume(self.volume)),
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE if tells else subprocess.DEVNULL,
                 stdin=subprocess.DEVNULL)
         except OSError:
             self._process = None
             return False
         self._started = time.monotonic()
+        if tells and self._process.stderr is not None:
+            self._ear = Ear(self._process.stderr)
+            self._ear.start()
         self.url = str(url).strip()
         return True
 
@@ -635,6 +726,41 @@ class Stream:
         station, self._was = self._was, ""
         return self.play(station)
 
+    @property
+    def sounding(self) -> bool:
+        """Whether the station can be HEARD, as far as anybody can tell.
+
+        A player that cannot say is taken at its word as it always was: running is sounding. So
+        is an ffplay that has said nothing at all by the time it should have, which would be one
+        too old to know how.
+        """
+        if not self.playing:
+            return False
+        if self._ear is None:
+            return True
+        if self._ear.spoke:
+            return self._ear.heard
+        return not self.settling()
+
+    @property
+    def proved(self) -> bool:
+        """Whether it has REALLY been heard, rather than taken at its word: what tells a station
+        that dropped, and is worth rejoining, from one that was never there."""
+        if self._ear is not None and self._ear.spoke:
+            return self._ear.heard
+        return self.playing and not self.settling()
+
+    @property
+    def lost(self) -> bool:
+        """Running, and never going to be heard: it did not answer in time, or it has dried up.
+        Only ever said on the player's own word."""
+        ear, now = self._ear, time.monotonic()
+        if not self.playing or ear is None or not ear.spoke:
+            return False
+        if not ear.heard:
+            return now - self._started > self.CONNECT
+        return now - ear.fed > self.DRY
+
     def settling(self) -> bool:
         """Still within the moment where "not playing" might just mean "not started yet"."""
         return (self._started is not None
@@ -658,6 +784,7 @@ class Stream:
                 self._process.kill()
         self._process = None
         self._started = None
+        self._ear = None                  # its thread ends with the player
         self.url = ""
         # A deliberate stop is not a hold: there is nothing to rejoin afterwards. hold()
         # calls this and then puts the station back, which is the only way _was is ever set.

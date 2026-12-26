@@ -175,6 +175,8 @@
   "radio.empty": "এখনো কোনো স্টেশন নেই।",
   "radio.offline": "মাদুরটি ইন্টারনেটে যুক্ত নয়। রেডিও শুনতে একটি ওয়াই-ফাই নেটওয়ার্কে যুক্ত হন।",
   "radio.silent": "সাড়া দিচ্ছে না — অন্য স্টেশন চেষ্টা করুন",
+  "radio.stop_after": "{n} মিনিট পরে বন্ধ করুন",
+  "radio.stops_in": "{n} মিনিটে বন্ধ হবে",
   "recording.alhamdulillah": "আলহামদুলিল্লাহ",
   "recording.allahu_akbar": "আল্লাহু আকবার (জিকির)",
   "recording.ameen": "আমীন",

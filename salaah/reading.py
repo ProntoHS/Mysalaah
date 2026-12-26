@@ -16,7 +16,7 @@ Al-Ikhlas because its verses are longer, which is exactly what a printed mushaf 
 """
 from __future__ import annotations
 
-from .audio import WHOLE, Span
+from .audio import WHOLE, Span, heard
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .quran import RTL, Quran, Surah, Verse
 from .render import (ArrowButton, ColumnChoice, Fonts, ParallelText, TextBox, TextSize,
@@ -1114,7 +1114,7 @@ class Reader(QtWidgets.QWidget):
             # a word here would light the wrong one, so none is lit and the bar says the verse.
             self.spread.clear_highlight()
             return
-        word = self.win.word_times.word_at(self.number, number, position)
+        word = self.win.word_times.word_at(self.number, number, heard(position))
         self.spread.highlight_at(self.at_verse, word)
 
     def after_a_repeat(self) -> None:
