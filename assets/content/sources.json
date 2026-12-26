@@ -9,10 +9,31 @@
    "via": "quran-json 3.1.2"
   },
   {
-   "what": "Hadith of Sahih al-Bukhari and Sahih Muslim",
+   "what": "Hadith of Sahih al-Bukhari and Sahih Muslim, in Arabic",
    "publisher": "the hadith-api dataset",
    "where": "github.com/fawazahmed0/hadith-api",
-   "note": "Public domain (Unlicense). Arabic and English matched to each other by hadith number. The English is the translation that circulates with these collections."
+   "note": "The dataset is Public domain (Unlicense). That covers the dataset; it does not by itself settle who holds the rights in a modern translation inside it. See the two English rows and the French and Urdu row."
+  },
+  {
+   "what": "English of Sahih al-Bukhari",
+   "translator": "Dr Muhammad Muhsin Khan",
+   "publisher": "the hadith-api dataset",
+   "where": "github.com/fawazahmed0/hadith-api",
+   "note": "Translator as named in the dataset's own editions.json (eng-bukhari), and by sunnah.com for the same words. The printed edition is Darussalam's, and asks for written permission. ASK BEFORE THIS IS A PRODUCT."
+  },
+  {
+   "what": "English of Sahih Muslim",
+   "translator": "Abdul Hamid Siddiqui",
+   "publisher": "the hadith-api dataset",
+   "where": "github.com/fawazahmed0/hadith-api",
+   "note": "Translator as named in the dataset's own editions.json (eng-muslim), and by sunnah.com. Rights holder not yet asked. ASK BEFORE THIS IS A PRODUCT."
+  },
+  {
+   "what": "French and Urdu of the hadith",
+   "translator": "translators not named",
+   "publisher": "the hadith-api dataset",
+   "where": "github.com/fawazahmed0/hadith-api",
+   "note": "The dataset's editions.json gives the author of fra-bukhari, fra-muslim, urd-bukhari and urd-muslim as Unknown. To be identified."
   },
   {
    "what": "The sayings in the Du'as section, in Arabic",
@@ -21,20 +42,67 @@
    "note": "The Arabic was lifted from this package and then found again in the hadith-api dataset above, which had no part in the lift. The English is a plain rendering written for this app, not a published translation. A draft: it has not been reviewed by a scholar."
   },
   {
-   "what": "Arabic faces: Scheherazade New, Noto Naskh Arabic, Amiri",
-   "publisher": "SIL International and the Amiri project",
-   "note": "SIL Open Font License 1.1."
+   "what": "English of the prayer words, and of the du'as that come from hadith",
+   "publisher": "Written for MySalaah. Not yet reviewed by a scholar",
+   "note": "A plain rendering, not a published translation. The ten du'as that are verses of the Qur'an use the translations credited above; their English shows only the words of the du'a. The other languages of the prayer words were written for this app too."
+  },
+  {
+   "what": "Ayat al-Kursi in the prayer, in French and in Urdu",
+   "translator": "Albert Kazimirski (1840) and Fateh Muhammad Jalandhry (died 1929)",
+   "publisher": "both out of copyright",
+   "note": "From assets/content/translations/fr.json and ur.json. The other languages of this one passage were written for this app: it is one verse shown as nine lines. Drafts."
+  },
+  {
+   "what": "The explanations in the Knowledge section: Wu'du, the kalima, the five pillars, the six articles of faith, Ramadan and fasting, Friday, Umrah, Hajj, Eid al-Fitr, Eid al-Adha, the angels, the 99 names, the life of the Prophet and the lives of Adam, Nuh, Ibrahim, Yusuf, Musa, Dawud, Ayub, Yunus and Isa. Also the short titles over the hadith",
+   "translator": "Written for MySalaah with Claude, an AI assistant",
+   "publisher": "The translations are Claude's own. Not yet reviewed by a scholar",
+   "note": "Written for this app, not copied from a book. The Hanafi particulars are the ones to have checked first. See assets/content/topics/*.json."
   },
   {
    "what": "Recitation of the Qur'an, verse by verse",
    "publisher": "EveryAyah",
    "where": "everyayah.com",
-   "note": "Fetched when a verse is played; nothing is stored on the mat beyond the verse being read."
+   "note": "Fetched when a verse is played; nothing is stored on the mat beyond the verse being read. Folder Alafasy_128kbps (salaah/recite.py). No written permission for a mat that is sold has been found. ASK BEFORE THIS IS A PRODUCT.",
+   "translator": "Mishary Rashid Alafasy"
+  },
+  {
+   "what": "When each word of the Qur'an is recited, so that it lights up",
+   "publisher": "the quran-align project",
+   "where": "github.com/cpfair/quran-align",
+   "licence": "CC BY 4.0",
+   "licence_at": "https://creativecommons.org/licenses/by/4.0/",
+   "note": "release-2016-11-24, Alafasy_128kbps.json, rebuilt into this app's own files by tools/build_timings.py. The licence requires this credit. See assets/content/quran/timings/SOURCE.txt."
+  },
+  {
+   "what": "The voice that reads the du'as, the words of the prayer, the six kalima and the praise phrases aloud",
+   "publisher": "An AI voice generated with ElevenLabs. Not yet reviewed by a scholar",
+   "where": "elevenlabs.io",
+   "note": "Voice Fahad, on a paid ElevenLabs plan, for the du'as, the kalima and the praise phrases. The 26 prayer recordings are ElevenLabs too (Harry, 26 December 2026); which voice and which plan is still to be written down. Some of the 26 are passages of the Qur'an. Pronunciation has not been reviewed by anyone qualified. See assets/audio/README.md."
+  },
+  {
+   "what": "The two recordings of the call to prayer (azaan)",
+   "publisher": "Reciters not known",
+   "note": "azaan.mp3 and azaan-fajr.mp3 were downloaded from the internet with no licence. TO BE REPLACED before this is a product. See assets/audio/README.md. When they are replaced, this row changes with them."
+  },
+  {
+   "what": "The radio stations",
+   "publisher": "Each station, live over the internet. Their names, logos and programmes are their own",
+   "note": "The mat is a receiver: nothing is stored or passed on. See assets/content/radio/stations.json."
+  },
+  {
+   "what": "Mosques in the UK, Jersey and the Isle of Man",
+   "translator": "Mehmood Naqshbandi",
+   "publisher": "the UK Mosque Directory",
+   "where": "https://mosques.muslimsinbritain.org/",
+   "note": "The site's notice allows reproduction, preferably with acknowledgement. It says nothing about selling. ASK BEFORE THIS IS A PRODUCT. See assets/content/local/places.json."
   },
   {
    "what": "UK postcode districts, for finding a town",
-   "publisher": "named in the data itself",
-   "note": "The attribution its licence requires is shown on the Location screen."
+   "publisher": "National Statistics Postcode Lookup. Contains OS data © Crown copyright and database right; Royal Mail data © Royal Mail copyright and database right; National Statistics data © Crown copyright and database right",
+   "note": "Also shown on the Location screen.",
+   "via": "github.com/odileeds/Postcodes2LatLon",
+   "licence": "Open Government Licence v3.0",
+   "licence_at": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
   },
   {
    "what": "Towns and cities of the world, for finding a place outside the UK",
@@ -46,21 +114,19 @@
    "licence_at": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
-   "what": "The explanations in the Knowledge section: Wu'du, the kalima, the five pillars, the six articles of faith, Ramadan and fasting, the life of the Prophet, the angels, Eid al-Fitr and the 99 names",
-   "translator": "Written for MySalaah with Claude, an AI assistant",
-   "publisher": "The translations are Claude's own. Not yet reviewed by a scholar",
-   "note": "Written for this app, not copied from a book. The Hanafi particulars are the ones to have checked first. See assets/content/topics/*.json."
-  },
-  {
-   "what": "The voice that reads the du'as, the six kalima and the praise phrases aloud",
-   "publisher": "An AI voice generated with ElevenLabs",
-   "where": "elevenlabs.io",
-   "note": "Voice Fahad, on a paid ElevenLabs plan. Pronunciation has not been reviewed by anyone qualified. See assets/audio/README.md."
-  },
-  {
    "what": "The pictures and little films throughout the mat: the Knowledge section, every menu, the children's games, the prayer steps, the call to prayer and the world globe",
    "publisher": "Made for MySalaah by Phantom Interactive with AI image and animation tools",
    "note": "The name pictures, the kalima pictures, the pillars and the animated pictures beside the life of the Prophet and Ramadan and fasting, and the menus, games, prayer steps, muezzin and globe. Some are painted and some are line drawings of the same pictures, one for each theme."
+  },
+  {
+   "what": "The 3D rooms, the places to explore, and the sounds of the games",
+   "publisher": "Made for MySalaah with Claude, an AI assistant",
+   "note": "No recording or sample of anyone else's is in the game sounds: see the README beside each set."
+  },
+  {
+   "what": "Arabic faces: Scheherazade New, Noto Naskh Arabic, Amiri",
+   "publisher": "SIL International and the Amiri project",
+   "note": "SIL Open Font License 1.1."
   },
   {
    "what": "Faces for Bengali, Hindi and Chinese: Noto Sans Bengali, Devanagari and SC",

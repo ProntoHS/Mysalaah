@@ -31,6 +31,12 @@
  "quran": "Qur'an {ref}",
  "house": "Back to the house",
  "back": "Back",
+ "kept": "The ones you keep",
+ "none": "Open a du'a and touch Keep this one. You can keep five.",
+ "keep": "Keep this one",
+ "keep_full": "Keep this one, and let the oldest go",
+ "let_go": "Let this one go",
+ "last": "The last one you opened",
  "before": "Before",
  "after": "Next",
  "count": "{n} du'as",
@@ -48,7 +54,5 @@
   "10": "10 times"
  },
  "repeat": "Repeat",
- "mute": "The sound is off",
- "places": "Choose a place",
- "hint": "Tap a place to find its du'as"
+ "mute": "The sound is off"
 }

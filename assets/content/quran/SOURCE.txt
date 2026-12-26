@@ -10,8 +10,8 @@ reading of the files.
     ar     --                                Noble Qur'an Encyclopedia   quran-json 3.1.2
     en     Saheeh International              Noble Qur'an Encyclopedia   official export v1.1.2
     es     Muhammad Isa Garcia               Noble Qur'an Encyclopedia   official export v1.0.2
-    fr     Muhammad Hamidullah               Tanzil                      quran-json 3.1.2
-    ur     Abul A'la Maududi                 Tanzil                      quran-json 3.1.2
+    fr     Muhammad Hamidullah               Noble Qur'an Encyclopedia   their API, NO VERSION
+    ur     Muhammad Junagarhi                Noble Qur'an Encyclopedia   official export v1.1.3
     zh     Muhammad Makin (Ma Jian)          Noble Qur'an Encyclopedia   official export v1.0.2
     hi     Maulana Azizul Haque Al-Omari     Noble Qur'an Encyclopedia   official export v1.1.5
     pt     Helmi Nasr                        Noble Qur'an Encyclopedia   official export v1.4.1
@@ -47,9 +47,9 @@ words.
 Permission. The Noble Qur'an Encyclopedia gave permission for their content to be used in this
 device, including a device that is sold, provided the content is not sold separately. Tanzil
 gives permission for non-commercial use only and says plainly that anything else has to be
-asked of the translator or the publisher. So the texts that are theirs -- the French, the Urdu
-and the transliteration -- are used here on that basis and no other, and the mat is not for
-sale.
+asked of the translator or the publisher. The French and the Urdu have since moved to the
+Encyclopedia as well (see their SOURCE.json files); the transliteration is still Tanzil's and is
+used on that basis and no other.
 
 Versions. Tanzil does not version its editions. The Encyclopedia versions every one of theirs
 and publishes an address that answers whether a version is still current; both are recorded in

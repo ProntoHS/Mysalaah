@@ -161,8 +161,13 @@ class Settings:
     juz_division: str = "madinah"   # or "indopak", as copies printed in India and Pakistan
     #: The hadith kept under the lamp (3.39), by its key; "" for none.
     hadith_kept: str = ""
+    #: Up to five kept and the last opened (3.43): HadithStudy.dump(). hadith_kept is the one
+    #: kept before that, carried over once and then emptied.
+    hadith_study: dict = field(default_factory=dict)
     #: How many times the house of du'as says a du'a: 1, 3 or 10 (3.40).
     dua_repeat: int = 1
+    #: The du'as kept and last opened in the street (3.43): DuaHouse.dump().
+    dua_house: dict = field(default_factory=dict)
     #: Star Rally: lantern lengths, the next picture, how well the computer plays (3.40).
     star_rally: dict = field(default_factory=dict)
 

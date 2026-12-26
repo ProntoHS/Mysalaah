@@ -73,7 +73,7 @@ DUAS = [
     dict(key="more_knowledge", cats=('knowledge',), title="Increase me in knowledge",
          parts=[(20, 114, {"ar": 13, "said": 13, "en": 30})]),
     dict(key="no_deity_but_you", cats=('worry', 'forgiveness'), title="There is no deity except You",
-         parts=[(21, 87, {"ar": 14, "said": 14, "en": 30})]),
+         parts=[(21, 87, {"ar": 14, "said": 14, "en": 32})]),
     dict(key="forgive_and_mercy", cats=('forgiveness',), title="Forgive, and have mercy",
          parts=[(23, 118, {"ar": 0, "said": 0, "en": 4})]),
     dict(key="comfort_of_family", cats=('family', 'guidance'), title="Comfort in our families",

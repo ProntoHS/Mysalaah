@@ -30,8 +30,6 @@
  },
  "repeat": "Répéter",
  "mute": "Le son est coupé",
- "places": "Choisis un lieu",
- "hint": "Touche un lieu pour voir ses invocations",
  "names": {
   "morning": "Matin",
   "evening": "Soir",
@@ -50,5 +48,11 @@
   "health": "Santé",
   "worry": "Inquiétude et tristesse",
   "knowledge": "Savoir"
- }
+ },
+ "kept": "Celles que tu gardes",
+ "none": "Ouvre une invocation et touche Garder celle-ci. Tu peux en garder cinq.",
+ "keep": "Garder celle-ci",
+ "keep_full": "Garder celle-ci et laisser la plus ancienne",
+ "let_go": "La laisser",
+ "last": "La dernière ouverte"
 }

@@ -1,11 +1,10 @@
 {
  "title": "Hadith",
  "today": "Un pour aujourd'hui",
- "kept": "Gardé sous la lampe",
+ "kept": "Ceux que tu gardes",
  "keep": "Garder celui-ci",
  "let_go": "Le laisser",
- "none": "Ouvre une feuille et touche Garder celui-ci. Il reste sous la lampe jusqu'à ce que tu le changes.",
- "headings": "Choisis dans le cabinet",
+ "none": "Ouvre un hadith et touche Garder celui-ci. Tu peux en garder cinq.",
  "back": "Retour",
  "cabinet": "Retour au cabinet",
  "before": "Précédent",
@@ -127,5 +126,9 @@
   "bukhari_5682": "Les douceurs et le miel",
   "bukhari_5732": "La peste",
   "bukhari_3616": "Visiter le malade"
- }
+ },
+ "mine": "Celui que tu as gardé",
+ "last": "Le dernier ouvert",
+ "keep_full": "Garder celui-ci et laisser le plus ancien",
+ "touch": "Touche-en un sur le grand écran pour le lire."
 }

@@ -25,6 +25,7 @@ from pathlib import Path
 from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .theme import palette
+from .try_it import OFFERS, TryIt
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
                      back_to_the_edge, balance, both_edges, lay_out_words, pads)
 
@@ -1000,6 +1001,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.data: dict | None = None
         self.pages: list[list[dict]] = []
         self.at = 0
+        self.offer: TryIt | None = None
         self.body_px = 0
         self.setObjectName("topicScreen")
 
@@ -1161,6 +1163,42 @@ class TopicScreen(QtWidgets.QWidget):
         else:
             self.back.emit()
 
+    # The game offered on the last slide (3.43: salaah/try_it.py)
+
+    def put_the_offer_away(self) -> None:
+        if self.offer is not None:
+            self.offer.put_away()
+
+    def arrived(self) -> None:
+        """Somebody has just turned or tapped their way to a page. On the last one of a topic
+        that has a game to go with it, the game is offered -- every time they get there."""
+        if self.topic not in OFFERS or len(self.pages) < 2 or self.at != len(self.pages) - 1:
+            return
+        if self.offer is None:
+            self.offer = TryIt(self)
+            self.offer.wanted.connect(self.try_the_game)
+        folder, key = OFFERS[self.topic][2]
+        self.offer.offer(self.topic, self.win.t(key) if key else self.game_title(folder))
+
+    def game_title(self, folder: str) -> str:
+        """The game's own name, from its own words: English where it has none."""
+        for lang in (self.lang(), "en"):
+            try:
+                words = json.loads((self.win.assets / folder / "strings" / f"{lang}.json")
+                                   .read_text(encoding="utf-8"))
+                return words["title"]
+            except (OSError, ValueError, KeyError):
+                pass
+        return ""
+
+    def try_the_game(self, tile: str) -> None:
+        """Try: the game, whose Close comes back to this page. The offer is not made again for
+        coming back."""
+        self.win.open_a_walk(tile)
+        walk = self.win.walks.get(tile)
+        if walk is not None and walk.is_open:
+            walk.back_to = self
+
     def turn(self, forward: bool) -> None:
         """< and > walk THIS topic's own slides and no further (3.00). Harry, 15 December 2026:
         "the <> buttons during the knowledge options go straight one topic after another, I don't
@@ -1184,6 +1222,7 @@ class TopicScreen(QtWidgets.QWidget):
         if 0 <= self.at + step < len(self.pages):
             self.at += step
             self.show_page()
+            self.arrived()
 
     # The tour of the 99 names, on the small screen (3.00)
 
@@ -1260,6 +1299,7 @@ class TopicScreen(QtWidgets.QWidget):
         lang = self.lang()
         self.viewing = 0
         self.titled = False
+        self.put_the_offer_away()       # a new page is a new page
         self.stop_the_tour()
         self.scroller.light(0)
         self.tile_view.hide()
@@ -1452,6 +1492,7 @@ class TopicScreen(QtWidgets.QWidget):
         if self.data and self.data.get("menu") and self.at == 0 and 0 < n < len(self.pages):
             self.at = n
             self.show_page()
+            self.arrived()
 
     def show_the_film(self, item: dict) -> None:
         """The page's film beside its words, when there is one (2.88)."""

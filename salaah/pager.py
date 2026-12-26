@@ -12,7 +12,10 @@ from .qt import QtCore, QtGui, QtWidgets
 #: Where the middle of each button lies on the menu's drawing (1980 x 1080), how wide the button
 #: is drawn there, and how wide it is to a finger.
 AT = {"prev": (55, 540), "next": (1925, 540)}
-DRAWN, TOUCHED = 100, 130
+DRAWN, TOUCHED = 200, 260
+#: Harry, 26 December 2026: "make twice as big", "same location but 50 % transparency" -- so the
+#: names of the tiles behind them can be read through them.
+SEEN = 0.5
 
 
 class Arrow(QtWidgets.QAbstractButton):
@@ -92,4 +95,5 @@ class Arrow(QtWidgets.QAbstractButton):
         where.moveCenter(self.rect().center())
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setOpacity(SEEN)
         painter.drawPixmap(where, picture)

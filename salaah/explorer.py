@@ -65,6 +65,7 @@ class Explorer(QtCore.QObject):
         self.game = None
         self.is_open = False
         self.back_to = None        # set once, when another game led here (3.37)
+        self.came_from = None      # where it went back to the last time it closed (3.43)
         self.blank = None          # what stands where the Knowledge menu was, so its film stops
         self.watch = QtCore.QTimer(self)
         self.watch.setSingleShot(True)
@@ -190,6 +191,7 @@ class Explorer(QtCore.QObject):
             win.side.show_idle()
         # Back to the menu it was opened from, unless something else has already moved on.
         back, self.back_to = self.back_to or self.menu(), None
+        self.came_from = back
         if self.blank is not None and win.corner_screen.currentWidget() is self.blank \
                 and back is not None:
             win.corner_screen.setCurrentWidget(back)
@@ -409,7 +411,7 @@ class Walk(KaabaLight):
         self.win.open_a_walk("explorer")
         inside = self.win.walks.get("explorer")
         if inside is not None and inside.is_open:
-            inside.back_to = self.menu()
+            inside.back_to = self.came_from or self.menu()
 
 
 class Guide(BuildUponFive):

@@ -1,8 +1,7 @@
 wu'du guide sounds (3.39)
 
-They came in the guide's pack from Harry (25 December 2026). The pack's brief does not say who
-made them. The sounds of the earlier games were made by Claude in a separate chat (Harry,
-24 December 2026), and these are taken to be the same; Harry to confirm.
+They came in the guide's pack from Harry (25 December 2026) and the files carry no tags. They were made by Claude, as
+the sounds of the earlier games were (the words-and-credits brief, 26 December 2026).
 
 wudu-guide/sounds/done.mp3
 wudu-guide/sounds/rub.mp3

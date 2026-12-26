@@ -1,8 +1,7 @@
 Bridge of Salaah sounds (3.36)
 
-They came in the game's pack from Harry (25 December 2026) and the files carry no tags. The pack's
-brief does not say who made them. The sounds of the games before this one were made by Claude in a
-separate chat (Harry, 24 December 2026), and these are taken to be the same; Harry to confirm. A new
+They came in the game's pack from Harry (25 December 2026) and the files carry no tags. They were made by Claude, as
+the sounds of the earlier games were (the words-and-credits brief, 26 December 2026). A new
 version of a sound goes in under the same name.
 
 salaah-bridge/sounds/birds.mp3

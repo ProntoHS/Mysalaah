@@ -35526,16 +35526,36 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
             self.assertIs(w.hadith_menu, w.corner_screen.currentWidget())
             self.assertNotIsInstance(w.side.stack.currentWidget(), _StudyPanel)
 
-    def test_the_one_under_the_lamp_is_still_there_after_a_restart(self):
+    def test_the_ones_kept_are_still_there_after_a_restart(self):
         w = self.window()
-        key = next(iter(w.rooms.study.sayings.items))
+        study = w.rooms.study
+        first, second = list(study.sayings.items)[:2]
         with mock.patch.object(w, "persist") as saved:
-            w.rooms.study.keep(key)
+            study.keep(first)
+            study.keep(second)
             self.assertTrue(saved.called)
-        self.assertEqual(key, w.settings.hadith_kept)
+        kept = w.settings.hadith_study
+        self.assertEqual({first, second}, set(kept["kept"]))
+        again = self.window(hadith_study=dict(kept))
+        self.assertEqual(study.kept, again.rooms.study.kept)
+
+    def test_the_one_kept_before_is_carried_into_the_list(self):
+        w = self.window()
+        key = list(w.rooms.study.sayings.items)[3]
         again = self.window(hadith_kept=key)
-        self.assertEqual(key, again.rooms.study.kept)
-        again.rooms.study.keep(None)
+        study = again.rooms.study
+        self.assertEqual([key], study.kept)
+        other = list(study.sayings.items)[5]
+        study.keep(other)
+        self.assertEqual("", again.settings.hadith_kept)
+        self.assertEqual({key, other}, set(again.settings.hadith_study["kept"]))
+
+    def test_one_let_go_does_not_come_back_from_the_old_setting(self):
+        w = self.window()
+        key = list(w.rooms.study.sayings.items)[3]
+        again = self.window(hadith_kept=key)
+        again.rooms.study.let_go(key)
+        self.assertEqual([], again.rooms.study.kept)
         self.assertEqual("", again.settings.hadith_kept)
 
     def test_the_ring_reads_on_and_puts_back(self):
@@ -35746,6 +35766,18 @@ class SettingsTheHouseAndRallyOf340Test(unittest.TestCase):
         w.on_button(NEXT_339)
         settle()
         self.assertIsNot(w.corner_page, w.stack.currentWidget())
+
+    def test_the_duas_kept_are_still_there_after_a_restart(self):
+        w = self.window()
+        house = self.house(w)
+        key = next(iter(house.duas.items))
+        with mock.patch.object(w, "persist") as saved:
+            house.keep(key)
+            self.assertTrue(saved.called)
+        kept = w.settings.dua_house
+        self.assertEqual([key], kept["kept"])
+        again = self.window(dua_house=dict(kept))
+        self.assertEqual([key], self.house(again).kept)
 
     def test_the_number_of_times_is_kept(self):
         w = self.window(dua_repeat=3)
@@ -36037,3 +36069,147 @@ class NearYouAndTheWorldOf341Test(unittest.TestCase):
         for pen in (near_pen(None, "", False), world_pen(None, "", False)):
             with self.subTest(type(pen).__module__):
                 self.assertEqual(34, pen.fit(240, 400, words, 34)[0])
+
+
+class TheEditsOf343Test(unittest.TestCase):
+    """3.43: the game offered on a topic's last slide, and the children's menu's arrows."""
+
+    GAMES = {"hajj": "hajjexplorer", "umrah": "umrahexplorer", "wudu": "wuduguide",
+             "friday": "mosque", "pillars": "pillars"}
+
+    def window(self, **settings):
+        kept = dict(lang="en", theme="colour", recitation=False)
+        kept.update(settings)
+        w = MainWindow(load(ASSETS), available_packs(ASSETS), Settings(**kept),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1080)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def read_to_the_end(self, w, topic):
+        w.open_topic(topic)
+        settle()
+        page = w.topic_screen
+        while page.at < len(page.pages) - 1:
+            self.assertTrue(page.offer is None or page.offer.isHidden(), (topic, page.at))
+            page.turn(True)
+            settle()
+        return page
+
+    def test_each_topic_offers_its_own_game_on_its_last_slide(self):
+        w = self.window()
+        for topic, tile in self.GAMES.items():
+            with self.subTest(topic):
+                page = self.read_to_the_end(w, topic)
+                self.assertFalse(page.offer.isHidden())
+                self.assertEqual(tile, page.offer.tile)
+                self.assertTrue(page.offer.title)
+                self.assertEqual(page.rect(), page.offer.geometry())
+                self.assertIsNotNone(page.offer.movie)
+                self.assertFalse(page.offer.movie.currentPixmap().isNull())
+                self.assertEqual(("Try", "Dismiss"), (page.offer.try_button.text(),
+                                                      page.offer.no_button.text()))
+
+    def test_no_other_topic_offers_anything(self):
+        w = self.window()
+        page = self.read_to_the_end(w, "fasting")
+        self.assertTrue(page.offer is None or page.offer.isHidden())
+
+    def test_dismiss_stays_on_the_slide_and_it_is_offered_again_next_time(self):
+        w = self.window()
+        page = self.read_to_the_end(w, "friday")
+        last = page.at
+        page.offer.no_button.click()
+        self.assertTrue(page.offer.isHidden())
+        self.assertEqual(last, page.at)
+        self.assertIs(page, w.corner_screen.currentWidget())
+        page.turn(False)
+        page.turn(True)
+        self.assertFalse(page.offer.isHidden())
+
+    def test_turning_back_or_leaving_puts_it_away(self):
+        w = self.window()
+        page = self.read_to_the_end(w, "hajj")
+        page.turn(False)
+        self.assertTrue(page.offer.isHidden())
+        page.turn(True)
+        w.go_home()
+        settle()
+        self.assertTrue(page.offer.isHidden())
+        w.open_topic("hajj")
+        settle()
+        self.assertTrue(page.offer.isHidden())
+
+    def test_a_pillar_tapped_on_the_picture_counts_as_arriving(self):
+        w = self.window()
+        w.open_topic("pillars")
+        settle()
+        page = w.topic_screen
+        page.chose_a_page(len(page.pages) - 1)
+        settle()
+        self.assertFalse(page.offer.isHidden())
+
+    def test_try_opens_the_game_and_its_close_comes_back_to_the_slide(self):
+        from salaah import explorer
+        w = self.window()
+        page = self.read_to_the_end(w, "umrah")
+        last = page.at
+        opened = []
+
+        def pretend(tile):
+            walk = types.SimpleNamespace(is_open=True, back_to=None)
+            w.walks = {tile: walk}
+            opened.append(tile)
+
+        with mock.patch.object(w, "open_a_walk", pretend):
+            page.offer.try_button.click()
+        self.assertEqual(["umrahexplorer"], opened)
+        self.assertTrue(page.offer.isHidden())
+        self.assertIs(page, w.walks["umrahexplorer"].back_to)
+        self.assertEqual(last, page.at)
+        self.assertIn("umrahexplorer", explorer.BY_TILE)
+
+    def test_the_walk_goes_on_inside_and_still_comes_back_to_the_slide(self):
+        from salaah import explorer
+        w = self.window()
+        walk = explorer.Walk(w)
+        walk.came_from = w.topic_screen
+        inside = types.SimpleNamespace(is_open=True, back_to=None)
+        with mock.patch.object(w, "open_a_walk", lambda _t: None):
+            w.walks = {"explorer": inside}
+            walk._go_inside()
+        self.assertIs(w.topic_screen, inside.back_to)
+
+    def test_the_names_and_buttons_follow_the_language_and_arabic_reads_english(self):
+        for lang, words in (("fr", ("Essayer", "Fermer", "Guide du woudou")),
+                            ("ar", ("Try", "Dismiss", "Wu'du Guide"))):
+            with self.subTest(lang):
+                w = self.window(lang=lang)
+                page = self.read_to_the_end(w, "wudu")
+                self.assertEqual(words, (page.offer.try_button.text(),
+                                         page.offer.no_button.text(), page.offer.title))
+        w = self.window(lang="ru")
+        self.assertEqual("Дорога в мечеть", self.read_to_the_end(w, "friday").offer.title)
+
+    def test_the_arrows_are_twice_the_size_and_half_seen_through(self):
+        from salaah import pager
+        self.assertEqual((200, 260, 0.5), (pager.DRAWN, pager.TOUCHED, pager.SEEN))
+        self.assertEqual({"prev": (55, 540), "next": (1925, 540)}, pager.AT)
+        w = self.window()
+        w.open_the_children_menu()
+        settle()
+        arrow = next(a for a in w.page_arrows if a.isVisible())
+        self.assertTrue(w.children_menu.rect().contains(arrow.geometry()))
+        dot = QtGui.QPixmap(40, 40)
+        dot.fill(QtGui.QColor(0, 0, 0))
+        with mock.patch.object(arrow.movie, "currentPixmap", lambda: dot):
+            picture = QtGui.QImage(arrow.size(), QtGui.QImage.Format.Format_RGB32)
+            picture.fill(QtGui.QColor(255, 255, 255))
+            arrow.render(picture, QtCore.QPoint(), QtGui.QRegion(),
+                         QtWidgets.QWidget.RenderFlag(0))
+        middle = picture.pixelColor(arrow.width() // 2, arrow.height() // 2)
+        self.assertAlmostEqual(128, middle.red(), delta=6)
+

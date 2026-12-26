@@ -1,6 +1,7 @@
 # Recordings
 
-**Three kinds of recording live here, and the guard now checks all three by name.**
+**Two kinds of recording live here, a generated voice and two downloaded azaans, and the guard checks
+each by name.**
 
 Until 2.09 `test_no_audio_ships_without_a_licence_beside_it` skipped the whole of
 `assets/audio`, on the grounds that this README documented it file by file. That was true of
@@ -91,7 +92,20 @@ same recording: the loudness envelopes of the old file and the new correlate at 
 falls on the same sample, so the word timings in `assets/content/azaan/` are untouched. A
 re-encode inherits whatever standing the original had, which here is the gap above.
 
-## Harry's own — the 26 prayer recitations
+## Generated voice — the 26 prayer recitations
+
+**These are an AI voice from ElevenLabs too.** Harry, 26 December 2026: *"the prayer recording are
+ai voces from elevenlabs"*. Until then this section was headed "Harry's own", because he supplied
+them, and the Sources page said nothing about them. It does now.
+
+**Still to be written down:** which voice, which model, and whether they were made on the paid
+plan. The free plan does not allow commercial use, so any that were not made on the paid plan have
+to be made again before a mat is sold.
+
+**For the scholar, before anything else here:** seven of the 26 are passages of the Qur'an
+(`fatiha`, `ayat_kursi`, `kawthar`, `ikhlas`, `falaq`, `nas`, `rabbana_atina`). Whether a generated
+voice may recite the Qur'an to a child who is learning it, and whether it does so correctly, are his
+to answer. Nothing here has been reviewed by anyone qualified.
 
 **By path (26):** `audio/alhamdulillah.mp3`, `audio/allahu_akbar.mp3`, `audio/ameen.mp3`, `audio/ayat_kursi.mp3`, `audio/dhikr_salam.mp3`, `audio/dhikr_tahlil.mp3`, `audio/falaq.mp3`, `audio/fatiha.mp3`, `audio/ikhlas.mp3`, `audio/istiftah.mp3`, `audio/istighfar.mp3`, `audio/jalsa_dua.mp3`, `audio/kawthar.mp3`, `audio/nas.mp3`, `audio/qunut_1.mp3`, `audio/qunut_2.mp3`, `audio/rabbana_atina.mp3`, `audio/ruku_tasbih.mp3`, `audio/salam.mp3`, `audio/salawat.mp3`, `audio/subhanallah.mp3`, `audio/sujood_tasbih.mp3`, `audio/taawwudh_basmala.mp3`, `audio/takbir.mp3`, `audio/tashahhud.mp3`, `audio/tasmi_tahmid.mp3`
 

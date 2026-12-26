@@ -9,7 +9,7 @@ import bisect, functools, json, math, os, random, struct, sys, time
 from array import array
 from ctypes import CFUNCTYPE, c_void_p, c_int, c_uint, c_float, c_ubyte, c_char_p, c_ssize_t, c_char, addressof, byref, create_string_buffer, cast
 from .qt import ASSETS, Qt, QtCore, QtGui
-from .places import PLACES
+from .places import NAMES, PLACES, STOP
 
 DATA = os.path.join(ASSETS, 'data')
 with open(os.path.join(DATA, 'pieces.json'), encoding='utf-8') as _f: PIECES = json.load(_f)
@@ -102,29 +102,33 @@ def halves(eye, shape):
     """How much is seen to the side and up, as tangents, on a screen of this shape: at least what the eye asks for, both ways."""
     w = max(eye.wide, eye.tall*shape); return w, w/shape
 
-HOME = Eye(0., 4.75, 15.2, wide=.600, tall=.338, shift=-.086)          # across the street, with the whole house before you
+STEP = 8.2                               # from one part of the street to the next
+HOMES = tuple(Eye(i*STEP, 2.55, 10., wide=.445, tall=.2503, shift=-.049) for i in (-1, 0, 1))       # across the street, before each of its three parts
 SIDE = .56                               # how far to the left of the middle the thing you have gone to stands, as a part of half the picture
 
 def at(kind, rtl=False):
     """Where you stand when you have gone to one of the places: near it, and turned a little away from it, so that there is room for the cards."""
     p = PLACES[kind]; x, y, z = p['look']; d = p['off']; w = .52; return Eye(x+p.get('step', 0.), y+.10*d, z+d, yaw=(1 if rtl else -1)*math.atan(SIDE*w), wide=w, tall=.29, shift=-.10)
-def between(a, b, t):
+def name_at(kind):
+    """Where the name of a place hangs in the street, and how high it is: so that all of them come out the same size."""
+    e = HOMES[STOP[kind]]; px, py = NAMES[kind]; z = PLACES[kind]['name'][2]; d = e.z-z; return (*beyond(e, px, py, 1920, 1080, d)[:2], z), TALL_NAME*d/e.z
+def between(a, b, t, first=1.12):
     """On the way from one to the other: across first, then in."""
-    u, v = ease(t), ease(min(1., t*1.12)); e = Eye(*(getattr(a, n)+(getattr(b, n)-getattr(a, n))*(v if n in ('x', 'y') else u) for n in Eye.__slots__)); return e
+    u, v = ease(t), ease(min(1., t*first)); e = Eye(*(getattr(a, n)+(getattr(b, n)-getattr(a, n))*(v if n in ('x', 'y') else u) for n in Eye.__slots__)); return e
 def beyond(eye, px, py, w, h, d):
     """The place that lies under a dot of the picture, d away from the eye."""
     a, b = halves(eye, w/h); c, n = math.cos(eye.yaw), math.sin(eye.yaw); u, v = (2*px/w-1)*a*d, ((1-2*py/h)*b+eye.shift)*d; return eye.x+c*u-n*d, eye.y+v, eye.z-n*u-c*d
 
 class Look:
     """What there is to see. up: the sun's height in degrees. at: the place you have gone to, or None. dim: how dark it has grown behind the paper.
-    sheets: [(key, how to paint it, middle, (width, height), how solid, big)], pieces of paper in the air, the farthest first. labels: {kind: (key, how to paint it)}. named: how solid the names are."""
-    def __init__(self): self.up = 40.; self.morning = 0.; self.body = ('sun', .5); self.theme = 'colour'; self.at = None; self.dim = 0.; self.sheets = (); self.labels = {}; self.rtl = False; self.veil = 0.; self.named = 1.
+    sheets: [(key, how to paint it, middle, (width, height), how solid, big)], pieces of paper in the air, the farthest first. labels: {kind: (key, how to paint it)}. named: how solid the names are. stop: the part of the street whose names are shown."""
+    def __init__(self): self.up = 40.; self.morning = 0.; self.body = ('sun', .5); self.theme = 'colour'; self.at = None; self.dim = 0.; self.sheets = (); self.labels = {}; self.rtl = False; self.veil = 0.; self.named = 1.; self.stop = 1
 
 # puts a finished picture on a window. z: 1 for one of ours (blue first, top row first), 0 for one that came from Qt
 INSIDE = ('rooms', 'bed', 'waking', 'pray', 'forgive', 'books', 'guide', 'food', 'family', 'thanks', 'worry', 'health', 'door')
 LIGHTS = ('bedlamp', 'praylamp', 'guidelamp', 'halllamp', 'halllamp2', 'streetlamp')
-HIGH = {'': .35, 'protection': .38, 'travel': .33, 'mosque': .44, 'gratitude': .29, 'health': .29, 'worry': .32}      # how high the name of each place is
-GLOWS = ((-1.78, 3.66, -.48, 1.7, .55), (-.28, 4.28, -2.1, 1.5, .55), (3.24, 3.95, -1.25, 1.5, .60), (2.62, 2.48, -1.1, 2.0, .50), (-.45, 2.50, -.85, 2.0, .50), (-3.05, 2.50, -1.0, 2.0, .50))      # round each lamp in the house: where, how big, how much
+TALL_NAME = .27                          # how high the names are, as if they were all at the front of the house
+GLOWS = ((-7.205, 0.91, -0.48, 1.7, 0.55), (-5.455, 1.53, -2.1, 1.5, 0.55), (-2.495, 1.2, -1.25, 1.5, 0.6), (5.295, 2.48, -1.1, 2.0, 0.5), (2.525, 2.5, -0.85, 2.0, 0.5), (-0.075, 2.5, -1.0, 2.0, 0.5))      # round each lamp in the house: where, how big, how much
 LAY_V = b"""attribute vec2 p; uniform vec4 r; uniform mediump float z; varying mediump vec2 t; void main(){ vec2 u = p+.5; t = vec2(u.x, z > .5 ? 1.0-u.y : u.y); gl_Position = vec4(mix(r.xy, r.zw, u), 0.0, 1.0); }"""
 LAY_F = b"""precision mediump float; varying mediump vec2 t; uniform float z; uniform float k; uniform sampler2D s; void main(){ vec4 o = texture2D(s, t); gl_FragColor = z > .5 ? vec4(o.bgr, 1.0) : vec4(o.rgb, o.a*k); }"""
 
@@ -314,7 +318,7 @@ class Stage:
         def lay(o, r_, h_): g.Uniform3f(q['o'], *o); g.Uniform3f(q['r'], *r_); g.Uniform3f(q['h'], *h_); g.DrawArrays(5, 0, 4)
         def tint(*k): g.Uniform4f(q['k'], *k)
         warm = (1., .80, .44) if not plain else (1., 1., 1.)
-        D = 185.; o = (s.at[0]+D*side*.50, s.at[1]+D*(.09+.125*math.sin(math.pi*along)), s.at[2]-D); g.BlendFunc(0x0302, 1); g.BindTexture(TEX2D, s.tex['glow'])
+        D = 185.; o = (s.at[0]+D*side*.50, s.at[1]+D*(.080+.078*math.sin(math.pi*along)), s.at[2]-D); g.BlendFunc(0x0302, 1); g.BindTexture(TEX2D, s.tex['glow'])
         if kind == 'sun': red = ease(up/14); tint(1, .66+.30*red, .34+.46*red, (.30 if not plain else .0)*dim); bill(o, 70)
         else: tint(.95, .93, .80, .20*dim); bill(o, 50)
         g.BlendFunc(0x0302, 0x0303); g.BindTexture(TEX2D, s.tex[kind]); tint(dim, dim, dim, 1); bill(o, 12)
@@ -322,12 +326,12 @@ class Stage:
         if not (plain and day):
             k_ = (1. if lit_ else .42)*(1-.6*look.dim)*(1. if not plain else .5)
             for x_, y_, z_, size, much in GLOWS: tint(*warm, much*k_); bill((x_, y_, z_), size)
-            if lit_: tint(*warm, .55*k_); bill((-4.98, 2.87, 1.95), 2.2); tint(*warm, .20*k_); bill((-4.98, 1.2, 2.0), 4.6, 3.4)
+            if lit_: tint(*warm, .55*k_); bill((-12.38, 2.87, -.20), 2.2); tint(*warm, .20*k_); bill((-12.38, 1.2, -.20), 4.6, 3.4)
         g.BlendFunc(0x0302, 0x0303); g.Uniform3f(q['v'], *own)
-        near = look.at and s.fwd is not None and eye.z < 10
+        near = look.at and s.fwd is not None and eye.z < 8
         for k, it in look.labels.items():
-            if look.named <= 0 or k == look.at and near: continue
-            x, y, z_ = PLACES[k]['name']; t, r_ = s.word(*it); high = HIGH.get(k, HIGH['']); tint(dim, dim, dim, look.named); g.BindTexture(TEX2D, t); g.Disable(0x0B71); lay((x, y, z_), (high*r_, 0, 0), (0, high, 0)); g.Enable(0x0B71)      # the names, in front of everything
+            if look.named <= 0 or STOP[k] != look.stop or k == look.at and near: continue
+            (x, y, z_), high = name_at(k); t, r_ = s.word(*it); tint(dim, dim, dim, look.named); g.BindTexture(TEX2D, t); g.Disable(0x0B71); lay((x, y, z_), (high*r_, 0, 0), (0, high, 0)); g.Enable(0x0B71)      # the names, in front of everything
         tint(1, 1, 1, 1)
         for key, paint, at, (a_, b_), solid, big in look.sheets: tint(1, 1, 1, solid); g.BindTexture(TEX2D, s.page(key, paint) if big else s.word(key, paint)[0]); lay(at, tuple(v*a_ for v in R), tuple(v*b_ for v in T))
         g.DepthMask(1)

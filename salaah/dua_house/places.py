@@ -1,7 +1,13 @@
-"""The house: where each kind of du'a waits, and where you stand to look at it. No Qt.
+"""The street: where each kind of du'a waits, and where you stand to look at it. No Qt.
 
-The front of the house is open at z 0. You are at +z. The ground is y 0; one is about a metre."""
-UP, DOWN = 2.95, .20                       # the two floors
+One long house with its rooms in a row and its front open at z 0; a garden with a gate before it, and a car and a mosque after it. It is seen in three parts, one screen each.
+You are at +z. The ground is y 0; one is about a metre. The rooms are given where they stood when the house had two floors, and moved from there all together: see moved()."""
+UP, DOWN = 2.95, .20                       # the two floors, as they were
+MOVE = dict(bed=(-5.425, -2.75, 0.), pray=(-5.175, -2.75, 0.), forgive=(-5.365, -2.75, 0.), books=(-5.705, -2.75, 0.), desk=(-5.735, -2.75, 0.), kitchen=(2.975, 0., 0.), sofa=(3.075, 0., 0.), vase=(3.025, 0., 0.), seat=(2.775, 0., 0.), shelf=(2.555, 0., 0.), door=(2.625, 0., 0.), gate=(-4.6, 0., 0.), car=(15.17-11.35, 0., -3.45), mosque=(4.15, 0., 0.), dawn=(-.40, -2.74, .36), dusk=(.40, -2.74, .36))
+#: the three parts of the street, from the left, and which kinds are in each
+STOPS = (('protection', 'waking', 'sleep', 'prayer', 'forgiveness'), ('knowledge', 'guidance', 'morning', 'food', 'evening', 'family', 'gratitude'), ('worry', 'health', 'home', 'travel', 'mosque'))
+IN = dict(protection='gate', waking='bed', sleep='bed', prayer='pray', forgiveness='forgive', knowledge='books', guidance='desk', morning='dawn', evening='dusk', food='kitchen', family='sofa', gratitude='vase', worry='seat', health='shelf', home='door', travel='car', mosque='mosque')
+STOP = {k: i for i, l in enumerate(STOPS) for k in l}
 
 #: kind: (what stands there, in stage.py; its name's place; the box to tap, as x0, y0, x1, y1 at a depth z; the middle of what you look at when you go to it, and how far off you stand)
 PLACES = {
@@ -23,6 +29,14 @@ PLACES = {
     'travel':      dict(parts=('car',), name=(5.15, 2.16, 3.9), tap=(3.55, -.10, 6.75, 2.10, 4.0), look=(5.15, .95, 3.6), off=4.6),
     'mosque':      dict(parts=('mosque',), name=(7.55, 2.88, -2.05), tap=(5.95, -.05, 9.75, 6.40, -2.6), look=(7.75, 2.45, -3.0), off=9.0),
 }
+#: where each name is, on a screen of 1920 x 1080 before its part of the street
+NAMES = dict(protection=(305, 640), waking=(915, 490), sleep=(975, 868), prayer=(1432, 790), forgiveness=(1660, 655), knowledge=(376, 505), guidance=(572, 868), morning=(515, 345), food=(945, 868), evening=(1402, 345), family=(1375, 615), gratitude=(1626, 765), worry=(337, 812), health=(425, 668), home=(617, 740), travel=(1140, 812), mosque=(1585, 378))
+def moved():
+    """Every place, moved to where it is now."""
+    for k, p in PLACES.items():
+        dx, dy, dz = MOVE[IN[k]]
+        x, y, z = p['look']; p['look'] = x+dx, y+dy, z+dz; x, y, z = p['name']; p['name'] = x+dx, y+dy, z+dz; a, b, c, d, z = p['tap']; p['tap'] = a+dx, b+dy, c+dx, d+dy, z+dz
+moved()
 KINDS = ('morning', 'evening', 'sleep', 'waking', 'food', 'home', 'mosque', 'travel', 'prayer', 'protection', 'forgiveness', 'guidance', 'gratitude', 'family', 'health', 'worry', 'knowledge')      # the app's own order
 #: small things are looked for first, so that a big one behind them does not take the tap
 TAPS = sorted(KINDS, key=lambda k: (PLACES[k]['tap'][2]-PLACES[k]['tap'][0])*(PLACES[k]['tap'][3]-PLACES[k]['tap'][1]))

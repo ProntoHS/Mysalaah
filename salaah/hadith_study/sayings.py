@@ -1,4 +1,4 @@
-"""The hadiths: the app's own file, how it is laid out in the study, today's sheet, and the one you keep. No Qt.
+"""The hadiths: the app's own file, how it is laid out in the study, and today's. No Qt.
 
 Nothing here writes, shortens or corrects a hadith. The words are the app's own. Three things are laid over them, all of them drafts for a scholar:
 data/chain.json says where the chain of narrators ends and the saying begins; data/today.json says which may come up as 'One for today'; and the short titles are in strings/."""

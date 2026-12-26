@@ -14,7 +14,7 @@ DATA = os.path.join(ASSETS, 'data')
 with open(os.path.join(DATA, 'pieces.json'), encoding='utf-8') as _f: PIECES = json.load(_f)
 PARTS, SKYBALL, TEX = PIECES['parts'], PIECES['sky'], PIECES['tex']
 RAD = math.pi/180
-ACROSS = 6; PX, PY, Y0 = 1.06, .72, .80   # the niches: from one to the next, across and up, and the floor of the lowest row
+ACROSS = 6; PX, PY, Y0, FLOOR = 1.06, .98, .80, .21   # the niches: from one to the next, across and up, and the floor of the lowest row
 
 I, U, F, P = c_int, c_uint, c_float, c_void_p
 SIG = dict(ClearColor=(None, F, F, F, F), Clear=(None, U), Enable=(None, U), Disable=(None, U), CullFace=(None, U), DepthMask=(None, c_ubyte),
@@ -101,23 +101,24 @@ def halves(eye, shape):
     """How much is seen to the side and up, as tangents, on a screen of this shape: at least what the eye asks for, both ways."""
     w = max(eye.wide, eye.tall*shape); return w, w/shape
 
-HOME = Eye(0., 1.95, 7.1, wide=.52, tall=.28, shift=-.10)          # where you stand when you come in
+HOME = Eye(0., 2.25, 7.1, wide=.51, tall=.28, shift=-.055)         # where you stand when you come in: the cabinet fills the picture, with a strip of the desk under it
 DESK = Eye(0., 1.75, 5.3, wide=.52, tall=.28, shift=-.19)          # at the desk
 DESK_TOP = .637; DESK_Z = 2.35
 STAND = (-1.02, DESK_TOP, 2.40); GROWN, ROOM = 1.62, .78           # where a thing from the cabinet is set down, how much bigger it grows on the way, and how wide it may be there
-def small(name): return min(1., .415/PIECES['span'][name][2])       # the tall ones a little smaller, to stand clear of the arch
+def small(name): a, b, h = PIECES['span'][name]; return min(1.45, .585/h, .77/(b-a))       # as big as its niche lets it be, clear of the arch
 def grown(name): a, b, _ = PIECES['span'][name]; return min(GROWN, ROOM/(b-a))
-LAMP = (.70, DESK_TOP, 2.25)
+LAMP = (.80, DESK_TOP, 2.30); LIT = .52      # the lamp on the desk, and how big: small, so that it covers nothing on the cabinet
 
 def niche(i, rtl=False):
     """The floor of niche i (0 to 17, as the headings are read): x and y."""
-    c, w = i % ACROSS, i//ACROSS; return ((ACROSS-1)/2-c if rtl else c-(ACROSS-1)/2)*PX, Y0+(2-w)*PY+.162
+    c, w = i % ACROSS, i//ACROSS; return ((ACROSS-1)/2-c if rtl else c-(ACROSS-1)/2)*PX, Y0+(2-w)*PY+FLOOR
+def outward(x): return x*1.027                                       # things stand deeper in than the arches in front of them, so the outer ones are set a little farther out, to be seen in the middle
 def step_up(t):
     """From where you stand to the desk."""
     u = ease(t); a, b = HOME, DESK; m = lambda n: getattr(a, n)+(getattr(b, n)-getattr(a, n))*u; return Eye(*(m(n) for n in Eye.__slots__))
 def carried(i, t, rtl=False):
     """A thing on its way from its niche to the desk, t from 0 to 1: where it is, how it is turned, and how far it has grown, 0 to 1."""
-    x, y = niche(i, rtl); a = ease(t/.30); b = ease((t-.16)/.84); up = .42*math.sin(math.pi*max(0., min(1., (t-.10)/.90))); z = .32+.75*a
+    x, y = niche(i, rtl); x = outward(x); a = ease(t/.30); b = ease((t-.16)/.84); up = .42*math.sin(math.pi*max(0., min(1., (t-.10)/.90))); z = .32+.75*a
     return (x+(STAND[0]-x)*b, y+(STAND[1]-y)*b+up*(.4+.6*b), z+(STAND[2]-z)*b), 2*math.pi*b, b
 def beyond(eye, px, py, w, h, d):
     """The place in the room that lies under a dot of the picture, d away from the eye."""
@@ -300,22 +301,22 @@ class Stage:
                 if tx != tex[0]: tex[0] = tx; g.BindTexture(TEX2D, s.tex[tx])
                 g.DrawArrays(4, first, n_); s.count += n_//3
         near = ease((26.-eye.z)/24.); dark = (1. if inside else ease((29.8-eye.z)/11.)) if plain and not day else 0.; g.Uniform1f(u['d'], dark)      # in the dark theme: how far each material keeps its own darkness (the last byte of its colour)
-        dim = 1.-.52*look.dim; light(True, dim); lit_ = not day if plain else dusk > .3; part('desk'); part('lamp', *LAMP)
+        dim = 1.-.52*look.dim; light(True, dim); lit_ = not day if plain else dusk > .3; part('desk'); part('lamp', *LAMP, size=(LIT,)*3)
         for i, name in look.things.items():                                      # what stands in the niches, each in the middle of its own
             mid = sum(PIECES['span'][name][:2])/2
             if look.thing and look.thing[0] == i and name != 'doors':
                 at, yaw, k = carried(i, look.thing[1], look.rtl); lo = small(name); big = lo+(grown(name)-lo)*k; X = about(yaw); light(True, 1.); part(name, at[0]-X[0][0]*mid*big, at[1], at[2]-X[0][2]*mid*big, X, (big,)*3); light(True, dim)
-            else: x, y = niche(i, look.rtl); lo = small(name); part(name, x-mid*lo, y, .47 if name == 'doors' else .34, size=(lo,)*3)
-        part('room'); light(True, 1.); part('flame', *LAMP)
+            else: x, y = niche(i, look.rtl); lo = small(name); part(name, outward(x)-mid*lo, y, .47 if name == 'doors' else .34, size=(lo,)*3)
+        part('room'); light(True, 1.); part('flame', *LAMP, size=(LIT,)*3)
         g.Enable(0x0BE2); g.DepthMask(0); g.Disable(0x0B44); p, q = s.spr; g.UseProgram(p); mat(q['m'], s.vp); g.Uniform1i(q['s'], 0); g.Uniform3f(q['v'], *grey); [g.DisableVertexAttribArray(i) for i in (1, 2, 3)]; g.EnableVertexAttribArray(0); g.BindBuffer(ARR, s.qb); g.VertexAttribPointer(0, 2, 0x1406, 0, 8, None)
         def bill(o, a, b=None): b = a if b is None else b; g.Uniform3f(q['o'], *o); g.Uniform3f(q['r'], *(v*a for v in R)); g.Uniform3f(q['h'], *(v*b for v in T)); g.DrawArrays(5, 0, 4)
         def lay(o, r_, h_): g.Uniform3f(q['o'], *o); g.Uniform3f(q['r'], *r_); g.Uniform3f(q['h'], *h_); g.DrawArrays(5, 0, 4)
         def tint(*k): g.Uniform4f(q['k'], *k)
         warm = (1., .80, .44) if not plain else (1., 1., 1.)
         g.BlendFunc(0x0302, 1); g.BindTexture(TEX2D, s.tex['glow'])
-        flame = (LAMP[0], LAMP[1]+.40, LAMP[2]+.10); tint(*warm, (.62 if lit_ else .34)*(1-.5*look.dim)); bill(flame, 1.05); tint(*warm, (.20 if lit_ else .09)*(1-.5*look.dim) if not plain else .05); bill((LAMP[0]-.5, 1.5, 1.2), 4.4, 3.2)
+        flame = (LAMP[0], LAMP[1]+.40*LIT, LAMP[2]+.10); tint(*warm, (.62 if lit_ else .34)*(1-.5*look.dim)); bill(flame, .70); tint(*warm, (.20 if lit_ else .09)*(1-.5*look.dim) if not plain else .05); bill((LAMP[0]-.5, 1.5, 1.2), 4.4, 3.2)
         g.BlendFunc(0x0302, 0x0303); tint(1, 1, 1, 1); g.Uniform3f(q['v'], *own)
-        for i, it in look.labels.items(): tint(dim, dim, dim, 1); x, y = niche(i, look.rtl); t, r_ = s.word(*it); g.BindTexture(TEX2D, t); lay((x, y-.086, .626), (.128*r_, 0, 0), (0, .128, 0))       # the names, on the edge of each shelf
+        for i, it in look.labels.items(): tint(dim, dim, dim, 1); x, y = niche(i, look.rtl); t, r_ = s.word(*it); g.BindTexture(TEX2D, t); lay((x, y-.110, .626), (.166*r_, 0, 0), (0, .166, 0))       # the names, on the edge of each shelf
         for key, paint, at, (a_, b_), solid, big in look.sheets: tint(1, 1, 1, solid); g.BindTexture(TEX2D, s.page(key, paint) if big else s.word(key, paint)[0]); lay(at, (a_, 0, 0), (0, b_, 0))
         g.DepthMask(1)
         if look.veil > 0: g.Disable(0x0B71); g.BindTexture(TEX2D, s.tex['']); tint(*s.shine(look), look.veil); lay(tuple(s.at[i]+F_[i] for i in range(3)), tuple(v*4 for v in R), tuple(v*4 for v in T))

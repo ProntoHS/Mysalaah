@@ -1,11 +1,10 @@
 {
  "title": "Hadiz",
  "today": "Uno para hoy",
- "kept": "Guardado bajo la lámpara",
+ "kept": "Los que guardas",
  "keep": "Guardar este",
  "let_go": "Soltarlo",
- "none": "Abre una hoja y toca Guardar este. Se queda bajo la lámpara hasta que lo cambies.",
- "headings": "Elige en el armario",
+ "none": "Abre un hadiz y toca Guardar este. Puedes guardar cinco.",
  "back": "Atrás",
  "cabinet": "Volver al armario",
  "before": "Anterior",
@@ -127,5 +126,9 @@
   "bukhari_5682": "Lo dulce y la miel",
   "bukhari_5732": "La peste",
   "bukhari_3616": "Visitar al enfermo"
- }
+ },
+ "mine": "El que guardaste",
+ "last": "El último que abriste",
+ "keep_full": "Guardar este y soltar el más antiguo",
+ "touch": "Toca uno en la pantalla grande para leerlo."
 }

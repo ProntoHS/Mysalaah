@@ -914,6 +914,19 @@ The Qur'an room has three bookcases of 38 surahs; the thirty juz have their own 
 **Before selling:** written permission from every station and from mp3quran.net; a scholar to approve the two
 translations; Heritage Radio's square is its name in plain letters, not its logo, until the station sends one.
 
+## Offers, arrows and keeping (3.43)
+
+On the last slide of Hajj, Umrah, Wu'du, Friday and the Five Pillars the mat offers the game that
+goes with it, with Try and Dismiss (`salaah/try_it.py`). It is offered each time the last slide is
+reached. Try opens the game, and its Close comes back to the slide.
+
+The `<` and `>` of the children's menu are twice the size and half see-through, where they were.
+
+Hadith and du'as: up to five of each can be kept, and the last one opened is remembered
+(`hadith_study` and `dua_house` in the settings). A hadith kept before 3.43 is carried into the
+list. The du'a house is now a street. Titles of the hadiths in the other languages are not
+reviewed.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

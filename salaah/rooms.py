@@ -335,15 +335,20 @@ class Rooms(QtCore.QObject):
         lang = self.words_lang()
         words = win.packs.get(lang, win.english)
         names = {cat: words.t(f"saying.{cat}", win.english) for cat in SAYINGS}
-        self.study = HadithStudy(sayings, kept=win.settings.hadith_kept or None, lang=lang,
+        saved = win.settings.hadith_study or (
+            {"kept": [win.settings.hadith_kept]} if win.settings.hadith_kept else None)
+        self.study = HadithStudy(sayings, saved=saved, side=win.side is not None, lang=lang,
                                  theme=door_theme, font=self.face(),
                                  arabic_font=Fonts.arabic(win.settings.arabic_font), names=names)
         self.study.changed.connect(self._keep_the_hadith)
         return self.study
 
     def _keep_the_hadith(self) -> None:
-        self.win.settings.hadith_kept = self.study.kept or ""
-        self.win.persist()
+        now = self.study.dump()
+        if now != self.win.settings.hadith_study:
+            self.win.settings.hadith_study = now
+            self.win.settings.hadith_kept = ""      # carried into the list; never brought back
+            self.win.persist()
 
     @property
     def study_ready(self) -> bool:
@@ -396,18 +401,27 @@ class Rooms(QtCore.QObject):
                                   font=self.face(),
                                   arabic_font=Fonts.arabic(win.settings.arabic_font), names=names,
                                   repeat=win.settings.dua_repeat,
+                                  saved=win.settings.dua_house, side=win.side is not None,
                                   arabic_only=win.settings.lang == "ar")
         except (OSError, ValueError, KeyError, TypeError) as why:
             print(f"house of du'as: {why!r}; the du'a menu is used", file=sys.stderr)
             return None
         self.house.left.connect(win.go_home)
         self.house.installEventFilter(self)
-        self.house.changed.connect(self._keep_the_repeat)
+        self.house.changed.connect(self._keep_the_house)
         return self.house
 
-    def _keep_the_repeat(self) -> None:
-        if self.house is not None and self.win.settings.dua_repeat != self.house.repeat:
-            self.win.settings.dua_repeat = self.house.repeat
+    def _keep_the_house(self) -> None:
+        """How often a du'a is repeated, and the ones kept and last opened. The house sends this
+        for smaller things too, so it is written only when one of them is different."""
+        if self.house is None:
+            return
+        kept, settings = self.house.dump(), self.win.settings
+        unused = kept == {"kept": [], "last": None} and not settings.dua_house
+        if settings.dua_repeat != self.house.repeat or (kept != settings.dua_house and not unused):
+            settings.dua_repeat = self.house.repeat
+            if not unused:
+                settings.dua_house = kept
             self.win.persist()
 
     @property

@@ -1,4 +1,4 @@
-"""The tests the hadith_study pack came with (3.39), pointed at salaah/hadith_study. tests/test_ui.py runs them."""
+"""The tests the hadith_study pack came with (3.43), pointed at salaah/hadith_study. tests/test_ui.py runs them."""
 import datetime, json, os, re, sys, time, unittest
 if not (os.environ.get('WAYLAND_DISPLAY') or os.environ.get('DISPLAY')): os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -9,7 +9,8 @@ QApplication, QLabel, QStackedWidget, QVBoxLayout, QWidget = (QtWidgets.QApplica
                                                               QtWidgets.QStackedWidget, QtWidgets.QVBoxLayout, QtWidgets.QWidget)
 from salaah.hadith_study import HEADINGS, Glide, HadithStudy, Panel, Sayings, Stage, load, load_words
 from salaah.hadith_study import stage as S, room as R
-APP = QApplication.instance() or QApplication([]); GL = Stage.get() is not None; gl = unittest.skipUnless(GL, 'this needs a desktop with graphics'); W, H = 1920, 1090; REAL = os.environ.get('HADITH', '')
+from salaah.hadith_study.room import MOST
+APP = QApplication.instance() or QApplication([]); GL = Stage.get() is not None; gl = unittest.skipUnless(GL, 'this needs a desktop with graphics'); W, H = 1920, 1080; REAL = os.environ.get('HADITH', '')
 def item(k, cats, n=1): return dict(key=k, cats=cats, title='t', ref=f'Book {k}', arabic='حدثنا فلان عن فلان قال قال النبي', text={'en': 'Words. '*n, 'ur': 'الفاظ '*n})
 ITEMS = [item(f'{c}{i}', [c], 6+9*i) for m, c in enumerate(HEADINGS) for i in range(1+m % 12)]
 def until(ok, secs=20):
@@ -46,10 +47,14 @@ class Taps(unittest.TestCase):
             r = room(lang=rtl)
             for i, c in enumerate(HEADINGS): b = r.niche_box(i); p = QPointF(b.center().x(), b.y()+b.height()*.35); self.assertEqual(r.hit(p), ('heading', c)); tap(r, p); self.assertEqual(r.cat, c); r.to_the_room()
     def test_every_label_can_be_read(self):
-        """Nothing that stands on the desk covers a name on the cabinet."""
-        for kept in (None, 'faith0'):
-            r = room(kept=kept); boxes = [b for b in (r.today_box(), r.kept_box()) if b]
-            for i in range(18): x, y = S.niche(i); l = r.box(x-.25, y-.15, x+.25, y-.022, .626, S.HOME); self.assertFalse(any(b.intersects(l) for b in boxes), i); self.assertTrue(QRectF(0, 0, W, H).contains(l), i)
+        """Nothing on the desk covers a name on the cabinet, or a thing in it, and all of the cabinet is in the picture."""
+        r = room(); lamp = r.box(S.LAMP[0]-.12, S.DESK_TOP, S.LAMP[0]+.12, S.DESK_TOP+.72*S.LIT, S.LAMP[2], S.HOME); pens = r.box(.90, S.DESK_TOP, 1.14, 1.05, S.DESK_Z+.1, S.HOME)
+        for i in range(18):
+            b = r.niche_box(i); self.assertTrue(QRectF(0, 0, W, H).contains(b), i); self.assertFalse(b.intersects(lamp) or b.intersects(pens), i); self.assertGreater(b.width(), 290); self.assertGreater(b.height(), 260)
+    def test_the_big_screen_is_only_for_choosing(self): r = room(saved=dict(kept=['faith0'], last='hajj0')); self.assertEqual(r.low_boards(), {}); self.assertTrue(all(r.hit(QPointF(x, H-40)) is None for x in range(20, W, 50)))
+    def test_without_the_small_screen(self):
+        r = room(side=False); self.assertEqual(list(r.low_boards()), ['today']); r.keep('faith0'); r.keep('dress1'); self.assertEqual([r.hit(b.center()) for b in r.low_boards().values()], [('open', r.today), ('open', 'dress1')])
+        for b in r.low_boards().values(): self.assertTrue(QRectF(0, 0, W, H).contains(b)); self.assertFalse(any(b.intersects(r.niche_box(i)) for i in range(18)))
     def test_cards_do_not_overlap(self):
         for lang in ('en', 'ur'):
             for size in ((W, H), (1920, 1124), (1200, 1000)):
@@ -61,21 +66,50 @@ class Taps(unittest.TestCase):
                     for k, b in zip(r.sayings.under(c), l): self.assertEqual(r.hit(b.center()), ('open', k))
     def test_in_and_out(self):
         r = room(); said = []; r.looked.connect(lambda c: said.append(c)); r.read.connect(lambda k: said.append(k)); r.open_heading('prayer'); r.open('prayer1'); self.assertEqual((r.cat, r.key), ('prayer', 'prayer1')); self.assertFalse(r.next()); self.assertTrue(r.before()); self.assertEqual(r.key, 'prayer0'); self.assertTrue(r.go_back()); self.assertEqual((r.cat, r.key), ('prayer', None)); self.assertTrue(r.go_back()); self.assertIsNone(r.cat); self.assertFalse(r.go_back()); self.assertEqual(said, ['prayer', None, 'prayer', 'prayer1', 'prayer', 'prayer0', 'prayer', None, None, None])
-    def test_today_and_kept(self):
-        r = room(kept='health2'); tap(r, r.today_box().center()); self.assertEqual((r.cat, r.key), (None, r.today)); self.assertFalse(r.next()); tap(r, r.foot()['back'].center()); self.assertIsNone(r.key); tap(r, r.kept_box().center()); self.assertEqual(r.key, 'health2'); r.go_back(); n = []; r.changed.connect(lambda: n.append(r.kept)); r.keep(None); self.assertIsNone(r.kept_box()); r.keep('nothing'); self.assertEqual(n, [None, None]); self.assertIsNone(room(kept='gone').kept)
-    def test_foot(self): r = room(); r.cat = 'fasting'; r.key = 'fasting1'; self.assertEqual([r.hit(r.foot()[k].center()) for k in ('back', 'before', 'after')], [('back',), ('turn', -1), ('turn', 1)]); r.resize(1920, 1090); r.set_language('ar'); self.assertGreater(r.foot()['before'].x(), r.foot()['after'].x())
+    def test_keeping(self):
+        r = room(); n = []; r.changed.connect(lambda: n.append(r.dump())); [r.keep(f'{c}0') for c in HEADINGS[:7]]; self.assertEqual(len(r.kept), MOST); self.assertEqual(r.kept[0], 'knowledge0'); self.assertEqual(len(n), 7); r.keep('purification0'); self.assertEqual((r.kept[0], len(r.kept)), ('purification0', MOST)); r.let_go('purification0'); self.assertEqual(len(r.kept), 4); r.keep('nothing'); r.let_go('nothing'); self.assertEqual(len(n), 9); r.open('health2'); self.assertEqual(n[-1]['last'], 'health2'); r.go_back()
+        s = room(saved=json.loads(json.dumps(r.dump()))); self.assertEqual(s.dump(), r.dump())
+    def test_what_was_saved_may_be_anything(self):
+        for x in (None, 'faith0', 7, [], {}, {'kept': 'faith0'}, {'kept': [1, None, 'gone', ['a']], 'last': 3}, {'kept': None, 'last': 'gone'}): self.assertEqual(room(saved=x).dump(), dict(kept=[], last=None), x)
+        self.assertEqual(room(saved={'kept': ['faith0', 'faith0']}).kept, ['faith0'])
+    def test_a_kept_one_opens_over_any_heading(self):
+        r = room(saved=dict(kept=['health2'])); r.open_heading('prayer'); r.open('health2'); self.assertEqual((r.cat, r.key, r.row), ('prayer', 'health2', ['health2'])); self.assertFalse(r.next() or r.before()); r.grab(); r.go_back(); self.assertEqual((r.cat, r.key), ('prayer', None)); r.go_back(); r.open('health2'); r.go_back(); self.assertIsNone(r.cat)
+    def test_foot(self): r = room(); r.cat = 'fasting'; r.key = 'fasting1'; self.assertEqual([r.hit(r.foot()[k].center()) for k in ('back', 'before', 'after')], [('back',), ('turn', -1), ('turn', 1)]); r.set_language('ar'); self.assertGreater(r.foot()['before'].x(), r.foot()['after'].x())
 
 class Side(unittest.TestCase):
     def press(self, p, *what): p.grab(); c = next((r.center() for r, w in p.spots if w == what), None); self.assertIsNotNone(c, what); k, x, y = p.fit; tap(p, QPointF(c.x()*k+x, c.y()*k+y))
     def test_it_does_everything(self):
-        r = room(); p = Panel(r); p.resize(600, 1024); self.press(p, 'heading', 'charity'); self.assertEqual(r.cat, 'charity'); self.press(p, 'open', 'charity1'); self.press(p, 'turn', 1); self.assertEqual(r.key, 'charity2'); self.press(p, 'keep', 'charity2'); self.assertEqual(r.kept, 'charity2'); self.press(p, 'keep', None); self.assertIsNone(r.kept); self.press(p, 'back'); self.press(p, 'back'); self.assertIsNone(r.cat); self.press(p, 'open', r.today); self.assertEqual(r.key, r.today)
+        r = room(); p = Panel(r); p.resize(600, 1024); self.press(p, 'open', r.today); self.assertEqual(r.key, r.today); self.press(p, 'back'); self.assertIsNone(r.key); r.open_heading('charity'); r.open('charity1'); self.press(p, 'turn', 1); self.assertEqual(r.key, 'charity2'); self.press(p, 'keep', 'charity2'); self.assertEqual(r.kept, ['charity2']); self.press(p, 'let_go', 'charity2'); self.assertEqual(r.kept, []); self.press(p, 'keep', 'charity2'); self.press(p, 'back'); self.press(p, 'back'); self.assertIsNone(r.cat)
+        r.open_heading('hajj'); self.press(p, 'open', 'charity2'); self.assertEqual((r.cat, r.key), ('hajj', 'charity2')); self.press(p, 'back'); self.press(p, 'back'); self.press(p, 'let_go', 'charity2'); self.assertEqual(r.kept, []); self.press(p, 'open', r.last); self.assertEqual(r.key, 'charity2')
+    def test_no_headings_on_it(self):
+        r = room(saved=dict(kept=['faith0'], last='dress1')); p = Panel(r); p.resize(600, 1024)
+        for c in (None, 'hajj'): r.cat = c; p.grab(); self.assertFalse(any(w[0] == 'heading' for _, w in p.spots)); self.assertEqual({w[1] for _, w in p.spots if w[0] == 'open'}, {'faith0', r.today, 'dress1'} if c is None else {'faith0'})
+    @unittest.skipUnless(REAL, 'HADITH is not set')
+    def test_a_hadith_is_always_whole(self):
+        """In every language: today's with five kept, and the one you are reading, on both screens. None may lose its end."""
+        s = load(REAL); drawn = []; own = R.Pen.text
+        class Q:                                                                  # hears what is really written
+            def __init__(self, q): self.q = q
+            def __getattr__(self, n): return getattr(self.q, n)
+            def drawText(self, box, text, o): drawn.append(text); self.q.drawText(box, text, o)
+        def text(p, box, t, *a, **k): p.q = Q(p.q); n = len(drawn); h = own(p, box, t, *a, **k); p.q = p.q.q; self.assertEqual(drawn[n], t); return h
+        try:
+            R.Pen.text = text
+            for lang in ('en', 'fr', 'ur'):
+                r = HadithStudy(s, lang=lang, saved=dict(kept=list(s.items)[:MOST], last=s.daily[0])); r.resize(W, H); p = Panel(r); p.resize(600, 1024); days = {}
+                d = datetime.date(2026, 1, 1)
+                while len(days) < len(s.daily): days.setdefault(s.today(d), d); d += datetime.timedelta(1)
+                for d in days.values(): r.day = d; p.grab()
+                for k in s.items: r.key = k; p.grab(); r.leaf_picture(k)
+        finally: R.Pen.text = own
+        self.assertGreater(len(drawn), 400)
     def test_nothing_overlaps(self):
-        for lang in ('en', 'ur'):
-            r = room(kept='faith0', lang=lang); p = Panel(r); p.resize(600, 1024)
-            for cat, key in [(None, None), (None, 'faith0')]+[(c, None) for c in HEADINGS]+[('health', 'health2')]:
+        for lang, kept, last in (('en', 0, None), ('en', 5, 'dress1'), ('ur', 5, 'dress1'), ('en', 2, None)):
+            r = room(lang=lang, saved=dict(kept=[f'{c}0' for c in HEADINGS[:kept]], last=last)); p = Panel(r); p.resize(600, 1024)
+            for cat, key in [(None, None), (None, 'faith0'), ('hajj', 'faith0')]+[(c, None) for c in HEADINGS]+[('health', 'health2')]:
                 r.cat, r.key = cat, key; p.grab(); l = [b for b, _ in p.spots]
                 for i, b in enumerate(l): self.assertTrue(QRectF(0, 92, 600, 932).contains(b), (cat, key, i)); self.assertFalse(any(b.adjusted(1, 1, -1, -1).intersects(o) for o in l[:i]), (cat, key, i))
-    def test_other_sizes(self): r = room(); p = Panel(r); p.resize(1080, 1920); self.press(p, 'heading', 'health'); self.assertEqual(r.cat, 'health')
+    def test_other_sizes(self): r = room(); p = Panel(r); p.resize(1080, 1920); self.press(p, 'open', r.today); self.assertEqual(r.key, r.today)
 
 class NeverStuck(unittest.TestCase):
     def setUp(self): self.keep = Stage.one, Stage.failed
@@ -87,7 +121,7 @@ class Pictures(unittest.TestCase):
     def test_drawn_again_only_when_something_changes(self): r = room((960, 545)); r.grab(); r.grab(); self.assertEqual(r.made, 1); r.cat = 'faith'; r.grab(); self.assertEqual(r.made, 2); r.grab(); self.assertEqual(r.made, 2)
     def test_plain_themes(self):
         for t in ('light', 'dark'):
-            r = room((960, 545), theme=t, kept='faith0')
+            r = room((960, 545), theme=t, side=False, saved=dict(kept=['faith0']))
             for cat, key in ((None, None), ('purification', None), ('purification', 'purification1')): r.cat, r.key = cat, key; self.assertLess(max(max(c)-min(c) for c in grid(r.grab().toImage())), 6, (t, cat, key))
         self.assertLess(sum(sum(c) for c in grid(r.grab().toImage(), 48))/48**2/3, 70)
     def test_it_begins_and_ends_on_the_still_pictures(self):
@@ -97,7 +131,7 @@ class Pictures(unittest.TestCase):
         from salaah.hadith_study.sayings import THINGS
         self.assertEqual(set(THINGS), set(HEADINGS)); self.assertEqual(len(set(THINGS.values())), 18)
         for n in THINGS.values(): a, b, _ = S.PIECES['span'][n]; self.assertLess(b-a, .80, n); self.assertLessEqual((b-a)*S.grown(n), .7801, n); self.assertGreater(S.grown(n), 1., n)
-    def test_the_jug_goes_from_its_niche_to_the_desk(self): a, _, k = S.carried(2, 0.); x, y = S.niche(2); self.assertEqual((a[0], a[1], k), (x, y, 0)); b, _, k = S.carried(2, 1.); [self.assertAlmostEqual(p, q, 6) for p, q in zip(b, S.STAND)]
+    def test_the_jug_goes_from_its_niche_to_the_desk(self): a, _, k = S.carried(2, 0.); x, y = S.niche(2); self.assertEqual((a[0], a[1], k), (S.outward(x), y, 0)); b, _, k = S.carried(2, 1.); [self.assertAlmostEqual(p, q, 6) for p, q in zip(b, S.STAND)]
 
 @gl
 class Moving(unittest.TestCase):
@@ -107,8 +141,8 @@ class Moving(unittest.TestCase):
     def end(self): g = self.r.glide; self.assertTrue(until(lambda: not g.running)); self.assertFalse(g.timer.isActive()); self.assertTrue(g.isHidden()); self.assertEqual(g.held, {}); return g
     def test_there_and_back(self):
         r = self.r; way = []
-        for act in (lambda: r.open_heading('fasting'), lambda: r.open('fasting1'), r.next, r.before, r.go_back, r.go_back, lambda: r.open(r.today), r.go_back): act(); self.assertTrue(r.glide.running); way.append(self.end().way)
-        self.assertTrue(all(way), way); self.assertIsNone(r.cat); self.assertFalse(Stage.failed); self.assertLessEqual(len(Stage.get().pages), 3)
+        for act in (lambda: r.open_heading('fasting'), lambda: r.open('fasting1'), r.next, r.before, r.go_back, r.go_back, lambda: r.open(r.today), r.go_back, lambda: r.open_heading('hajj'), lambda: r.open('health2'), r.go_back): act(); self.assertTrue(r.glide.running); way.append(self.end().way)
+        self.assertTrue(all(way), way); self.assertEqual(r.cat, 'hajj'); self.assertFalse(Stage.failed); self.assertLessEqual(len(Stage.get().pages), 3)
     def test_all_headings(self):
         for c in HEADINGS: self.r.open_heading(c); g = self.r.glide; until(lambda: g.t > .5); g.stop(); self.r.go_back(); g.stop()
         self.assertFalse(Stage.failed); self.assertLessEqual(len(Stage.get().words), 121)

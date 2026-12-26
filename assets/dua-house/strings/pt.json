@@ -30,8 +30,6 @@
  },
  "repeat": "Repetir",
  "mute": "O som está desligado",
- "places": "Escolhe um lugar",
- "hint": "Toca num lugar para ver as suas duas",
  "names": {
   "morning": "Manhã",
   "evening": "Noite",
@@ -50,5 +48,11 @@
   "health": "Saúde",
   "worry": "Preocupação e tristeza",
   "knowledge": "Conhecimento"
- }
+ },
+ "kept": "As que guardas",
+ "none": "Abre uma súplica e toca em Guardar esta. Podes guardar cinco.",
+ "keep": "Guardar esta",
+ "keep_full": "Guardar esta e largar a mais antiga",
+ "let_go": "Largar esta",
+ "last": "A última que abriste"
 }
