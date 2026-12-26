@@ -32,6 +32,35 @@ def seal(pin: str) -> str:
     return salt.hex() + "$" + hashlib.pbkdf2_hmac("sha256", pin.encode(), salt, 20000).hex()
 
 
+#: A file of this name on the SD card, put there from any computer, forgets the grown-ups' PIN
+#: when the mat next starts. The PIN keeps a child out of a page; whoever can take the card out
+#: is not who it is for.
+FORGET = "/boot/firmware/salaah-forget-pin.txt"
+
+
+def forget_from_the_card(settings, path=FORGET) -> str:
+    """Forget the PIN if the card says so, and switch online play off with it, as on a new mat.
+    Returns a line for the log, or "". Never stops the mat starting."""
+    try:
+        when = os.stat(path).st_mtime
+    except OSError:
+        return ""
+    # The app may not be allowed to delete from this part of the card. So it remembers which
+    # file it has obeyed, or the same one would throw away the new PIN at every start.
+    if when != settings.pin_forgotten:
+        settings.parent_pin, settings.online_play, settings.online_find = "", False, False
+        settings.pin_forgotten = when
+        settings.save()
+        said = "pin: forgotten, because the card said so"
+    else:
+        said = ""
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+    return said
+
+
 def opens(pin: str, sealed: str) -> bool:
     try:
         salt, want = sealed.split("$", 1)
@@ -208,6 +237,10 @@ class Overlay(QtWidgets.QWidget):
             if self.win.settings.online_find:
                 press("find", t("challenge.find"), screen.find_a_player)
             press("back", t("challenge.back"), screen.close_challenge)
+        elif page == "leave":              # Close, in the middle of a game (3.39)
+            words(t("starrally.stop_playing"), 64)
+            press("carry_on", t("starrally.carry_on"), screen.carry_on, loud=True)
+            press("exit", t("starrally.back"), screen.leave.emit)
         elif page == "enter":
             words(t("challenge.type"), 48)
             self.pad = Keypad(CODE_LENGTH, t("challenge.ok"))
@@ -226,8 +259,13 @@ class Overlay(QtWidgets.QWidget):
             press("cancel", t("challenge.cancel"), screen.close_challenge)
         elif page == "joined_host":
             words(t("challenge.joined_host"), 64)
-            picture(420)
-            press("play", t("challenge.play"), screen.play_the_friend, loud=True)
+            picture(360 if screen.match is not None and screen.match.both_can else 420)
+            if screen.match is not None and screen.match.both_can:
+                # 3.39: this mat's lantern, then either game. An older mat gets the one it knows.
+                press("together", t("challenge.play_together"), screen.play_together, loud=True)
+                press("play", t("challenge.play_match"), screen.play_the_friend, loud=True)
+            else:
+                press("play", t("challenge.play"), screen.play_the_friend, loud=True)
             press("cancel", t("challenge.cancel"), screen.close_challenge)
         elif page == "joined_guest":
             words(t("challenge.joined_guest"), 56)
@@ -248,15 +286,14 @@ class GrownUps(QtWidgets.QDialog):
     ``page`` is one of new, again, enter, switches.
     """
 
-    def __init__(self, window, px, clock=time.monotonic):
+    def __init__(self, window, px, clock=time.monotonic, then=None):
         super().__init__(window)
+        self.then = then            # with this, the right PIN calls it instead of showing the switches
         # 40% BIGGER THAN IT WAS FIRST DRAWN (3.26), everything in it together.
         self.win, self.clock = window, clock
         outer, px = px, lambda n: outer(n * GROWN_UPS_SIZE)
         self.px = px
         self.first = ""
-        self.tries = 0
-        self.locked_until = 0.0
         self.setModal(True)
         self.setObjectName("grownups")
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
@@ -285,6 +322,24 @@ class GrownUps(QtWidgets.QDialog):
         self.page = "enter" if window.settings.parent_pin else "new"
         self.retell()
 
+    # KEPT ON THE WINDOW, NOT THE BOX: closing the box and opening it again used to give five
+    # more tries, and four figures do not last long against that.
+    @property
+    def tries(self) -> int:
+        return getattr(self.win, "pin_tries", 0)
+
+    @tries.setter
+    def tries(self, n: int) -> None:
+        self.win.pin_tries = n
+
+    @property
+    def locked_until(self) -> float:
+        return getattr(self.win, "pin_locked_until", 0.0)
+
+    @locked_until.setter
+    def locked_until(self, when: float) -> None:
+        self.win.pin_locked_until = when
+
     def pin(self, value: str) -> None:
         t = self.win.t
         if self.page == "new":
@@ -303,7 +358,11 @@ class GrownUps(QtWidgets.QDialog):
             if self.clock() < self.locked_until:
                 self.retell(t("challenge.wait"))
             elif opens(value, self.win.settings.parent_pin):
-                self.tries, self.page = 0, "switches"
+                self.tries = 0
+                if self.then is not None:
+                    self.accept()
+                    return self.then()
+                self.page = "switches"
                 self.retell()
             else:
                 self.tries += 1

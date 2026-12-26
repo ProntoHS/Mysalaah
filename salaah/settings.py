@@ -115,8 +115,6 @@ class Settings:
     # takes both pages with no meaning beside it.
     azaan: bool = True        # call to prayer when a prayer falls due
     sleep_after: int = 3      # minutes with nothing pressed before the screens go off; 0 never.
-                              # Not on the Settings screen: two more rows there would push a
-                              # 1920x1080 monitor into scrolling. Edit it here to change it.
     latitude: float = 53.5933     # for prayer times; Bury, Greater Manchester
     longitude: float = -2.2966
     place: str = "Bury"
@@ -138,6 +136,7 @@ class Settings:
     online_find: bool = False  # "Find a player": whoever else is waiting, not only a friend
     parent_pin: str = ""       # salted and hashed; empty it over SSH if it is forgotten
     challenge_url: str = ""    # empty uses the one built in; for testing
+    pin_forgotten: float = 0.0 # which salaah-forget-pin.txt has been obeyed: see challenge_ui
     game_sounds: bool = True   # the noises the games make (3.27)
     #: Mosque Explorer (3.34): the things found, whether shoes are still on, and its sound switch.
     explorer: dict = field(default_factory=dict)
@@ -157,6 +156,10 @@ class Settings:
     juz_division: str = "madinah"   # or "indopak", as copies printed in India and Pakistan
     #: The hadith kept under the lamp (3.39), by its key; "" for none.
     hadith_kept: str = ""
+    #: How many times the house of du'as says a du'a: 1, 3 or 10 (3.40).
+    dua_repeat: int = 1
+    #: Star Rally: lantern lengths, the next picture, how well the computer plays (3.40).
+    star_rally: dict = field(default_factory=dict)
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

@@ -3314,9 +3314,9 @@ class TranslationScreenTest(unittest.TestCase):
         """
         w = self.window()
         boxes = w.settings_screen.findChildren(QtWidgets.QComboBox)
-        self.assertEqual(3, len(boxes),
-                         "pickers, not rows of circles: the language, the screen mode and "
-                         "the Arabic lettering")
+        self.assertEqual(4, len(boxes),
+                         "pickers, not rows of circles: the language, the screen mode, the "
+                         "Arabic lettering and when to go to sleep")
         picker = w.language_picker
         labels = [picker.itemText(i) for i in range(picker.count())]
         for want in ("English", "Français", "اردو", "Arabic only"):
@@ -14683,7 +14683,8 @@ class TheMatCanBeToldItIsAnywhereTest(unittest.TestCase):
         self.assertTrue(screen.save.isEnabled())
 
     def test_the_quiet_half_of_the_map_switch_is_quieter_than_the_heading(self):
-        """Two sizes on one line, which is the whole point of putting it there.
+        """Two sizes in one heading. The quiet half is UNDER the loud one since the switch came
+        up beside them (it was after an em dash on the same line until then).
 
         2.22 put what the mat shares into the heading itself rather than a note underneath,
         to keep the rule that nothing but the Arabic lettering gets a paragraph on this page.
@@ -14700,7 +14701,7 @@ class TheMatCanBeToldItIsAnywhereTest(unittest.TestCase):
         settle(3)
         page = w.stack.currentWidget()
         heads = [x for x in page.findChildren(QtWidgets.QLabel)
-                 if x.objectName() == "settingHead" and "—" in (x.text() or "")]
+                 if x.objectName() == "settingHead" and "<br>" in (x.text() or "")]
         self.assertEqual(1, len(heads), "expected exactly one heading with a quiet half")
         said = heads[0].text()
         hint = re.search(r"settingHint \{\s*font-size:(\d+)px", w.styleSheet())
@@ -14736,24 +14737,15 @@ class TheMatCanBeToldItIsAnywhereTest(unittest.TestCase):
                             "the version and the values are still the same size, so nothing "
                             "was actually separated")
 
-    def test_the_circle_by_location_says_whether_the_area_is_being_shared(self):
-        """A privacy light, and the only circle in that column that is not about a cable.
-
-        The three above it mean "is this connected". This one means "is this mat's area
-        leaving the house" -- green while it is, red while it is not. RED IS THE DEFAULT AND
-        THE PRIVATE STATE, which is the thing to keep in mind if the rule is ever revisited:
-        on the rows above, red reads as a to-do, and here it does not.
-
-        Checked on the built widget rather than on the setting that drove it, and checked for
-        a page OPENED with the switch already on -- the wifi circle sat red on an online mat
-        for three releases because it was drawn once and then never told anything.
-        """
+    def test_the_circle_by_location_says_whether_the_mat_knows_where_it_is(self):
+        """Green with a place, red with none, whatever the map switch above it says. It was a
+        privacy light until this release, and so sat red on a mat with nothing wrong with it."""
         from salaah.qt import QtGui
         from salaah.ui import BRICK, MINT
-        for shared in (True, False):
-            with self.subTest(shared=shared):
+        for place, shared in (("Bury", True), ("Bury", False), ("", False)):
+            with self.subTest(place=place, shared=shared):
                 w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                               Settings(theme="dark", place="Bury", on_the_map=shared,
+                               Settings(theme="dark", place=place, on_the_map=shared,
                                         latitude=53.5933, longitude=-2.2966),
                                scale=1.0, save_settings=False, aspect=None, side=True)
                 w.resize(1920, 1080)
@@ -14761,7 +14753,7 @@ class TheMatCanBeToldItIsAnywhereTest(unittest.TestCase):
                 settle()
                 w.open_settings()
                 settle(3)
-                want = MINT if shared else BRICK
+                want = MINT if place else BRICK
                 self.assertEqual(QtGui.QColor(want).name(), w.place_dot.color.name(),
                                  "the circle beside Location is the wrong colour")
                 shut(w)
@@ -24693,12 +24685,15 @@ class EveryGameStringIsInEveryPackTest(unittest.TestCase):
     skipped, as everywhere else."""
 
     GAMES = ("light_letters", "star_rally")
-    BUILT = ("lightletters.level.", "starrally.level.")
+    BUILT = ("lightletters.level.", "starrally.level.", "starrally.picture.", "starrally.tap.",
+             "starrally.lantern.")
+    #: Where Star Rally asks for words from, besides its own file (3.40).
+    ALSO = ("star_rally_side", "challenge_ui")
 
     def asked_for(self):
         src = Path(__file__).resolve().parent.parent / "salaah"
         want = set()
-        for name in self.GAMES:
+        for name in self.GAMES + self.ALSO:
             text = (src / f"{name}.py").read_text(encoding="utf-8")
             want |= {k for k in re.findall(
                 r'"((?:lightletters|starrally|praise)\.[a-z0-9_.]+)"', text)
@@ -35523,13 +35518,15 @@ class TheSalaahPagesAndTheQuranRoomOf338Test(unittest.TestCase):
     # -- the rest --
 
     def test_the_juz_setting(self):
+        """On the 7" in the Qur'an room; in Settings only where there is no 7"."""
         w = self.window()
+        self.assertIsNone(w.juz_button)
         self.assertEqual("madinah", w.rooms.room.division)
-        self.assertEqual("Juz: Madinah", w.juz_button.text())
-        w.juz_button.click()
+        self.assertEqual([("madinah", "Juz: Madinah"), ("indopak", "Juz: Indo-Pak")],
+                         w.rooms.panel.divisions)
+        w.rooms.panel.divided.emit("indopak")
         self.assertEqual(("indopak",) * 3, (w.settings.juz_division, w.rooms.room.division,
                                             w.rooms.panel.division))
-        self.assertEqual("Juz: Indo-Pak", w.juz_button.text())
         again = self.window(juz_division="indopak")
         self.assertEqual("indopak", again.rooms.room.division)
         self.assertEqual("madinah", self.window(juz_division="nonsense").rooms.room.division)
@@ -35889,3 +35886,218 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
                                          sorted(re.findall(r"{\w+}", theirs[key])), key)
                     if "titles" in english:
                         self.assertEqual(set(english["titles"]), set(theirs["titles"]))
+
+
+# ---- 3.40: Settings tidied, the house of du'as and Star Rally's "Together" ----
+from pack_house import (Words as TheHouseWordsTest, Sound as TheHouseSoundTest,               # noqa: E402
+                        Taps as TheHouseTapsTest, Side as TheHouseSideTest,
+                        NeverStuck as TheHouseNeverStuckTest, TheAppsOwn as TheHouseOwnDuasTest,
+                        Pictures as TheHousePicturesTest, Moving as TheHouseMovingTest)
+from pack_rally import (TheRules as TheRallyRulesTest, ThePictures as TheRallyPicturesTest,    # noqa: E402
+                        TwoMats as TheRallyTwoMatsTest, TheScreen as TheRallyScreenTest)
+from test_settings_tidied import SettingsTidiedTest                                            # noqa: E402
+from salaah.dua_house import DuaHouse as _House, Panel as _HousePanel, KINDS as _KINDS         # noqa: E402
+
+
+class SettingsTheHouseAndRallyOf340Test(unittest.TestCase):
+    """3.40: how the three packs are joined to the app. There are no graphics here: the house is
+    told it can draw."""
+
+    def window(self, drawn=True, **settings):
+        for name, value in (("ready", property(lambda _s: drawn)), ("prepare", lambda _s: False)):
+            patch = mock.patch.object(_House, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, "place": "Bury",
+                                   **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def house(self, w):
+        w.open_corner("duas")
+        settle()
+        return w.rooms.house
+
+    def test_the_duas_tile_opens_the_house_with_its_panel(self):
+        w = self.window()
+        house = self.house(w)
+        self.assertIs(house, w.corner_screen.currentWidget())
+        self.assertIs(w.rooms.house_panel, w.side.stack.currentWidget())
+        self.assertEqual(w.t("dua.sleep"), house.name("sleep"))
+
+    def test_without_graphics_the_menu_opens_instead(self):
+        w = self.window(drawn=False)
+        self.house(w)
+        self.assertIs(w.dua_menu, w.corner_screen.currentWidget())
+
+    def test_the_house_has_the_recitation_to_speak_with(self):
+        w = self.window()
+        self.assertIs(w.recitation, self.house(w).voice.player.r)
+
+    def test_close_goes_home_and_gives_the_small_screen_back(self):
+        w = self.window()
+        house = self.house(w)
+        house.left.emit()
+        settle()
+        self.assertIsNot(w.corner_page, w.stack.currentWidget())
+        self.assertIsNot(w.rooms.house_panel, w.side.stack.currentWidget())
+
+    def test_another_screen_takes_the_small_screen_back(self):
+        """Not only by way of home: the house's panel goes whenever the house does."""
+        w = self.window()
+        self.house(w)
+        w.corner_screen.setCurrentWidget(w.corner_soon)
+        settle()
+        self.assertIsNot(w.rooms.house_panel, w.side.stack.currentWidget())
+
+    def test_every_new_star_rally_word_is_in_every_pack_but_arabic(self):
+        packs = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))["ui"]
+                 for p in (ASSETS / "content" / "packs").glob("*/pack.json")}
+        new = {k for k in packs["en"] if k.startswith("starrally.")
+               or k in ("challenge.play_together", "challenge.play_match")}
+        self.assertGreater(len(new), 45)
+        for code, ui in packs.items():
+            if code != "ar":
+                self.assertEqual([], sorted(new - set(ui)), code)
+
+    def test_it_opens_at_the_street_again(self):
+        w = self.window()
+        house = self.house(w)
+        house.kind, house.key = "sleep", house.duas.under("sleep")[0]
+        w.go_home()
+        self.house(w)
+        self.assertEqual((None, None), (house.kind, house.key))
+
+    def test_the_call_to_prayer_silences_the_house_until_it_ends(self):
+        w = self.window()
+        house = self.house(w)
+        with mock.patch.object(w.call, "play", return_value=False):
+            w.call_to_prayer("asr")
+        settle()
+        self.assertTrue(house.hushed)
+        house.kind, house.key = "sleep", house.duas.under("sleep")[0]
+        house.listen()
+        self.assertFalse(house.voice.busy)
+        w.end_the_call()
+        settle()
+        self.assertFalse(house.hushed)
+
+    def saying(self, w):
+        house = self.house(w)
+        house.kind, house.key = "sleep", house.duas.under("sleep")[0]
+        house.listen(turns=True)
+        self.assertTrue(house.voice.busy)
+        return house
+
+    def test_leaving_and_sleeping_both_stop_it(self):
+        for how in ("quieten", "sleep", "hush_passages"):
+            with self.subTest(how):
+                w = self.window()
+                house = self.saying(w)
+                with mock.patch.object(w, "show_whether_the_mat_is_awake"):
+                    getattr(w, how)()
+                self.assertFalse(house.voice.busy)
+
+    def test_the_mat_stays_awake_while_a_dua_is_said(self):
+        w = self.window()
+        self.assertFalse(w.saying_a_passage())
+        self.saying(w)
+        self.assertTrue(w.saying_a_passage())
+
+    def test_the_ring_says_it_then_steps_back_then_leaves(self):
+        w = self.window()
+        house = self.house(w)
+        house.kind, house.key = "sleep", house.duas.under("sleep")[0]
+        with mock.patch.object(house, "listen") as said:
+            w.on_button(NEXT_339)
+            self.assertEqual(1, said.call_count)
+        w.on_button(BACK_339)
+        self.assertEqual(("sleep", None), (house.kind, house.key))
+        w.on_button(NEXT_339)
+        self.assertEqual((None, None), (house.kind, house.key))
+        self.assertIs(house, w.corner_screen.currentWidget())
+        w.on_button(NEXT_339)
+        settle()
+        self.assertIsNot(w.corner_page, w.stack.currentWidget())
+
+    def test_the_number_of_times_is_kept(self):
+        w = self.window(dua_repeat=3)
+        house = self.house(w)
+        self.assertEqual(3, house.repeat)
+        house.set_repeat(10)
+        self.assertEqual(10, w.settings.dua_repeat)
+
+    def test_the_house_is_told_the_time_of_day(self):
+        w = self.window()
+        house = self.house(w)
+        from datetime import datetime
+        times = w.prayer_times()
+        late = datetime.now().replace(hour=23, minute=59)
+        w.rooms.tell_the_house(late, times)
+        self.assertEqual("sleep", house.now_kind)
+        with mock.patch.object(w.rooms, "tell_the_house") as told, \
+                mock.patch.object(w.mosque, "set_time"):
+            w.tick()
+            self.assertTrue(told.called or not getattr(w.mosque, "ready", True))
+
+    def test_a_tap_while_it_moves_ends_the_movement(self):
+        w = self.window()
+        house = self.house(w)
+        with mock.patch.object(house, "hurry") as hurried:
+            for where in (house, w.rooms.house_panel):
+                at = QtCore.QPointF(1, 1)
+                APP.sendEvent(where, QtGui.QMouseEvent(
+                    QtCore.QEvent.Type.MouseButtonPress, at, at, QtCore.Qt.MouseButton.LeftButton,
+                    QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier))
+            self.assertEqual(2, hurried.call_count)
+
+    def test_arabic_only_has_no_meanings_and_english_buttons(self):
+        w = self.window(lang="ar")
+        house = self.house(w)
+        self.assertTrue(house.arabic_only)
+        self.assertEqual("en", house.lang)
+
+    def test_every_pack_but_arabic_has_every_word(self):
+        root = ASSETS / "dua-house" / "strings"
+        english = json.loads((root / "en.json").read_text(encoding="utf-8"))
+        codes = [p.parent.name for p in (ASSETS / "content" / "packs").glob("*/pack.json")
+                 if p.parent.name != "ar"]
+        self.assertEqual(9, len(codes))
+        for code in codes:
+            with self.subTest(code):
+                theirs = json.loads((root / f"{code}.json").read_text(encoding="utf-8"))
+                for key, value in english.items():
+                    self.assertIn(key, theirs)
+                    pairs = value.items() if isinstance(value, dict) else [("", value)]
+                    for sub, text in pairs:
+                        said = theirs[key][sub] if sub else theirs[key]
+                        self.assertEqual(sorted(re.findall(r"{\w+}", text)),
+                                         sorted(re.findall(r"{\w+}", said)), (key, sub))
+                rooms = json.loads((ASSETS / "quran-room" / "strings" / f"{code}.json")
+                                   .read_text(encoding="utf-8"))
+                self.assertTrue(rooms.get("division"))
+        self.assertFalse((root / "ar.json").exists())
+
+    def test_the_kinds_are_the_apps_own_names_in_every_language(self):
+        packs = available_packs(ASSETS)
+        for path in (ASSETS / "dua-house" / "strings").glob("*.json"):
+            if path.stem == "en":
+                continue
+            names = json.loads(path.read_text(encoding="utf-8"))["names"]
+            ui = json.loads((ASSETS / "content" / "packs" / path.stem / "pack.json")
+                            .read_text(encoding="utf-8"))["ui"]
+            self.assertEqual({k: ui[f"dua.{k}"] for k in _KINDS}, names, path.stem)
+
+    def test_star_rally_keeps_what_it_learns(self):
+        self.assertEqual({}, Settings().star_rally)
+        self.assertIn("star_rally", Settings.__dataclass_fields__)
+
+    def test_a_tile_with_no_picture_does_not_close_the_app(self):
+        from salaah import knowledge
+        src = Path(knowledge.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("colours.strong", src)

@@ -890,6 +890,12 @@ root-only store. The plain text lives from the moment it is written until the ma
 and no longer -- that shortens the exposure, it does not remove it. If joining fails the password
 is left alone, because it is the only thing there is to correct.
 
+## Forgotten grown-ups' PIN (3.40)
+
+The PIN is asked before Wi-Fi, Location, Update, the map switch and Online play. If it is forgotten, put an
+empty file called `salaah-forget-pin.txt` on the SD card's boot partition, beside where `salaah-wifi.txt`
+goes, and start the mat. The PIN is cleared and online play is turned off.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

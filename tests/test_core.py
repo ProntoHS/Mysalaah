@@ -4276,6 +4276,33 @@ class UpdateSaysWhichStageItIsOnTest(unittest.TestCase):
         self.assertEqual(done, ["swapped"])
 
 
+class TheDownloadLimitAndWhereItIsHeldOf340Test(unittest.TestCase):
+    """3.40: a release may be up to 2 GiB, and is downloaded where there is room for it."""
+
+    def test_the_limit_is_two_gib_and_this_release_is_still_checked_against_one(self):
+        from salaah import update
+        self.assertEqual(2 * 1024 ** 3, update.MOST)
+        self.assertEqual(1024 ** 3, update.FIELD_CAP, "a mat on 3.39 or earlier refuses more")
+
+    def held(self, free):
+        from salaah import update
+        usage = mock.Mock(return_value=mock.Mock(free=free))
+        with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryDirectory() as app:
+            left = Path(app) / ".salaah-dl-left"
+            left.mkdir()
+            (left / "release.zip").write_bytes(b"x")
+            with mock.patch.object(update.shutil, "disk_usage", usage), \
+                    mock.patch.object(tempfile, "tempdir", temp):
+                hold = update.holding_place(Path(app), 1000)
+                return hold.parent == Path(app), hold.parent == Path(temp), hold.is_dir(), left.exists()
+
+    def test_the_temporary_folder_while_it_has_room(self):
+        self.assertEqual((False, True, True, False), self.held(10 ** 9))
+
+    def test_the_app_folder_when_it_has_not(self):
+        self.assertEqual((True, False, True, False), self.held(1000))
+
+
 class UpdateTest(unittest.TestCase):
     """Updating over the internet: the only part of the app that fetches code and runs it, and
     so the only part that can brick the mat or be turned against it."""
@@ -13141,7 +13168,7 @@ class TheStarRallyOf324Test(unittest.TestCase):
         packs = Path(__file__).resolve().parent.parent / "assets" / "content" / "packs"
         keys = {k for k in json.loads((packs / "en" / "pack.json").read_text(encoding="utf-8"))["ui"]
                 if k.startswith("starrally.")}
-        self.assertEqual(14, len(keys))
+        self.assertEqual(46, len(keys))          # 14 of 3.24, and 32 more with "Together" (3.40)
         for lang in ("fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
             ui = json.loads((packs / lang / "pack.json").read_text(encoding="utf-8"))["ui"]
             self.assertEqual(keys, {k for k in ui if k.startswith("starrally.")}, lang)

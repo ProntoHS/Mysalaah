@@ -85,3 +85,18 @@ test("one address cannot hold the service", () => {
   assert.equal(let_in.filter(Boolean).length, w.PER_ADDRESS);
   assert.equal(last(many.at(-1)).why, "busy");
 });
+test("a start may say Together and which picture, and still passes without", () => {
+  const r = rooms(), [a, b] = playing(r);
+  say(r, a, { t: "start", level: 1 }); assert.deepEqual(last(b), { t: "start", level: 1 });
+  say(r, a, { t: "start", level: 1, mode: 1, picture: 4, name: "x" });
+  assert.deepEqual(last(b), { t: "start", level: 1, mode: 1, picture: 4 });
+  say(r, a, { t: "start", level: 1, mode: "rude words", picture: null });
+  assert.deepEqual(last(b), { t: "start", level: 1 });
+});
+test("a friendly tap is a number and nothing else", () => {
+  const r = rooms(), [a, b] = playing(r); const n = b.got.length;
+  say(r, a, { t: "wave", n: 2, text: "hello" }); assert.deepEqual(last(b), { t: "wave", n: 2 });
+  for (const bad of [{ t: "wave" }, { t: "wave", n: "hello" }, { t: "reach", n: [1] }, { t: "can" }]) say(r, a, bad);
+  assert.equal(b.got.length, n + 1);
+  say(r, a, { t: "can", n: 2 }); say(r, a, { t: "reach", n: 1 }); assert.equal(b.got.length, n + 3);
+});

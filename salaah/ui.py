@@ -715,6 +715,10 @@ SET_KNOB_EDGE = 3       # and the line round it, which Qt draws OUTSIDE that 35
 #: supposed to match, and six pixels is exactly the kind of near-miss that looks like
 #: carelessness rather than a choice.
 SET_DOT = SET_KNOB + 2 * SET_KNOB_EDGE
+SWITCH_AIR = 8           # above each switch on the Settings page, now that each is one line
+SLEEP_CHOICES = (3, 5, 10, 30, 0)    # minutes before the screens go off; 0 is never
+SLEEP_PICKER_WIDTH = 250
+GROWN_UP_STAYS = 120.0   # after the right PIN, how long before it is asked for again, in seconds
 SET_PILL = 31           # the four boxes in the two-column block, on this page only
 
 # The posture screen has no backlight of its own, so it is dimmed by drawing a black film over
@@ -1901,6 +1905,30 @@ class PrayerPage(QtWidgets.QWidget):
         self.tapped.emit(BACK if back else NEXT)
 
 
+class Picker(QtWidgets.QComboBox):
+    """A drop-down with a real arrow. The stylesheet cannot draw one: the borders that make a
+    triangle on a web page come out as a small block here."""
+
+    def __init__(self, ink):
+        super().__init__()
+        self.ink = ink                    # asked each time, because the theme can change
+
+    def paintEvent(self, e) -> None:
+        super().paintEvent(e)
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        q.setPen(Qt.PenStyle.NoPen)
+        q.setBrush(QtGui.QColor(self.ink()))
+        k = self.height() * 0.15
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        x = self.height() * 0.5 if rtl else self.width() - self.height() * 0.5
+        y = self.height() / 2
+        q.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(x - k, y - k * 0.55),
+                                       QtCore.QPointF(x + k, y - k * 0.55),
+                                       QtCore.QPointF(x, y + k * 0.65)]))
+        q.end()
+
+
 class MainWindow(QtWidgets.QWidget):
     # Everything is laid out inside a box of this shape, centred in the window. If the screen
     # is a different shape (or the monitor is cutting off an edge), the app stays whole and the
@@ -2611,6 +2639,7 @@ class MainWindow(QtWidgets.QWidget):
         behind them is worth stopping too: the sky animates several times a second and the clock
         redraws the times, neither of which anyone can see now.
         """
+        self.grown_up_until = 0.0
         if self.asleep:
             return
         box = self.sleep_box
@@ -3149,11 +3178,7 @@ class MainWindow(QtWidgets.QWidget):
                                  border:{px(3)}px solid {c.strong}; border-radius:{px(10)}px;
                                  padding:{px(8)}px {px(16)}px; min-height:{pick_tall}px; }}
             QComboBox#picker::drop-down {{ width:{px(46)}px; border:none; }}
-            QComboBox#picker::down-arrow {{ image:none; width:0; height:0;
-                                            border-left:{px(11)}px solid transparent;
-                                            border-right:{px(11)}px solid transparent;
-                                            border-top:{px(14)}px solid {c.strong};
-                                            margin-right:{px(14)}px; }}
+            QComboBox#picker::down-arrow {{ image:none; border:none; }}
             QComboBox#picker QAbstractItemView {{ background:{open_ground}; color:{open_ink};
                                                   font-size:{row_text}px;
                                                   border:{px(3)}px solid {c.strong};
@@ -4291,6 +4316,9 @@ class MainWindow(QtWidgets.QWidget):
         study = self.rooms.build_study()
         if study is not None:
             stack.addWidget(study)
+        house = self.rooms.build_house()
+        if house is not None:
+            stack.addWidget(house)
 
         # THE SIX KALIMA ARE CHOSEN OFF ONE PICTURE since 2.87, not off the mosque's six arches.
         # Harry, 12 December 2026: "I want to remove the main 6 kalima page with the 6 doors and
@@ -4596,6 +4624,8 @@ class MainWindow(QtWidgets.QWidget):
         # The kinds are worth offering only if there is something behind them. On a mat whose
         # assets were half copied there are no du'as at all, and eighteen tiles that every one
         # of them lands on "nothing here yet" is a worse answer than saying so once.
+        if which == "duas" and self.rooms.enter_the_house():
+            return
         if (which == "duas" and getattr(self, "dua_menu", None) is not None
                 and self.section_lists["duas"].passages.items):
             self.open_the_kinds_of_dua()
@@ -4690,6 +4720,9 @@ class MainWindow(QtWidgets.QWidget):
         for board in self.boards():
             if board.saying:
                 board.stop_saying()
+        rooms = getattr(self, "rooms", None)
+        if rooms is not None:
+            rooms.hush_the_house()
 
     def boards(self) -> list:
         """The two-column screens: the du'as' and the sayings'. Both can be reading aloud."""
@@ -4707,6 +4740,7 @@ class MainWindow(QtWidgets.QWidget):
         radio = getattr(self, "radio_screen", None)
         return (any(r.saying for r in getattr(self, "section_readers", {}).values())
                 or any(b.saying for b in self.boards())
+                or self.rooms.saying_a_dua
                 or (radio is not None and radio.saying))
 
     def open_section(self, which: str) -> None:
@@ -5287,6 +5321,7 @@ class MainWindow(QtWidgets.QWidget):
             box.finish(self.t(f"prayer.{prayer}"), self.t("call.stop").upper())
         box.finished.connect(self.end_the_call)
         self.call_box = box
+        self.rooms.azaan(True)
         box.show()
         if sound is not None:
             self.call.volume = self.settings.volume
@@ -5329,6 +5364,7 @@ class MainWindow(QtWidgets.QWidget):
         """Stop, whether the call finished or somebody pressed the button."""
         self.call.stop()
         self.call_watch.stop()
+        self.rooms.azaan(False)
         self.let_go_of_the_box()
         self.stir()
 
@@ -5493,6 +5529,7 @@ class MainWindow(QtWidgets.QWidget):
         for screen in (self.rooms.room, self.rooms.study):
             if screen is not None:
                 screen.set_sky(*day_fraction(now, times))
+        self.rooms.tell_the_house(now, times)
         self.mosque.set_time(now.strftime("%H:%M"))
         self.mosque.set_lit(current_prayer(now, times))
         self.mosque.set_sky(*day_fraction(now, times))
@@ -5939,6 +5976,7 @@ class MainWindow(QtWidgets.QWidget):
         self.rooms.sync()
 
     def go_home(self) -> None:
+        self.grown_up_until = 0.0            # the next person at Settings may be a child
         self.put_it_all_down()
         # The front door, not the mosque. It is the main page now -- Harry's word -- and
         # everything labelled Menu lands on it: the button off a prayer's units, Main screen
@@ -6956,6 +6994,8 @@ class MainWindow(QtWidgets.QWidget):
             return
         if not self.playing and self.rooms.ring_in_the_study(action):
             return
+        if not self.playing and self.rooms.ring_in_the_house(action):
+            return
         if not self.playing:
             # THE RADIO SCREEN FIRST, and as a touch rather than a pause -- see middle().
             radio = getattr(self, "radio_screen", None)
@@ -7288,6 +7328,8 @@ class MainWindow(QtWidgets.QWidget):
         """Go to the postcode screen. Not while praying."""
         if self.playing or self.asleep:
             return
+        if self.ask_a_grown_up(self.open_place):
+            return
         self.stir()
         if getattr(self, "place_screen", None) is None:
             from .placescreen import PlaceScreen
@@ -7453,6 +7495,8 @@ class MainWindow(QtWidgets.QWidget):
         """Go to the Wi-Fi screen. Not while praying: the big screen is busy and the touch is
         almost certainly a stray knee."""
         if self.playing or self.asleep:
+            return
+        if self.ask_a_grown_up(self.open_wifi):
             return
         self.stir()
         if getattr(self, "wifi_screen", None) is None:
@@ -7854,6 +7898,7 @@ class MainWindow(QtWidgets.QWidget):
             self.devices_label.setText(self.devices_text())
         if getattr(self, "place_label", None) is not None:
             self.place_label.setText(self.settings.place or "")
+        self.show_whether_the_place_is_known()
         self.update_status()
 
     def pills(self, options: list[tuple[str, str]], current: str, on_pick) -> QtWidgets.QHBoxLayout:
@@ -8191,58 +8236,57 @@ class MainWindow(QtWidgets.QWidget):
             # recitation' explaining, not required." It was three wrapped lines describing what
             # a switch called "Play the recitation" does, which is the kind of note that is only
             # read once and is in the way every time after.
-            section(right, "settings.recitation")
-            played = self.switch_row(
-                self.settings.recitation,
+            played = self.switch_line(
+                right, "settings.recitation", self.settings.recitation,
                 lambda yes: self.set_recitation("1" if yes else "0"), "recitationSwitch")
-            right.addLayout(played)
             if not self.recitation.available:
                 right.addWidget(self.value_label(self.t("settings.no_player")))
             # No button for tapping the timings in: that is a job for whoever is building the
             # mat, not for whoever is praying on it. Start with --tap-timings to get at it.
 
-        # HOW THE QUR'AN'S THIRTY PARTS ARE DIVIDED (3.38). At the far end of the recitation's
-        # line, or on a line of its own where there is none: neither column has room for another
-        # heading, and About and Where the words come from stay the one size (3.29).
+        # HOW THE QUR'AN'S THIRTY PARTS ARE DIVIDED is asked in the Qur'an room now, on the 7",
+        # beside the juz it is about (see Rooms.build_room). Only a mat with one screen, which
+        # has no 7" to ask it on, still has the button here.
         self.juz_button = None
-        if self.quran.there:
+        if self.quran.there and self.side is None:
             self.juz_button = no_focus(QtWidgets.QPushButton(""))
             self.juz_button.setObjectName("pill")
             self.juz_button.setProperty("slim", True)
             self.juz_button.clicked.connect(self.change_the_division)
             self.say_the_division()
-            (played if self.timings else right).addWidget(self.juz_button)
+            if self.timings:
+                played.insertWidget(1, self.juz_button)      # no room for a line of its own
+            else:
+                right.addWidget(self.juz_button)
 
         # Directly under the recitation: the two settings that decide whether the mat makes a
         # sound sit together, instead of one in each column with the page between them.
-        section(right, "settings.azaan")
-        right.addLayout(self.switch_row(self.settings.azaan,
-                                        lambda yes: self.set_azaan("1" if yes else "0"),
-                                        "azaanSwitch"))
+        self.switch_line(right, "settings.azaan", self.settings.azaan,
+                         lambda yes: self.set_azaan("1" if yes else "0"), "azaanSwitch")
 
         # And directly under the call to prayer, as of 2.56. See the note where this used to
         # be, in the left column.
-        section(right, "settings.on_the_map")
-        right.addLayout(self.switch_row(self.settings.on_the_map,
-                                        lambda yes: self.set_on_the_map(yes),
-                                        "onTheMapSwitch"))
+        # A GROWN-UP IS ASKED BEFORE IT GOES ON, never before it goes off: off is private.
+        self.switch_line(right, "settings.on_the_map", self.settings.on_the_map,
+                         self.set_on_the_map, "onTheMapSwitch", ask=lambda yes: yes)
 
-        # GAME SOUNDS, under the map switch since 3.29. Harry: "move game sounds text & option
-        # button to the right hand side of screen underneath show this mat on the map".
-        # ONE LINE, the words beside the switch where "On" or "Off" would be: a heading of its
-        # own made the page scroll in Chinese, Hindi and Bengali. The knob says which it is.
-        right.addSpacing(self.px(6))
-        sounds = QtWidgets.QHBoxLayout()
-        sounds.setSpacing(self.px(14))
-        knob = Switch(self.settings.game_sounds, scale=self.s)
-        knob.setObjectName("gameSoundsSwitch")
-        knob.toggled.connect(self.set_game_sounds)
-        words = QtWidgets.QLabel(self.t("settings.game_sounds"))
-        words.setObjectName("settingValue")      # as "On" and "Off" are set
-        sounds.addWidget(knob)
-        sounds.addWidget(words)
-        sounds.addStretch(1)
-        right.addLayout(sounds)
+        # GAME SOUNDS, under the map switch since 3.29, and set out like the three above it.
+        self.switch_line(right, "settings.game_sounds", self.settings.game_sounds,
+                         self.set_game_sounds, "gameSoundsSwitch")
+
+        # HOW LONG BEFORE THE SCREENS GO OFF. It was only in settings.json until now, because
+        # there was no room for it here; the switches on one line made the room.
+        rest = QtWidgets.QHBoxLayout()
+        rest.setSpacing(self.px(14))
+        self.sleep_picker = self.dropdown(
+            [(n, self.t("settings.minutes", n=n) if n else self.t("settings.never"))
+             for n in sorted({*SLEEP_CHOICES, self.settings.sleep_after}, key=lambda n: n or 1e9)],
+            self.settings.sleep_after, self.set_sleep_after)
+        self.sleep_picker.setMinimumWidth(self.px(SLEEP_PICKER_WIDTH))
+        rest.addWidget(self.line_head("settings.sleep_after"), 1)
+        rest.addWidget(self.sleep_picker)
+        right.addSpacing(self.px(SWITCH_AIR))
+        right.addLayout(rest)
 
         if QIBLA:
             self.qibla_settings(right, section)
@@ -8358,7 +8402,7 @@ class MainWindow(QtWidgets.QWidget):
         self.wrappable(self.place_label)
         self.attached.addWidget(self.place_label, 3, 2, Qt.AlignmentFlag.AlignVCenter)
         self.attached.setRowMinimumHeight(3, self.place_button.sizeHint().height())
-        self.show_whether_the_place_is_shared()
+        self.show_whether_the_place_is_known()
 
         right.addLayout(self.attached)
         right.addStretch(1)
@@ -8450,6 +8494,8 @@ class MainWindow(QtWidgets.QWidget):
         from . import update as updater
         if self.playing:
             return self.done_saying(self.t("update.not_now"))
+        if self.ask_a_grown_up(self.check_for_update):
+            return
         self.update_button.setEnabled(False)
         self.say(self.t("update.looking"))
         try:
@@ -8711,7 +8757,7 @@ class MainWindow(QtWidgets.QWidget):
                  on_pick) -> QtWidgets.QComboBox:
         """A picker for a list that could grow long: the translations, where circles would
         take over the page as languages are added."""
-        box = no_focus(QtWidgets.QComboBox())
+        box = no_focus(Picker(lambda: self.colours().strong))
         box.setObjectName("picker")
         for value, label in options:
             box.addItem(label, value)
@@ -8888,30 +8934,69 @@ class MainWindow(QtWidgets.QWidget):
             self.effects.stop()
         self.persist()
 
-    def switch_row(self, on: bool, on_pick, name: str = "") -> QtWidgets.QHBoxLayout:
-        """One switch and the word for where it is, instead of two circles to choose between.
+    def line_head(self, key: str) -> QtWidgets.QLabel:
+        """The name of a setting that has its control on the same line. The quieter half of a
+        heading, after an em dash, goes underneath it: beside the switch there is no room."""
+        said, _, clause = self.t(key).partition(" — ")
+        head = QtWidgets.QLabel(said if not clause else
+                                f'{said}<br><span style="font-size:{self.px(24)}px; '
+                                f'font-weight:normal;">{clause}</span>')
+        if clause:
+            head.setTextFormat(Qt.TextFormat.RichText)
+        head.setObjectName("settingHead")
+        head.setWordWrap(True)
+        return head
 
-        The word is kept because the mat is read from a few feet away and a knob on its own is
-        a small thing to judge at that distance; it is not a second control, and pressing it
-        does nothing.
-        """
+    def switch_line(self, column, key: str, on: bool, on_pick, name: str, ask=None):
+        """A setting that is on or off: its name on the left, the switch on the right.
+
+        The word beside the switch is kept because the mat is read from a few feet away. [ask]
+        says which way needs a grown-up; until the PIN is right the switch stays where it was."""
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(self.px(14))
         knob = Switch(on, scale=self.s)
-        if name:
-            knob.setObjectName(name)
+        knob.setObjectName(name)
         said = QtWidgets.QLabel(self.t("settings.on" if on else "settings.off"))
         said.setObjectName("settingValue")
-        said.setMinimumWidth(self.px(90))     # so the row does not shuffle as it is switched
+        said.setAlignment(Qt.AlignmentFlag.AlignTrailing | Qt.AlignmentFlag.AlignVCenter)
 
         def flipped(yes: bool) -> None:
+            if ask is not None and ask(yes) and self.ask_a_grown_up(lambda: knob.setChecked(yes)):
+                knob.blockSignals(True)
+                knob.setChecked(not yes)
+                knob.blockSignals(False)
+                return
             said.setText(self.t("settings.on" if yes else "settings.off"))
             on_pick(yes)
         knob.toggled.connect(flipped)
-        row.addWidget(knob)
+        row.addWidget(self.line_head(key), 1)
         row.addWidget(said)
-        row.addStretch(1)
+        row.addWidget(knob)
+        column.addSpacing(self.px(SWITCH_AIR))
+        column.addLayout(row)
         return row
+
+    def set_sleep_after(self, minutes: int) -> None:
+        self.settings.sleep_after = int(minutes)
+        self.persist()
+        self.stir()                       # the clock that is running was set for the old answer
+
+    def ask_a_grown_up(self, then) -> bool:
+        """The PIN from Online play, before something a child should not change: joining the
+        map, Wi-Fi, the location, an update. True if it was asked for; then() is called once it
+        is right. False, and nothing asked, where no PIN has been chosen or it was given a
+        moment ago."""
+        if not self.settings.parent_pin or time.monotonic() < getattr(self, "grown_up_until", 0.0):
+            return False
+        from .challenge_ui import GrownUps
+
+        def right() -> None:
+            self.grown_up_until = time.monotonic() + GROWN_UP_STAYS
+            then()
+        box = GrownUps(self, self.px, then=right)
+        self.online_box = box
+        box.open()
+        return True
 
     def circles(self, options: list[tuple[str, str]], current: str, on_pick,
                 across: bool = False, per_row: int = 0) -> QtWidgets.QLayout:
@@ -9069,10 +9154,14 @@ class MainWindow(QtWidgets.QWidget):
             onthemap.in_the_background(onthemap.stop)
         self.settings.on_the_map = yes
         self.persist()
-        self.show_whether_the_place_is_shared()
+        self.show_whether_the_place_is_known()
 
-    def show_whether_the_place_is_shared(self) -> None:
-        """Paint the circle beside Location: green while this mat's area is being shared.
+    def show_whether_the_place_is_known(self) -> None:
+        """Paint the circle beside Location: green when the mat knows where it is.
+
+        IT USED TO SAY WHETHER THE AREA WAS BEING SHARED, and so sat red on a mat with nothing
+        wrong with it, under three circles where red means "not connected". Whether the area is
+        shared is what the switch above says.
 
         Called from the switch and from the settings page being built, so the circle is right
         the moment the page opens rather than only after somebody touches the switch -- which
@@ -9082,9 +9171,7 @@ class MainWindow(QtWidgets.QWidget):
         dot = getattr(self, "place_dot", None)
         if dot is None:
             return
-        shared = bool(getattr(self.settings, "on_the_map", False))
-        dot.set_color(MINT if shared else BRICK)
-        dot.setToolTip(self.t("settings.on_the_map"))
+        dot.set_color(MINT if self.settings.place else BRICK)
 
     def set_brightness(self, value: int) -> None:
         self.settings.brightness = int(value)

@@ -15,7 +15,11 @@ from datetime import datetime
 
 from . import theme
 from .buttons import BACK, NEXT
+from .prayer_times import day_fraction
 from .duamenu import SAYINGS
+from .audio import Span
+from .dua_house import DuaHouse, Panel as HousePanel, Through, load as load_duas
+from .dua_house.places import KINDS
 from .hadith_study import HadithStudy, Panel as StudyPanel, load as load_sayings
 from .qt import QtCore
 from .quran_room import Panel, Places, QuranRoom
@@ -45,6 +49,8 @@ class Rooms(QtCore.QObject):
         self.panel = None
         self.study = None            # the Hadith page (3.39)
         self.study_panel = None
+        self.house = None            # the house of du'as (3.40)
+        self.house_panel = None
         self.places = Places(window.settings.quran_places)
         self.came_from = "list"      # where the reader's Back goes
         self.looking = QtCore.QTimer(self)
@@ -56,7 +62,7 @@ class Rooms(QtCore.QObject):
         """The walk and the Qur'an room's movement. The page underneath has already changed."""
         if self.walk.running:
             self.walk.stop()
-        for screen in (self.room, self.study):
+        for screen in (self.room, self.study, self.house):
             glide = getattr(screen, "glide", None)
             if glide is not None and glide.running:
                 glide.stop()
@@ -152,6 +158,8 @@ class Rooms(QtCore.QObject):
             self.panel.listen.connect(self._listen)
             self.panel.stopped.connect(self._hush)
             self.panel.changed.connect(self.save_places)
+            self.panel.divisions = [(d, win.t(f"settings.juz_{d}")) for d in DIVISIONS]
+            self.panel.divided.connect(self.set_division)
         return self.room
 
     def division(self) -> str:
@@ -316,6 +324,101 @@ class Rooms(QtCore.QObject):
             win.go_home()
         return True
 
+    # ---- the house of du'as ----
+    def build_house(self):
+        """The house, for the corner's stack; None where it cannot be had, and then the du'a menu
+        and board are used, as they were."""
+        win = self.win
+        self.hush_the_house()
+        if self.house_panel is not None and win.side is not None:
+            win.side.stack.removeWidget(self.house_panel)
+            self.house_panel.deleteLater()
+        self.house = self.house_panel = None
+        lang = self.words_lang()
+        words = win.packs.get(lang, win.english)
+        names = {kind: words.t(f"dua.{kind}", win.english) for kind in KINDS}
+        try:
+            duas = load_duas(win.assets / "content" / "duas" / "duas.json", win.assets / "audio")
+            if not duas.items:
+                return None
+            self.house = DuaHouse(duas, Through(win.recitation, Span), lang, theme=door_theme,
+                                  font=self.face(),
+                                  arabic_font=Fonts.arabic(win.settings.arabic_font), names=names,
+                                  repeat=win.settings.dua_repeat,
+                                  arabic_only=win.settings.lang == "ar")
+        except (OSError, ValueError, KeyError, TypeError) as why:
+            print(f"house of du'as: {why!r}; the du'a menu is used", file=sys.stderr)
+            return None
+        self.house.left.connect(win.go_home)
+        self.house.installEventFilter(self)
+        self.house.changed.connect(self._keep_the_repeat)
+        return self.house
+
+    def _keep_the_repeat(self) -> None:
+        if self.house is not None and self.win.settings.dua_repeat != self.house.repeat:
+            self.win.settings.dua_repeat = self.house.repeat
+            self.win.persist()
+
+    @property
+    def house_ready(self) -> bool:
+        return self.house is not None and self.house.ready
+
+    def enter_the_house(self) -> bool:
+        """The Du'as tile. False where it cannot be drawn: the menu opens instead."""
+        if not self.house_ready:
+            return False
+        win = self.win
+        self.house.to_the_street()
+        self.tell_the_house()
+        win.corner_screen.setCurrentWidget(self.house)
+        win.stack.setCurrentWidget(win.corner_page)
+        self.sync()
+        return True
+
+    def tell_the_house(self, now: datetime | None = None, times: dict | None = None) -> None:
+        """The sky over the house, and which du'as are for now."""
+        if self.house is None:
+            return
+        now = now or datetime.now()
+        times = times or self.win.prayer_times(now)
+        self.house.set_sky(*day_fraction(now, times))
+        hours = {name: at.hour + at.minute / 60 for name, at in times.items() if at is not None}
+        if all(n in hours for n in ("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")):
+            self.house.set_times(now.hour + now.minute / 60, hours)
+
+    def hush_the_house(self) -> None:
+        """Stop a du'a part way through: leaving, sleeping, the call to prayer."""
+        if self.house is not None:
+            self.house.voice.stop()
+
+    def azaan(self, on: bool) -> None:
+        """Nothing may sound over the call."""
+        if self.house is not None:
+            self.house.hush(on)
+
+    @property
+    def saying_a_dua(self) -> bool:
+        return self.house is not None and self.house.voice.busy
+
+    def eventFilter(self, _who, event) -> bool:
+        """A tap on either screen while the house is moving ends the movement, and then does
+        whatever the tap was for."""
+        if self.house is not None and event.type() == QtCore.QEvent.Type.MouseButtonPress:
+            self.house.hurry()
+        return False
+
+    def ring_in_the_house(self, action: str) -> bool:
+        """The ring in the house: the middle button says the du'a that is open, or stops it; with
+        none open it goes one place back, and from the street it leaves. True if the press was ours."""
+        win = self.win
+        if self.house is None or action not in (NEXT, BACK) or not win.showing(self.house):
+            return False
+        if action == NEXT and self.house.middle():
+            return True
+        if not self.house.go_back():
+            win.go_home()
+        return True
+
     # ---- which panel the 7" has ----
     def sync(self, _index: int = 0) -> None:
         """Called whenever either stack changes page: the 7" goes with what is on the big one."""
@@ -339,7 +442,14 @@ class Rooms(QtCore.QObject):
         in_hall = (win.prayer_mosque_is_a_hall() and front is win.pick)
         in_quran = self.ready and current is not None and (
             current is self.room or current is win.reader or current is win.surah_list)
-        if self.study is not None and current is self.study:
+        if self.house is not None and current is self.house:
+            # Made when first wanted, like the study's.
+            if self.house_panel is None:
+                self.house_panel = HousePanel(self.house)
+                self.house_panel.installEventFilter(self)
+            if shown is not self.house_panel:
+                side.show_game(self.house_panel)
+        elif self.study is not None and current is self.study:
             # Made when first wanted: a panel with no window of its own yet is a top-level
             # widget, and one made for a study nobody opens would lie about as such.
             if self.study_panel is None:
@@ -357,19 +467,23 @@ class Rooms(QtCore.QObject):
                 side.show_game(self.panel)
             if reading:
                 self.look_at()
-        elif shown is not None and shown in (self.parts, self.panel, self.study_panel):
+        elif shown is not None and shown in (
+                self.parts, self.panel, self.study_panel, self.house_panel):
             side.show_idle()
 
     def set_arabic(self, family: str) -> None:
-        for screen in (self.room, self.panel, self.study):
+        for screen in (self.room, self.panel, self.study, self.house):
             if screen is not None:
                 screen.arabic = family
+                screen.lines = None
                 screen.still = None
                 screen.update()
-        if self.study_panel is not None:
-            self.study_panel.update()
+        for panel in (self.study_panel, self.house_panel):
+            if panel is not None:
+                panel.update()
 
     def follow_theme(self) -> None:
-        for screen in (self.parts, self.panel, self.study, self.study_panel):
+        for screen in (self.parts, self.panel, self.study, self.study_panel,
+                       self.house, self.house_panel):
             if screen is not None:
                 screen.follow_theme()

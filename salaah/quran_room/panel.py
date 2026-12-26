@@ -16,6 +16,8 @@ class Panel(QtWidgets.QWidget):
     listen = Signal(object)             # a Repeat: say these verses
     stopped = Signal()                  # stop saying them
     changed = Signal()                  # a ribbon was left or taken out: save the places
+    divided = Signal(str)               # the other way of dividing the juz was chosen
+    divisions = ()                      # [(name, words)], to be offered while you choose; none: it is not asked
 
     def __init__(self, surahs, places=None, lang='en', theme='colour', font='', arabic_font='', division='madinah', parent=None):
         super().__init__(parent); self.surahs = {s.number: s for s in surahs}; self.places = places if places is not None else Places(); self._theme = theme; self.arabic = arabic_font; self.division = division; self.surah = None; self.verse = 1; self.first = self.last = 1; self.each = 3; self.whole = 1; self.wait = False; self.playing = None; self.turn = False; self.volume = None; self.spots = []; self.down = None; self.set_language(lang, font); self.setMinimumSize(200, 340); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
@@ -68,6 +70,9 @@ class Panel(QtWidgets.QWidget):
         for s, v in reversed(self.places.ribbons):
             u = self.surahs[s]; r = QRectF(24, y, W-48, 82); self.box(q, r); self.ribbon(q, self.side(40, 18), y-3, 52, 18); p.line(QRectF(self.side(74, 250), y+8, 250, 38), u.name, 28, c['ink'], start); p.line(QRectF(self.side(74, 250), y+44, 250, 30), w['verse'].format(n=v), 21, c['soft'], start, bold=False); p.line(QRectF(self.side(330, 160), y+4, 160, 70), u.arabic, 34, c['ink'], end, arabic=True)
             x = self.side(506, 56); q.setPen(QPen(QColor(c['soft']), 3.5)); m = QPointF(x+28, y+41); [q.drawLine(m+QPointF(-10, -10*e), m+QPointF(10, 10*e)) for e in (-1, 1)]; self._spot(QRectF(x-6, y, 68, 82), ('take', s, v)); self._spot(r, ('open', s, v)); y += 92
+        if self.divisions:
+            p.line(QRectF(30, 927, W-60, 32), w.get('division', ''), 22, c['soft']); n = len(self.divisions); each = (W-48-12*(n-1))/n
+            for i, (d, text) in enumerate(self.divisions): self.button(q, QRectF(self.side(24+i*(each+12), each), 960, each, 52), text, ('divide', d), on=d == self.division)
     def para(self, q, box, text, px, colour): o = QtGui.QTextOption(MID); o.setTextDirection(Qt.LayoutDirection.RightToLeft if self.rtl else Qt.LayoutDirection.LeftToRight); q.setFont(self.p.font(px, bold=False)); q.setPen(QColor(colour)); q.drawText(box, text, o)
     # ---- while you read ----
     def reading(self, q):
@@ -103,6 +108,7 @@ class Panel(QtWidgets.QWidget):
         a = h[0]
         if a == 'step': self.down = h[1:]; self.times = 0; self.step(*h[1:]); self.held.start(420)
         elif a == 'open': self.opened.emit(h[1], h[2])
+        elif a == 'divide': h[1] != self.division and self.divided.emit(h[1])
         elif a == 'take': self.places.ribbon(h[1], h[2]); self.update(); self.changed.emit()
         elif a == 'ribbon': self.places.ribbon(self.surah, self.verse); self.update(); self.changed.emit()
         elif a == 'set': setattr(self, h[1], h[2]); self.update()

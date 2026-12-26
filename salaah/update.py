@@ -80,7 +80,11 @@ CHUNK = 64 * 1024
 # 35 films) were another 88 MiB, which would not fit under the 512 MiB a mat on 3.06 has compiled in. So 3.07
 # carries this number and itself stays under 512 MiB (Ayub fits); Yunus and Dawud follow in 3.08. A release
 # is checked against FIELD_CAP below, not against this, until no mat is left on 3.06 or earlier.
-MOST = 1024 * 1024 * 1024
+#
+# RAISED AGAIN AT 3.40, TO 2 GiB, which is as far as GitHub allows: a release's file must be under 2 GiB. A mat
+# on 3.39 or earlier still has 1 GiB compiled in, so 3.40 itself stays under that; FIELD_CAP below goes up only
+# when no mat is left on 3.39 or earlier.
+MOST = 2 * 1024 * 1024 * 1024
 
 #: The manifest is a page of JSON. It is read into memory, so it has its own small cap rather
 #: than the release's: a runaway file at the manifest's address must not be able to ask for 512 MiB.
@@ -514,6 +518,22 @@ class Installer:
         return True
 
 
+def holding_place(root: Path, size: int) -> Path:
+    """An empty folder to download into: the temporary folder, or the app's own where the temporary one has
+    not the room. On some Raspberry Pi systems /tmp is held in memory, and is far smaller than the card.
+
+    A folder left in the app's own by a mat switched off part way is cleared here, the next time."""
+    for left in Path(root).glob(".salaah-dl-*"):
+        shutil.rmtree(left, ignore_errors=True)
+    try:
+        roomy = shutil.disk_usage(tempfile.gettempdir()).free > size + size // 20
+    except OSError:
+        roomy = False
+    if roomy:
+        return Path(tempfile.mkdtemp(prefix="salaah-dl-"))
+    return Path(tempfile.mkdtemp(prefix=".salaah-dl-", dir=root))
+
+
 def install(release: Release, root: Path, opener=None, stage=None, tick=None) -> None:
     """Fetch, check and put in place. Raises Refused, having changed nothing, if anything is
     wrong with what came down.
@@ -529,7 +549,7 @@ def install(release: Release, root: Path, opener=None, stage=None, tick=None) ->
     """
     from . import __version__
     announce = stage or (lambda *_a, **_k: None)
-    hold = Path(tempfile.mkdtemp(prefix="salaah-dl-"))
+    hold = holding_place(root, int(getattr(release, "bytes", 0) or 0))
     try:
         # HOW BIG, as well as WHICH. The screen draws one hourglass across the whole update
         # and each part of it has to say how much work it holds, or the sand has nothing to

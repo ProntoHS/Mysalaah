@@ -12,3 +12,4 @@ salaah.failed/
 assets.failed/
 # the local test run of the Challenge mode service
 .wrangler/
+.salaah-dl-*/

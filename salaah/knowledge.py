@@ -99,7 +99,7 @@ class Tile(QtWidgets.QAbstractButton):
         # same way as every other picture in the app rather than by its own rules.
         picture = self.pictures.get(self.path, self.rect().size())
         if picture.isNull():
-            p.setPen(QtGui.QColor(colours.strong))
+            p.setPen(QtGui.QColor(colours.ink))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.name)
             return
         where = picture.rect()

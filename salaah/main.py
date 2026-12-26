@@ -126,6 +126,14 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as why:                       # never let the way in take the mat down
         print(f"wifi: the card could not be read ({why})", file=sys.stderr)
 
+    try:
+        from .challenge_ui import forget_from_the_card
+        said = forget_from_the_card(settings)
+        if said:
+            print(said, file=sys.stderr)
+    except Exception as why:
+        print(f"pin: the card could not be read ({why})", file=sys.stderr)
+
     # The compass is switched off for now (ui.QIBLA), so the chip is not looked for.
     compass = find_compass(stand_in=args.compass_stand_in) if QIBLA else NoCompass()
     print(f"compass: {compass.name}", file=sys.stderr)

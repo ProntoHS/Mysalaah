@@ -6,13 +6,17 @@ two cannot disagree about the score, however slow the line.
 
 While the star is away, this mat slows its picture of it by the time the answer takes to come
 back, so it reaches the friend's paddle about when their answer does.
+
+TOGETHER, LANTERN LENGTHS AND FRIENDLY TAPS (3.39) are only for two mats that both have them. Each says
+"can" when it is matched. A mat, or a service, from before that says nothing back, and then the two play
+the match they always could. So VERSION stays at 1 and nobody has to update first.
 """
 from __future__ import annotations
 
 import json
 import math
 
-from .star_rally import BALL, FACE, LEFT, LEVELS, RIGHT, TALL, TO_WIN, WIDE, Rules
+from .star_rally import BALL, FACE, LEFT, LEVELS, REACH, RIGHT, TALL, TO_WIN, WIDE, Rules
 
 VERSION = 1
 SERVICE = "wss://salaah-play.square-union-9586.workers.dev/play"
@@ -22,6 +26,10 @@ SILENCE = 10.0         # nothing from the friend for this long and the game is o
 CODE_WAIT = 5 * 60.0
 FIND_WAIT = 60.0
 FIND_LEVEL = 1         # Medium
+CAN = 2                # what this mat can do: 2 is Together, lantern lengths and taps
+WAVES = 4              # the friendly taps there are: a number goes over the line, never words
+WAVE_EVERY = 2.0       # one tap at most this often, going out
+WAVE_HEARD = 1.0       # and coming in, whatever the other mat is doing
 
 
 def number(value, low: float, high: float) -> float | None:
@@ -99,13 +107,13 @@ class OnlineRules(Rules):
         if self.rally > was_rally:         # my paddle met it
             self.outbox.append({**self.ball("hit"), "rally": self.rally})
         for event in happened:
-            if event == ("point", RIGHT):  # I missed: tell them, and it is mine to serve again
+            if event in (("point", RIGHT), ("oops", LEFT)):  # I missed: tell them, and it is mine to serve again
                 self.outbox.append({"t": "miss"})
                 self.serves = not self.finished
 
     def their_ball(self, message: dict) -> list[tuple]:
         """Their "serve" or "hit", turned to face this way. Nothing unless it makes sense."""
-        speeds = LEVELS[self.level][2]
+        speeds = self.serve_speed
         x = number(message.get("x"), 0, WIDE)
         y = number(message.get("y"), BALL, TALL - BALL)
         vx = number(message.get("vx"), -speeds * 3, speeds * 3)
@@ -120,11 +128,17 @@ class OnlineRules(Rules):
             return []
         self.rally += 1
         self.longest = max(self.longest, self.rally)
-        return [("hit", RIGHT, self.x, self.y)]
+        happened = [("hit", RIGHT, self.x, self.y)]
+        self._light(happened)
+        return happened
 
     def their_miss(self) -> list[tuple]:
         if self.finished:
             return []
+        if self.together:
+            happened = []
+            self._missed(RIGHT, happened)
+            return happened
         happened = [("point", LEFT)]
         self.score[LEFT] += 1
         self.rally = 0
@@ -156,6 +170,11 @@ class Match:
         self.code = ""
         self.host = False
         self.found_by = ""
+        self.games = 0             # begun with this friend
+        self.friend_can = 0        # what the friend's mat can do
+        self.reach = 0             # how long the lantern on this mat is to be
+        self.their_reach = 0
+        self.waved = self.heard_a_wave = -WAVE_EVERY
         self.quiet = 0.0           # since the friend was last heard
         self.waited = 0.0
         self.since_ping = 0.0
@@ -181,15 +200,42 @@ class Match:
     def leave(self, why: str = "quit") -> None:
         self.end("left", why)
 
-    def play(self) -> None:
+    @property
+    def both_can(self) -> bool:
+        return self.friend_can >= 2
+
+    def play(self, together: bool = False, picture: int = 0) -> None:
         """The host's Play, and its "again" after a game."""
         if not self.host or self.state not in ("ready", "playing"):
             return
-        self.begin(self.level)
-        self.say({"t": "start", "level": self.level})
+        together = together and self.both_can
+        self.begin(self.level, together, picture)
+        message = {"t": "start", "level": self.level}
+        if together:
+            message.update(mode=1, picture=picture)
+        self.say(message)
 
-    def begin(self, level: int) -> None:
+    def set_reach(self, reach: int) -> None:
+        self.reach = reach
+        if self.both_can and self.found_by == "friend" and self.state in ("ready", "playing"):
+            self.say({"t": "reach", "n": reach})
+
+    def wave(self, which: int) -> list[tuple]:
+        """A friendly tap. Not more than one every two seconds."""
+        if not self.both_can or self.state not in ("ready", "playing") \
+                or self.clock - self.waved < WAVE_EVERY:
+            return []
+        self.waved = self.clock
+        self.say({"t": "wave", "n": which})
+        return [("wave", LEFT, which)]
+
+    def begin(self, level: int, together: bool = False, picture: int = 0) -> None:
+        self.games += 1
         self.level = self.rules.level = level
+        self.rules.together, self.rules.picture = together, picture
+        # Longer lanterns are between friends who both see them, never against a stranger.
+        fair = self.both_can and self.found_by == "friend"
+        self.rules.reach = [self.reach, self.their_reach] if fair else [0, 0]
         self.rules.restart()
         self.rules.outbox.clear()
         self.rules.serves = self.host
@@ -265,8 +311,9 @@ class Match:
             self.state, self.quiet = "ready", 0.0
             if self.found_by == "find":
                 self.level = self.rules.level = FIND_LEVEL
-                if self.host:
-                    self.play()
+            self.say({"t": "can", "n": CAN})
+            if self.found_by == "find" and self.host:
+                self.play()
         elif kind == "no":
             why = message.get("why")
             self.end(why if why in ("code", "wait", "busy", "version", "expired") else "busy")
@@ -287,7 +334,22 @@ class Match:
             elif kind == "start" and not self.host:
                 level = number(message.get("level"), 0, len(LEVELS) - 1)
                 if level is not None:
-                    self.begin(int(level))
+                    mode = number(message.get("mode"), 0, 1)
+                    picture = number(message.get("picture"), 0, 99)
+                    self.begin(int(level), mode == 1, int(picture or 0))
+            elif kind == "can":
+                self.friend_can = int(number(message.get("n"), 0, 99) or 0)
+                if self.reach:
+                    self.set_reach(self.reach)
+            elif kind == "reach":
+                n = number(message.get("n"), 0, len(REACH) - 1)
+                if n is not None:
+                    self.their_reach = int(n)
+            elif kind == "wave":
+                n = number(message.get("n"), 0, WAVES - 1)
+                if n is not None and self.clock - self.heard_a_wave >= WAVE_HEARD:
+                    self.heard_a_wave = self.clock
+                    return [("wave", RIGHT, int(n))]
             elif self.state == "playing":
                 if kind == "p":
                     y = number(message.get("y"), 0, TALL)

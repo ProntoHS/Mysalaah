@@ -19,7 +19,14 @@ export const PASSED = {
   miss: [],
   ping: ["n"],
   pong: ["n"],
+  // 3.39: what a mat can do, how long its lantern is, and a friendly tap. The tap is a number from
+  // 0 to 3: each mat has its own picture and words for it, so no words travel.
+  can: ["n"],
+  reach: ["n"],
+  wave: ["n"],
 };
+// Numbers that may come with a message and need not (3.39). A bad one is left out.
+export const MAY = { start: ["mode", "picture"] };
 const WHY_GONE = ["quit", "pray", "sleep"];
 
 export class Rooms {
@@ -120,6 +127,9 @@ export class Rooms {
       for (const field of PASSED[m.t]) {
         if (typeof m[field] !== "number" || !Number.isFinite(m[field])) return;
         out[field] = m[field];
+      }
+      for (const field of MAY[m.t] || []) {
+        if (typeof m[field] === "number" && Number.isFinite(m[field])) out[field] = m[field];
       }
       this.tell(state.peer, out);
       return;
