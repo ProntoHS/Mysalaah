@@ -14,6 +14,9 @@ import time
 from datetime import datetime
 
 from . import theme
+from .buttons import BACK, NEXT
+from .duamenu import SAYINGS
+from .hadith_study import HadithStudy, Panel as StudyPanel, load as load_sayings
 from .qt import QtCore
 from .quran_room import Panel, Places, QuranRoom
 from .render import Fonts
@@ -40,6 +43,8 @@ class Rooms(QtCore.QObject):
         self.parts = None            # the 7" beside a hall, made when first needed
         self.room = None
         self.panel = None
+        self.study = None            # the Hadith page (3.39)
+        self.study_panel = None
         self.places = Places(window.settings.quran_places)
         self.came_from = "list"      # where the reader's Back goes
         self.looking = QtCore.QTimer(self)
@@ -51,9 +56,10 @@ class Rooms(QtCore.QObject):
         """The walk and the Qur'an room's movement. The page underneath has already changed."""
         if self.walk.running:
             self.walk.stop()
-        glide = getattr(self.room, "glide", None)
-        if glide is not None and glide.running:
-            glide.stop()
+        for screen in (self.room, self.study):
+            glide = getattr(screen, "glide", None)
+            if glide is not None and glide.running:
+                glide.stop()
 
     # ---- the salaah pages ----
     def arches(self, kinds=None):
@@ -254,6 +260,62 @@ class Rooms(QtCore.QObject):
         self.win.settings.quran_places = self.places.dump()
         self.win.persist()
 
+    # ---- the study ----
+    def build_study(self):
+        """The Hadith page, for the corner's stack; None if there are no hadiths on this mat."""
+        win = self.win
+        if self.study_panel is not None and win.side is not None:
+            win.side.stack.removeWidget(self.study_panel)
+            self.study_panel.deleteLater()
+        self.study = self.study_panel = None
+        try:
+            sayings = load_sayings(win.assets / "content" / "hadith" / "hadith.json")
+        except (OSError, ValueError, KeyError, TypeError) as why:
+            print(f"hadith study: {why!r}; the drawn headings are used", file=sys.stderr)
+            return None
+        lang = self.words_lang()
+        words = win.packs.get(lang, win.english)
+        names = {cat: words.t(f"saying.{cat}", win.english) for cat in SAYINGS}
+        self.study = HadithStudy(sayings, kept=win.settings.hadith_kept or None, lang=lang,
+                                 theme=door_theme, font=self.face(),
+                                 arabic_font=Fonts.arabic(win.settings.arabic_font), names=names)
+        self.study.changed.connect(self._keep_the_hadith)
+        return self.study
+
+    def _keep_the_hadith(self) -> None:
+        self.win.settings.hadith_kept = self.study.kept or ""
+        self.win.persist()
+
+    @property
+    def study_ready(self) -> bool:
+        return self.study is not None and self.study.ready
+
+    def enter_the_study(self) -> bool:
+        """The Hadith tile. False where it cannot be drawn: the drawn headings open instead."""
+        if not self.study_ready:
+            return False
+        win = self.win
+        self.study.to_the_room()
+        self.study.set_sky(*win.the_sky())
+        win.corner_screen.setCurrentWidget(self.study)
+        win.stack.setCurrentWidget(win.corner_page)
+        self.sync()
+        return True
+
+    def ring_in_the_study(self, action: str) -> bool:
+        """The ring on the Hadith page. The middle button reads on through the sheets, then puts
+        them back one place at a time, then leaves. True if the press was ours."""
+        win = self.win
+        if self.study is None or action not in (NEXT, BACK) or not win.showing(self.study):
+            return False
+        if self.study.key is not None:
+            moved = self.study.next() if action == NEXT else self.study.before()
+            if not moved:
+                self.study.go_back()
+        elif not self.study.go_back():
+            win.go_home()
+        return True
+
     # ---- which panel the 7" has ----
     def sync(self, _index: int = 0) -> None:
         """Called whenever either stack changes page: the 7" goes with what is on the big one."""
@@ -277,7 +339,14 @@ class Rooms(QtCore.QObject):
         in_hall = (win.prayer_mosque_is_a_hall() and front is win.pick)
         in_quran = self.ready and current is not None and (
             current is self.room or current is win.reader or current is win.surah_list)
-        if in_hall and self.parts is not None:
+        if self.study is not None and current is self.study:
+            # Made when first wanted: a panel with no window of its own yet is a top-level
+            # widget, and one made for a study nobody opens would lie about as such.
+            if self.study_panel is None:
+                self.study_panel = StudyPanel(self.study)
+            if shown is not self.study_panel:
+                side.show_game(self.study_panel)
+        elif in_hall and self.parts is not None:
             if shown is not self.parts:
                 side.show_game(self.parts)
         elif in_quran and self.panel is not None:
@@ -288,17 +357,19 @@ class Rooms(QtCore.QObject):
                 side.show_game(self.panel)
             if reading:
                 self.look_at()
-        elif shown is not None and shown in (self.parts, self.panel):
+        elif shown is not None and shown in (self.parts, self.panel, self.study_panel):
             side.show_idle()
 
     def set_arabic(self, family: str) -> None:
-        for screen in (self.room, self.panel):
+        for screen in (self.room, self.panel, self.study):
             if screen is not None:
                 screen.arabic = family
                 screen.still = None
                 screen.update()
+        if self.study_panel is not None:
+            self.study_panel.update()
 
     def follow_theme(self) -> None:
-        for screen in (self.parts, self.panel):
+        for screen in (self.parts, self.panel, self.study, self.study_panel):
             if screen is not None:
                 screen.follow_theme()

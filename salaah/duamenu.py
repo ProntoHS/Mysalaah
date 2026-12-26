@@ -54,6 +54,10 @@ SAYINGS = ("faith", "prayer", "purification", "fasting", "charity", "hajj",
            "marriage", "business", "justice", "greetings", "dress", "health")
 SAYINGS_ACROSS = 6
 
+#: The games on the second page of the children's menu (3.39). The page is drawn by
+#: tools/make_children_page2.py, which has the same list.
+CHILDREN_PAGE_2 = ("wuduguide",)
+
 
 def drawn_in(folder, name: str, lang: str):
     """The picture of this tile in that language, or the English one if it was not drawn.

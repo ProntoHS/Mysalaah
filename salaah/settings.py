@@ -155,6 +155,8 @@ class Settings:
     #: The Qur'an room (3.38): the place, the ribbons, the surahs opened most.
     quran_places: dict = field(default_factory=dict)
     juz_division: str = "madinah"   # or "indopak", as copies printed in India and Pakistan
+    #: The hadith kept under the lamp (3.39), by its key; "" for none.
+    hadith_kept: str = ""
 
     @staticmethod
     def load(path: Path = PATH) -> "Settings":

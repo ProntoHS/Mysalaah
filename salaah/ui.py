@@ -20,6 +20,7 @@ from .effects import Effects
 from .content import PRAYERS, Content, LanguagePack, StepRef, UnitEntry
 from .filmsheet import KEEP, STAMP, film_now, how_it_turns, turn_inside_out
 from .mosque import ArchButton, ArchShape, GearButton, MosqueScreen, ZoomVeil
+from .pager import Arrow
 from .rooms import DIVISIONS, Rooms
 from .salaah_doors import Arches
 from .prayer_times import Place, current_prayer, day_fraction, next_prayer, times_for
@@ -35,7 +36,7 @@ from .compass import CompassScreen
 from .side import SideWindow
 from .quran import Quran
 from .passages import ArchMenu, PassageList, PassageReader, Passages
-from .duamenu import DuaMenu, SAYINGS, SAYINGS_ACROSS
+from .duamenu import DuaMenu, SAYINGS, SAYINGS_ACROSS, CHILDREN_PAGE_2
 from .light_letters import Screen as LightLettersScreen
 from .star_rally import Screen as StarRallyScreen
 from .touchscroll import DRAG, TouchScrolling
@@ -2384,6 +2385,7 @@ class MainWindow(QtWidgets.QWidget):
                  getattr(self, "prayer_mosque", None)]
         found += [menu.mosque for menu in getattr(self, "arch_menus", {}).values()]
         found.append(self.rooms.room)
+        found.append(self.rooms.study)
         return [s for s in found if s is not None and hasattr(s, "flutter")]
 
     @property
@@ -4284,6 +4286,12 @@ class MainWindow(QtWidgets.QWidget):
             self.hadith_menu.deleteLater()
             self.hadith_menu = None
 
+        # THE STUDY (3.39) is what the Hadith tile opens. The drawn headings and the board above
+        # are what a mat that cannot draw it opens instead.
+        study = self.rooms.build_study()
+        if study is not None:
+            stack.addWidget(study)
+
         # THE SIX KALIMA ARE CHOSEN OFF ONE PICTURE since 2.87, not off the mosque's six arches.
         # Harry, 12 December 2026: "I want to remove the main 6 kalima page with the 6 doors and
         # instead replace it with the image supplied in the zip ... I want each tile to be
@@ -4381,6 +4389,8 @@ class MainWindow(QtWidgets.QWidget):
         else:
             self.children_menu.deleteLater()
             self.children_menu = None
+
+        self.build_the_second_page(stack)
 
         # Knowledge: one tile, Wu'du, on a sheet drawn for eighteen. It is the way back to
         # the wu'du steps now that the children's menu is eleven games and has no Wu'du on it
@@ -4590,6 +4600,8 @@ class MainWindow(QtWidgets.QWidget):
                 and self.section_lists["duas"].passages.items):
             self.open_the_kinds_of_dua()
             return
+        if which == "hadith" and self.rooms.enter_the_study():
+            return
         if (which == "hadith" and getattr(self, "hadith_menu", None) is not None
                 and self.section_lists["hadith"].passages.items):
             self.open_the_kinds_of_saying()
@@ -4598,6 +4610,7 @@ class MainWindow(QtWidgets.QWidget):
             self.open_the_knowledge_menu()
             return
         if which == "children" and getattr(self, "children_menu", None) is not None:
+            self.children_page = 0          # the Children tile starts at the beginning
             self.open_the_children_menu()
             return
         if which in self.section_lists and self.section_lists[which].passages.items:
@@ -4872,8 +4885,41 @@ class MainWindow(QtWidgets.QWidget):
         """
         if self.side is not None and getattr(self.side, "showing_game", False):
             self.side.show_idle()
-        self.corner_screen.setCurrentWidget(self.children_menu)
+        pages = self.children_pages or [self.children_menu]
+        self.corner_screen.setCurrentWidget(pages[self.children_page % len(pages)])
         self.stack.setCurrentWidget(self.corner_page)
+
+    def build_the_second_page(self, stack) -> None:
+        """Page 2 of the children's menu (3.39): eight more boxes, for what comes next.
+
+        Harry, 25 December 2026: "i want to potentially add more topics but dont want to crowd
+        with more icons". Without its drawing there is one page and no arrows, as before."""
+        self.children_pages = [self.children_menu] if self.children_menu is not None else []
+        self.children_page = 0
+        self.page_arrows: list = []
+        if self.children_menu is None or self.children_menu.sheet is None:
+            return
+        second = DuaMenu(self, names=CHILDREN_PAGE_2, folder="children-2", across=4)
+        if not second.ready or second.sheet is None:
+            second.deleteLater()
+            return
+        second.chose.connect(self.open_from_the_children_menu)
+        stack.addWidget(second)
+        self.children_pages.append(second)
+        folder = self.assets / "children" / "pager"
+        for menu in self.children_pages:
+            for which, by in (("prev", -1), ("next", 1)):
+                arrow = Arrow(menu, which, folder)
+                arrow.clicked.connect(lambda _=False, b=by: self.turn_the_children_menu(b))
+                self.page_arrows.append(arrow)
+
+    def turn_the_children_menu(self, by: int) -> None:
+        """< and >. Two pages go round, so either arrow leads to the other one."""
+        if self.playing or self.asleep:
+            return
+        self.stir()
+        self.children_page = (self.children_page + by) % len(self.children_pages)
+        self.open_the_children_menu()
 
     def open_from_the_children_menu(self, which: str) -> None:
         """A tile on the children's own menu. Only the games that can be played have tiles at
@@ -5444,8 +5490,9 @@ class MainWindow(QtWidgets.QWidget):
             return
         now = datetime.now()
         times = self.prayer_times(now)
-        if self.rooms.room is not None:
-            self.rooms.room.set_sky(*day_fraction(now, times))
+        for screen in (self.rooms.room, self.rooms.study):
+            if screen is not None:
+                screen.set_sky(*day_fraction(now, times))
         self.mosque.set_time(now.strftime("%H:%M"))
         self.mosque.set_lit(current_prayer(now, times))
         self.mosque.set_sky(*day_fraction(now, times))
@@ -5624,7 +5671,10 @@ class MainWindow(QtWidgets.QWidget):
             self.slide.follow_theme()
         if self.side is not None:
             self.side.follow_theme()
-        self.rooms.follow_theme()      # the 7" panels of the halls and the Qur'an room
+        self.rooms.follow_theme()      # the 7" panels of the halls, the Qur'an room and the study
+        for arrow in getattr(self, "page_arrows", []):
+            if not sip_deleted(arrow):
+                arrow.follow_theme()
         # The map pin, which is a picture rather than anything the sheet can reach. See
         # make_banner: it is lapis now, and lapis differs between the light strip and the dark
         # one, so the theme changing means the pin has to be drawn again.
@@ -6897,7 +6947,14 @@ class MainWindow(QtWidgets.QWidget):
         if action == NEXT and self.ending:
             self.end_box.accept()
             return
+        # THE WU'DU GUIDE TAKES THE MIDDLE BUTTON: on to the next step (3.39).
+        guide = self.walks.get("wuduguide")
+        if guide is not None and guide.is_open:
+            guide.ring(action)
+            return
         if action == NEXT and not self.playing and self.rooms.ring_in_the_room():
+            return
+        if not self.playing and self.rooms.ring_in_the_study(action):
             return
         if not self.playing:
             # THE RADIO SCREEN FIRST, and as a touch rather than a pause -- see middle().

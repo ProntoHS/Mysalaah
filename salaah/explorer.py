@@ -1,4 +1,4 @@
-"""The nine 3D games: Mosque Explorer (3.34); Umrah Explorer, Hajj Explorer and Build upon Five
+"""The nine 3D games, and since 3.39 the Wu'du Guide: Mosque Explorer (3.34); Umrah Explorer, Hajj Explorer and Build upon Five
 (3.35); Time Keeper and the Bridge of Salaah (3.36); Living Jigsaws, Light to the Ka'bah and the
 Walk to the Mosque (3.37).
 
@@ -17,6 +17,7 @@ import sys
 from datetime import datetime, timedelta
 
 from . import theme
+from .buttons import BACK, NEXT
 from .qt import API, QtCore, QtWidgets
 from .render import Fonts
 
@@ -133,6 +134,12 @@ class Explorer(QtCore.QObject):
         """The menu it was opened from, to go back to."""
         return self.win.knowledge_menu
 
+    def arabic_face(self, pack, family: str) -> None:
+        pack.view.ARABIC_FONT = pack.side.ARABIC_FONT = family
+
+    def _loudness(self) -> None:
+        self.game.sound.set_volume(self.level())
+
     # ---- open and shut ----
     def open(self) -> None:
         if self.is_open:
@@ -140,8 +147,7 @@ class Explorer(QtCore.QObject):
         win = self.win
         pack = load(self.PACKAGE)
         lang = self.words_language()
-        arabic = Fonts.arabic(win.settings.arabic_font)
-        pack.view.ARABIC_FONT = pack.side.ARABIC_FONT = arabic
+        self.arabic_face(pack, Fonts.arabic(win.settings.arabic_font))
         font = self.face(pack, lang)
         if self.game is not None and self.game.view.failed:
             self.game.deleteLater()
@@ -151,7 +157,7 @@ class Explorer(QtCore.QObject):
         else:
             self.game.set_look(lang, theme.mode(), font)
             self._again(self.game)
-        self.game.sound.set_volume(self.level())
+        self._loudness()
         self.is_open = True
         # Nothing else is heard or animated while it is up.
         win.quieten()
@@ -406,8 +412,56 @@ class Walk(KaabaLight):
             inside.back_to = self.menu()
 
 
+class Guide(BuildUponFive):
+    """The Wu'du Guide (3.39), on the second page of the children's menu. It keeps no progress, and
+    offers two of its three ways: "At the basin" is left out, because it asks for the mat to be
+    running beside somebody washing (Harry, 25 December 2026: "leave out at the basin")."""
+    PACKAGE, GAME, KEPT, NAME = "wudu_guide", "WuduGuide", "", "wu'du guide"
+    WAYS = ("learn", "own")
+
+    def arabic_face(self, pack, family: str) -> None:
+        self.family = family            # given to the guide when it is made
+
+    def _make(self, pack, lang: str, font: str):
+        self.made_with = self.family
+        content = self.win.assets / "content" / "topics" / "wudu.json"
+        game = getattr(pack, self.GAME)(lang, theme.mode(), font, self.family,
+                                        content=str(content), parent=self)
+        game.view.ways = self.WAYS
+        game.closed.connect(self._closed)
+        game.view.broke.connect(self._broke)
+        game.goToPrayer.connect(self.win.go_to_prayers)
+        return game
+
+    def _again(self, game) -> None:
+        pass
+
+    def _loudness(self) -> None:
+        # On or off, for its sounds are played beside the app: see Explorer.level.
+        self.game.sound.on = self.level() > 0
+
+    def open(self) -> None:
+        # The Arabic face is given when the guide is made, so a new one means a new guide.
+        if (self.game is not None and not self.is_open
+                and self.made_with != Fonts.arabic(self.win.settings.arabic_font)):
+            self.game.deleteLater()
+            self.game = None
+        super().open()
+
+    def ring(self, action: str) -> None:
+        if action == NEXT:
+            self.game.next()
+        elif action == BACK:
+            self.game.back()
+
+    def menu(self):
+        pages = self.win.children_pages
+        return pages[-1] if pages else self.win.children_menu
+
+
 #: The tile that opens each, by the name the menu gives it. "pillars" is the box the old Five
 #: Pillars game had on the children's menu.
 BY_TILE = {"explorer": Explorer, "umrahexplorer": Umrah, "hajjexplorer": Hajj, "pillars": BuildUponFive,
            "timekeeper": TimeKeeper, "bridge": Bridge,
-           "jigsaw": Jigsaws, "qiblaquest": KaabaLight, "mosque": Walk}
+           "jigsaw": Jigsaws, "qiblaquest": KaabaLight, "mosque": Walk,
+           "wuduguide": Guide}

@@ -2,6 +2,7 @@
 import math
 import random
 import io
+import gc
 import json
 import os
 import shutil
@@ -16771,6 +16772,10 @@ class WorldScreenTest(unittest.TestCase):
                 w.open_corner("world")
                 settle()
                 shut(w)
+            # A closed window's own widgets wait for Python to collect them, which it does when
+            # it chooses (seen at 3.39: the count went up and down with it). Waiting is not a
+            # leak, so it is made to collect before anything is counted.
+            gc.collect()
             settle()
             return len(QtWidgets.QApplication.topLevelWidgets())
 
@@ -35575,3 +35580,312 @@ class TheSalaahPagesAndTheQuranRoomOf338Test(unittest.TestCase):
                 mock.patch.object(w.rooms.panel, "follow_theme") as panel:
             w.set_theme("dark")
             self.assertTrue(parts.called and panel.called)
+
+
+# ---- 3.39: page 2 of the children's menu, the Wu'du Guide and the hadith study ----
+from pack_wudu import (Skins as TheWuduSkinsTest, Order as TheWuduOrderTest,                  # noqa: E402
+                       Words as TheWuduWordsTest, Screens as TheWuduScreensTest)
+from pack_study import (Words as TheStudyWordsTest, Taps as TheStudyTapsTest,                 # noqa: E402
+                        Side as TheStudySideTest, NeverStuck as TheStudyNeverStuckTest,
+                        Pictures as TheStudyPicturesTest, Moving as TheStudyMovingTest)
+from salaah.buttons import BACK as BACK_339, NEXT as NEXT_339                                 # noqa: E402
+from salaah.hadith_study import HadithStudy as _Study, Panel as _StudyPanel                   # noqa: E402
+from salaah.wudu_guide import WuduGuide as _Wudu                                              # noqa: E402
+from salaah.duamenu import DuaMenu as _Menu                                                  # noqa: E402
+
+
+class PageTwoAndTheStudyOf339Test(unittest.TestCase):
+    """3.39: how the two new packs and the second page are joined to the app. There are no
+    graphics here: the study is told it can draw, and the guide is never really opened."""
+
+    def window(self, drawn=True, **settings):
+        if drawn:
+            for name, value in (("ready", property(lambda _s: True)), ("prepare", lambda _s: False)):
+                patch = mock.patch.object(_Study, name, value)
+                patch.start()
+                self.addCleanup(patch.stop)
+
+        def opened(guide, *_a, **_k):
+            guide.is_open = True
+
+        def closed(guide):
+            if guide.is_open:
+                guide.is_open = False
+                guide.closed.emit()
+
+        for name, value in (("open", opened), ("close", closed)):
+            patch = mock.patch.object(_Wudu, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": "light", "recitation": False, "place": "Bury",
+                                   **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1200)
+        w.show()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def children(self, w):
+        w.open_corner("children")
+        settle()
+
+    def arrow(self, w, page, which):
+        return next(a for a in w.page_arrows
+                    if a.menu is w.children_pages[page] and a.which == which)
+
+    def guide(self, w):
+        self.children(w)
+        self.arrow(w, 0, "next").click()
+        w.open_from_the_children_menu("wuduguide")
+        settle()
+        return w.walks["wuduguide"]
+
+    # -- the two pages --
+
+    def test_the_arrows_go_to_the_other_page_and_round(self):
+        w = self.window()
+        self.children(w)
+        first, second = w.children_pages
+        self.assertIs(first, w.children_menu)
+        self.assertIs(first, w.corner_screen.currentWidget())
+        for page, which, there in ((0, "next", second), (1, "next", first),
+                                   (0, "prev", second), (1, "prev", first)):
+            with self.subTest(page=page, which=which):
+                self.arrow(w, page, which).click()
+                self.assertIs(there, w.corner_screen.currentWidget())
+
+    def test_the_children_tile_starts_at_the_first_page(self):
+        w = self.window()
+        self.children(w)
+        self.arrow(w, 0, "next").click()
+        w.go_home()
+        self.children(w)
+        self.assertIs(w.children_menu, w.corner_screen.currentWidget())
+
+    def test_page_two_holds_the_guide_and_seven_empty_boxes(self):
+        w = self.window()
+        second = w.children_pages[1]
+        self.assertEqual(["wuduguide"], [t.name for t in second.tiles])
+        layout = json.loads((ASSETS / "children-2" / "menu.json").read_text(encoding="utf-8"))
+        self.assertEqual(7, len(layout["spare"]))
+        for suffix in ("", "-black", "-mono", "-mono-white"):
+            for name in ("wuduguide", *layout["spare"]):
+                self.assertTrue((ASSETS / "children-2" / "tiles" / f"{name}{suffix}.webp").is_file(),
+                                name + suffix)
+
+    def test_without_the_second_drawing_there_are_no_arrows(self):
+        real = _Menu.ready
+        with mock.patch.object(_Menu, "ready", property(
+                lambda s: s.folder != "children-2" and real.fget(s))):
+            w = self.window()
+        self.assertEqual([w.children_menu], w.children_pages)
+        self.assertEqual([], w.page_arrows)
+        self.children(w)
+        self.assertIs(w.children_menu, w.corner_screen.currentWidget())
+
+    def test_the_arrows_are_in_the_themes_colours(self):
+        w = self.window()
+        arrow = self.arrow(w, 0, "next")
+        for mode, suffix in (("colour", ""), ("light", "-mono"), ("dark", "-mono-white")):
+            with self.subTest(mode):
+                w.set_theme(mode)
+                arrow = self.arrow(w, 0, "next")
+                self.assertEqual(f"page-next{suffix}.webp", arrow.file().name)
+                self.assertTrue(arrow.file().is_file())
+
+    def test_an_arrow_moves_only_while_it_is_seen(self):
+        w = self.window()
+        self.children(w)
+        here, there = self.arrow(w, 0, "next"), self.arrow(w, 1, "next")
+        running = QtGui.QMovie.MovieState.Running
+        self.assertEqual(running, here.movie.state())
+        here.click()
+        settle()
+        self.assertNotEqual(running, here.movie.state())
+        self.assertEqual(running, there.movie.state())
+
+    def test_the_arrows_sit_at_the_two_ends_half_way_down(self):
+        w = self.window()
+        self.children(w)
+        left, right = self.arrow(w, 0, "prev"), self.arrow(w, 0, "next")
+        menu = w.children_menu
+        self.assertLess(left.geometry().center().x(), menu.width() * 0.08)
+        self.assertGreater(right.geometry().center().x(), menu.width() * 0.92)
+        for a in (left, right):
+            self.assertLess(abs(a.geometry().center().y() - menu.height() / 2), menu.height() * 0.08)
+            self.assertTrue(menu.rect().contains(a.geometry()))
+
+    # -- the Wu'du Guide --
+
+    def test_the_tile_opens_the_guide_and_closing_comes_back_to_page_two(self):
+        w = self.window()
+        guide = self.guide(w)
+        self.assertTrue(guide.is_open)
+        w.close_the_explorer()
+        settle()
+        self.assertFalse(guide.is_open)
+        self.assertIs(w.children_pages[1], w.corner_screen.currentWidget())
+
+    def test_at_the_basin_is_left_out_of_both_screens(self):
+        w = self.window()
+        game = self.guide(w).game
+        view = game.view
+        view.resize(1920, 1200)
+        spots = dict(view.spots())
+        self.assertIn("learn", spots)
+        self.assertIn("own", spots)
+        self.assertNotIn("basin", spots)
+        # the two that are left sit either side of the middle
+        self.assertAlmostEqual(view.width() / 2,
+                               (spots["learn"].left() + spots["own"].right()) / 2, delta=1)
+        game.side.resize(600, 1024)
+        game.side.grab()
+        named = [name for _rect, name in game.side.spots]
+        self.assertEqual(["learn", "own"], named)
+
+    def test_the_ring_is_the_guides_next_and_back(self):
+        w = self.window()
+        guide = self.guide(w)
+        with mock.patch.object(guide.game, "next") as on, \
+                mock.patch.object(guide.game, "back") as back:
+            w.on_button(NEXT_339)
+            self.assertEqual((1, 0), (on.call_count, back.call_count))
+            w.on_button(BACK_339)
+            self.assertEqual((1, 1), (on.call_count, back.call_count))
+        self.assertTrue(guide.is_open)
+
+    def test_the_guide_is_heard_only_with_recitation_on(self):
+        for on in (True, False):
+            with self.subTest(on):
+                w = self.window(recitation=on)
+                self.assertIs(on, self.guide(w).game.sound.on)
+
+    def test_go_to_prayer_goes_to_prayer(self):
+        w = self.window()
+        with mock.patch.object(MainWindow, "go_to_prayers") as go:
+            game = self.guide(w).game
+            game.goToPrayer.emit()
+            self.assertTrue(go.called)
+
+    def test_an_urdu_mat_reads_the_guide_in_urdu_letters_that_join(self):
+        w = self.window(lang="ur")
+        guide = self.guide(w)
+        self.assertEqual("ur", guide.game.lang)
+        self.assertEqual(Fonts.arabic("noto"), guide.game.side.face)
+
+    def test_an_arabic_mat_reads_the_guide_and_the_study_in_english(self):
+        w = self.window(lang="ar")
+        self.assertEqual("en", self.guide(w).game.lang)
+        self.assertEqual("en", w.rooms.study.lang)
+
+    # -- the hadith study --
+
+    def hadith(self, w):
+        w.open_corner("hadith")
+        settle()
+
+    def test_the_hadith_tile_opens_the_study_and_its_panel(self):
+        w = self.window()
+        self.hadith(w)
+        self.assertIs(w.rooms.study, w.corner_screen.currentWidget())
+        self.assertIsInstance(w.side.stack.currentWidget(), _StudyPanel)
+        w.go_home()
+        settle()
+        self.assertNotIsInstance(w.side.stack.currentWidget(), _StudyPanel)
+        # and it goes when the study does, however the study is left
+        self.hadith(w)
+        w.corner_screen.setCurrentWidget(w.knowledge_menu)
+        settle()
+        self.assertNotIsInstance(w.side.stack.currentWidget(), _StudyPanel)
+
+    def test_where_it_cannot_be_drawn_the_drawn_headings_open(self):
+        with mock.patch.object(_Study, "ready", property(lambda _s: False)):
+            w = self.window(drawn=False)
+            self.hadith(w)
+            self.assertIs(w.hadith_menu, w.corner_screen.currentWidget())
+            self.assertNotIsInstance(w.side.stack.currentWidget(), _StudyPanel)
+
+    def test_the_one_under_the_lamp_is_still_there_after_a_restart(self):
+        w = self.window()
+        key = next(iter(w.rooms.study.sayings.items))
+        with mock.patch.object(w, "persist") as saved:
+            w.rooms.study.keep(key)
+            self.assertTrue(saved.called)
+        self.assertEqual(key, w.settings.hadith_kept)
+        again = self.window(hadith_kept=key)
+        self.assertEqual(key, again.rooms.study.kept)
+        again.rooms.study.keep(None)
+        self.assertEqual("", again.settings.hadith_kept)
+
+    def test_the_ring_reads_on_and_puts_back(self):
+        w = self.window()
+        self.hadith(w)
+        study = w.rooms.study
+        key = next(iter(study.sayings.items))
+        study.key = key
+        with mock.patch.object(study, "next", return_value=True) as on, \
+                mock.patch.object(study, "before", return_value=True) as before, \
+                mock.patch.object(study, "go_back") as back:
+            w.on_button(NEXT_339)
+            w.on_button(BACK_339)
+            self.assertEqual((1, 1, 0), (on.call_count, before.call_count, back.call_count))
+            on.return_value = False                 # the last sheet: put it back
+            w.on_button(NEXT_339)
+            self.assertEqual(1, back.call_count)
+
+    def test_the_ring_leaves_from_the_cabinet(self):
+        w = self.window()
+        self.hadith(w)
+        w.on_button(NEXT_339)
+        settle()
+        self.assertIsNot(w.corner_page, w.stack.currentWidget())
+
+    def test_the_headings_are_the_apps_own_names(self):
+        w = self.window(lang="ur")
+        self.assertEqual(w.pack.t("saying.health", w.english), w.rooms.study.name("health"))
+
+    def test_the_study_follows_the_theme_and_the_arabic_face(self):
+        w = self.window()
+        self.hadith(w)
+        with mock.patch.object(w.rooms.study, "follow_theme") as screen, \
+                mock.patch.object(w.rooms.study_panel, "follow_theme") as panel:
+            w.set_theme("dark")
+            self.assertTrue(screen.called and panel.called)
+        w.rooms.set_arabic("Another Face")
+        self.assertEqual("Another Face", w.rooms.study.arabic)
+
+    def test_a_change_of_language_leaves_one_study(self):
+        w = self.window()
+        self.hadith(w)
+        w.go_home()
+        w.rebuild()
+        settle()
+        self.hadith(w)
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        panels = [w.side.stack.widget(i) for i in range(w.side.stack.count())]
+        self.assertEqual([w.rooms.study_panel],
+                         [p for p in panels if isinstance(p, _StudyPanel)])
+        self.assertEqual(2, len(w.children_pages))
+        self.assertEqual(4, len(w.page_arrows))
+
+    # -- the words --
+
+    def test_every_word_is_in_every_language_but_arabic(self):
+        for pack, leave in (("wudu-guide", {"names", "texts", "is_fardh", "end_ar"}),
+                            ("hadith-study", {"names"})):
+            strings = ASSETS / pack / "strings"
+            english = json.loads((strings / "en.json").read_text(encoding="utf-8"))
+            self.assertFalse((strings / "ar.json").exists())
+            for lang in ("ur", "es", "fr", "pt", "ru", "hi", "bn", "zh"):
+                with self.subTest(pack=pack, lang=lang):
+                    theirs = json.loads((strings / f"{lang}.json").read_text(encoding="utf-8"))
+                    self.assertEqual(set(english) - leave, set(theirs) - leave)
+                    for key, value in english.items():
+                        if key in leave or not isinstance(value, str):
+                            continue
+                        self.assertEqual(sorted(re.findall(r"{\w+}", value)),
+                                         sorted(re.findall(r"{\w+}", theirs[key])), key)
+                    if "titles" in english:
+                        self.assertEqual(set(english["titles"]), set(theirs["titles"]))
