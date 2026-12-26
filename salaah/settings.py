@@ -29,6 +29,11 @@ class Settings:
     #: this app -- so today this records a decision and creates or removes a file, and the
     #: heartbeat that will honour it is a later release.
     on_the_map: bool = False
+    #: 3.41. Mosques near you: our mosque and the Jumu'ah time typed in at home.
+    local_mosques: dict = field(default_factory=dict)
+    #: 3.41. The World: the places the family keeps. It says where relatives live, so it stays
+    #: on this mat and is never sent anywhere.
+    our_world: dict = field(default_factory=dict)
     figure: str = "boy"  # whose posture pictures to show: a set in assets/postures
     #: "light", "dark" or "colour". Auto -- dark from Maghrib to sunrise -- went at 2.45 at
     #: Harry's asking, and theme.resolve_auto turns a mat that still says it into whichever of

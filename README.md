@@ -896,6 +896,16 @@ The PIN is asked before Wi-Fi, Location, Update, the map switch and Online play.
 empty file called `salaah-forget-pin.txt` on the SD card's boot partition, beside where `salaah-wifi.txt`
 goes, and start the mat. The PIN is cleared and online play is turned off.
 
+## Mosques near you, and the World (3.41)
+
+The Local tile opens **Mosques near you** (`salaah/local_mosques/`, its words and list in `assets/local-mosques/`)
+and the World tile opens the new globe (`salaah/our_world/`, `assets/our-world/`). The globe needs OpenGL ES; where
+there is none the old globe is used. A starred mosque, the time it was given and the family's places are kept in
+settings (`local_mosques`, `our_world`), behind the grown-ups' PIN where one is set. An Arabic mat shows both in English.
+
+**Before selling:** the mosque directory belongs to Mehmood Naqshbandi (MuslimsInBritain.org) and needs his
+permission for commercial use.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

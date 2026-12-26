@@ -2346,15 +2346,6 @@ class TheEditsOf326Test(unittest.TestCase):
 
     LANGS = ("en", "fr", "es", "pt", "ru", "ur", "hi", "bn", "zh")
 
-    def test_the_eid_adha_page_is_still_a_holding_page(self):
-        for name in ("eidadha",):     # Eid al-Fitr got its ten pages at 3.31
-            data = json.loads((ASSETS / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))
-            with self.subTest(name):
-                self.assertEqual(1, len(data["items"]))
-                for part in (data["title"], data["note"], data["items"][0]["head"], data["items"][0]["body"]):
-                    self.assertEqual(set(self.LANGS), set(part))
-                self.assertEqual("Coming soon", data["items"][0]["head"]["en"])
-
     def test_the_eid_tiles_are_in_the_menu_and_drawn_in_every_set(self):
         from PIL import Image
         from salaah.topics import ORDER
@@ -2522,6 +2513,57 @@ class TheEidAlFitrPagesOf331Test(unittest.TestCase):
     def test_the_sources_page_counts_eid_among_the_explanations(self):
         self.assertIn("Eid al-Fitr", (ASSETS / "content" / "sources.json").read_text(encoding="utf-8"))
 
+
+
+class TheEidAlAdhaPagesAndTheWordsOf341Test(unittest.TestCase):
+    """3.41. Ten Eid al-Adha pages, Mosques near you and the World."""
+
+    LANGS = "en fr es pt ru ur hi bn zh".split()
+
+    def data(self):
+        return json.loads((ASSETS / "content" / "topics" / "eidadha.json").read_text(encoding="utf-8"))
+
+    def test_ten_pages_with_sources_in_nine_languages(self):
+        data = self.data()
+        self.assertEqual(10, len(data["items"]))
+        for i, item in enumerate(data["items"]):
+            with self.subTest(i):
+                self.assertTrue(item["ref"])
+                for key in ("head", "body"):
+                    self.assertEqual(set(self.LANGS), set(item[key]))
+                    self.assertTrue(all(item[key].values()))
+                    for lang in self.LANGS[1:]:
+                        self.assertNotEqual(item[key]["en"], item[key][lang], lang)
+
+    def test_ten_films_and_the_kaaba_is_black(self):
+        from PIL import Image
+        films = sorted((ASSETS / "content" / "topics" / "eidadha" / "films").glob("*.webp"))
+        self.assertEqual([f"{n:02d}.webp" for n in range(1, 11)], [f.name for f in films])
+        for path in films:
+            with self.subTest(path.name):
+                with Image.open(path) as im:
+                    self.assertEqual(((1280, 580), 72), (im.size, im.n_frames))
+        with Image.open(films[9]) as im:
+            r, g, b = im.convert("RGB").getpixel((560, 320))     # the covering, left face
+        self.assertLess(max(r, g, b), 70, (r, g, b))
+
+    def test_the_words_of_the_two_pages_are_in_every_language_but_arabic(self):
+        for folder in ("local-mosques", "our-world"):
+            strings = ASSETS / folder / "strings"
+            self.assertEqual(sorted(f"{lang}.json" for lang in self.LANGS),
+                             sorted(f.name for f in strings.glob("*.json")))
+            english = json.loads((strings / "en.json").read_text(encoding="utf-8"))
+            for lang in self.LANGS[1:]:
+                theirs = json.loads((strings / f"{lang}.json").read_text(encoding="utf-8"))
+                with self.subTest(folder=folder, lang=lang):
+                    self.assertEqual(set(english), set(theirs))
+                    for key, value in english.items():
+                        self.assertEqual(type(value), type(theirs[key]), key)
+                        if isinstance(value, str):
+                            self.assertEqual(sorted(re.findall(r"{\w+}", value)),
+                                             sorted(re.findall(r"{\w+}", theirs[key])), key)
+                        else:
+                            self.assertEqual(len(value), len(theirs[key]), key)
 
 
 if __name__ == "__main__":
@@ -5984,11 +6026,20 @@ class TheMatHasNoNameUntilSomebodySaysYesTest(unittest.TestCase):
         found = {}
         for py in sorted(code.rglob("*.py")):
             for host in re.findall(r"https?://([A-Za-z0-9.-]+)", py.read_text(encoding="utf-8")):
+                #: 3.41: the directions code on Mosques near you. The mat only DRAWS it, as a QR
+                #: code; a phone that scans it asks Google the way to that mosque. Allowed in
+                #: that one file, and the check below holds the folder to having no way out.
+                if host == "www.google.com" and py.relative_to(code).as_posix() == "local_mosques/places.py":
+                    continue
                 if host not in allowed:
                     found.setdefault(py.name, set()).add(host)
         self.assertEqual({}, found,
                          "the app has learnt a new address -- if this is the map's service, "
                          "the note under the switch must stop saying nothing is sent")
+        for folder in ("local_mosques", "our_world"):
+            for py in (code / folder).glob("*.py"):
+                self.assertIsNone(re.search(r"\b(urllib|urlopen|socket|requests|QtNetwork|QDesktopServices|webbrowser|subprocess)\b",
+                                            py.read_text(encoding="utf-8")), f"{folder}/{py.name}")
 
 
 class NothingLeavesTheMatUnlessSomebodySaidYesTest(unittest.TestCase):

@@ -42,7 +42,6 @@ from .star_rally import Screen as StarRallyScreen
 from .touchscroll import DRAG, TouchScrolling
 from .topics import ORDER, PROPHETS, TOPICS, KalimaPicture, TopicScreen, banner_title
 from .radio import RadioScreen, Stations
-from .local import LocalScreen, Nearby
 from .duaboard import DuaBoard
 from .recite import Store, WordTimes
 from .call import Adhan, CallBox
@@ -4479,20 +4478,20 @@ class MainWindow(QtWidgets.QWidget):
         self.radio_screen.wifi.connect(self.open_wifi)
         stack.addWidget(self.radio_screen)
 
-        # Local: the mosques near this mat. Only ones somebody has ticked by hand are drawn,
-        # so on a mat whose file has not been gone through this is an empty screen saying so --
-        # which is the same thing the tile did before the section existed, and is true.
-        self.nearby = Nearby(self.assets / "content")
-        self.local_screen = LocalScreen(self, self.nearby)
-        stack.addWidget(self.local_screen)
+        # Local and the World (3.41): a picture map of the mosques near this mat, and a globe
+        # that turns under a finger.
+        self.rooms.build_outdoors()
+        for new in (self.rooms.near, self.rooms.world):
+            if new is not None:
+                stack.addWidget(new)
 
         self.corner_soon = self.page_soon()
         stack.addWidget(self.corner_soon)
 
-        # The world. Built here rather than when it is first touched, because it holds a film
-        # and the first frame of a 72-frame animation is not something to go looking for while
-        # somebody is watching an empty screen.
-        self.world_screen = self.page_world()
+        # The turning globe of before, only where the new one cannot be drawn. Built here rather
+        # than when it is first touched, because it holds a film.
+        self.world_page = None
+        self.world_screen = None if self.rooms.world is not None else self.page_world()
         if self.world_screen is not None:
             stack.addWidget(self.world_page)
         return stack
@@ -4646,15 +4645,12 @@ class MainWindow(QtWidgets.QWidget):
         if which in self.section_lists and self.section_lists[which].passages.items:
             self.open_section(which)
             return
+        if which == "world" and self.rooms.enter_world():
+            return
         if which == "world" and getattr(self, "world_screen", None) is not None:
             self.open_world()
             return
-        # Local always opens, full or empty, for the reason the radio does: the screen says
-        # which it is, and a tile that does nothing when pressed says nothing at all.
-        if which == "local" and getattr(self, "local_screen", None) is not None:
-            self.local_screen.retell()
-            self.corner_screen.setCurrentWidget(self.local_screen)
-            self.stack.setCurrentWidget(self.corner_page)
+        if which == "local" and self.rooms.enter_near():
             return
         if which == "radio" and getattr(self, "radio_screen", None) is not None:
             # Always opens, with or without a connection: the screen says what is wrong and
@@ -4723,6 +4719,7 @@ class MainWindow(QtWidgets.QWidget):
         rooms = getattr(self, "rooms", None)
         if rooms is not None:
             rooms.hush_the_house()
+            rooms.hush_the_world()
 
     def boards(self) -> list:
         """The two-column screens: the du'as' and the sayings'. Both can be reading aloud."""
@@ -4865,6 +4862,7 @@ class MainWindow(QtWidgets.QWidget):
         """A 3D game draws over everything, so whatever wants the screen closes it first.
         So do the walk into the mosque and the Qur'an room's movement (3.38)."""
         self.rooms.stop_moving()
+        self.rooms.hush_the_world()     # the globe turns on a window of its own too (3.41)
         for walk in self.walks.values():
             walk.close()
 
@@ -5526,7 +5524,7 @@ class MainWindow(QtWidgets.QWidget):
             return
         now = datetime.now()
         times = self.prayer_times(now)
-        for screen in (self.rooms.room, self.rooms.study):
+        for screen in (self.rooms.room, self.rooms.study, self.rooms.near):
             if screen is not None:
                 screen.set_sky(*day_fraction(now, times))
         self.rooms.tell_the_house(now, times)
@@ -6995,6 +6993,8 @@ class MainWindow(QtWidgets.QWidget):
         if not self.playing and self.rooms.ring_in_the_study(action):
             return
         if not self.playing and self.rooms.ring_in_the_house(action):
+            return
+        if not self.playing and self.rooms.ring_outdoors(action):
             return
         if not self.playing:
             # THE RADIO SCREEN FIRST, and as a touch rather than a pause -- see middle().

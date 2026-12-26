@@ -9,6 +9,7 @@ WIDGET, so whatever wants the screen stops them first (Rooms.stop_moving).
 """
 from __future__ import annotations
 
+import os
 import sys
 import time
 from datetime import datetime
@@ -21,6 +22,8 @@ from .audio import Span
 from .dua_house import DuaHouse, Panel as HousePanel, Through, load as load_duas
 from .dua_house.places import KINDS
 from .hadith_study import HadithStudy, Panel as StudyPanel, load as load_sayings
+from .local_mosques import LocalMosques, Panel as NearPanel, Places as MosqueList
+from .our_world import OurWorld, Panel as WorldPanel, Towns
 from .qt import QtCore
 from .quran_room import Panel, Places, QuranRoom
 from .render import Fonts
@@ -31,6 +34,14 @@ DIVISIONS = ("madinah", "indopak")
 
 #: How often the place is written down again while a page is just being looked at, in ms.
 LOOK_EVERY = 5000
+
+
+def own_timezone() -> str:
+    """The name of the clock this mat is set to, for the World; "" where it has none."""
+    try:
+        return os.path.realpath("/etc/localtime").split("zoneinfo/", 1)[1]
+    except (IndexError, OSError):
+        return ""
 
 
 def door_theme() -> str:
@@ -51,6 +62,10 @@ class Rooms(QtCore.QObject):
         self.study_panel = None
         self.house = None            # the house of du'as (3.40)
         self.house_panel = None
+        self.near = None             # Mosques near you (3.41)
+        self.near_panel = None
+        self.world = None            # the World (3.41); None: the turning globe of before
+        self.world_panel = None
         self.places = Places(window.settings.quran_places)
         self.came_from = "list"      # where the reader's Back goes
         self.looking = QtCore.QTimer(self)
@@ -395,6 +410,8 @@ class Rooms(QtCore.QObject):
         """Nothing may sound over the call."""
         if self.house is not None:
             self.house.hush(on)
+        if on:
+            self.hush_the_world()
 
     @property
     def saying_a_dua(self) -> bool:
@@ -419,6 +436,130 @@ class Rooms(QtCore.QObject):
             win.go_home()
         return True
 
+    # ---- Mosques near you, and the World (3.41) ----
+    def build_outdoors(self) -> None:
+        """Both new pages, or None for one that cannot be had: Local then lands on the holding
+        page, and the World is the turning globe it was before."""
+        win = self.win
+        self.hush_the_world()
+        for panel in (self.near_panel, self.world_panel):
+            if panel is not None and win.side is not None:
+                win.side.stack.removeWidget(panel)
+                panel.deleteLater()
+        self.near = self.near_panel = self.world = self.world_panel = None
+        lang = self.words_lang()
+        content = win.assets / "content"
+        try:
+            near = LocalMosques(MosqueList(content / "local" / "places.json"), lang, theme=door_theme,
+                                font=self.face(), ask=self._ask_first)
+            near.restore(win.settings.local_mosques)
+            near.changed.connect(self._keep_our_mosque)
+            near.left.connect(win.go_home)
+            self.near = near
+        except (OSError, ValueError, KeyError, TypeError) as why:
+            print(f"mosques near you: {why!r}; not shown", file=sys.stderr)
+        try:
+            world = OurWorld(Towns(content / "cities.json"), lang, theme=door_theme,
+                             font=self.face(), shadow=self._shadow(), ask=self._ask_first)
+            if world.ready and world.towns.all:
+                world.restore(win.settings.our_world)
+                world.changed.connect(self._keep_the_family)
+                world.left.connect(win.go_home)
+                self.world = world
+            else:
+                world.deleteLater()
+        except (OSError, ValueError, KeyError, TypeError) as why:
+            print(f"the world: {why!r}; the old globe is used", file=sys.stderr)
+
+    def _shadow(self) -> int:
+        """Whose Asr the World works out: the school chosen in Settings."""
+        return 2 if self.win.settings.school == "hanafi" else 1
+
+    def _ask_first(self, then) -> None:
+        """The grown-ups' PIN, where one has been chosen, before our mosque, its time or a
+        family's place is changed. The globe stands still first: while it turns it is drawn
+        on a window that would lie over the PIN box."""
+        self.hush_the_world()
+        if not self.win.ask_a_grown_up(then):
+            then()
+
+    def _keep_our_mosque(self) -> None:
+        self.win.settings.local_mosques = self.near.state()
+        self.win.persist()
+
+    def _keep_the_family(self) -> None:
+        self.win.settings.our_world = self.world.state()
+        self.win.persist()
+
+    def _turn_to(self, page) -> None:
+        win = self.win
+        win.corner_screen.setCurrentWidget(page)
+        win.stack.setCurrentWidget(win.corner_page)
+        self.sync()
+
+    def enter_near(self) -> bool:
+        """The Local tile."""
+        if self.near is None:
+            return False
+        settings = self.win.settings
+        self.near.set_place(settings.latitude, settings.longitude)
+        now = datetime.now()
+        self.near.set_sky(*day_fraction(now, self.win.prayer_times(now)))
+        self._turn_to(self.near)
+        return True
+
+    def enter_world(self) -> bool:
+        """The World tile. False where it cannot be drawn: the old globe opens instead."""
+        if self.world is None:
+            return False
+        settings = self.win.settings
+        self.world.set_shadow(self._shadow())
+        self.world.set_place(settings.latitude, settings.longitude, settings.place,
+                             own_timezone())
+        self.world.set_mats(*self._mats())
+        self._turn_to(self.world)
+        return True
+
+    def _mats(self) -> tuple[int, list]:
+        """How many mats have checked in, and roughly where the others are. Nothing at all
+        unless this mat is on the map itself."""
+        settings = self.win.settings
+        if not settings.on_the_map:
+            return 0, []
+        from . import onthemap
+        here = (onthemap.whole(settings.latitude), onthemap.whole(settings.longitude))
+        others, dropped = [], False
+        for north, east in onthemap.remembered():
+            if not dropped and (north, east) == here:     # this mat's own row, once
+                dropped = True
+                continue
+            others.append((float(north), float(east)))
+        return len(others) + 1, others
+
+    def hush_the_world(self) -> None:
+        """Stand the globe still at once: leaving, the call to prayer, shutting down."""
+        if self.world is not None:
+            self.world.hush()
+
+    def ring_outdoors(self, action: str) -> bool:
+        """The ring on either page. Back goes one step and then leaves. The middle button goes
+        to the next mosque of the five, or sets the globe going round and stops it."""
+        win = self.win
+        for page in (self.near, self.world):
+            if page is None or action not in (NEXT, BACK) or not win.showing(page):
+                continue
+            if action == BACK:
+                if not page.go_back():
+                    win.go_home()
+            elif page is self.world:
+                page.do(("watch",))
+            elif page.shown:
+                keys = [place.key for _, _, place in page.shown]
+                after = keys.index(page.key) + 1 if page.key in keys else 0
+                page.pick(keys[after % len(keys)])
+            return True
+        return False
+
     # ---- which panel the 7" has ----
     def sync(self, _index: int = 0) -> None:
         """Called whenever either stack changes page: the 7" goes with what is on the big one."""
@@ -442,7 +583,17 @@ class Rooms(QtCore.QObject):
         in_hall = (win.prayer_mosque_is_a_hall() and front is win.pick)
         in_quran = self.ready and current is not None and (
             current is self.room or current is win.reader or current is win.surah_list)
-        if self.house is not None and current is self.house:
+        if self.near is not None and current is self.near:
+            if self.near_panel is None:
+                self.near_panel = NearPanel(self.near)
+            if shown is not self.near_panel:
+                side.show_game(self.near_panel)
+        elif self.world is not None and current is self.world:
+            if self.world_panel is None:
+                self.world_panel = WorldPanel(self.world)
+            if shown is not self.world_panel:
+                side.show_game(self.world_panel)
+        elif self.house is not None and current is self.house:
             # Made when first wanted, like the study's.
             if self.house_panel is None:
                 self.house_panel = HousePanel(self.house)
@@ -468,7 +619,8 @@ class Rooms(QtCore.QObject):
             if reading:
                 self.look_at()
         elif shown is not None and shown in (
-                self.parts, self.panel, self.study_panel, self.house_panel):
+                self.parts, self.panel, self.study_panel, self.house_panel,
+                self.near_panel, self.world_panel):
             side.show_idle()
 
     def set_arabic(self, family: str) -> None:
@@ -484,6 +636,7 @@ class Rooms(QtCore.QObject):
 
     def follow_theme(self) -> None:
         for screen in (self.parts, self.panel, self.study, self.study_panel,
-                       self.house, self.house_panel):
+                       self.house, self.house_panel, self.near, self.near_panel,
+                       self.world, self.world_panel):
             if screen is not None:
                 screen.follow_theme()

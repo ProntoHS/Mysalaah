@@ -19497,31 +19497,14 @@ class TwoNewTilesTest(unittest.TestCase):
                 self.assertIs(getattr(w, screen), w.corner_screen.currentWidget())
 
     def test_local_has_a_screen_of_its_own_now(self):
-        """REPLACES test_local_is_the_one_that_does_land_on_nothing_here_yet, which replaced
-        the same test about Learn.
-
-        Learn was the placeholder from 1.89 and went at 2.31, when Harry redrew the sheet in
-        all ten languages. Local took its square, and landed on "nothing here yet" for exactly
-        one release. It has its own screen now.
-
-        The screen opens whether or not there is anything on it, for the reason the radio does:
-        an empty screen that says it is empty tells a child something, and a tile that does
-        nothing when pressed tells them nothing at all. What is ON it is the business of
-        LocalPlacesTest below.
-        """
+        """3.41: the Local tile opens Mosques near you."""
         w = self.window()
         tiles = {t.name: t for t in w.side.corner.tiles}
         self.assertIn("local", tiles)
         self.assertNotIn("learn", tiles, "Learn is still on the sheet")
         w.open_corner("local")
-        self.assertIs(w.local_screen, w.corner_screen.currentWidget())
+        self.assertIs(w.rooms.near, w.corner_screen.currentWidget())
         self.assertIsNot(w.corner_soon, w.corner_screen.currentWidget())
-        # It is NOT named on the page. The plate saying "Local" above a page you reached by
-        # pressing a tile saying Local went at 2.34 -- Harry: "remove the header text 'Local'
-        # in local page, this should move everything else up" -- the same caption-above-what-
-        # you-are-looking-at that left the surah list at 1.93.
-        said = [x.text() for x in w.local_screen.findChildren(QtWidgets.QLabel) if x.text()]
-        self.assertNotIn(w.t("corner.local"), said, "the page is still captioned")
 
     def test_the_two_of_them_are_named_in_every_language_the_mat_speaks(self):
         for lang, pack in full_packs(available_packs(ASSETS)).items():
@@ -19897,284 +19880,7 @@ class TheVolumeControlOnTheStripTest(unittest.TestCase):
 
 
 class LocalPlacesTest(unittest.TestCase):
-    """The Local screen: the mosques near this mat.
-
-    The thing being guarded here is not a layout. It is that a child could read an address off
-    this screen and walk to it. So the tests that matter are the ones about WHICH rows reach
-    the screen -- the tick, the distance, the sect labels -- and they are written against the
-    screen's output rather than against the data it was handed, because the data being right
-    and the screen drawing the right rows are two different claims.
-    """
-
-    SEVEN = [
-        {"name": "Nearest", "street": "1 One Street", "town": "Bury", "postcode": "BL9 1AA",
-         "phone": "0161 111 1111", "lat": 53.5940, "lon": -2.2970, "checked": True},
-        {"name": "Middle", "street": "2 Two Street", "town": "Bury", "postcode": "BL9 2BB",
-         "phone": "", "lat": 53.6100, "lon": -2.3100, "checked": True},
-        # Inside five kilometres, which it was not until 2.35: NEAR came down from 25 to 5
-        # when the country went into the file, and this row sat at 7km and silently stopped
-        # being drawn. Two tests went green by agreeing with each other about two places.
-        {"name": "Furthest", "street": "3 Three Street", "town": "Bury", "postcode": "BL9 3CC",
-         "phone": "0161 333 3333", "lat": 53.6300, "lon": -2.3200, "checked": True},
-    ]
-
-    def window(self, places=None, lang="en"):
-        w = MainWindow(load(ASSETS), available_packs(ASSETS),
-                       Settings(theme="dark", recitation=False, place="Bury", lang=lang,
-                                latitude=53.5933, longitude=-2.2966),
-                       scale=1.0, save_settings=False, aspect=None, side=True)
-        w.resize(1920, 1080)
-        w.show()
-        w.side.resize(600, 1024)
-        w.side.show()
-        w.tick()
-        settle()
-        self.addCleanup(lambda: shut(w))
-        if places is not None:
-            w.nearby.places = [dict(p) for p in places]
-            w.local_screen.retell()
-            settle()
-        return w
-
-    def words_on_screen(self, w):
-        return " \n".join(label.text() for label in
-                          w.local_screen.findChildren(QtWidgets.QLabel))
-
-    def test_a_place_nobody_has_rung_is_drawn_and_the_screen_says_so(self):
-        """REPLACES test_a_place_nobody_has_ticked_is_not_drawn, and the change is the point.
-
-        At 2.32 a row nobody had rung was not drawn at all. That rule held for seven places in
-        Bury. It could not hold for 1,836 -- Harry: "there are thousands of mosques and i wont
-        be ringing every single one" -- and setting the flag on every row to get round it
-        would have made it a field that is always true, which is worse than no field.
-
-        So everything is drawn, and the screen carries the warning instead. The thing being
-        guarded has not changed: nobody may be left thinking these have been checked. What
-        changed is that the screen says so out loud rather than saying it by omission.
-
-        BOTH HALVES ARE CHECKED HERE because either alone is a trap: drawn-without-the-warning
-        is the mat quietly vouching for 1,836 strangers' addresses, and the warning without the
-        places is a screen that frightens and does not help.
-        """
-        from salaah.local import Nearby
-        import json, tempfile, pathlib
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = pathlib.Path(tmp) / "local"
-            folder.mkdir()
-            no_key = {k: v for k, v in self.SEVEN[2].items() if k != "checked"}
-            mixed = [dict(self.SEVEN[0], checked=True),
-                     dict(self.SEVEN[1], name="Not rung", checked=False),
-                     dict(no_key, name="No flag at all")]        # the key is absent entirely
-            (folder / "places.json").write_text(json.dumps({"places": mixed}),
-                                                encoding="utf-8")
-            nearby = Nearby(pathlib.Path(tmp))
-        self.assertEqual(["Nearest", "Not rung", "No flag at all"],
-                         [p["name"] for p in nearby.places],
-                         "a place is being held back for not having been rung")
-
-        w = self.window(mixed)
-        self.assertEqual(3, len(w.local_screen.rows()))
-        self.assertEqual(w.t("local.source"), w.local_screen.where_from.text(),
-                         "the places are drawn with nothing saying nobody checked them")
-
-    def test_the_warning_is_in_the_language_the_mat_speaks(self):
-        """A warning a reader cannot read is decoration.
-
-        This is the one string on this screen, and it is the reason the screen has any words
-        at all -- Local was built wordless on purpose so that a whole section could arrive
-        with nothing unreviewed in nine languages. It was worth breaking that for this.
-        """
-        for lang in sorted(available_packs(ASSETS)):
-            with self.subTest(lang):
-                w = self.window(self.SEVEN, lang=lang)
-                said = w.local_screen.where_from.text()
-                self.assertTrue(said.strip(), f"{lang} has no warning under the list")
-                self.assertIn("UK Mosque Directory", said,
-                              "the warning does not name where the places came from, which is "
-                              "both the useful part and the acknowledgement the source asks for")
-                if lang != "en":
-                    english = "Not checked by us"
-                    self.assertNotIn(english, said, f"{lang} has fallen back to English")
-
-    def test_nothing_listed_means_nothing_to_disclaim(self):
-        """Kendal's nearest mosque is 31km away, so that mat shows an empty screen. A warning
-        under an empty screen warns about nothing, and a reader who meets warnings about
-        nothing learns to skip them."""
-        w = self.window([])
-        self.assertEqual(0, len(w.local_screen.rows()))
-        self.assertEqual("", w.local_screen.where_from.text())
-        self.assertFalse(w.local_screen.where_from.isVisibleTo(w.local_screen))
-
-    @MEASURES_DRAWN_TEXT
-    def test_five_places_do_not_need_scrolling(self):
-        """Harry asked whether the slider could go. It goes by itself: at five cards there is
-        nothing to scroll, so Qt draws no slider. Measured on the real cards rather than
-        assumed, because it depends on the card height, which depends on the type size."""
-        from salaah.local import MOST
-        many = [dict(self.SEVEN[0], name=f"Masjid {n}",
-                     lat=53.5933 + n / 4000, lon=-2.2966) for n in range(MOST + 6)]
-        w = self.window(many)
-        w.open_corner("local")
-        settle()
-        self.assertEqual(MOST, len(w.local_screen.rows()))
-        tall = sum(r.height() for r in w.local_screen.rows())
-        gaps = w.local_screen.column.spacing() * (MOST - 1)
-        edges = (w.local_screen.column.contentsMargins().top()
-                 + w.local_screen.column.contentsMargins().bottom())
-        self.assertLessEqual(tall + gaps + edges, w.local_screen.scroll.viewport().height(),
-                             "the full list does not fit on the page, so it will scroll")
-        self.assertFalse(w.local_screen.scroll.verticalScrollBar().isVisible(),
-                         "there is a slider on a list that fits")
-
-    def test_the_nearest_is_at_the_top(self):
-        """Handed to the screen BACKWARDS on purpose.
-
-        Written the obvious way -- hand it the three in order, check they come out in order --
-        this passed with the sort deleted, because the answer was already sitting in the
-        fixture. A sabotage caught it. The list going in is now the reverse of the list that
-        must come out, so nothing but a real sort can produce it.
-        """
-        w = self.window(list(reversed(self.SEVEN)))
-        drawn = [c.findChildren(QtWidgets.QLabel)[0].text()
-                 for c in w.local_screen.rows()]
-        self.assertEqual(["Nearest", "Middle", "Furthest"], drawn)
-
-    def test_somewhere_far_away_is_not_local(self):
-        """A mat in Bury does not list a mosque in London, however good the file is."""
-        far_off = [dict(self.SEVEN[0], name="London", lat=51.5074, lon=-0.1278)]
-        w = self.window(self.SEVEN + far_off)
-        self.assertNotIn("London", self.words_on_screen(w))
-        self.assertEqual(3, len(w.local_screen.rows()))
-
-    def test_nothing_on_the_list_is_far_enough_away_to_want_a_distance_beside_it(self):
-        """What NEAR is actually for, which a London-sized test does not pin down at all.
-
-        This list has no distances on it. It is sorted nearest first, which is what a distance
-        column would tell you, and it costs no word in any language. That omission is clean
-        only while everything on the list is genuinely near: at the 25km this used to be, the
-        screen could put a mosque 400 metres away directly above one twenty kilometres off,
-        with nothing to say which was which.
-
-        So the claim is not "London is excluded" -- London is excluded at any sane radius, and
-        a test that only says that passed happily while the radius was five times too big. The
-        claim is that the furthest thing the screen will draw is close enough that not saying
-        how far is honest. Eight kilometres is the ceiling: an hour's walk.
-        """
-        from salaah.local import NEAR, apart
-        self.assertLessEqual(NEAR, 8.0,
-                             "the list reaches far enough that leaving the distances off it "
-                             "misleads")
-        here = (53.5933, -2.2966)
-        just_too_far = dict(self.SEVEN[0], name="Nine kilometres off",
-                            lat=here[0] + 9 / 111.0, lon=here[1])
-        w = self.window(self.SEVEN + [just_too_far])
-        self.assertNotIn("Nine kilometres off", self.words_on_screen(w))
-        for place in w.nearby.near(*here):
-            with self.subTest(place["name"]):
-                self.assertLessEqual(apart(here[0], here[1], place["lat"], place["lon"]), NEAR)
-
-    def test_a_long_list_is_cut_to_a_length_somebody_can_read(self):
-        """Bury has seven. Birmingham, when the country goes in, has over a hundred inside the
-        same radius, and a hundred rows is not a list, it is a phone book."""
-        from salaah.local import MOST
-        many = [dict(self.SEVEN[0], name=f"Masjid {n}",
-                     lat=53.5933 + n / 2000, lon=-2.2966) for n in range(MOST + 15)]
-        w = self.window(list(reversed(many)))        # furthest first, as above
-        self.assertEqual(MOST, len(w.local_screen.rows()))
-        # and it is the NEAREST that survive the cut, not the first in the file
-        self.assertEqual("Masjid 0", w.local_screen.rows()[0].findChildren(
-            QtWidgets.QLabel)[0].text())
-        self.assertNotIn("Masjid 26", self.words_on_screen(w),
-                         "the cut kept the furthest and threw the nearest away")
-
-    def test_the_sect_never_reaches_the_screen(self):
-        """The source labels nearly every mosque Deobandi, Bareilvi, Shia, Sufi or Salafi, and
-        says itself that those labels are contentious. On a child's mat they turn "where can I
-        pray" into "whose mosque is this".
-
-        This checks the whole screen rather than the fields, because the way a label like that
-        would arrive is somebody passing the source's flags through into a name or an address,
-        not somebody adding a field called "sect".
-        """
-        w = self.window(self.SEVEN)
-        said = self.words_on_screen(w).lower()
-        for label in ("deoband", "barelvi", "bareilvi", "brel", "deob", "salafi", "salf",
-                      "sufi", "shia", "maud", "ahl-e-hadith", "gujrti", "pkstn", "bangla"):
-            with self.subTest(label):
-                self.assertNotIn(label, said)
-
-    def test_a_place_with_no_phone_number_gets_no_empty_line(self):
-        w = self.window(self.SEVEN)
-        middle = w.local_screen.rows()[1]
-        self.assertEqual(2, len(middle.findChildren(QtWidgets.QLabel)),
-                         "the one with no phone number has a line it cannot fill")
-        nearest = w.local_screen.rows()[0]
-        self.assertEqual(3, len(nearest.findChildren(QtWidgets.QLabel)))
-
-    def test_an_empty_file_says_so_in_the_mats_own_language(self):
-        w = self.window([])
-        self.assertEqual(0, len(w.local_screen.rows()))
-        self.assertTrue(w.local_screen.nothing.isVisibleTo(w.local_screen))
-        self.assertEqual(w.t("corner.not_yet"), w.local_screen.nothing.text())
-
-    def test_the_empty_message_still_sits_in_the_middle_of_the_page(self):
-        """REPLACES test_the_name_plate_stays_a_plate_on_the_empty_screen.
-
-        That test existed because the white plate above this page, with nothing else claiming
-        the room on an empty screen, grew into a tall white slab down the left of it. The plate
-        went at 2.34, so the slab cannot happen; what is still worth holding is where the
-        message goes, which is the middle of the page, where this mat has put "nothing here
-        yet" since 1.89.
-        """
-        self.window([])                 # see the note in the class above; not the first window
-        w = self.window([])
-        w.open_corner("local")          # opened, not merely built: an unshown page is unlaid
-        settle()
-        said = w.local_screen.nothing
-        self.assertTrue(said.isVisibleTo(w.local_screen))
-        middle = said.mapTo(w.local_screen, said.rect().center()).y()
-        self.assertAlmostEqual(middle, w.local_screen.height() // 2,
-                               delta=w.local_screen.height() // 8,
-                               msg="the empty message is not in the middle of the page")
-
-    def test_the_first_place_starts_at_the_top_of_the_page(self):
-        """Harry, of the heading that has gone: "this should move everything else up".
-
-        Measured against the surah list, which is the page this one should look like a sibling
-        of: both are a list under the banner with nothing between. Measuring it against a
-        number of pixels instead would be measuring the margin I happened to type.
-        """
-        w = self.window(self.SEVEN)
-        w.open_corner("local")
-        settle()
-        first = w.local_screen.rows()[0]
-        top = first.mapTo(w, first.rect().topLeft()).y()
-        w.open_corner_list()
-        settle()
-        surah = w.surah_list.grid.itemAtPosition(0, 0).widget()
-        theirs = surah.mapTo(w, surah.rect().topLeft()).y()
-        self.assertLess(top, theirs,
-                        "the first place starts lower down the page than the first surah")
-        self.assertLess(top, w.banner_height() + w.px(60),
-                        "there is still something taking a strip above the first place")
-
-    def test_a_file_that_is_missing_or_broken_is_an_empty_screen_not_a_crash(self):
-        """A mat whose assets were half copied is a real mat; so is one whose card is going."""
-        from salaah.local import Nearby
-        import json, tempfile, pathlib
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            self.assertEqual([], Nearby(root).places, "missing file")
-            (root / "local").mkdir()
-            (root / "local" / "places.json").write_text("{ not json", encoding="utf-8")
-            self.assertEqual([], Nearby(root).places, "unreadable file")
-            (root / "local" / "places.json").write_text(json.dumps(
-                {"places": [{"name": "No point on the earth", "checked": True},
-                            {"name": "Bad numbers", "checked": True,
-                             "lat": "north a bit", "lon": -2.3},
-                            {"name": "", "checked": True, "lat": 53.6, "lon": -2.3}]}),
-                encoding="utf-8")
-            self.assertEqual([], Nearby(root).places, "rows with nothing to draw")
+    """The list of mosques that ships with the app. The page it is drawn on is tests/pack_local.py."""
 
     def test_the_file_that_ships_carries_its_source_and_claims_nothing(self):
         """The shipped file has to say where it came from and that nobody has reviewed it.
@@ -36101,3 +35807,217 @@ class SettingsTheHouseAndRallyOf340Test(unittest.TestCase):
         from salaah import knowledge
         src = Path(knowledge.__file__).read_text(encoding="utf-8")
         self.assertNotIn("colours.strong", src)
+
+
+# ---- 3.41: Eid al-Adha, Mosques near you and the World ----
+from pack_local import (Lists as TheNearListsTest, Standing as TheNearStandingTest,            # noqa: E402
+                        Codes as TheNearCodesTest, Pages as TheNearPagesTest,
+                        Real as TheNearRealListTest)
+from pack_world import (Sky as TheWorldSkyTest, Ball as TheWorldBallTest,                      # noqa: E402
+                        Lists as TheWorldListsTest, Pages as TheWorldPagesTest,
+                        Real as TheWorldRealTest)
+from salaah.our_world import Globe as _Globe, OurWorld as _World                              # noqa: E402
+from salaah.local_mosques import Panel as _NearPanel                                          # noqa: E402
+from salaah.our_world import Panel as _WorldPanel                                             # noqa: E402
+
+
+class NearYouAndTheWorldOf341Test(unittest.TestCase):
+    """3.41: how the two new pages are joined to the app. There are no graphics here: the World is
+    told it can draw, or that it cannot."""
+
+    BURY = dict(place="Bury", latitude=53.5933, longitude=-2.2966)
+
+    def window(self, drawn=True, **settings):
+        patch = mock.patch.object(_World, "ready", property(lambda _s: drawn))
+        patch.start()
+        self.addCleanup(patch.stop)
+        kept = dict(lang="en", **self.BURY)
+        kept.update(settings)
+        w = MainWindow(load(ASSETS), available_packs(ASSETS), Settings(**kept),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.resize(1920, 1080)
+        w.show()
+        w.begin()
+        settle()
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def open(self, w, which):
+        w.open_corner(which)
+        settle()
+        return w.corner_screen.currentWidget()
+
+    def test_the_local_tile_opens_mosques_near_you_with_its_panel(self):
+        w = self.window()
+        page = self.open(w, "local")
+        self.assertIs(w.rooms.near, page)
+        self.assertIsInstance(w.side.stack.currentWidget(), _NearPanel)
+        self.assertEqual((w.settings.latitude, w.settings.longitude), (page.lat, page.lon))
+        self.assertEqual(5, len(page.shown))
+        self.assertIn("BL", page.shown[0][2].postcode)
+
+    def test_the_world_tile_opens_the_new_world_and_no_old_globe_is_made(self):
+        w = self.window()
+        page = self.open(w, "world")
+        self.assertIs(w.rooms.world, page)
+        self.assertIsInstance(w.side.stack.currentWidget(), _WorldPanel)
+        self.assertIsNone(w.world_screen)
+        self.assertEqual("Bury", page.me.name)
+
+    def test_without_graphics_the_old_globe_is_used(self):
+        w = self.window(drawn=False)
+        self.assertIsNone(w.rooms.world)
+        self.assertIsNotNone(w.world_screen)
+        self.assertIs(w.world_page, self.open(w, "world"))
+
+    def test_our_mosque_is_saved_and_comes_back(self):
+        w = self.window()
+        page = self.open(w, "local")
+        page.pick(page.shown[2][2].key)
+        key = page.key
+        page.do(("star",))
+        self.assertEqual(key, w.settings.local_mosques["ours"])
+        w.rebuild()
+        settle()
+        self.assertEqual(key, self.open(w, "local").ours)
+
+    def test_a_family_place_is_saved_and_comes_back(self):
+        w = self.window()
+        page = self.open(w, "world")
+        page.do(("town", page.towns.find("karachi")[0]))
+        page.do(("keep",))
+        page.do(("who", "aunt"))
+        self.assertEqual("aunt", w.settings.our_world["family"][0]["who"])
+        w.rebuild()
+        settle()
+        self.assertEqual(["aunt"], [who for who, _ in self.open(w, "world").family])
+
+    def test_the_pin_is_asked_before_our_mosque_changes(self):
+        w = self.window(parent_pin="salt$hash")
+        page = self.open(w, "local")
+        asked = []
+        with mock.patch.object(w, "ask_a_grown_up", lambda then: asked.append(then) or True):
+            page.do(("star",))
+        self.assertIsNone(page.ours)
+        self.assertEqual(1, len(asked))
+        asked[0]()
+        self.assertEqual(page.key, page.ours)
+
+    def test_the_pin_is_asked_before_a_place_is_kept_and_the_globe_stands_still(self):
+        w = self.window(parent_pin="salt$hash")
+        page = self.open(w, "world")
+        page.do(("town", page.towns.find("karachi")[0]))
+        seen = []
+        with mock.patch.object(w, "ask_a_grown_up", lambda then: seen.append(page.glide) or True):
+            page.glide = ("a", "b", None, 1.0)
+            page.do(("keep",))
+        self.assertEqual([None], seen)
+        self.assertEqual("town", page.mode)
+
+    def moving(self, w):
+        page = self.open(w, "world")
+        page.do(("watch",))
+        self.assertIsNotNone(page.running)
+        return page
+
+    def test_the_call_to_prayer_stands_the_globe_still(self):
+        w = self.window()
+        page = self.moving(w)
+        w.rooms.azaan(True)
+        self.assertIsNone(page.running)
+
+    def test_hushing_and_a_message_box_stand_the_globe_still(self):
+        w = self.window()
+        for name, act in (("hush", w.hush_passages), ("box", w.close_the_explorer)):
+            with self.subTest(name):
+                page = self.moving(w)
+                act()
+                self.assertIsNone(page.running)
+
+    def test_home_stands_the_globe_still(self):
+        w = self.window()
+        page = self.moving(w)
+        w.go_home()
+        settle()
+        self.assertIsNone(page.running)
+        self.assertFalse(page.beat.isActive())
+
+    def test_the_ring_on_the_mosques(self):
+        w = self.window()
+        page = self.open(w, "local")
+        first = page.key
+        w.on_button(NEXT)
+        self.assertEqual(page.shown[1][2].key, page.key)
+        self.assertNotEqual(first, page.key)
+        page.turn(1)
+        w.on_button(BACK)
+        self.assertEqual(0, page.page)
+        self.assertIs(page, w.corner_screen.currentWidget())
+        w.on_button(BACK)
+        self.assertFalse(w.showing(page))
+
+    def test_the_ring_on_the_world(self):
+        w = self.window()
+        page = self.open(w, "world")
+        w.on_button(NEXT)
+        self.assertIsNotNone(page.running)
+        w.on_button(NEXT)
+        self.assertIsNone(page.running)
+        w.on_button(NEXT)
+        w.on_button(BACK)
+        self.assertIsNone(page.running)
+        self.assertTrue(w.showing(page))
+        w.on_button(BACK)
+        self.assertFalse(w.showing(page))
+
+    def test_close_on_the_seven_inch_goes_home(self):
+        for which in ("local", "world"):
+            with self.subTest(which):
+                w = self.window()
+                page = self.open(w, which)
+                page.do(("close",))
+                settle()
+                self.assertFalse(w.showing(page))
+
+    def test_an_arabic_mat_gets_english_the_right_way_round_and_urdu_gets_urdu(self):
+        for lang, pages, mirrored in (("ar", "en", False), ("ur", "ur", True)):
+            w = self.window(lang=lang)
+            for page in (w.rooms.near, w.rooms.world):
+                with self.subTest(lang=lang, page=type(page).__name__):
+                    self.assertEqual(pages, page.lang)
+                    self.assertEqual(mirrored, page.rtl)
+
+    def test_dots_only_for_a_mat_that_is_on_the_map(self):
+        from salaah import onthemap
+        here = (onthemap.whole(self.BURY["latitude"]), onthemap.whole(self.BURY["longitude"]))
+        rows = [here, here, (24, 67)]
+        with mock.patch.object(onthemap, "remembered", lambda: list(rows)):
+            w = self.window(on_the_map=False)
+            self.assertEqual(0, self.open(w, "world").count)
+            w.settings.on_the_map = True
+            w.go_home()
+            page = self.open(w, "world")
+            self.assertEqual((3, 2), (page.count, len(page.others)))
+
+    def test_asr_follows_the_school(self):
+        for school, shadow in (("hanafi", 2), ("shafi", 1)):
+            with self.subTest(school):
+                w = self.window(school=school)
+                self.assertEqual(shadow, self.open(w, "world").shadow)
+
+    def test_the_picture_of_the_mosques_follows_day_and_night(self):
+        w = self.window()
+        page = self.open(w, "local")
+        for up in (True, False):
+            with mock.patch("salaah.ui.day_fraction", lambda *_: (up, 0.5)):
+                page.up = not up
+                w.tick()
+                self.assertEqual(up, page.up)
+
+    def test_long_chinese_is_not_shrunk_to_one_line(self):
+        from salaah.local_mosques.page import Pen as near_pen
+        from salaah.our_world.sheet import Pen as world_pen
+        words = "用手机摄像头对准这里，手机地图就会指路。"
+        for pen in (near_pen(None, "", False), world_pen(None, "", False)):
+            with self.subTest(type(pen).__module__):
+                self.assertEqual(34, pen.fit(240, 400, words, 34)[0])
