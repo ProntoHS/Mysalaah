@@ -138,7 +138,10 @@ class Settings:
     #: chosen a PIN and turned them on, from Settings.
     online_play: bool = False
     online_find: bool = False  # "Find a player": whoever else is waiting, not only a friend
-    parent_pin: str = ""       # salted and hashed; empty it over SSH if it is forgotten
+    parent_pin: str = ""       # salted and hashed
+    pin_clears_at: float = 0.0 # "Forgotten PIN?" was pressed: when it goes, a day later (pin.py)
+    pin_reset_at: float = 0.0  # when it last went that way, so that the 7" can say so
+    pin_time_right: bool = False    # whether the clock had been set by the internet when those were written
     challenge_url: str = ""    # empty uses the one built in; for testing
     pin_forgotten: float = 0.0 # which salaah-forget-pin.txt has been obeyed: see challenge_ui
     game_sounds: bool = True   # the noises the games make (3.27)

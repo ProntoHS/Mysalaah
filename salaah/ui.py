@@ -51,6 +51,7 @@ from .qibla import MOVED, Facing, NoCompass, bearing_to_kaaba, turn_needed
 from .power import Fan, Halt, Layout, Outputs, StatusLed
 from .settings import Settings
 from . import parchment
+from . import pin as pins
 from . import theme
 from types import SimpleNamespace
 
@@ -745,8 +746,7 @@ ARABIC_ONLY = "ar"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                   "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer",
-                   "umrahexplorer", "hajjexplorer")
+                   "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -1059,6 +1059,29 @@ def notice_colours() -> tuple[str, str, str, str]:
     """
     c = theme.palette()
     return (c.paper, c.ink, c.soft, "#333333" if c.dark else c.pressed)
+
+
+class TapAway(QtWidgets.QWidget):
+    """An unseen sheet over a whole screen while a question is up: a press on it means no.
+
+    It closes on the LIFT of the finger, so the whole press is spent here and none of it
+    reaches what is underneath.
+    """
+
+    def __init__(self, over, box):
+        super().__init__(over)
+        self.box = box
+        self.setObjectName("tapAway")
+        self.setGeometry(over.rect())
+        self.show()
+        self.raise_()
+
+    def mousePressEvent(self, event) -> None:
+        event.accept()
+
+    def mouseReleaseEvent(self, event) -> None:
+        event.accept()
+        self.box.reject()
 
 
 class Notice(QtWidgets.QDialog):
@@ -1948,6 +1971,7 @@ class MainWindow(QtWidgets.QWidget):
         self.packs = packs
         self.english = packs["en"]
         self.settings = settings
+        self.pin_clock = pins.Clock(settings)       # a forgotten grown-ups' PIN goes a day later
         self.save_settings = save_settings
         self.s = scale
         #: The 7in panel's own scale, set once its window exists. 1.0 until then, so anything
@@ -2099,6 +2123,13 @@ class MainWindow(QtWidgets.QWidget):
         # EVERY PAGE THAT SCROLLS IS SCROLLED WITH A FINGER, AND NONE HAS A SCROLLBAR (2.98)
         self.touch_scrolling = TouchScrolling(self, self.px(DRAG))
         QtWidgets.QApplication.instance().installEventFilter(self.touch_scrolling)
+
+        # A forgotten PIN is counted whatever else is happening, and while the mat is asleep.
+        self.pin_watch = QtCore.QTimer(self)
+        self.pin_watch.setInterval(30_000)
+        self.pin_watch.timeout.connect(self.look_at_the_pin)
+        self.pin_watch.start()
+        self.look_at_the_pin()
 
         # These two run whatever else is happening, including while the mat is asleep -- which
         # is the whole point of them. The ten-second clock is stopped when the screens go off,
@@ -2471,13 +2502,13 @@ class MainWindow(QtWidgets.QWidget):
         # TWICE THE SIZE, and nothing to read. This box is pressed by a child, from across a
         # mat, often in a dim room, and the one thing it must not be is a paragraph. A heading
         # and three buttons.
-        self.say("", title="shutdown.title", times=self.SHUTDOWN_TIMES)
+        self.say("", title="shutdown.title", times=self.SHUTDOWN_TIMES, modal=False)
         asked = self.notice
         self.notice.choose("", (
             # REBOOT APP WHERE NO USED TO BE, at Harry's asking: "if the displays messes up or
             # glitches, this could relaunch the app instead". It restarts the app, not the Pi.
             #
-            # THE WAY OUT OF THIS BOX IS NOW THE TEN-SECOND TIMEOUT RATHER THAN A BUTTON. That
+            # THE WAY OUT OF THIS BOX IS A PRESS ANYWHERE ELSE (3.46), OR THE TIMEOUT. That
             # timeout was already here and already took silence for no, which is the only reason
             # losing NO is safe: a child who holds the switch to see what happens still gets a
             # box that closes itself and a mat that does nothing. It is worth knowing that the
@@ -2494,6 +2525,7 @@ class MainWindow(QtWidgets.QWidget):
              lambda: (asked.reject(), QtCore.QTimer.singleShot(0, self.sleep)), True),
             (self.t("shutdown.yes"), asked.accept, False),
         ))
+        self.let_a_press_elsewhere_close(asked)
         # AFTER the dialog has finished closing, not during. Qt emits accepted() BEFORE
         # finished(), and finished() is what clears self.notice -- so anything this put on
         # screen from inside accepted() would land on the dialog the app is about to forget,
@@ -2516,6 +2548,22 @@ class MainWindow(QtWidgets.QWidget):
         # seconds starts again at each step rather than closing the box under them.
         self.shutdown_box, self.shutdown_countdown = asked, countdown
         self.shutdown_opened = time.monotonic()
+
+    def let_a_press_elsewhere_close(self, box) -> None:
+        """A press anywhere outside the box closes it, on either screen.
+
+        Harry, 27 December 2026: "pressing anywhere else on the screen should cancel and make
+        the popup disappear rather than wait 30 seconds." A box that is modal is no use for
+        this: Qt throws the press away before anything can hear it. So this one is not, and an
+        unseen sheet lies over every screen instead, so that nothing under it can be pressed.
+        """
+        for window in QtWidgets.QApplication.topLevelWidgets():
+            if window is box or not window.isVisible() or window.windowType() in (
+                    Qt.WindowType.Popup, Qt.WindowType.ToolTip):
+                continue
+            sheet = TapAway(window, box)
+            box.finished.connect(sheet.hide)
+            box.finished.connect(sheet.deleteLater)
 
     def shut_the_mat_down(self) -> None:
         """Halt, having first put back anything that would make the next boot look broken."""
@@ -2781,7 +2829,7 @@ class MainWindow(QtWidgets.QWidget):
                 self.backlight.settle(5.0)   # a monitor left at zero is the next person's mat
             self.asleep = False
             self.blanked = ()
-        for timer in ("muezzin", "call_watch", "idle", "ring_timer"):
+        for timer in ("muezzin", "call_watch", "idle", "ring_timer", "pin_watch"):
             if hasattr(self, timer):
                 getattr(self, timer).stop()
         # And the recitation's own clock. It ticks twenty times a second and repaints the page
@@ -4456,6 +4504,9 @@ class MainWindow(QtWidgets.QWidget):
                 self.game_builders[tile] = build
             tiles.append(tile)
         tiles += CHILDREN_PAGE_2
+        # UMRAH AND HAJJ EXPLORER, moved here from Knowledge at 3.46. Harry, 27 December 2026:
+        # "it is better suited here, there is plenty of tiles available."
+        tiles += ("umrahexplorer", "hajjexplorer")
 
         self.children_menu = DuaMenu(self, names=tuple(tiles), folder="children",
                                      across=6, paged=True)
@@ -4874,7 +4925,7 @@ class MainWindow(QtWidgets.QWidget):
             return self.open_section("kalima")
         if name == "prophets":
             return self.open_the_prophets_menu()
-        if name in ("explorer", "umrahexplorer", "hajjexplorer"):
+        if name == "explorer":
             return self.open_a_walk(name)
         if name in TOPICS:
             return self.open_topic(name)
@@ -8250,7 +8301,17 @@ class MainWindow(QtWidgets.QWidget):
         self.about_button = no_focus(QtWidgets.QPushButton(self.t("settings.about")))
         self.about_button.setObjectName("pill")
         self.about_button.clicked.connect(self.open_about)
-        left.addWidget(self.about_button)
+        # AND THE PIN BESIDE IT since 27 December 2026. Harry: "split about button in half and
+        # room for pin button, same button sizes as reset high scores & online play".
+        self.pin_button = no_focus(QtWidgets.QPushButton(self.t("settings.pin")))
+        self.pin_button.setObjectName("pill")
+        self.pin_button.clicked.connect(self.open_the_pin)
+        second = QtWidgets.QHBoxLayout()
+        second.setSpacing(self.px(12))
+        for each in (self.about_button, self.pin_button):
+            each.setProperty("paired", True)
+            second.addWidget(each, 1)
+        left.addLayout(second)
         left.addStretch(1)
 
         # Right column
@@ -8508,7 +8569,7 @@ class MainWindow(QtWidgets.QWidget):
         return self.settings.update_url or DEFAULT_URL
 
     def say(self, message: str, title: str = "update.title",
-            times: float = SHUTDOWN_TIMES) -> None:
+            times: float = SHUTDOWN_TIMES, modal: bool = True) -> None:
         """Put a message in front of the person, in a box they cannot overlook.
 
         The whole business of updating happens on this thread, so nothing repaints while the
@@ -8526,6 +8587,7 @@ class MainWindow(QtWidgets.QWidget):
             # So twice the size is a px that doubles, not thirty numbers to find and edit.
             px = self.px if times == 1.0 else (lambda n: self.px(n * times))
             self.notice = Notice(self, px, self.t(title))
+            self.notice.setModal(modal)
             # THE BOX ITSELF IS CARRIED, not left to be worked out when the signal lands.
             # finished() can arrive after this box has already been replaced by the next one,
             # and a handler that just writes None would then forget the box that is actually
@@ -9168,6 +9230,52 @@ class MainWindow(QtWidgets.QWidget):
         box = GrownUps(self, self.px)
         self.online_box = box
         box.open()
+
+    def open_the_pin(self) -> None:
+        """Settings' "Manage PIN", and a tap on the 7"'s strip about it."""
+        from .challenge_ui import GrownUps
+        old = getattr(self, "online_box", None)
+        if old is not None and not sip_deleted(old) and old.isVisible():
+            return
+        box = GrownUps(self, self.px, manage=True)
+        self.online_box = box
+        box.open()
+
+    # -- a forgotten PIN (salaah/pin.py) --
+    def look_at_the_pin(self) -> None:
+        """Every half minute: has the day gone by, and what does the 7" say about it?"""
+        if self.pin_clock.look():
+            self.persist()
+            box = getattr(self, "online_box", None)
+            if box is not None and not sip_deleted(box) and box.isVisible() \
+                    and not self.settings.parent_pin and box.page in ("enter", "forgot"):
+                box.reject()                 # it was asking for a PIN that is not there any more
+        self.say_the_pin()
+
+    def forget_the_pin(self) -> None:
+        pins.ask(self.settings, self.pin_clock.wall(), self.pin_clock.right())
+        self.persist()
+        self.say_the_pin()
+
+    def keep_the_pin(self) -> bool:
+        """The right PIN, or a new one: nothing is cleared. True if it was going to be."""
+        was = pins.stop(self.settings)
+        if was:
+            self.persist()
+        self.say_the_pin()
+        return was
+
+    def say_the_pin(self) -> None:
+        if self.side is None or sip_deleted(self.side):
+            return
+        when = self.pin_clock.when()
+        if when:
+            words = (self.t(when[0]).format(time=when[1]), self.t("challenge.pin_stop"))
+        elif self.settings.pin_reset_at:
+            words = (self.t("challenge.pin_was_reset"), "")
+        else:
+            words = ("", "")
+        self.side.strip.say(*words)
 
     def end_any_challenge(self, why: str) -> None:
         """Nothing interrupts a prayer, and nothing waits on a sleeping mat (3.25)."""

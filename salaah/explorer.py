@@ -222,6 +222,10 @@ class Umrah(Explorer):
     def _again(self, game) -> None:
         pass
 
+    def menu(self):
+        """On the children's menu since 3.46."""
+        return self.win.children_menu
+
 
 class Hajj(Umrah):
     PACKAGE, GAME, KEPT, NAME = "hajj_explorer", "HajjExplorer", "hajj", "hajj explorer"

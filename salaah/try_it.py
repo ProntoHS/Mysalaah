@@ -16,8 +16,8 @@ from .theme import palette
 
 #: topic: (the game's tile, the menu folder its picture is in, the title's place)
 OFFERS = {
-    "hajj": ("hajjexplorer", "knowledge-menu", ("hajj-explorer", None)),
-    "umrah": ("umrahexplorer", "knowledge-menu", ("umrah-explorer", None)),
+    "hajj": ("hajjexplorer", "children", ("hajj-explorer", None)),
+    "umrah": ("umrahexplorer", "children", ("umrah-explorer", None)),
     "wudu": ("wuduguide", "children", (None, "popup.wuduguide")),
     "friday": ("mosque", "children", ("walk-to-the-mosque", None)),
     "pillars": ("pillars", "children", ("build-upon-five", None)),

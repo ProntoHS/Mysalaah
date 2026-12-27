@@ -12822,8 +12822,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     def test_the_knowledge_menu_has_one_prophets_tile_and_no_prophet_tiles(self):
         from salaah.ui import KNOWLEDGE_TILES
         self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday",
-                          "angels", "eidfitr", "eidadha", "explorer",
-                          "umrahexplorer", "hajjexplorer"), KNOWLEDGE_TILES)
+                          "angels", "eidfitr", "eidadha", "explorer"), KNOWLEDGE_TILES)
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         for name in self.ORDER:
             self.assertNotIn(name, meta["tiles"])

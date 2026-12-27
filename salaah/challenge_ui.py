@@ -12,6 +12,7 @@ import os
 import time
 
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
+from . import pin as pins
 from .render import Fonts
 from .theme import mode as theme_mode, palette
 
@@ -50,7 +51,7 @@ def forget_from_the_card(settings, path=FORGET) -> str:
     # The app may not be allowed to delete from this part of the card. So it remembers which
     # file it has obeyed, or the same one would throw away the new PIN at every start.
     if when != settings.pin_forgotten:
-        settings.parent_pin, settings.online_play, settings.online_find = "", False, False
+        pins.forget(settings)
         settings.pin_forgotten = when
         settings.save()
         said = "pin: forgotten, because the card said so"
@@ -283,13 +284,16 @@ class Overlay(QtWidgets.QWidget):
 
 
 class GrownUps(QtWidgets.QDialog):
-    """Settings' "Online play": the PIN, then the two switches.
+    """Settings' "Online play": the PIN, then the two switches. With ``manage``, "Manage PIN": the
+    PIN, then changing it or turning it off.
 
-    ``page`` is one of new, again, enter, switches.
+    ``page`` is one of new, again, enter, switches; manage, off (are you sure?), gone (it is off);
+    forgot (it can be cleared in a day: see pin.py).
     """
 
-    def __init__(self, window, px, clock=time.monotonic, then=None):
+    def __init__(self, window, px, clock=time.monotonic, then=None, manage=False):
         super().__init__(window)
+        self.manage = manage
         self.then = then            # with this, the right PIN calls it instead of showing the switches
         # 40% BIGGER THAN IT WAS FIRST DRAWN (3.26), everything in it together.
         self.win, self.clock = window, clock
@@ -319,8 +323,15 @@ class GrownUps(QtWidgets.QDialog):
             w = button("", lambda key=key: self.flip(key))
             self.switches[key] = w
             self.box.addWidget(w)
-        self.done_button = button(window.t("challenge.done"), self.accept)
+        # What a page of Manage PIN offers: up to two buttons, and what each does.
+        self.choices = [button("", lambda n=n: self.chose(n)) for n in (0, 1)]
+        self.offered: tuple = ()
+        for w in self.choices:
+            self.box.addWidget(w)
+        self.done_button = button(window.t("challenge.done"), self.leave)
         self.box.addWidget(self.done_button)
+        self.forgot_button = button(window.t("challenge.pin_forgot"), lambda: self.turn_to("forgot"))
+        self.box.addWidget(self.forgot_button, 0, Qt.AlignmentFlag.AlignHCenter)
         self.page = "enter" if window.settings.parent_pin else "new"
         self.retell()
 
@@ -350,9 +361,10 @@ class GrownUps(QtWidgets.QDialog):
         elif self.page == "again":
             if value == self.first:
                 self.win.settings.parent_pin = seal(value)
+                self.win.keep_the_pin()
                 self.win.persist()
-                self.page = "switches"
-                self.retell()
+                self.page = "manage" if self.manage else "switches"
+                self.retell(t("challenge.pin_saved") if self.manage else "")
             else:
                 self.page = "new"
                 self.retell(t("challenge.pin_differ"))
@@ -361,17 +373,48 @@ class GrownUps(QtWidgets.QDialog):
                 self.retell(t("challenge.wait"))
             elif opens(value, self.win.settings.parent_pin):
                 self.tries = 0
+                kept = self.win.keep_the_pin()          # it is not forgotten after all
                 if self.then is not None:
                     self.accept()
                     return self.then()
-                self.page = "switches"
-                self.retell()
+                self.page = "manage" if self.manage else "switches"
+                self.retell(t("challenge.pin_kept") if kept else "")
             else:
                 self.tries += 1
                 if self.tries >= PIN_TRIES:
                     self.tries, self.locked_until = 0, self.clock() + PIN_LOCK
                 self.retell(t("challenge.wait" if self.clock() < self.locked_until
                               else "challenge.pin_wrong"))
+
+    # ---- Manage PIN, and a forgotten one ----
+    def turn_to(self, page: str) -> None:
+        self.page = page
+        self.retell()
+
+    def leave(self) -> None:
+        """Back, or Done. From the two questions it goes back to what was asked from."""
+        back = {"forgot": "enter", "off": "manage"}.get(self.page)
+        self.turn_to(back) if back else self.accept()
+
+    def turn_off(self) -> None:
+        pins.forget(self.win.settings)
+        self.win.keep_the_pin()
+        self.win.persist()
+        self.turn_to("gone")
+
+    def clear_it_tomorrow(self) -> None:
+        self.win.forget_the_pin()
+        self.turn_to("enter")
+
+    def chose(self, n: int) -> None:
+        if n < len(self.offered):
+            self.offered[n][1]()
+
+    def counting(self) -> str:
+        """When a forgotten PIN goes and how to stop it, or "" while nothing is counting."""
+        when = self.win.pin_clock.when()
+        t = self.win.t
+        return f"{t(when[0]).format(time=when[1])} {t('challenge.pin_stop')}" if when else ""
 
     def flip(self, key: str) -> None:
         if self.page != "switches":
@@ -383,25 +426,55 @@ class GrownUps(QtWidgets.QDialog):
     def retell(self, said: str = "") -> None:
         t, px, ink = self.win.t, self.px, self.ink
         switching = self.page == "switches"
+        typing = self.page in ("new", "again", "enter")
+        if not said:
+            said = {"enter": self.counting(), "forgot": t("challenge.pin_forgot_what"),
+                    "off": t("challenge.pin_off_what"),
+                    "new": t("challenge.pin_what") if self.manage else ""}.get(self.page, "")
         self.title.setText(t({"new": "challenge.pin_new", "again": "challenge.pin_again",
                               "enter": "challenge.pin_enter",
-                              "switches": "challenge.grownups"}[self.page]))
+                              "switches": "challenge.grownups", "manage": "settings.pin",
+                              "off": "challenge.pin_off_sure", "gone": "challenge.pin_is_off",
+                              "forgot": "challenge.pin_forgot"}[self.page]))
         self.said.setText(said)
         self.said.setVisible(bool(said))
         self.pad.clear()
-        self.pad.setVisible(not switching)
+        self.pad.setVisible(typing)
         settings = self.win.settings
         for key, label in (("online_play", "challenge.allow"), ("online_find", "challenge.allow_find")):
             w = self.switches[key]
             w.setText(f"{t(label)}: {t('settings.on' if getattr(settings, key) else 'settings.off')}")
             w.setVisible(switching and (key == "online_play" or settings.online_play))
-        self.done_button.setText(t("challenge.done") if switching else t("challenge.back"))
+        self.offered = {
+            "manage": (("challenge.pin_change", lambda: self.turn_to("new")),
+                       ("challenge.pin_off", lambda: self.turn_to("off"))),
+            "off": (("challenge.pin_off", self.turn_off),),
+            "forgot": (("challenge.pin_clear", self.clear_it_tomorrow),)}.get(self.page, ())
+        for n, w in enumerate(self.choices):
+            w.setVisible(n < len(self.offered))
+            if n < len(self.offered):
+                w.setText(t(self.offered[n][0]))
+        self.done_button.setText(t("challenge.done") if self.page in ("switches", "manage", "gone")
+                                 else t("challenge.back"))
+        # NOT ON A MAT WITH ONE SCREEN: what keeps it honest is the 7" saying so all day.
+        self.forgot_button.setVisible(self.page == "enter" and self.win.side is not None
+                                      and not self.win.settings.pin_clears_at)
+        lettering(self.win, self.forgot_button, px(26), False, ink,
+                  f"background: transparent; border: none; text-decoration: underline; padding: {px(6)}px;")
         lettering(self.win, self.title, px(36), True, ink)
         lettering(self.win, self.said, px(28), False, ink)
-        for w in [*self.switches.values(), self.done_button]:
+        for w in [*self.switches.values(), *self.choices, self.done_button]:
             lettering(self.win, w, px(30), True, ink,
                       f"background: {self.ground}; border: {px(3)}px solid {ink}; "
                       f"border-radius: {px(12)}px; padding: {px(12)}px {px(34)}px;")
         self.title.setMinimumWidth(px(620))
+        self.said.setFixedWidth(px(620))
+        # As tall as its words: left to the box, a second line was taken out of the keypad.
+        self.said.setMinimumHeight(0)            # or it answers with the height it had before
+        self.said.setMaximumHeight(16777215)
+        self.said.setFixedHeight(self.said.heightForWidth(px(620)) if said else 0)
         self.pad.dress(self.win, lambda n: px(n * 0.6), ink, self.ground)
+        self.box.activate()
         self.adjustSize()
+        if self.isVisible():                     # the pages are not all as tall as each other
+            self.move(self.win.mapToGlobal(self.win.rect().center()) - self.rect().center())

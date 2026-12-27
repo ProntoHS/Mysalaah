@@ -1954,8 +1954,13 @@ class TheGameSoundsOf327Test(unittest.TestCase):
                 self.assertTrue(knob.isVisible())
                 self.assertEqual(at(above).x(), at(knob).x())
                 self.assertGreater(at(knob).y(), at(above).y() + above.height())
-                self.assertEqual(w.sources_button.size(), w.about_button.size())
-                self.assertEqual(at(w.sources_button).x(), at(w.about_button).x())
+                # 27 December 2026: About shares its row with Manage PIN, half each, as Reset
+                # and Online play do.
+                self.assertEqual(at(w.about_button).y(), at(w.pin_button).y())
+                self.assertEqual(w.reset_scores_button.height(), w.about_button.height())
+                self.assertLessEqual(abs(w.online_button.width() - w.pin_button.width()), 1)
+                self.assertLessEqual(abs(w.reset_scores_button.width() - w.about_button.width()), 1)
+                self.assertEqual(at(w.reset_scores_button).x(), at(w.about_button).x())
                 self.assertTrue(knob.isChecked())
                 knob.click()
                 self.assertFalse(w.settings.game_sounds)
@@ -18020,8 +18025,10 @@ class TheLayoutEditsOf274Test(unittest.TestCase):
                 lay = candidate
         self.assertIsNotNone(lay)
         # 3.29: the sound switch has left this row, so About is a box of its own again.
-        self.assertIs(about, lay.itemAt(lay.indexOf(reset) + 1).widget(), "not directly under")
-        self.assertEqual(reset.size(), about.size())
+        # 27 December 2026: and Manage PIN beside it, in a row of the two.
+        row = lay.itemAt(lay.indexOf(reset) + 1).layout()
+        self.assertEqual([about, w.pin_button], [row.itemAt(n).widget() for n in range(row.count())], "not directly under")
+        self.assertEqual(reset.height(), about.height())
         about.click()
         settle()
         self.assertIs(w.about_page, w.stack.currentWidget(), "About did not open its page")
@@ -24789,8 +24796,7 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer",
-                          "umrahexplorer", "hajjexplorer"], named)
+                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -24856,7 +24862,7 @@ class MoreGamesTest(unittest.TestCase):
                          "delete it again or delete this test")
         self.assertIsNotNone(win.children_menu, "the children's menu did not build")
         self.assertTrue(win.children_menu.ready)
-        self.assertEqual(len(win.children_menu.tiles), 9)
+        self.assertEqual(len(win.children_menu.tiles), 11)   # the two explorers, 3.46
 
     def test_the_children_and_knowledge_menus_both_built(self):
         """Not skipped when they did not: on a machine with the assets, they must be there."""
@@ -28288,8 +28294,7 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer",
-                          "umrahexplorer", "hajjexplorer"],
+                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -29110,7 +29115,7 @@ class TheEditsOf283Test(unittest.TestCase):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(16, len(w.knowledge_menu.tiles))   # Angels, 3.23; the two Eids, 3.26; the three walks
+                self.assertEqual(14, len(w.knowledge_menu.tiles))   # two explorers to Children, 3.46
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -33352,7 +33357,7 @@ class TheEditsOf322Test(unittest.TestCase):
             with self.subTest(theme):
                 _, sheet = self.children(theme)
                 self.assertTrue(sheet.tiled)
-                self.assertEqual(9, len(sheet.tiles))
+                self.assertEqual(11, len(sheet.tiles))
                 self.assertEqual(8, len(sheet.reels))
                 self.assertEqual(set(), set(sheet.spare_cards))
 
@@ -34048,13 +34053,13 @@ class TheThreeGamesOf335Test(unittest.TestCase):
     window = TheMosqueExplorerOf334Test.window
 
     def menu_of(self, w, tile):
-        return w.children_menu if tile == "pillars" else w.knowledge_menu
+        return w.knowledge_menu if tile == "explorer" else w.children_menu
 
     def press(self, w, tile):
-        if tile == "pillars":
-            w.open_the_children_menu()
-        else:
+        if tile == "explorer":
             w.open_the_knowledge_menu()
+        else:
+            w.open_the_children_menu()
         next(t for t in self.menu_of(w, tile).tiles if t.name == tile).click()
         self.addCleanup(w.close_the_explorer)
         settle(3)
@@ -34082,13 +34087,15 @@ class TheThreeGamesOf335Test(unittest.TestCase):
                 self.assertIs(w.side.stack.currentWidget(), e.game.side)
                 self.assertEqual(title, e.game.view.words["title"])
 
-    def test_the_two_walks_follow_mosque_explorer_in_the_knowledge_menu(self):
+    def test_the_two_walks_are_on_the_childrens_menu(self):
+        """Beside Mosque Explorer on Knowledge until 3.46."""
         from salaah import topics
         w = self.window()
+        w.open_the_children_menu()
+        self.assertLessEqual({"umrahexplorer", "hajjexplorer"}, {t.name for t in w.children_menu.tiles})
         w.open_the_knowledge_menu()
-        names = [t.name for t in w.knowledge_menu.tiles]
-        self.assertEqual(["explorer", "umrahexplorer", "hajjexplorer"], names[-3:])
-        self.assertEqual(["explorer", "umrahexplorer", "hajjexplorer"], list(topics.ORDER[-3:]))
+        self.assertEqual("explorer", w.knowledge_menu.tiles[-1].name)
+        self.assertEqual("explorer", topics.ORDER[-1])
 
     def test_closing_gives_back_the_menu_it_was_opened_from(self):
         for tile in self.WALKS:
@@ -34346,7 +34353,8 @@ class TheTwoGamesOf336Test(unittest.TestCase):
     def test_the_childrens_menu_holds_these_nine(self):
         w = self.window()
         self.assertEqual(["timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars", "mosque",
-                          "lightletters", "starrally", "wuduguide"], [t.name for t in w.children_menu.tiles])
+                          "lightletters", "starrally", "wuduguide", "umrahexplorer", "hajjexplorer"],
+                         [t.name for t in w.children_menu.tiles])
 
     def test_closing_gives_back_the_childrens_menu_and_each_opens_again(self):
         for tile in self.WALKS:
@@ -36165,7 +36173,7 @@ class TheEditsOf344Test(unittest.TestCase):
     each time they are opened; and night's own copies of the tiles that move."""
 
     KNOWLEDGE = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj",
-                 "friday", "angels", "eidfitr", "eidadha", "explorer", "umrahexplorer", "hajjexplorer")
+                 "friday", "angels", "eidfitr", "eidadha", "explorer")
 
     def setUp(self):
         import salaah.filmsheet as fs
@@ -36198,15 +36206,15 @@ class TheEditsOf344Test(unittest.TestCase):
     def arrow(self, w, menu, which):
         return next(a for a in w.page_arrows if a.menu is menu and a.which == which)
 
-    def test_knowledge_is_two_full_pages_of_eight(self):
+    def test_knowledge_is_eight_and_then_six(self):
         w = self.window()
         menu = self.open(w, "knowledge")
         first = menu.sheet.on_page()
         self.arrow(w, menu, "next").click()
         second = menu.sheet.on_page()
-        self.assertEqual((8, 8), (len(first), len(second)))
+        self.assertEqual((8, 6), (len(first), len(second)))
         self.assertEqual(sorted(self.KNOWLEDGE), sorted(first + second))
-        self.assertEqual({}, menu.sheet.spare_cards)
+        self.assertEqual(2, len(menu.sheet.spare_cards))
         self.assertEqual(sorted(second), sorted(t.name for t in menu.tiles if t.isVisible()))
         self.assertEqual(sorted(second), sorted(menu.sheet.reels))
 
@@ -36242,10 +36250,10 @@ class TheEditsOf344Test(unittest.TestCase):
         sheet = menu.sheet
         self.assertEqual({}, sheet.spare_cards)
         self.arrow(w, menu, "next").click()
-        self.assertEqual(1, len(sheet.on_page()))
-        self.assertEqual(sheet.slots[0], sheet.boxes[sheet.on_page()[0]])
-        self.assertEqual(sorted(sheet.slots[1:]), sorted(sheet.spare_boxes.values()))
-        self.assertEqual(7, len(sheet.spare_cards))
+        self.assertEqual(3, len(sheet.on_page()))
+        self.assertEqual(sheet.slots[:3], [sheet.boxes[n] for n in sheet.on_page()])
+        self.assertEqual(sorted(sheet.slots[3:]), sorted(sheet.spare_boxes.values()))
+        self.assertEqual(5, len(sheet.spare_cards))
 
     def test_a_finger_on_a_box_opens_whatever_is_standing_in_it(self):
         w = self.window()
@@ -36259,7 +36267,7 @@ class TheEditsOf344Test(unittest.TestCase):
     def test_every_tile_has_its_name_in_every_language_and_a_night_film(self):
         for folder, names in (("knowledge-menu", self.KNOWLEDGE),
                               ("children", ("timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars",
-                                            "mosque", "lightletters", "starrally", "wuduguide"))):
+                                            "mosque", "lightletters", "starrally", "wuduguide", "umrahexplorer", "hajjexplorer"))):
             where = ASSETS / folder
             for name in names:
                 with self.subTest(folder=folder, name=name):
@@ -36413,3 +36421,84 @@ class TheWalkRemembersTheTownOf345Test(unittest.TestCase):
                 again = MosqueWalk(progress=json.loads(json.dumps({"game": game.dump()})))
                 self.addCleanup(again.close)
                 self.assertEqual(town, again.side.place)
+
+
+class TheEditsOf346Test(unittest.TestCase):
+    """3.46. Harry, 27 December 2026: both explorers to the children's menu; and a press anywhere
+    outside the shutdown box closes it."""
+
+    window = TheEditsOf315Test.window
+    MOVED = ("umrahexplorer", "hajjexplorer")
+
+    def test_the_explorers_are_on_the_children_menu_only(self):
+        w = self.window("colour")
+        for tile in self.MOVED:
+            self.assertIn(tile, w.children_menu.sheet.names)
+            self.assertNotIn(tile, w.knowledge_menu.sheet.names)
+
+    def test_their_tiles_and_names_are_there(self):
+        for tile in self.MOVED:
+            for end in ("", "-black", "-mono", "-mono-white", "-night"):
+                self.assertTrue((ASSETS / "children" / "tiles" / f"{tile}{end}.webp").is_file(), tile + end)
+            for lang in ("en", "ar", "fr", "es", "ur", "hi", "zh", "ru", "pt", "bn"):
+                self.assertTrue((ASSETS / "children" / "labels" / f"{tile}.{lang}.png").is_file(), tile + lang)
+
+    def test_a_tile_opens_its_walk_and_comes_back_to_the_children(self):
+        from salaah import explorer
+        w = self.window("colour")
+        opened = []
+        w.open_a_walk = opened.append
+        for tile in self.MOVED:
+            w.open_from_the_children_menu(tile)
+            self.assertIs(explorer.BY_TILE[tile].menu(mock.Mock(win=w)), w.children_menu)
+        self.assertEqual(list(self.MOVED), opened)
+
+    def test_the_offer_after_a_topic_finds_the_picture(self):
+        from salaah import try_it
+        for topic in ("hajj", "umrah"):
+            tile, folder, _ = try_it.OFFERS[topic]
+            self.assertEqual("children", folder)
+
+    def asked(self):
+        w = self.window("colour")
+        done = []
+        w.shut_the_mat_down = lambda: done.append("halt")
+        w.sleep = lambda: done.append("sleep")
+        w.restart_the_app = lambda: done.append("restart")
+        w.ask_to_shut_down()
+        settle(3)
+        return w, w.notice, done
+
+    def press(self, w, point):
+        under = w.childAt(point)
+        self.assertEqual("tapAway", under.objectName(), "something else would take the press")
+        from PyQt6.QtTest import QTest
+        QTest.mouseClick(under, Qt.MouseButton.LeftButton, pos=point)
+        settle(3)
+
+    def test_a_press_anywhere_else_closes_the_box_and_does_nothing(self):
+        for point in (QtCore.QPoint(5, 5), None):
+            w, box, done = self.asked()
+            self.assertFalse(box.isModal(), "a modal box never hears a press outside it")
+            self.press(w, point or QtCore.QPoint(w.width() // 2, w.height() - 5))
+            self.assertIsNone(w.notice)
+            self.assertFalse(box.isVisible())
+            self.assertEqual([], done)
+            self.assertIs(w.stack.currentWidget(), w.welcome, "the press went through")
+            self.assertEqual([], [c for c in w.findChildren(QtWidgets.QWidget, "tapAway")
+                                  if c.isVisible()])
+
+    def test_the_answers_still_work_and_take_the_sheet_with_them(self):
+        w, box, done = self.asked()
+        (sleep,) = [b for b in box.findChildren(QtWidgets.QPushButton) if b.text() == w.t("shutdown.sleep")]
+        sleep.click()
+        settle(5)
+        self.assertEqual(["sleep"], done)
+        self.assertEqual([], [c for c in w.findChildren(QtWidgets.QWidget, "tapAway") if c.isVisible()])
+
+    def test_other_notices_are_still_modal(self):
+        w = self.window("colour")
+        w.say("x")
+        self.assertTrue(w.notice.isModal())
+        self.assertIsNone(w.findChild(QtWidgets.QWidget, "tapAway"))
+        w.notice.reject()

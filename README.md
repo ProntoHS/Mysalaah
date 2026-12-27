@@ -892,7 +892,12 @@ is left alone, because it is the only thing there is to correct.
 
 ## Forgotten grown-ups' PIN (3.40)
 
-The PIN is asked before Wi-Fi, Location, Update, the map switch and Online play. If it is forgotten, put an
+The PIN is asked before Wi-Fi, Location, Update, the map switch and Online play. Settings, Manage PIN
+chooses, changes or turns it off. "Forgotten PIN?" on the PIN box clears it one day later and turns online play
+off (`salaah/pin.py`): the 7" says so all that day, the right PIN stops it, and the 7" says it was reset for three
+days after. That is all a family needs to know.
+
+For whoever is looking after the mat, there is a quicker way: put an
 empty file called `salaah-forget-pin.txt` on the SD card's boot partition, beside where `salaah-wifi.txt`
 goes, and start the mat. The PIN is cleared and online play is turned off.
 
@@ -950,6 +955,12 @@ once there is something to clear. It asks first.
 
 The front door's banner ends in a red power key, where other screens have the house. It asks the same
 Restart / Sleep / Shut down question as holding the switch.
+
+## 3.46
+
+Settings has Manage PIN beside About, and a forgotten PIN can be cleared a day later. Umrah and Hajj
+Explorer moved from Knowledge to the children's menu. A press anywhere outside the shutdown box
+closes it.
 
 ## Known limits (prototype)
 

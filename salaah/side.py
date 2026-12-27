@@ -17,9 +17,63 @@ from __future__ import annotations
 
 from . import parchment
 from .knowledge import KnowledgeScreen
-from .qt import QtGui, QtWidgets, Qt
+from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts, PostureView
 from .theme import palette
+
+
+class Strip(QtWidgets.QWidget):
+    """A line or two across the top of the 7", in the mat's ink with paper lettering. There only
+    while it has something to say and nothing else has the screen."""
+
+    SHARE = 0.105                  # of the height of the 7"
+    tapped = Signal()
+
+    def __init__(self, window):
+        super().__init__()
+        self.win, self.lines, self.free = window, ("", ""), True
+        # Never the reason the window is wider than the glass: see show_game.
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(90)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.hide()
+
+    def say(self, first: str, second: str = "") -> None:
+        self.lines = first, second
+        self.refresh()
+
+    def refresh(self, free: bool | None = None) -> None:
+        self.free = self.free if free is None else free
+        self.setVisible(bool(self.lines[0]) and self.free)
+        self.update()
+
+    def paintEvent(self, _):
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.RenderHint.TextAntialiasing)
+        painter.fillRect(self.rect(), QtGui.QColor(palette().ink))
+        painter.setPen(QtGui.QColor(palette().paper))
+        lines = [line for line in self.lines if line]
+        w, h = self.width(), self.height()
+        each = h * 0.84 / max(1, len(lines))
+        for n, line in enumerate(lines):
+            box = QtCore.QRectF(w * 0.03, h * 0.08 + n * each, w * 0.94, each)
+            font = QtGui.QFont(Fonts.for_panel(line))
+            font.setBold(n == 0)
+            size = int(h * (0.31 if len(lines) > 1 else 0.36))
+            flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+            while True:
+                font.setPixelSize(size)
+                painter.setFont(font)
+                needs = painter.boundingRect(box, int(flags), line)
+                if size <= 12 or (needs.height() <= box.height() and needs.width() <= box.width()):
+                    break
+                size -= 1
+            painter.drawText(box, int(flags), line)
+        painter.end()
+
+    def mouseReleaseEvent(self, event):
+        if self.rect().contains(event.position().toPoint()):
+            self.tapped.emit()
 
 
 class SideWindow(QtWidgets.QWidget):
@@ -38,7 +92,13 @@ class SideWindow(QtWidgets.QWidget):
         self.stack = QtWidgets.QStackedWidget(self)
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(self.stack)
+        lay.setSpacing(0)
+        # Above whatever is shown between prayers, and only then: what a parent has to know about
+        # the PIN. A tap opens Manage PIN on the big screen, where the PIN stops it.
+        self.strip = Strip(window)
+        self.strip.tapped.connect(window.open_the_pin)
+        lay.addWidget(self.strip)
+        lay.addWidget(self.stack, 1)
 
         # The compass. It keeps watching after it is lined up, as the mat can be moved.
         # What the 7" offers between prayers now that the compass has gone: three things to
@@ -66,6 +126,7 @@ class SideWindow(QtWidgets.QWidget):
         column.addWidget(self.posture, 1)
         self.stack.addWidget(self.prayer)
 
+        self.stack.currentChanged.connect(lambda _n: self.strip.refresh(self.between_prayers))
         self.dim = QtWidgets.QWidget(self)
         self.dim.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.dim.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -172,6 +233,11 @@ class SideWindow(QtWidgets.QWidget):
         return getattr(self, "idle", True)
 
     @property
+    def between_prayers(self) -> bool:
+        """The menu or the compass is in front, rather than a prayer, a call or a game."""
+        return self.stack.currentWidget() in (self.corner, self.compass)
+
+    @property
     def showing_corner(self) -> bool:
         return self.stack.currentWidget() is self.corner
 
@@ -207,6 +273,7 @@ class SideWindow(QtWidgets.QWidget):
         super().paintEvent(event)
 
     def resizeEvent(self, _):
+        self.strip.setFixedHeight(max(40, round(self.height() * Strip.SHARE)))
         self.dim.setGeometry(self.rect())
         # AND MEASURE THE PANEL AGAIN. fill_screen shows this window at 640x480 and then asks
         # the desktop to make it full screen; on Wayland the compositor grants that when it is
