@@ -10,14 +10,23 @@ S = 5.0                                 # metres across a tile
 SIZES = {'small': (4, 4), 'town': (6, 6), 'big': (8, 8)}                 # street corners each way, good deeds
 DEEDS = ('branch', 'cat', 'litter', 'salaam', 'oranges', 'tap', 'plant', 'birds')
 WAYS = ((0, -1), (1, 0), (0, 1), (-1, 0))
-HIGH = {'low': 3.5, 'tall': 6.4, 'garden': 2.1, 'home': 3.5}            # how high each kind of building stands
-TOPS = {'garden': (8.4, 5.4, 4.8, 7.), 'roof': (1.4, 2.2, 1.6, 1.)}       # how high the trees reach, and what stands on the roofs
+SIZE = 'town'                           # the size every new walk has. The other two are only for walks saved before there were different towns
+# What is different from one town to another, besides the pieces it is built of. The streets, the deeds and the way are made in the same way in all of them.
+#   high: how high each kind of building stands. tops: how high the trees reach, and what stands on the roofs. things, stalls: what stands in the streets and in the square, with how far from the middle of the tile and how much room each takes
+#   often: what is seen more than the rest. shops: the fronts with a counter out in the street. Nothing else stands there, and you walk round them. room: home has a ceiling. gable: the roofs slope, along the street. road: there is a road with a pavement on each side. lamps, posts: how high their lights are
+_POT = (1.95, .4)
+LOOKS = {
+    'east': dict(high={'low': 3.5, 'tall': 6.4, 'garden': 2.1, 'home': 3.5}, tops={'garden': (8.4, 5.4, 4.8, 7.), 'roof': (1.4, 2.2, 1.6, 1.)}, things=dict.fromkeys(('pot', 'pot2', 'bench', 'barrel', 'pots'), _POT), room=False, gable=False, road=False, lamps=(.42, 2.31), posts=3.24, end='arch', cross='arch', home=('hbench', 'pots', 'htree')),
+    'england': dict(high={'low': 4.8, 'tall': 6.8, 'garden': 1.95, 'home': 4.8}, tops={'garden': (6.8, 5.2, 5.8, 5.4), 'roof': (3.4, 3.3, 3.4, 3.5)}, things={'pot': _POT, 'pot2': _POT, 'bench': _POT, 'barrel': (1.95, .5), 'pots': _POT, 'bike': (2.12, .3), 'box': (1.85, .6), 'car0': (1.5, .8), 'car1': (1.5, .8), 'car2': (1.5, .8)}, room=True, gable=True, road=True, lamps=(.42, 3.1), posts=3.1, end='arch', cross='cross', home=('hbench', 'htable', 'htree')),
+    'pakistan': dict(high={'low': 4., 'tall': 7.2, 'garden': 2.2, 'home': 4.}, tops={'garden': (7.5, 5.8, 7.8, 6.1), 'roof': (1.6, 1.5, 1.2, 1.9)}, things={'pot': _POT, 'pot2': _POT, 'pots': _POT, 'bench': (1.9, .5), 'barrel': (1.95, .5), 'nalka': (1.95, .5), 'moto': (2.1, .35), 'car0': (1.5, .8), 'car1': (1.6, .7), 'car2': (1.6, .7)}, room=True, gable=False, road=False, lamps=(.42, 2.55), posts=3.1, end='arch', cross='cross', home=('hbench', 'htable', 'htree'), shops=('low2', 'low3'), often=('car0', 'car0', 'car1', 'car1', 'car2')),
+}
+FACE = {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}          # which way a front looks
 EDGE = .6                               # how close to a wall you can walk
 BODY = .3
 
 class Town:
-    def __init__(self, size, seed):
-        self.size, self.seed = size, seed; self.n, self.many = SIZES[size]; self.N = N = 2*self.n+1
+    def __init__(self, size, seed, place='east'):
+        self.size, self.seed, self.place = size, seed, place; self.look = LOOKS[place]; self.high = self.look['high']; self.n, self.many = SIZES[size]; self.N = N = 2*self.n+1
         for k in range(400):
             self.rnd = random.Random(seed*1009+k)
             if self._streets() and self._deeds(): break
@@ -87,8 +96,9 @@ class Town:
             if abs(t[0]-self.start) <= 2 and t[1] >= N: k = 'home'
             elif t[1] < 0: k = 'garden' if t[1] > -4 else ''
             else: k = r.choices(('low', 'tall', 'garden'), (40, 18, 42) if any(w.get((t[0]+x, t[1]+y)) for x, y in WAYS) else (50, 20, 30))[0]
+            if self.look['room'] and k == 'garden' and any(w.get((t[0]+x, t[1]+y)) == 'home' for x, y in WAYS): k = 'low'             # nothing lower than the room stands against it
             if k: self.house[t] = (k, r.randrange(4), r.randrange(6))
-        self.arches = []; self.lamps = []; self.open = set(w) | {(c, self.canal) for c in range(-2, N+2)}; self._views = {}; self._job = None
+        kinds = tuple(self.look['things'])+self.look.get('often', ()); self.bays = []; self.arches = []; self.lamps = []; self.open = set(w) | {(c, self.canal) for c in range(-2, N+2)}; self._views = {}; self._job = None
         for t, k in sorted(w.items()):
             if k == 'street' and t[1] == 0 and t[0] == self.end: self.arches.append((*self.at(t), 0.)); continue
             if k not in ('street', 'square'): continue
@@ -97,13 +107,20 @@ class Town:
             if t in self.busy or t[1] == N-1: continue
             if k == 'street' and len(walls) == 2 and (walls[0][0]+walls[1][0], walls[0][1]+walls[1][1]) == (0, 0) and r.random() < .2: self.arches.append((*self.at(t), 0. if walls[0][0] else math.pi/2)); continue
             for d in walls:
+                h = self.house[t[0]+d[0], t[1]+d[1]]
+                if self.look.get('shops') and '%s%d' % (h[0], (h[1]+FACE[-d[0], -d[1]]) % 4) in self.look['shops']:
+                    x, z, a = self._place(t, d, 1.98); self.round += [(x+d[1]*e, z+d[0]*e, .4) for e in (-1.6, -.8, 0., .8, 1.6)]; continue
                 if r.random() < (.8 if k == 'square' else .34):
-                    kind = r.choice(('stall1', 'stall2', 'stall3')) if k == 'square' and self.house[t[0]+d[0], t[1]+d[1]][0] != 'garden' else r.choice(('pot', 'pot2', 'bench', 'barrel', 'pots')); x, z, a = self._place(t, d, 1.7 if kind[:5] == 'stall' else 1.95); self.things.append((kind, x, z, a)); self.round.append((x, z, .8 if kind[:5] == 'stall' else .4))
+                    if k == 'square' and self.house[t[0]+d[0], t[1]+d[1]][0] != 'garden': kind = r.choice(('stall1', 'stall2', 'stall3')); out, room = 1.7, .8
+                    else: kind = r.choice(kinds); out, room = self.look['things'][kind]
+                    x, z, a = self._place(t, d, out); self.things.append((kind, x, z, a))
+                    if kind[:3] == 'car': self.bays.append((t, d)); self.round += [(x+d[1]*e, z+d[0]*e, room) for e in (-1.15, 0., 1.15)]          # a car is as long as three
+                    else: self.round.append((x, z, room))
         self.round += [(x, z, .5) for x, z, _ in self.deeds.values()]
         if self.square: self.round.append((*self.at(self.square), 1.75))
         # home: water to wash with, pegs with a cap and a scarf, and a prayer mat, never in the same places
         hx, hz = self.at((self.start, N)); hz += S/2; spots = [(-6.3, -2.2, math.pi/2), (-6.3, 2.2, math.pi/2), (6.3, -2.2, -math.pi/2), (6.3, 2.2, -math.pi/2), (-3.2, 3.9, math.pi), (3.2, 3.9, math.pi)]; r.shuffle(spots)
-        self.home = {k: (hx+x, hz+z, a) for k, (x, z, a) in zip(('wudu', 'cap', 'mat'), spots)}; self.home_mid = hx, hz; self.home_things = [(k, hx+x, hz+z, a) for k, (x, z, a) in zip(('hbench', 'pots', 'htree'), spots[3:])]
+        self.home = {k: (hx+x, hz+z, a) for k, (x, z, a) in zip(('wudu', 'cap', 'mat'), spots)}; self.home_mid = hx, hz; self.home_things = [(k, hx+x, hz+z, a) for k, (x, z, a) in zip(self.look['home'], spots[3:])]
         self.round += [(x, z, .55) for x, z, _ in self.home.values()]+[(x, z, .6) for _, x, z, _ in self.home_things]
         self.spots = {}
         for q in self.round:
@@ -191,7 +208,7 @@ class Town:
             yield 1
         roofs = set(); eyes = [(x+a*S, z+b*S) for a, b in ((-.42, -.42), (.42, -.42), (-.42, .42), (.42, .42), (0, 0))]
         for q, (kind, v, _) in self.house.items():
-            u, w = self.at(q); top = TOPS['garden'][v] if kind == 'garden' else HIGH[kind]+TOPS['roof'][v]
+            u, w = self.at(q); top = self.look['tops']['garden'][v] if kind == 'garden' else self.high[kind]+self.look['tops']['roof'][v]
             if any(self._over(e, (u+a, w), top) for e in eyes for a in (-1.6, 1.6)): roofs.add(q)
             yield 1
         self._views[t] = (streets, roofs)
@@ -202,4 +219,4 @@ class Town:
             k = i*1.7
             if k < d-2.6 and self.height(a[0]+(b[0]-a[0])*k/d, a[1]+(b[1]-a[1])*k/d) > 1.5+lift*k: return False
         return True
-    def height(self, x, z): h = self.house.get(self.tile(x, z)); return HIGH[h[0]] if h else 0.
+    def height(self, x, z): h = self.house.get(self.tile(x, z)); return self.high[h[0]] if h else 0.

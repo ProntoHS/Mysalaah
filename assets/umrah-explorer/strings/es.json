@@ -18,6 +18,8 @@
  "last": "La 7.ª y última. Toca el suelo para andar.",
  "done": "Has completado tu Umra. Que Allah la acepte.",
  "again": "Empezar de nuevo",
+ "sure": "¿Empezar de nuevo desde el principio? Se borrarán tus pasos y las estrellas que has encontrado.",
+ "carry_on": "Continuar",
  "lap": "({n} de 7)",
  "steps": [
   "Ponte el ihram",

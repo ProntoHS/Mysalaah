@@ -939,6 +939,18 @@ was. A station that is playing is put first. `tools/build_paged_menus.py` makes 
 night copies of the moving tiles: after adding a tile put its films in `tiles/`, its names in
 `labels/<tile>.<lang>.png`, its name in the menu's list, and run it.
 
+## Three towns, and Start again (3.45)
+
+The Walk to the Mosque asks "Which town?": Middle East, England or Pakistan. Best walks are kept for
+each, and the town chosen last is chosen again. Each town's data is in `assets/walk-to-the-mosque/data/`
+(the Middle East's files are the ones directly in it). Only one town is in memory at a time.
+
+Umrah and Hajj Explorer still carry on from the last place, and now have Start again on the 7" map
+once there is something to clear. It asks first.
+
+The front door's banner ends in a red power key, where other screens have the house. It asks the same
+Restart / Sleep / Shut down question as holding the switch.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

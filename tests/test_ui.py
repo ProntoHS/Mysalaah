@@ -36350,3 +36350,66 @@ class TheEditsOf344Test(unittest.TestCase):
                 with self.subTest(station["key"] + end):
                     with Image.open(logos / f"{station['key']}{end}.png") as picture:
                         self.assertEqual((406, 430), picture.size)
+
+
+class ThePowerKeyOnTheFrontDoorOf345Test(unittest.TestCase):
+    """3.45. Harry, 27 December 2026: "i want to place the same red button but a white shutdown
+    icon instead. when pressed, this will bring the shutdown / sleep popup box.\""""
+
+    window = TheEditsOf315Test.window
+
+    def keys(self, strip):
+        return [b for b in strip.findChildren(QtWidgets.QPushButton) if b.objectName() == "powerKey"]
+
+    def test_the_front_door_has_one_square_red_key_at_the_right(self):
+        for theme_name in ("light", "dark", "colour", "night"):
+            with self.subTest(theme=theme_name):
+                w = self.window(theme_name)
+                strip = w.welcome.strip
+                (key,) = self.keys(strip)
+                self.assertTrue(key.isVisible())
+                side = w.home_side()
+                self.assertEqual((side, side), (key.width(), key.height()))
+                right = key.mapTo(strip, QtCore.QPoint(key.width(), 0)).x()
+                self.assertEqual(strip.width(), right, "not hard against the right edge")
+                picture = key.grab().toImage()
+                red = picture.pixelColor(4, 4)
+                self.assertEqual(QtGui.QColor(__import__('salaah.ui', fromlist=['BRICK']).BRICK).name(), red.name())
+                # white in the middle, where the stroke of the power sign comes down
+                self.assertEqual("#ffffff", picture.pixelColor(side // 2, side // 3).name())
+
+    def test_no_other_strip_has_one(self):
+        w = self.window("colour")
+        other = w.make_banner(gear=True, home=True)
+        self.assertEqual([], self.keys(other))
+
+    def test_a_press_asks_and_does_nothing_until_answered(self):
+        w = self.window("colour")
+        done = []
+        w.shut_the_mat_down = lambda: done.append("halt")
+        w.sleep = lambda: done.append("sleep")
+        (key,) = self.keys(w.welcome.strip)
+        key.click()
+        settle(3)
+        self.assertIsNotNone(w.notice, "nothing was asked")
+        self.assertIs(w.notice, w.shutdown_box)
+        words = {b.text() for b in w.notice.findChildren(QtWidgets.QPushButton)}
+        for name in ("shutdown.restart", "shutdown.sleep", "shutdown.yes"):
+            self.assertIn(w.t(name), words)
+        self.assertEqual([], done)
+        self.assertIs(w.stack.currentWidget(), w.welcome, "the press also went in at the door")
+        w.notice.reject()
+
+
+class TheWalkRemembersTheTownOf345Test(unittest.TestCase):
+    """3.45. The town chosen last is chosen again next time."""
+
+    def test_the_town_comes_back(self):
+        from salaah.mosque_walk import MosqueWalk, game as G
+        for town in ("england", "pakistan", "east"):
+            with self.subTest(town=town):
+                game = G.Game()
+                game.place = town
+                again = MosqueWalk(progress=json.loads(json.dumps({"game": game.dump()})))
+                self.addCleanup(again.close)
+                self.assertEqual(town, again.side.place)

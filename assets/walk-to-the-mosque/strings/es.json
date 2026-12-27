@@ -17,12 +17,12 @@
    "text": "Está oscuro. Llega antes de que salga el sol."
   }
  },
- "sizes": {
-  "small": "Pueblo pequeño",
-  "town": "Pueblo",
-  "big": "Pueblo grande"
+ "towns": {
+  "east": "Oriente Medio",
+  "england": "Inglaterra",
+  "pakistan": "Pakistán"
  },
- "how_big": "¿Cómo de grande es el pueblo?",
+ "which_town": "¿Qué pueblo?",
  "go_on": "Continuar",
  "new": "Nuevo paseo",
  "back": "Atrás",
@@ -112,6 +112,20 @@
    "did": "Les has dado semillas a los pájaros.",
    "fact": "Dar de comer a un pájaro es una bondad, y la bondad tiene premio.",
    "see": "Unos pájaros buscan comida."
+  }
+ },
+ "in_town": {
+  "england": {
+   "oranges": {
+    "name": "Manzanas por el suelo",
+    "did": "Has recogido las manzanas."
+   }
+  },
+  "pakistan": {
+   "oranges": {
+    "name": "Mangos por el suelo",
+    "did": "Has recogido los mangos."
+   }
   }
  },
  "map": "Tu mapa",

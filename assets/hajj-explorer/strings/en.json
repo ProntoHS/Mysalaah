@@ -44,6 +44,8 @@
  "skip": "Skip to the 7th",
  "last": "The 7th and last. Tap the ground to walk.",
  "again": "Start again",
+ "sure": "Start again from the beginning? Your steps and the stars you found will be cleared.",
+ "carry_on": "Carry on",
  "lap": "({n} of 7)",
  "pillar_lap": [
   "(small, {n} of 7)",

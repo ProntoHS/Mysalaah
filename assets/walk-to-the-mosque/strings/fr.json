@@ -17,12 +17,12 @@
    "text": "Il fait nuit. Arrive avant le lever du soleil."
   }
  },
- "sizes": {
-  "small": "Petite ville",
-  "town": "Ville",
-  "big": "Grande ville"
+ "towns": {
+  "east": "Moyen-Orient",
+  "england": "Angleterre",
+  "pakistan": "Pakistan"
  },
- "how_big": "Quelle taille, la ville ?",
+ "which_town": "Quelle ville ?",
  "go_on": "Continuer",
  "new": "Nouvelle promenade",
  "back": "Retour",
@@ -112,6 +112,20 @@
    "did": "Tu as donné des graines aux oiseaux.",
    "fact": "Nourrir un oiseau est une bonté, et la bonté est récompensée.",
    "see": "Des oiseaux cherchent à manger."
+  }
+ },
+ "in_town": {
+  "england": {
+   "oranges": {
+    "name": "Des pommes renversées",
+    "did": "Tu as ramassé les pommes."
+   }
+  },
+  "pakistan": {
+   "oranges": {
+    "name": "Des mangues renversées",
+    "did": "Tu as ramassé les mangues."
+   }
   }
  },
  "map": "Ta carte",

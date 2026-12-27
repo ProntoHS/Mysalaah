@@ -28,7 +28,7 @@ from .pages import TextPage, build_pages
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import (FONTS, MAX_ARABIC_PX, MIN_ARABIC_PX, Fonts, PixmapCache, PostureView,
                      ParallelText, Speaker, Switch, TextBox, VolumeBar, load_posture_modes,
-                     load_timings, paint_house, paint_speaker)
+                     load_timings, paint_house, paint_power, paint_speaker)
 from .session import Debouncer, Page as SessionPage, PrayerSession
 from .tasbih import TasbihScreen
 from .timing import TimingScreen
@@ -2219,6 +2219,12 @@ class MainWindow(QtWidgets.QWidget):
         for home in self.banner_homes:
             home.setFixedSize(side, side)
             self.draw_the_way_home(home, side)
+        # AND THE POWER KEY, which stands where the house does on the front door.
+        self.banner_powers = [w for w in getattr(self, "banner_powers", ())
+                              if not sip_deleted(w)]
+        for key in self.banner_powers:
+            key.setFixedSize(side, side)
+            self.draw_the_power_key(key, side)
         # THE VOLUME KEY IS SQUARED HERE TOO, by the same number and for the same reason: it is
         # the house's twin at the other end of the strip, and the two looking different sizes
         # would be the first thing anybody noticed. Kept in its own list rather than added to
@@ -2253,6 +2259,22 @@ class MainWindow(QtWidgets.QWidget):
         p.end()
         home.setIcon(QtGui.QIcon(picture))
         home.setIconSize(picture.size())
+
+    @staticmethod
+    def draw_the_power_key(key, side: int) -> None:
+        """The power sign, at the size the button has just become. As draw_the_way_home."""
+        if side <= 0:
+            return
+        picture = QtGui.QPixmap(side, side)
+        picture.fill(QtGui.QColor(0, 0, 0, 0))
+        p = QtGui.QPainter(picture)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+        inset = side * 0.18
+        p.translate(inset, inset)
+        paint_power(p, side - inset * 2, side - inset * 2, QtGui.QColor("white"))
+        p.end()
+        key.setIcon(QtGui.QIcon(picture))
+        key.setIconSize(picture.size())
 
     def colour_the_pins(self) -> None:
         """Draw every strip's map pin again (red since 3.22, in every theme).
@@ -3216,6 +3238,9 @@ class MainWindow(QtWidgets.QWidget):
             QPushButton#mainScreen {{ background:{BRICK}; color:white; border:none;
                                       border-radius:0px; padding:0; }}
             QPushButton#mainScreen:pressed {{ background:#8E342C; }}
+            QPushButton#powerKey {{ background:{BRICK}; color:white; border:none;
+                                    border-radius:0px; padding:0; }}
+            QPushButton#powerKey:pressed {{ background:#8E342C; }}
             /* The speaker at the other end of the strip, and deliberately the same rule as
                the house: the two are a pair of red squares bookending the row, and a second
                set of numbers for the second one is how they stop matching. */
@@ -3847,6 +3872,25 @@ class MainWindow(QtWidgets.QWidget):
         self.set_banner_heights()
         return back
 
+    def power_button(self) -> QtWidgets.QPushButton:
+        """The power key: the front door's last square, where every other strip has the house.
+
+        Harry, 27 December 2026: "on the main home page, there is no home icon in top right of
+        the banner... i want to place the same red button but a white shutdown icon instead.
+        when pressed, this will bring the shutdown / sleep popup box." It asks the same question
+        the switch does when it is held down, so nothing happens until an answer is pressed.
+        """
+        key = QtWidgets.QPushButton()
+        key.setObjectName("powerKey")
+        key.setAccessibleName(self.t("shutdown.title"))
+        key.setToolTip(self.t("shutdown.title"))
+        key.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        key.clicked.connect(lambda _checked=False: self.ask_to_shut_down())
+        self.banner_powers = getattr(self, "banner_powers", [])
+        self.banner_powers.append(key)
+        self.set_banner_heights()
+        return key
+
     def volume_key_button(self) -> QtWidgets.QPushButton:
         """The loudspeaker. First in the row, square, hard against the edge of the strip.
 
@@ -3999,7 +4043,8 @@ class MainWindow(QtWidgets.QWidget):
         this strip has no house to measure to. Either way round: in Arabic and Urdu the
         speaker is on the right and the house on the left."""
         house = None
-        for h in getattr(self, "banner_homes", ()):
+        # The front door's power key stands where the house does, so it is measured the same.
+        for h in (*getattr(self, "banner_homes", ()), *getattr(self, "banner_powers", ())):
             if sip_deleted(h) or not h.isVisible():
                 continue
             up = h.parentWidget()
@@ -4168,6 +4213,9 @@ class MainWindow(QtWidgets.QWidget):
             # accessible name and its tooltip, so a screen reader and a long press both still
             # say where it goes, in the language the mat is set to.
             row.addWidget(self.way_home_button(), 0, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            # Only the front door is built without a way home, and the power key takes its place.
+            row.addWidget(self.power_button(), 0, Qt.AlignmentFlag.AlignVCenter)
         # THE PIN AND THE TIMES IN THE MIDDLE OF THE STRIP, SINCE 2.56.
         #
         # Harry, 26 November 2026: "can everything from the location icon to the end of isha

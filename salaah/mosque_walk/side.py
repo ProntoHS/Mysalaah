@@ -1,10 +1,11 @@
-"""The 7" screen: choose a walk and the size of the town, then a map that draws itself, hints, a card for every good deed, and the best walks.
+"""The 7" screen: choose a walk and a town, then a map that draws itself, hints, a card for every good deed, and the best walks.
 A plain QWidget, painted by hand. Laid out for 600 x 1024 and scaled to whatever size it is given.
 """
 import math, os
 from .qt import ASSETS, Qt, QtCore, QtGui, QtWidgets, Signal
 from .game import MODES, READY
-from .town import SIZES, WAYS
+from .town import WAYS
+from .build import places
 from .view import FONT, ARABIC_FONT
 QRectF, QPointF, QColor, QPen, QFont, QPainter = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen, QtGui.QFont, QtGui.QPainter
 
@@ -46,7 +47,8 @@ class Map(QtWidgets.QWidget):
         q.drawImage(0, 0, self._streets(self.width(), self.height(), z)); q.setRenderHint(QPainter.RenderHint.Antialiasing); q.scale(z, z); k, ox, oy = self.fit(); c = THEMES[s.theme]; t = g.town; x, y = ox+(g.x/5.+t.N/2)*k, oy+(g.z/5.+.5)*k; r = max(11, k*.52); q.translate(x, y); q.rotate(-math.degrees(s.view.yaw)); q.setPen(QPen(QColor('#ffffff' if s.theme != 'light' else '#000000'), 2.5)); q.setBrush(QColor('#d8432f' if not s._plain() else '#ffffff' if s.theme == 'light' else '#000000')); q.drawPolygon(QtGui.QPolygonF([QPointF(0, -r*1.15), QPointF(r*.78, r*.8), QPointF(0, r*.38), QPointF(-r*.78, r*.8)])); q.end()
 
 class SidePanel(QtWidgets.QWidget):
-    startTapped = Signal(str, str)     # the walk, and the size of the town
+    startTapped = Signal(str, str)     # the walk, and the town
+    placeTapped = Signal(str)          # a town was chosen, but not started
     onTapped = Signal()                # carry on with the saved walk
     menuTapped = Signal()              # New walk
     helpTapped = Signal()              # Show me
@@ -57,14 +59,14 @@ class SidePanel(QtWidgets.QWidget):
 
     def __init__(self, words, view, theme='colour', rtl=False, lang='en', font=None, parent=None):
         super().__init__(parent); self.words, self.view, self.theme, self.rtl, self.lang, self.font_name = words, view, theme, rtl, lang, font or FONT
-        self.page = 'menu'; self.what = None; self.can_go_on = False; self.can_enter = False; self.sound = True; self.down = None; self.buttons = []; self.mode = 'walk'; self.size_ = 'small'; self.letters = None; self.pictures = {}; self.map_high = 500; self.map = Map(self)
+        self.page = 'menu'; self.what = None; self.can_go_on = False; self.can_enter = False; self.sound = True; self.down = None; self.buttons = []; self.mode = 'walk'; self.place = 'east'; self.letters = None; self.pictures = {}; self.map_high = 500; self.map = Map(self)
         self.back = QtCore.QTimer(self); self.back.setSingleShot(True); self.back.timeout.connect(lambda: self.page == 'card' and self.show_game()); self.setMinimumSize(200, 340); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
 
     # ---- what the glue code calls ----
     def show_menu(self, can_go_on): self.page = 'menu'; self.can_go_on = can_go_on; self.letters = None; self.update()
     def show_game(self): self.page = 'game'; self.update()
     def show_card(self, k): self.page = 'card'; self.what = k; self.back.start(9000); self.update()
-    def show_end(self): self.page = 'end'; self.letters = [0, 0, 0] if self.view.game.place is not None else None; self.update()
+    def show_end(self): self.page = 'end'; self.letters = [0, 0, 0] if self.view.game.rank is not None else None; self.update()
     def set_sound(self, on): self.sound = on; self.update()
     def set_look(self, words=None, theme=None, rtl=None, lang=None, font=None):
         self.words = words or self.words; self.theme = theme or self.theme; self.lang = lang or self.lang; self.font_name = font or self.font_name; self.map.still = None
@@ -106,32 +108,40 @@ class SidePanel(QtWidgets.QWidget):
         else: q.drawLine(12, -9, 28, 9); q.drawLine(28, -9, 12, 9)
         q.restore()
     def star(self, q, at, r, col, rim): q.setPen(QPen(rim, 2)); q.setBrush(col); q.drawPolygon(QtGui.QPolygonF([QPointF(at.x()+(r if j % 2 == 0 else r*.46)*math.sin(j*math.pi/5), at.y()-(r if j % 2 == 0 else r*.46)*math.cos(j*math.pi/5)) for j in range(10)])); q.setPen(NP)
-    def _picture(self, q, c, name, box):
+    def _picture(self, q, c, name, box, on=None):
+        """on: for one of several pictures, whether it is the chosen one."""
         if name not in self.pictures:
-            im = QtGui.QImage(os.path.join(ASSETS, 'cards', name+'.jpg')); self.pictures[name] = im
+            f = os.path.join(ASSETS, 'cards', *name.split('/'))+'.jpg'; self.pictures[name] = QtGui.QImage(f if os.path.isfile(f) else os.path.join(ASSETS, 'cards', name.split('/')[-1]+'.jpg'))
         im = self.pictures[name]
         if im.isNull(): return
         if self._plain(): im = im.convertToFormat(QtGui.QImage.Format.Format_Grayscale8)
-        p = QtGui.QPainterPath(); p.addRoundedRect(box, 18, 18); q.save(); q.setClipPath(p); w, h = im.width(), im.height(); r = box.width()/box.height(); cut = QRectF((w-h*r)/2, 0, h*r, h) if w/h > r else QRectF(0, (h-w/r)/2, w, w/r); q.drawImage(box, im, cut); q.restore(); q.setPen(QPen(QColor(c['line'] if self._plain() else c['gold']), 4)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawPath(p)
+        p = QtGui.QPainterPath(); p.addRoundedRect(box, 18, 18); q.save(); q.setClipPath(p); w, h = im.width(), im.height(); r = box.width()/box.height(); cut = QRectF((w-h*r)/2, 0, h*r, h) if w/h > r else QRectF(0, (h-w/r)/2, w, w/r); q.drawImage(box, im, cut); q.restore(); q.setPen(QPen(QColor(c['line'] if self._plain() or on is False else c['gold']), 4 if on is None else 7 if on else 2)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawPath(p)
+    def _of(self, name, where=None):
+        """The picture of this thing, as it is in this town."""
+        where = where or self.place; return name if where == 'east' else where+'/'+name
+    def _said(self, k):
+        """The words about a good deed. A town may have its own: apples in one, oranges in another."""
+        w = self.words; return {**w['deeds'][k], **w.get('in_town', {}).get(self.view.town.place, {}).get(k, {})}
     def _row(self, q, c, y, n, many, r=17):
         gap = min(56, 520/many)
         for i in range(many): self.star(q, QPointF(W/2+((i if not self.rtl else many-1-i)-(many-1)/2)*gap, y), r, QColor(c['gold']) if i < n else QColor(c['box']), QColor(c['line'] if self._plain() else '#b9791c'))
     def _menu(self, q, c):
-        w = self.words; g = self.view.game; self._bar(q, c, w['title']); self._picture(q, c, 'town', QRectF(30, 122, W-60, 232)); y = 368; y += self._text(q, QRectF(36, y, W-72, 100), w['start_text'], 26, c['ink'], TOP, bold=False)+14
-        rows = ([('on', w['go_on'], w['modes'][g.mode]['name']+'  ·  '+w['sizes'][g.size])] if self.can_go_on else [])+[(m, w['modes'][m]['name'], w['modes'][m]['text']) for m in MODES]; h = min(150, (H-20-y)/len(rows)-12)
+        w = self.words; g = self.view.game; self._bar(q, c, w['title']); self._picture(q, c, self._of('town'), QRectF(30, 122, W-60, 232)); y = 368; y += self._text(q, QRectF(36, y, W-72, 100), w['start_text'], 26, c['ink'], TOP, bold=False)+14
+        rows = ([('on', w['go_on'], w['modes'][g.mode]['name']+'  ·  '+w['towns'][g.place])] if self.can_go_on else [])+[(m, w['modes'][m]['name'], w['modes'][m]['text']) for m in MODES]; h = min(150, (H-20-y)/len(rows)-12)
         for m, t, d in rows: self._big(q, c, QRectF(36, y, W-72, h), t, d, COLOUR[m], self.onTapped.emit if m == 'on' else lambda m=m: self._pick(m)); y += h+12
     def _big(self, q, c, box, t, d, col, do):
         y, h = box.y(), box.height(); q.setPen(QPen(QColor(c['line']), 3) if self._plain() else NP); q.setBrush(QColor(c['button'] if self._plain() else col)); q.drawRoundedRect(box, 22, 22); self._text(q, QRectF(box.x()+16, y+h*.07, box.width()-32, h*.46), t, 36, c['buttonink'], MID); self._text(q, QRectF(box.x()+18, y+h*.52, box.width()-36, h*.42), d, 23, c['buttonink'], MID, bold=False, least=12); self.buttons.append((box, do))
     def _pick(self, m): self.mode = m; self.page = 'choose'; self.update()
-    def _size(self, z): self.size_ = z; self.update()
+    def _town(self, z):
+        if z != self.place: self.place = z; self.update(); self.placeTapped.emit(z)
     def _choose(self, q, c):
-        w = self.words; g = self.view.game; m = self.mode; self._bar(q, c, w['modes'][m]['name']); self._picture(q, c, m, QRectF(30, 122, W-60, 270)); y = 408; y += self._text(q, QRectF(36, y, W-72, 70), w['modes'][m]['text'], 28, c['ink'], TOP, bold=False)+16; self._text(q, QRectF(36, y, W-72, 36), w['how_big'], 25, c['accent'], TOP); y += 42; n = (W-72-24)/3
-        for i, z in enumerate(SIZES):
-            box = QRectF(self._x(36+i*(n+12), n), y, n, 78); on = z == self.size_; q.setPen(QPen(QColor(c['line'] if self._plain() else c['gold'] if on else c['line']), 5 if on else 2)); q.setBrush(QColor(c['box'] if on else c['paper'])); q.drawRoundedRect(box, 16, 16); self._text(q, box.adjusted(8, 4, -8, -4), w['sizes'][z], 25, c['ink'], MID); self.buttons.append((box, lambda z=z: self._size(z)))
-        y += 100; self._text(q, QRectF(36, y, W-72, 36), w['best'], 25, c['accent'], TOP); self._board(q, c, y+40, m, self.size_)
-        self._button(q, QRectF(self._x(36, 170), 916, 170, 84), w['back'], 30, lambda: self.show_menu(self.can_go_on)); self._button(q, QRectF(self._x(220, W-256), 916, W-256, 84), w['start'], 38, lambda: self.startTapped.emit(self.mode, self.size_), '#a4563e')
-    def _board(self, q, c, y, mode, size, mark=None):
-        w = self.words; g = self.view.game; l = g.best.get(f'{mode}-{size}') or []
+        w = self.words; m = self.mode; self._bar(q, c, w['modes'][m]['name']); self._picture(q, c, self._of(m), QRectF(30, 122, W-60, 232)); y = 366; y += self._text(q, QRectF(36, y, W-72, 70), w['modes'][m]['text'], 27, c['ink'], TOP, bold=False)+12; self._text(q, QRectF(36, y, W-72, 36), w['which_town'], 25, c['accent'], TOP); y += 40; l = places(); n = min(258, (W-72-12*(len(l)-1))/len(l)); x0 = (W-n*len(l)-12*(len(l)-1))/2; high = 176
+        for i, z in enumerate(l):                                                # a picture of each town, with its name under it
+            box = QRectF(self._x(x0+i*(n+12), n), y, n, high); on = z == self.place; self._picture(q, c, self._of('street', z), QRectF(box.x(), y, n, high-46), on); self._text(q, QRectF(box.x()+4, y+high-43, n-8, 40), w['towns'][z], 26 if on else 24, c['ink'] if on else c['accent'], MID, bold=on, least=13); self.buttons.append((box, lambda z=z: self._town(z)))
+        y += high+8; self._text(q, QRectF(36, y, W-72, 36), w['best'], 25, c['accent'], TOP); self._board(q, c, y+38, m, self.place)
+        self._button(q, QRectF(self._x(36, 170), 916, 170, 84), w['back'], 30, lambda: self.show_menu(self.can_go_on)); self._button(q, QRectF(self._x(220, W-256), 916, W-256, 84), w['start'], 38, lambda: self.startTapped.emit(self.mode, self.place), '#a4563e')
+    def _board(self, q, c, y, mode, place, mark=None):
+        w = self.words; g = self.view.game; l = g.best.get(f'{mode}-{place}') or []
         if not l: self._text(q, QRectF(48, y+4, W-96, 80), w['no_best'], 26, c['ink'], TOP, bold=False); return
         for i, (deeds, wrong, who) in enumerate(l):
             box = QRectF(36, y+i*54, W-72, 48); q.setPen(QPen(QColor(c['line'] if self._plain() else c['gold']), 3) if i == mark else NP); q.setBrush(QColor(c['box'])); q.drawRoundedRect(box, 12, 12); self.star(q, QPointF(self._x(66, 0), box.center().y()), 15, QColor(c['gold']), QColor(c['line'] if self._plain() else '#b9791c')); self._text(q, QRectF(self._x(92, 86), box.y(), 86, 48), who or '–', 27, c['ink'], MID); self._text(q, QRectF(self._x(186, W-236), box.y()+2, W-236, 44), w['place'].format(deeds=deeds, wrong=wrong), 23, c['ink'], AL.AlignLeft | AL.AlignVCenter, bold=False, least=11)
@@ -142,7 +152,7 @@ class SidePanel(QtWidgets.QWidget):
         if g.lost and left > g.lost+2: return h['lost']
         if left <= 5: return h['near']
         near = [k for k, (x, z, _) in t.deeds.items() if k not in g.done and t.tile(x, z) in g.walked]
-        return self.words['deeds'][near[0]]['see'] if near and math.dist(t.deeds[near[0]][:2], (g.x, g.z)) < 9 else h[g.mode if g.mode != 'azaan' or self.view.misty else 'walk']
+        return self._said(near[0])['see'] if near and math.dist(t.deeds[near[0]][:2], (g.x, g.z)) < 9 else h[g.mode if g.mode != 'azaan' or self.view.misty else 'walk']
     def _game(self, q, c):
         g = self.view.game; w = self.words; self._bar(q, c, w['modes'][g.mode]['name'] if g.mode else w['title'])
         if not g.town: return
@@ -155,7 +165,7 @@ class SidePanel(QtWidgets.QWidget):
         g = self.view.game; t = self.map.tile_at(self.at.x()-30, self.at.y()-168)
         if t in g.walked: self.mapTapped.emit(*g.town.at(t))
     def _card(self, q, c):
-        w = self.words; k = self.what; it = w['items'].get(k) or w['deeds'][k]; self._bar(q, c, it['name']); self._picture(q, c, k, QRectF(30, 122, W-60, 340)); y = 486
+        w = self.words; k = self.what; it = w['items'].get(k) or self._said(k); self._bar(q, c, it['name']); self._picture(q, c, self._of(k, self.view.town.place), QRectF(30, 122, W-60, 340)); y = 486
         if 'did' in it: y += self._text(q, QRectF(36, y, W-72, 90), it['did'], 36, c['ink'], TOP)+18
         y += self._text(q, QRectF(40, y, W-80, 880-y), it['fact'], 32, c['ink'], bold=False); self._button(q, QRectF(36, 916, W-72, 84), w['map'], 34, self.show_game)
     def _turn(self, i, d): self.letters[i] = (self.letters[i]+d) % 26; self.update()
@@ -170,7 +180,7 @@ class SidePanel(QtWidgets.QWidget):
                 x = W/2+(i-1)*150; up, box, dn = QRectF(x-60, y, 120, 76), QRectF(x-60, y+84, 120, 112), QRectF(x-60, y+204, 120, 76); q.setPen(QPen(QColor(c['line'] if self._plain() else c['gold']), 3)); q.setBrush(QColor(c['paper'])); q.drawRoundedRect(box, 16, 16); self._text(q, box, chr(65+self.letters[i]), 74, c['ink'], MID)
                 for b, d in ((up, -1), (dn, 1)): q.setPen(QPen(QColor(c['line']), 3) if self._plain() else NP); q.setBrush(QColor(c['button'])); q.drawRoundedRect(b, 16, 16); m = b.center(); q.setPen(NP); q.setBrush(QColor(c['buttonink'])); q.drawPolygon(QtGui.QPolygonF([QPointF(m.x()-22, m.y()-d*11), QPointF(m.x()+22, m.y()-d*11), QPointF(m.x(), m.y()+d*15)])); self.buttons.append((b, lambda i=i, d=d: self._turn(i, d)))
             self._button(q, QRectF(36, 916, W-72, 84), w['done'], 36, self._sign, '#a4563e'); return
-        y += self._text(q, QRectF(36, y, W-72, 40), w['best'], 25, c['accent'], TOP)+6; self._board(q, c, y, g.mode, g.size, g.place if g.arrived else None); y += 54*max(1, len(g.best.get(f'{g.mode}-{g.size}') or []))+12; foot = 818 if self.can_enter else 904; self._text(q, QRectF(40, y, W-80, foot-y-8), w['end_text']+' '+w['calm'], 29, c['ink'], bold=False)
+        y += self._text(q, QRectF(36, y, W-72, 40), w['best'], 25, c['accent'], TOP)+6; self._board(q, c, y, g.mode, g.place, g.rank if g.arrived else None); y += 54*max(1, len(g.best.get(f'{g.mode}-{g.place}') or []))+12; foot = 818 if self.can_enter else 904; self._text(q, QRectF(40, y, W-80, foot-y-8), w['end_text']+' '+w['calm'], 29, c['ink'], bold=False)
         if self.can_enter: self._button(q, QRectF(36, 822, W-72, 84), w['go_in'], 34, self.enterTapped.emit, '#a4563e')
         self._button(q, QRectF(36, 916, W-72, 84), w['new'], 34, self.menuTapped.emit)
 

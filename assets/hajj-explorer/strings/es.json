@@ -44,6 +44,8 @@
  "skip": "Saltar a la 7.ª",
  "last": "La 7.ª y última. Toca el suelo para andar.",
  "again": "Empezar de nuevo",
+ "sure": "¿Empezar de nuevo desde el principio? Se borrarán tus pasos y las estrellas que has encontrado.",
+ "carry_on": "Continuar",
  "lap": "({n} de 7)",
  "pillar_lap": [
   "(pequeño, {n} de 7)",

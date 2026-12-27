@@ -34,7 +34,7 @@ class UmrahExplorer(QObject):
         v.itemOpened.connect(lambda i: i == 'minaret' and n.begin_azaan())
         v.itemOpened.connect(s.show_card); v.itemLeft.connect(s.show_map); v.moved.connect(s.set_you); v.closed.connect(self.close)
         v.changed.connect(self._changed); v.moved.connect(lambda *_: s.set_lap(v.lap)); v.chimed.connect(n.play); s.soundTapped.connect(self._sound)
-        s.nextTapped.connect(v.go_next); s.skipTapped.connect(v.skip)
+        s.nextTapped.connect(v.go_next); s.skipTapped.connect(v.skip); s.againTapped.connect(v.restart)
         s.roomTapped.connect(v.go_room); s.backTapped.connect(v.close_card)
         if progress: v.restore(progress); n.on = progress.get('sound_on', True); s.set_sound(n.on)
 

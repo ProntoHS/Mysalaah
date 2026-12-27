@@ -18,6 +18,8 @@
  "last": "Le 7e et dernier. Touche le sol pour marcher.",
  "done": "Ta Omra est terminée. Qu’Allah l’accepte.",
  "again": "Recommencer",
+ "sure": "Recommencer depuis le début ? Tes étapes et les étoiles trouvées seront effacées.",
+ "carry_on": "Continuer",
  "lap": "({n} sur 7)",
  "steps": [
   "Mets l’ihram",

@@ -17,12 +17,12 @@
    "text": "It is dark. Get there before the sun comes up."
   }
  },
- "sizes": {
-  "small": "Small town",
-  "town": "Town",
-  "big": "Big town"
+ "towns": {
+  "east": "Middle East",
+  "england": "England",
+  "pakistan": "Pakistan"
  },
- "how_big": "How big is the town?",
+ "which_town": "Which town?",
  "go_on": "Carry on",
  "new": "New walk",
  "back": "Back",
@@ -112,6 +112,20 @@
    "did": "You gave the birds some seeds.",
    "fact": "Feeding a bird is a kindness, and kindness is rewarded.",
    "see": "Some birds are looking for food."
+  }
+ },
+ "in_town": {
+  "england": {
+   "oranges": {
+    "name": "Spilled apples",
+    "did": "You picked up the apples."
+   }
+  },
+  "pakistan": {
+   "oranges": {
+    "name": "Spilled mangoes",
+    "did": "You picked up the mangoes."
+   }
   }
  },
  "map": "Your map",

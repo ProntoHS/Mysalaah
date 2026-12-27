@@ -1940,6 +1940,21 @@ def has_colour(pix: QtGui.QPixmap, enough: float = COLOUR_ENOUGH) -> bool:
     return seen > 0 and lit / seen >= enough
 
 
+def paint_power(p: QtGui.QPainter, w: float, h: float, colour: QtGui.QColor) -> None:
+    """The power sign, drawn into a w by h box at the painter's current origin: a ring open at
+    the top with a stroke through the gap. The same pen as the house, whose place it takes on
+    the front door (3.45)."""
+    pen = QtGui.QPen(colour)
+    pen.setWidthF(max(1.0, h * 0.085))
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    p.setPen(pen)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    ring = QtCore.QRectF(w * 0.10, h * 0.13, w * 0.80, h * 0.80)
+    # Qt's angles are sixteenths of a degree, anticlockwise from three o'clock.
+    p.drawArc(ring, 125 * 16, 290 * 16)
+    p.drawLine(QtCore.QPointF(w * 0.5, h * 0.03), QtCore.QPointF(w * 0.5, h * 0.48))
+
+
 def paint_house(p: QtGui.QPainter, w: float, h: float, colour: QtGui.QColor) -> None:
     """One house, drawn into a w by h box at the painter's current origin.
 

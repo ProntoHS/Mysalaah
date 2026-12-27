@@ -18,6 +18,8 @@
  "last": "The 7th and last. Tap the ground to walk.",
  "done": "Your Umrah is complete. May Allah accept it.",
  "again": "Start again",
+ "sure": "Start again from the beginning? Your steps and the stars you found will be cleared.",
+ "carry_on": "Carry on",
  "lap": "({n} of 7)",
  "steps": [
   "Put on ihram",

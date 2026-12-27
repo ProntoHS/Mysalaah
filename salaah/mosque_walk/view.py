@@ -11,8 +11,8 @@ from ctypes import CFUNCTYPE, c_void_p, c_int, c_uint, c_float, c_ubyte, c_char_
 from importlib import import_module
 from .qt import API, ASSETS, Qt, QtCore, QtGui, Signal
 from .game import Game, READY
-from .town import S, Town
-from .build import DATA, PARTS, RAW, SKY as SKYBALL, TEX, Shapes
+from .town import S, SIZE, Town
+from .build import Shapes, place, places
 QOpenGLWindow = import_module(API+'.QtOpenGL').QOpenGLWindow
 
 EYE = 1.5                      # eye height in metres
@@ -113,7 +113,7 @@ class WalkView(QOpenGLWindow):
         """words: the current language, in the shape of strings/en.json"""
         super().__init__(); s = self; s.words = words; s.font = font or FONT
         f = QtGui.QSurfaceFormat(); f.setRenderableType(QtGui.QSurfaceFormat.RenderableType.OpenGLES); f.setVersion(2, 0); f.setDepthBufferSize(24); f.setSamples(0); f.setSwapInterval(1); s.setFormat(f)
-        s.game = Game(); s.playing = False; s.ready = s.running = s.failed = False; s.lab = {}; s.far = 0; s.clock = 0.; s.shown = None; s.shapes = None; s.feet = None; s.idle = None; s.said_at = 0.; s.said = None; s.begin()
+        s.game = Game(); s.playing = False; s.ready = s.running = s.failed = False; s.lab = {}; s.far = 0; s.clock = 0.; s.shown = None; s.shapes = None; s.feet = None; s.idle = None; s.place = 'east'; s.pieces = None; s.said_at = 0.; s.said = None; s.begin()
         s.pw, s.ph, s.asp, s.foc = 1920, 1200, 1.6, 1.54; s.last = time.perf_counter(); s.frameSwapped.connect(s._next)
 
     # ---- what the app calls ----
@@ -127,13 +127,17 @@ class WalkView(QOpenGLWindow):
         """Where things stand on the screen at the start of a walk, or behind the menu."""
         s = self; g = s.game; s.path = []; s.turn = s.goal = s.ring = s.press = None; s.toast = ('', 0); s.manual = False; s.bursts = []; s.final = None; s.asking = False; s.going_in = None; s.fade = 0.; s.pit = 0.; s.bob = 0.; s.lead = None; s.wide = 1. if g.ready and s.playing else 0.; s.changing = {}; s.mdoor = 0.; s.seen_key = None; s.over = False; s.end_told = False
         s.mist = 1. if s.playing and g.mode == 'azaan' and g.left > 4 and not g.arrived else 0.; s.misty = s.mist > 0; s.call_left = CALL if s.misty else 0.; s.hear = 0.; s.x, s.z, s.yaw = g.x, g.z, g.yaw; s.up = -13.; s.next_tile = None
-    def play(self, mode, size='small', rnd=random):
-        """'walk', 'azaan' or 'fajr': a new walk. 'on': carry on with the one that was saved."""
+    def play(self, mode, where='east', rnd=random):
+        """'walk', 'azaan' or 'fajr', and the town: a new walk. 'on': carry on with the one that was saved."""
         s = self
-        if mode != 'on': s.game.new(mode, size, rnd)
+        if mode != 'on': s.game.new(mode, where, rnd)
+        s.place = s.game.place
         s.playing = True; s.begin(); s.fade = 1.; g = s.game; s.tell(s.words['go_out'][g.mode] if g.out else s.words['go_home'], 9)
         if g.out and s.misty: s.called.emit(True)
         s.changed.emit()
+    def show_place(self, where):
+        """The town behind the menu."""
+        if where in places() and where != self.place: self.place = where; self.update()
     def menu(self): self.playing = False; self.begin(); self.changed.emit()
     def halt(self): self.path = []; self.goal = self.ring = self.turn = None
     @property
@@ -142,7 +146,7 @@ class WalkView(QOpenGLWindow):
     def town(self):
         """The town on the screen: the one you are walking in, or the one behind the menu."""
         if self.playing and self.game.town: return self.game.town
-        if not self.idle: self.idle = Town('small', 11)
+        if not self.idle or self.idle.place != self.place: self.idle = Town('small', 11, self.place)
         return self.idle
     def help(self):
         """'Show me' was tapped: look towards what is missing at home, or light the way for a while."""
@@ -160,7 +164,10 @@ class WalkView(QOpenGLWindow):
         """The azaan has finished, so the mist lifts."""
         if self.misty and self.game.out: self.call_left = min(self.call_left, .01)
     def progress(self): return self.game.dump()
-    def restore(self, d): ok = self.game.load(d or {}); self.begin(); self.changed.emit(); return ok
+    def restore(self, d):
+        g = self.game; ok = g.load(d or {})
+        if g.place not in places(): g.clear(); g.place = 'east'; ok = False            # a town that is not on this mat
+        self.place = g.place; self.begin(); self.changed.emit(); return ok
     def set_words(self, words, font=None):
         """Change language while open."""
         self.words = words; self.font = font or self.font
@@ -188,7 +195,7 @@ class WalkView(QOpenGLWindow):
             last = g.take(k); s.chimed.emit('water' if k == 'wudu' else 'pick'); s.bursts.append([(x, 1.2, z), 0., 1.]); s.cardOpened.emit(k)
             if last: s.wide = .001; s.tell(s.words['door_open'], 8); s.chimed.emit('gate')
             else: s.tell(s.words['took'][k], 5)
-        elif g.do(k): s.changing[k] = 0.; s.chimed.emit('water' if k in ('cat', 'plant') else 'done'); s.bursts.append([(x, 1., z), 0., 1.]); s.tell(s.words['deeds'][k]['did'], 6); s.cardOpened.emit(k)
+        elif g.do(k): s.changing[k] = 0.; s.chimed.emit('water' if k in ('cat', 'plant') else 'done'); s.bursts.append([(x, 1., z), 0., 1.]); s.tell(s.words.get('in_town', {}).get(t.place, {}).get(k, {}).get('did') or s.words['deeds'][k]['did'], 6); s.cardOpened.emit(k)
         s.changed.emit()
     def _go(self, k, x, z, a):
         """Walk up to something and do it, or do it at once from here."""
@@ -344,11 +351,19 @@ class WalkView(QOpenGLWindow):
             if not a: raise RuntimeError('gl'+n+' missing')
             setattr(g, n, CFUNCTYPE(res, *args)(a))
         s.world = s.prog(WORLD_V, WORLD_F, [b'p', b'u', b'c', b'n'], [b'm', b's', b'e', b'L', b'S', b'A', b'B', b'H', b'G', b'y', b'w', b'z', b'q']); s.sky = s.prog(SKY_V, SKY_F, [b'p'], [b'm', b'H', b'G', b'Z', b'y', b'h']); s.dome = s.prog(DOME_V, TINT_F, [b'p', b'u'], [b'm', b'k', b's']); s.star = s.prog(STAR_V, STAR_F, [b'p'], [b'm', b'z', b'k'])
-        s.spr = s.prog(SPR_V, TINT_F, [b'p'], [b'm', b'o', b'r', b'h', b'k', b's']); s.rect = s.prog(RECT_V, TINT_F, [b'p'], [b'q', b'k', b's']); s.vb = s.buf(RAW); s.tv = None; s.shown = None; s.feet = None
+        s.spr = s.prog(SPR_V, TINT_F, [b'p'], [b'm', b'o', b'r', b'h', b'k', b's']); s.rect = s.prog(RECT_V, TINT_F, [b'p'], [b'q', b'k', b's']); s.vb = None; s.tv = None; s.shown = None; s.feet = None; s.pieces = None
         s.qb = s.buf(struct.pack('8f', -.5, -.5, .5, -.5, -.5, .5, .5, .5)); s.lab = {}; rnd = random.Random(7); dots = []
         for i in range(1100): y = rnd.uniform(-1, 1); a = rnd.uniform(0, 2*math.pi); q = math.sqrt(1-y*y); dots += [195*q*math.cos(a), 195*y, 195*q*math.sin(a), .7+2.2*rnd.random()**5]
-        s.dots = s.buf(array('f', dots).tobytes()); s.tex = {k: s.upload(QtGui.QImage(os.path.join(DATA, k+'.png')), rep) for k, rep in TEX.items()}
+        s.dots = s.buf(array('f', dots).tobytes()); s.tex = {}; s._settle()
         w = QtGui.QImage(2, 2, QtGui.QImage.Format.Format_RGBA8888); w.fill(QtGui.QColor('white')); s.tex[''] = s.upload(w, True); s.tex['foot'] = s.upload(s.sole(128), False); s.ready = True
+    def _settle(s):
+        """Put the pieces and the surfaces of this town on the graphics card, and take away those of the last one."""
+        p = place(s.town.place)
+        if s.pieces is p: return
+        g = s.g; old = s.pieces; new = {k: s.upload(QtGui.QImage(p.picture(k)), rep) for k, rep in p.tex.items()}
+        if old:
+            g.DeleteBuffers(1, byref(c_uint(s.vb))); [g.DeleteTextures(1, byref(c_uint(s.tex.pop(k)))) for k in old.tex if k in s.tex]
+        s.tex.update(new); s.vb = s.buf(p.raw); s.pieces = p; s.shown = None
     @staticmethod
     def sole(n, col='#ffffff'):
         """A left footprint: a bare foot, toes at the top."""
@@ -394,12 +409,13 @@ class WalkView(QOpenGLWindow):
         return s.tex['disc']
     def _town(s):
         """Make sure the shapes on the graphics card are those of the town we are in."""
-        t = s.town; key = (t.size, t.seed, s.game.mode if s.playing else 'walk')
+        t = s.town; key = (t.place, t.size, t.seed, s.game.mode if s.playing else 'walk')
         if s.shown == key: return
-        mode = key[2]; s.sun_up, s.sun_way = SUN.get(mode, (0., 100.)); sun = towards(s.sun_up, s.sun_way) if mode == 'walk' else None; s.shapes = Shapes(t, sun); g = s.g
+        s._settle()
+        mode = key[3]; s.sun_up, s.sun_way = SUN.get(mode, (0., 100.)); sun = towards(s.sun_up, s.sun_way) if mode == 'walk' else None; s.shapes = Shapes(t, sun); g = s.g
         if s.tv: g.DeleteBuffers(1, byref(c_uint(s.tv)))
         s.tv = s.buf(s.shapes.raw.tobytes()); s.shapes.raw = None; s.shown = key; s.seen_key = None; s.last = time.perf_counter()
-        r = random.Random(t.seed); s.lamps = [(x+math.sin(a)*.42, 2.31, z+math.cos(a)*.42) for x, z, a in t.lamps]+[(x, 3.24, z) for x, z in s.shapes.posts]; x, z = t.at(t.door); s.tower = (x+13.4, z-S/2-1.5); s.mosque = (x, z-S/2)
+        r = random.Random(t.seed); out, high = t.look['lamps']; s.lamps = [(x+math.sin(a)*out, high, z+math.cos(a)*out) for x, z, a in t.lamps]+[(x, t.look['posts'], z) for x, z in s.shapes.posts]; x, z = t.at(t.door); s.tower = (x+13.4, z-S/2-1.5); s.mosque = (x, z-S/2)
     def _prints(s, big=False):
         """All the footprints, as one shape. big: as they are seen from above the town."""
         l = s.game.trail; f = array('f'); w = 1.5 if big else .17
@@ -420,13 +436,19 @@ class WalkView(QOpenGLWindow):
         f = 1/math.tan(half*RAD); s.asp, s.foc = asp, f; P = [f/asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (r+n)/(n-r), -1, 0, 0, 2*r*n/(n-r), 0]; V = []
         for c in range(3): V += [s.right[c], s.top[c], -s.fwd[c], 0]
         s.vp = mul(P, V+[-dot(s.eye, s.right), -dot(s.eye, s.top), dot(s.eye, s.fwd), 1]); s.rot = mul(P, V+[0, 0, 0, 1]); return s.vp
-    def _inside(s, lo, hi): return all(sum(p[i]*(hi[i] if p[i] > 0 else lo[i]) for i in range(3)) > d for p, d in s.planes)
+    def _inside(s, lo, hi, planes=None): return all(sum(p[i]*(hi[i] if p[i] > 0 else lo[i]) for i in range(3)) > d for p, d in planes or s.planes)
     def _visible(s):
         """The parts of the town in view from here, worked out again only when you move or turn: (surface, light, first, how many)."""
-        above = not s.playing or s.final is not None; key = (above, *(round(v, 2) for v in s.eye), *(round(v, 3) for v in s.fwd), s.asp, s.mist > .5)
+        above = not s.playing or s.final is not None; key = (above, *(round(v, 2) for v in s.eye), *(round(v, 3) for v in s.fwd), s.asp, s.mist > .5, s.wide > 0)
         if key != s.seen_key:
             s.seen_key = key; a, b = s.foc/s.asp, s.foc; pl = [[s.fwd[i]+k*v[i]*m for i in range(3)] for v, m in ((s.right, a), (s.top, b)) for k in (1, -1)]; s.planes = [(p, dot(p, s.eye)) for p in pl]; t = s.town; q = t.tile(s.eye[0], s.eye[2]); see, tops = (None, None) if above else t.views(q) if q in t.way else (set(t.way), set(t.house)); reach = 34 if s.mist > .5 else 400; l = []; s.sight = see
+            room, slot = None, ()                                                # in a room: with the door shut or out of view there is nothing else to draw, and otherwise only what is seen through the doorway
+            if not above and t.look['room'] and t.way.get(q) == 'home':
+                x, z = t.at(t.gate); z -= S/2; room = {k for k, w in t.way.items() if w == 'home'}
+                if s.wide and s._inside((x-1.2, 0., z-.6), (x+1.2, 3.6, z+.6)):
+                    ex, ez = s.eye[0], s.eye[2]; slot = [(p, dot(p, s.eye)) for p in ((ez-z, 0., x-1.-ex), (z-ez, 0., ex-x-1.))] if ez-z > .5 else [((0., 1., 0.), -99.)]
             for name, (lo, hi, parts) in s.shapes.chunks.items():
+                if room and (name[0] not in ('t', 's') or name[1] not in room) and not (slot and (name[0] == 'all' or s._inside(lo, hi, slot))): continue
                 d = math.dist(((lo[0]+hi[0])/2, (lo[2]+hi[2])/2), (s.eye[0], s.eye[2]))-(hi[0]-lo[0]+hi[2]-lo[2])/3
                 if name[0] in 'ts' and (above or name[1] not in see) or name[0] == 's' and d > 27 or name[0] == 'y' and not above and name[1] not in tops or name[0] == 'u' and (above or name[1] not in see and d > 30) or name[0] != 'all' and d > reach: continue
                 if name[0] == 'all' or s._inside(lo, hi): l += parts
@@ -438,8 +460,10 @@ class WalkView(QOpenGLWindow):
         if s.playing and mode == 'fajr': up, way = -13.+10.4*game.share if s.final is None else -2.6+2.2*ease((s.final-2)/7), 200.; s.up = up if s.final is not None else s.up+(up-s.up)*.04; up = s.up
         else: up, way = s.sun_up, s.sun_way; s.up = up
         L = towards(max(up, -2.), way); c = dict(sky_at(up, 1. if mode != 'walk' else 0.)); m = ease(s.mist)
+        haze = s.pieces.look['haze']                                             # how soft and cloudy the sky of this town is
+        if haze: gray = sum(c['Z'])/3; pale = lambda v, to, q: tuple(a+(b-a)*haze*q for a, b in zip(v, to)); c['Z'] = pale(c['Z'], (gray*.98, gray*1.08, gray*1.2), .8); c['H'] = pale(c['H'], [sum(c['H'])/3]*3, .45)
         for k in 'HGZ': c[k] = tuple(a+(b-a)*m*(.97 if k != 'Z' else .9) for a, b in zip(c[k], MIST))
-        n = math.hypot(L[0], L[2]) or 1; Y = (L[0]/n, L[2]/n); night = c['stars']*(1-m); dusk = ease((3-up)/8); lit = ease((up+.4)/2.2)*(1-.85*m); Sun = tuple(v*lit for v in c['S']); dim = 1. if mode != 'fajr' or above or not s.playing else .34+.66*ease((up+13.)/11); A = tuple((v*(1+.3*night*(dim > .99))+.10*m)*dim for v in c['A']); B = tuple(A[i]*(.66, .61, .56)[i]+Sun[i]*.12 for i in range(3)); glow = max(dusk, 0.)
+        n = math.hypot(L[0], L[2]) or 1; Y = (L[0]/n, L[2]/n); night = c['stars']*(1-m); dusk = ease((3-up)/8); lit = ease((up+.4)/2.2)*(1-.85*m); Sun = tuple(v*lit*s.pieces.look['sun'] for v in c['S']); dim = 1. if mode != 'fajr' or above or not s.playing else .34+.66*ease((up+13.)/11); A = tuple((v*(1+.3*night*(dim > .99))+.10*m)*dim for v in c['A']); B = tuple(A[i]*(.66, .61, .56)[i]+Sun[i]*.12 for i in range(3)); glow = max(dusk, 0.)
         g.BindFramebuffer(FB, s.defaultFramebufferObject()); g.Viewport(0, 0, s.pw, s.ph); g.DepthMask(1); g.ClearColor(.02, .035, .10, 1); g.Clear(0x4100); g.Enable(0x0B71); g.Enable(0x0B44); g.CullFace(0x0405); g.Disable(0x0BE2)
         def mat(u, m): m = array('f', m); g.UniformMatrix4fv(u, 1, 0, m.buffer_info()[0])      # the array must live until the call is over
         def arrays(vb, k):
@@ -451,7 +475,7 @@ class WalkView(QOpenGLWindow):
         p, u = s.world; g.UseProgram(p); g.Uniform1i(u['s'], 0); g.ActiveTexture(0x84C0)
         for k, v in (('S', Sun), ('A', A), ('B', B), ('H', c['H']), ('G', c['G'])): g.Uniform3f(u[k], *v)
         lamp = (0., 0., 0., 1.) if mode != 'fajr' or above or not game.out else tuple(v*max(0., min(1., (-up-1.)/7)) for v in (1.75, 1.18, .62))+(.055,)
-        g.Uniform2f(u['y'], *Y); g.Uniform4f(u['z'], *lamp); g.Uniform3f(u['q'], *((45., 240., .8) if m <= 0 else (45+(4-45)*m, 240+(20-240)*m, .8+.2*m)) if not above else (150., 500., .6)); warm = [.32+.68*dusk, .38+.44*dusk, .44+.04*dusk]; sea = [(c['Z'][i]*.55+c['H'][i]*.30)*(.70, .92, .95)[i] for i in range(3)]; looks = {0: (0, 0, 0, 0) if dusk < .1 else (*(1-.45*dusk*(1-night*.2) for _ in range(3)), .0), 1: (0, 0, 0, 0), 2: (*warm, 1), 3: (*sea, 1), 4: (1, .86, .52, 1) if glow > .3 else (.86, .82, .70, 1)}
+        g.Uniform2f(u['y'], *Y); g.Uniform4f(u['z'], *lamp); g.Uniform3f(u['q'], *((45., 240., .8) if m <= 0 else (45+(4-45)*m, 240+(20-240)*m, .8+.2*m)) if not above else (150., 500., .6)); warm = [.32+.68*dusk, .38+.44*dusk, .44+.04*dusk]; sea = [(c['Z'][i]*.55+c['H'][i]*.30)*(.70, .92, .95)[i] for i in range(3)]; looks = {0: (0, 0, 0, 0) if dusk < .1 else (*(1-.45*dusk*(1-night*.2) for _ in range(3)), .0), 1: (0, 0, 0, 0), 2: (*warm, 1), 3: (*sea, 1), 4: (1, .86, .52, 1) if glow > .3 else (.86, .82, .70, 1), 5: (1, .90, .62, 1)}
         # the town, which stands where it was built
         arrays(s.tv, 4); mat(u['m'], vp); g.Uniform3f(u['e'], *s.eye); g.Uniform3f(u['L'], *L); now = tx = None; s.count = 0
         for q in s._visible():
@@ -462,7 +486,7 @@ class WalkView(QOpenGLWindow):
         arrays(s.vb, 4); state = [None]
         def part(name, x, y, z, turn=((1, 0, 0), (0, 1, 0), (0, 0, 1)), size=1.):
             X, Y_, Z = turn; at = (x, y, z); mat(u['m'], mul(vp, [*(v*size for v in X), 0, *(v*size for v in Y_), 0, *(v*size for v in Z), 0, *at, 1])); e = [s.eye[i]-at[i] for i in range(3)]; g.Uniform3f(u['e'], dot(e, X)/size, dot(e, Y_)/size, dot(e, Z)/size); g.Uniform3f(u['L'], dot(L, X), dot(L, Y_), dot(L, Z))
-            for tx, lit, blend, first, n in PARTS[name][0]:
+            for tx, lit, blend, first, n in s.pieces.parts[name][0]:
                 if lit != state[0]: state[0] = lit; g.Uniform4f(u['w'], *looks[lit])
                 g.BindTexture(TEX2D, s.tex[tx]); g.DrawArrays(4, first, n); s.count += n//3
         near = lambda x, z, r, d=60: math.dist((x, z), (s.eye[0], s.eye[2])) < d and s._inside((x-r, 0, z-r), (x+r, 3, z+r))
@@ -482,9 +506,9 @@ class WalkView(QOpenGLWindow):
         # the sky, behind everything
         p, q = s.sky; g.UseProgram(p); arrays(s.vb, 1); mat(q['m'], s.rot); g.CullFace(0x0404); g.DepthMask(0)
         for k in 'HGZ': g.Uniform3f(q[k], *c[k])
-        g.Uniform2f(q['y'], *Y); g.Uniform1f(q['h'], c['h']); g.DrawArrays(4, *SKYBALL); g.Enable(0x0BE2)
+        g.Uniform2f(q['y'], *Y); g.Uniform1f(q['h'], c['h']); g.DrawArrays(4, *s.pieces.sky); g.Enable(0x0BE2)
         if night > .01: p, q = s.star; g.UseProgram(p); a = w*.004; ca, sa = math.cos(a), math.sin(a); mat(q['m'], mul(s.rot, [ca, .5*sa, .866*sa, 0, 0, .866, -.5, 0, -sa, .5*ca, .866*ca, 0, 0, 0, 0, 1])); g.BlendFunc(0x0302, 1); g.Uniform1f(q['k'], night); g.Uniform1f(q['z'], s.ph/700); g.BindBuffer(ARR, s.dots); g.VertexAttribPointer(0, 4, 0x1406, 0, 0, None); g.DrawArrays(0, 0, 1100)
-        if m < .9: p, q = s.dome; g.UseProgram(p); arrays(s.vb, 2); g.Uniform1i(q['s'], 0); g.BlendFunc(0x0302, 0x0303); k = [min(1, .25*c['Z'][i]+.35*c['H'][i]+.5*c['G'][i]) for i in range(3)]; a = w*.0012; mat(q['m'], mul(s.rot, [math.cos(a), 0, -math.sin(a), 0, 0, 1, 0, 0, math.sin(a), 0, math.cos(a), 0, 0, 0, 0, 1])); g.Uniform4f(q['k'], *k, (.85-.6*night)*(1-m)); g.BindTexture(TEX2D, s.tex['clouds']); g.DrawArrays(4, *SKYBALL)
+        if m < .9: p, q = s.dome; g.UseProgram(p); arrays(s.vb, 2); g.Uniform1i(q['s'], 0); g.BlendFunc(0x0302, 0x0303); k = [min(1, .25*c['Z'][i]+.35*c['H'][i]+.5*c['G'][i]) for i in range(3)]; a = w*.0012; mat(q['m'], mul(s.rot, [math.cos(a), 0, -math.sin(a), 0, 0, 1, 0, 0, math.sin(a), 0, math.cos(a), 0, 0, 0, 0, 1])); g.Uniform4f(q['k'], *k, (.85-.6*night)*(1-m)); g.BindTexture(TEX2D, s.tex['clouds']); g.DrawArrays(4, *s.pieces.sky)
         g.CullFace(0x0405); g.Disable(0x0B44)
         # footprints
         if s.feet and s.feet[1] and s.playing and s.feet[2] == above:

@@ -30,15 +30,16 @@ class SidePanel(QWidget):
     soundTapped = pyqtSignal()
     nextTapped = pyqtSignal()      # the box with the next step in it
     skipTapped = pyqtSignal()
+    againTapped = pyqtSignal()     # Start again was tapped, and then again when asked
 
     def __init__(self, words, theme='colour', rtl=False, lang='en', font=None, parent=None):
         super().__init__(parent); self.words, self.theme, self.rtl, self.lang, self.font_name = words, theme, rtl, lang, font or FONT
-        self.item = None; self.sound = True; self.found = set(); self.you = (0., 83.6, .24); self.at, self.on, self.lap = 0, '', 0.; self.zone = 'm'; self.pics = {}; self.down = None
+        self.item = None; self.sound = True; self.found = set(); self.you = (0., 83.6, .24); self.at, self.on, self.lap = 0, '', 0.; self.zone = 'm'; self.pics = {}; self.down = None; self.asking = False
         self.setMinimumSize(200, 340); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
 
     # ---- what the glue code calls ----
-    def show_card(self, item): self.item = item; self.found.add(item); self.update()
-    def show_map(self): self.item = None; self.update()
+    def show_card(self, item): self.item = item; self.asking = False; self.found.add(item); self.update()
+    def show_map(self): self.item = None; self.asking = False; self.update()
     def set_state(self, found, at, on, lap): self.found, self.at, self.on, self.lap = set(found), at, on, lap; self.update()
     def set_lap(self, lap):
         if lap != self.lap: self.lap = lap; self.item or self.update()
@@ -69,7 +70,7 @@ class SidePanel(QWidget):
         q.setFont(self._font(px, False)); o = QTextOption(); o.setWrapMode(QTextOption.WrapMode.WordWrap); return q.boundingRect(QRectF(0, 0, W-72, 5000), t, o).height()
     def paintEvent(self, _):
         q = QPainter(self); q.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing | QPainter.RenderHint.SmoothPixmapTransform); c = THEMES[self.theme]; q.fillRect(self.rect(), QColor(c['bg']))
-        k, x, y = self._scale(); q.translate(x, y); q.scale(k, k); (self._card if self.item else self._map)(q, c); q.end()
+        k, x, y = self._scale(); q.translate(x, y); q.scale(k, k); (self._card if self.item else self._map)(q, c); self.asking and self._ask(q, c); q.end()
     def _map(self, q, c):
         colour = self.theme in ('colour', 'night'); w = self.words; NP = Qt.PenStyle.NoPen
         q.fillRect(QRectF(0, 0, W, 170), QColor(c['bar'])); self._text(q, QRectF(120 if self.rtl else 36, 24, W-156, 58), w['title'], 46, c['barink']); self._speaker(q, c)
@@ -109,9 +110,27 @@ class SidePanel(QWidget):
             if st < 0: q.drawEllipse(p, 7, 7)
             else: z = 16 if st == self.at else 12.5; q.drawEllipse(p, z, z); self._text(q, QRectF(p.x()-14, p.y()-14, 28, 28), str(st+1), 20 if st == self.at else 17, (c['ink'] if old and not colour else c['numink']), Qt.AlignmentFlag.AlignCenter, least=10)
         x, z, turn = self.you; q.save(); q.translate(P(x, z, self.zone)); q.rotate(-math.degrees(turn)); q.setPen(NP); h = QColor(c['you']); h.setAlpha(55); q.setBrush(h); q.drawEllipse(QPointF(0, 0), 22, 22); q.setPen(QPen(QColor(c['bg']), 3)); q.setBrush(QColor(c['you'])); q.drawPolygon(QPolygonF([QPointF(0, -20), QPointF(14, 15), QPointF(0, 7), QPointF(-14, 15)])); q.restore()
+        # along the bottom: the way to the 7th on a long walk, or else a tip; and Start again, once there is something to go back from
+        a, b = self._bottom()
         if self.on in WALK and self.lap < 6:
-            q.setPen(NP if colour else QPen(LINE, 3)); q.setBrush(QColor(c['bar'])); q.drawRoundedRect(QRectF(130, 934, W-260, 70), 35, 35); self._text(q, QRectF(150, 938, W-300, 62), w['skip'], 29, c['barink'], Qt.AlignmentFlag.AlignCenter)
-        else: self._text(q, QRectF(36, 944, W-72, 56), w['tip'], 27, c['ink'], Qt.AlignmentFlag.AlignCenter, bold=False)
+            q.setPen(NP if colour else QPen(LINE, 3)); q.setBrush(QColor(c['bar'])); q.drawRoundedRect(a, 35, 35); self._text(q, a.adjusted(18, 4, -18, -4), w['skip'], 29, c['barink'], Qt.AlignmentFlag.AlignCenter)
+        else: self._text(q, QRectF(a.x(), 938, a.width(), 62), w['tip'], 27, c['ink'], Qt.AlignmentFlag.AlignCenter, bold=False)
+        if b:
+            q.setPen(QPen(QColor(c['bar' if self.theme in ('colour', 'night') else 'line']), 3)); q.setBrush(QColor(c['bg'])); q.drawRoundedRect(b, 35, 35)
+            x = b.right()-38 if self.rtl else b.x()+38; q.save(); q.translate(x, b.center().y()); self.rtl and q.scale(-1, 1); q.setPen(QPen(QColor(c['ink']), 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)); q.setBrush(Qt.BrushStyle.NoBrush)
+            q.drawArc(QRectF(-13, -13, 26, 26), 150*16, 290*16); q.setPen(NP); q.setBrush(QColor(c['ink'])); q.drawPolygon(QPolygonF([QPointF(-18, -13), QPointF(-3, -10), QPointF(-14, 1)])); q.restore()
+            self._text(q, b.adjusted(14 if self.rtl else 60, 4, -60 if self.rtl else -14, -4), w['again'], 27, c['ink'], Qt.AlignmentFlag.AlignCenter)
+    def _bottom(self):
+        """The two boxes along the bottom: the skip or the tip, and Start again (None while there is nothing to go back from)."""
+        if self.at == LAST or not (self.at or self.on or self.found): return QRectF(130, 934, W-260, 70) if self.on in WALK else QRectF(36, 934, W-72, 70), None
+        a, b = QRectF(24, 934, 268, 70), QRectF(308, 934, 268, 70); return (b, a) if self.rtl else (a, b)
+    # Start again asks first: one stray tap must not lose somebody's place
+    ASK, GO_ON, YES = QRectF(28, 360, W-56, 400), QRectF(56, 542, W-112, 88), QRectF(56, 648, W-112, 88)
+    def _ask(self, q, c):
+        w = self.words; plain = self.theme not in ('colour', 'night'); q.fillRect(QRectF(0, 0, W, H), QColor(0, 0, 0, 120 if self.theme != 'light' else 70))
+        q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(QColor(c['bg'])); q.drawRoundedRect(self.ASK, 24, 24); self._text(q, self.ASK.adjusted(28, 22, -28, -230), w['sure'], 33, c['ink'], Qt.AlignmentFlag.AlignCenter)
+        q.setPen(QPen(QColor(c['line']), 3) if plain else Qt.PenStyle.NoPen); q.setBrush(QColor(c['bar'])); q.drawRoundedRect(self.GO_ON, 18, 18); self._text(q, self.GO_ON.adjusted(12, 4, -12, -4), w['carry_on'], 34, c['barink'], Qt.AlignmentFlag.AlignCenter)
+        q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(QColor(c['dua'])); q.drawRoundedRect(self.YES, 18, 18); self._text(q, self.YES.adjusted(12, 4, -12, -4), w['again'], 34, c['ink'], Qt.AlignmentFlag.AlignCenter)
     def _speaker(self, q, c):
         q.save(); q.translate(64 if self.rtl else W-64, 50); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor(c['barink'])); q.drawPolygon(QPolygonF([QPointF(*p) for p in ((-22, -9), (-11, -9), (3, -21), (3, 21), (-11, 9), (-22, 9))])); q.setPen(QPen(QColor(c['barink']), 4.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)); q.setBrush(Qt.BrushStyle.NoBrush)
         if self.sound:
@@ -139,11 +158,19 @@ class SidePanel(QWidget):
     def mouseReleaseEvent(self, e):
         if self.down is None: return
         self.down = None; k, ox, oy = self._scale(); x, y = (e.position().x()-ox)/k, (e.position().y()-oy)/k
+        if self.asking:                                                           # anywhere but Start again carries on
+            self.asking = False; self.update()
+            if self.YES.contains(QPointF(x, y)): self.againTapped.emit()
+            return
         if self.item:
             if y > 900: self.show_map(); self.backTapped.emit()
             return
         if y < 100 and abs(x-(64 if self.rtl else W-64)) < 56: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
         if 180 < y < 270: self.nextTapped.emit(); return
-        if y > 932 and self.on in WALK and self.lap < 6: self.skipTapped.emit(); return
+        a, b = self._bottom()
+        if y > 928:
+            if b and b.adjusted(-6, 0, 6, 0).left() <= x <= b.right()+6: self.asking = True; self.update()
+            elif self.on in WALK and self.lap < 6: self.skipTapped.emit()
+            return
         for name in reversed(ROOMS):                                              # the small ones are last, and win where two are close together
             if room_box(name).adjusted(-6, -6, 6, 6).contains(QPointF(x, y)): self.roomTapped.emit(name); return

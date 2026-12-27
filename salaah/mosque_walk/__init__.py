@@ -1,11 +1,11 @@
-"""The Walk to the Mosque: get ready at home, find your way through a town that is new every time, and do good on the way.
+"""The Walk to the Mosque: get ready at home, choose a town, find your way through streets that are new every time, and do good on the way.
 
     from mosque_walk import MosqueWalk
     game = MosqueWalk(lang='en', theme='colour', azaan='assets/audio/azaan.mp3')
     game.closed.connect(back_to_menu)
     game.open(main_screen, side_screen)          # two QScreen objects
 
-See BRIEF-mosque-walk.md.
+See BRIEF-walk-three-towns.md.
 """
 import json, os
 from .qt import ASSETS, Qt, QtCore, QtWidgets, Signal
@@ -33,9 +33,9 @@ class MosqueWalk(QtCore.QObject):
         """can_enter: True if you connect enterMosque to the app's Mosque Explorer. It adds a button to the last page."""
         super().__init__(parent); w = load_words(lang); v = self.view = WalkView(w, font); s = self.side = SidePanel(w, v, theme, lang in RTL, lang, font); s.can_enter = can_enter; self.box = None; n = self.sound = Sound(v, self); n.azaan, n.azaan_ends = azaan and str(azaan), azaan_ends
         v.closed.connect(self.close); v.changed.connect(self._changed); v.moved.connect(self._moved); v.chimed.connect(n.play); v.cardOpened.connect(s.show_card); v.called.connect(n.begin_azaan); n.azaanOver.connect(v.azaan_over); v.ended.connect(s.show_end); v.ended.connect(self.finished)
-        s.startTapped.connect(self.play); s.onTapped.connect(lambda: self.play('on')); s.menuTapped.connect(self.menu); s.helpTapped.connect(v.help); s.mapTapped.connect(v.walk_to); s.signed.connect(self._signed); s.enterTapped.connect(self._enter); s.soundTapped.connect(self._sound)
+        s.startTapped.connect(self.play); s.placeTapped.connect(lambda z: QtCore.QTimer.singleShot(60, lambda: v.playing or v.show_place(s.place))); s.onTapped.connect(lambda: self.play('on')); s.menuTapped.connect(self.menu); s.helpTapped.connect(v.help); s.mapTapped.connect(v.walk_to); s.signed.connect(self._signed); s.enterTapped.connect(self._enter); s.soundTapped.connect(self._sound)
         self.clock = QtCore.QTimer(self); self.clock.setInterval(5000); self.clock.timeout.connect(self._save); self.said = None; self.hinted = ''      # a walk is saved every five seconds, and at everything that happens
-        if progress: v.restore(progress.get('game')); n.on = progress.get('sound_on', True); s.set_sound(n.on); s.size_ = v.game.size
+        if progress: v.restore(progress.get('game')); n.on = progress.get('sound_on', True); s.set_sound(n.on); s.place = v.place
 
     def progress(self): return dict(game=self.view.progress(), sound_on=self.sound.on)
     def _changed(self): self.side.update(); self._save()
@@ -53,10 +53,10 @@ class MosqueWalk(QtCore.QObject):
     def _signed(self, name): self.view.game.sign(name); self._save()
     def _enter(self): self.close(); self.enterMosque.emit()
     def _can_go_on(self): g = self.view.game; return bool(g.town) and not g.arrived
-    def play(self, mode, size='small'):
-        """'walk', 'azaan' or 'fajr', and 'small', 'town' or 'big'; or 'on' to carry on with a saved walk."""
+    def play(self, mode, place='east'):
+        """'walk', 'azaan' or 'fajr', and 'east', 'england' or 'pakistan'; or 'on' to carry on with a saved walk."""
         if mode == 'on' and not self._can_go_on(): mode = 'walk'
-        self.view.play(mode, size); self.side.show_game()
+        self.view.play(mode, place); self.side.place = self.view.place; self.side.show_game()
     def menu(self): self.view.menu(); self.side.show_menu(self._can_go_on())
 
     def open(self, main, side=None, lend=None):

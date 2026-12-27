@@ -17,12 +17,12 @@
    "text": "Está escuro. Chegue antes de o sol nascer."
   }
  },
- "sizes": {
-  "small": "Cidade pequena",
-  "town": "Cidade",
-  "big": "Cidade grande"
+ "towns": {
+  "east": "Oriente Médio",
+  "england": "Inglaterra",
+  "pakistan": "Paquistão"
  },
- "how_big": "Qual o tamanho da cidade?",
+ "which_town": "Qual cidade?",
  "go_on": "Continuar",
  "new": "Nova caminhada",
  "back": "Voltar",
@@ -112,6 +112,20 @@
    "did": "Você deu sementes aos pássaros.",
    "fact": "Dar comida a um pássaro é uma bondade, e a bondade é recompensada.",
    "see": "Alguns pássaros procuram comida."
+  }
+ },
+ "in_town": {
+  "england": {
+   "oranges": {
+    "name": "Maçãs caídas",
+    "did": "Você catou as maçãs."
+   }
+  },
+  "pakistan": {
+   "oranges": {
+    "name": "Mangas caídas",
+    "did": "Você catou as mangas."
+   }
   }
  },
  "map": "Seu mapa",

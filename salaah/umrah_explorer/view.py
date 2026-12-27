@@ -170,6 +170,9 @@ class UmrahView(QOpenGLWindow):
         """The 'next step' box was tapped: go to where it happens, or start again once Umrah is complete."""
         if self.at == 9: self.at = 0; self.on = ''; self.lap = 0.; self.changed.emit(); self.go_room('miqat')
         else: self.go_room(ITEMS[STEPS[self.at]]['room'])
+    def restart(self):
+        """Start again was tapped, and Yes: everything as it is for someone new, from wherever you are."""
+        s = self; s._leave(); s.at, s.on, s.lap, s.found = 0, '', 0., set(); s.begin(); s.fade = .5; s.tell(s.words['hint'], 8); s.changed.emit()
     def skip(self):
         """Straight to the last circuit or length."""
         s = self
