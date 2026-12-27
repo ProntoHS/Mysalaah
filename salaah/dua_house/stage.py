@@ -264,7 +264,7 @@ class Stage:
         V = []
         for c in range(3): V += [R[c], T[c], -F_[c], 0]
         s.vp = mul(P, V+[-dot(s.at, R), -dot(s.at, T), dot(s.at, F_), 1]); s.rot = mul(P, V+[0, 0, 0, 1])
-        inside = False; plain = look.theme != 'colour'; up = look.up if not plain else 42. if look.theme == 'light' else -20.; day = look.theme == 'light' if plain else up > -1; morning = look.morning if not plain else 0.
+        inside = False; plain = look.theme not in ('colour', 'night'); up = look.up if not plain else 42. if look.theme == 'light' else -20.; day = look.theme == 'light' if plain else up > -1; morning = look.morning if not plain else 0.
         sky = dict(sky_at(up, morning)); kind, along = look.body; side = (along-.5)*2; L = unit((side*.9, .85, .75)) if not plain else unit((-.5, .8, .75)); Y = unit((side*1.1, 0, -1)); Y = (Y[0], Y[2]); night = sky['stars']; dusk = ease((3-up)/8); lit = ease((up+3.)/7)
         if plain: sky.update({k: (1., 1., 1.) if day else (0., 0., 0.) for k in 'HGZ'}); night = 0. if day else 1.
         tone = (0., 0., 1.) if not plain else (1., .02, 1.10) if day else (1., .03, 1.05); own = (0., 0., 1.); grey = own if not plain else (1., 0., .72 if look.theme == 'light' else 1.)      # own: as it is painted
@@ -337,4 +337,4 @@ class Stage:
         g.DepthMask(1)
         if look.veil > 0: g.Disable(0x0B71); g.BindTexture(TEX2D, s.tex['']); tint(*s.shine(look), look.veil); lay(tuple(s.at[i]+F_[i] for i in range(3)), tuple(v*4 for v in R), tuple(v*4 for v in T))
     @staticmethod
-    def shine(look): return {'colour': (1., .93, .76), 'light': (1., 1., 1.)}.get(look.theme, (.10, .10, .10))
+    def shine(look): return {'colour': (1., .93, .76), 'night': (1., .93, .76), 'light': (1., 1., 1.)}.get(look.theme, (.10, .10, .10))

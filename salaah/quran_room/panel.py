@@ -11,6 +11,7 @@ W, H = 600, 1024
 THEMES = {'colour': dict(bg='#fdf8ec', ink='#20463f', soft='#7a5a20', bar='#266864', barink='#fdf8ec', line='#d9b46a', box='#fffdf6', on='#266864', onink='#fdf8ec', go='#1e9e57', goink='#ffffff', red='#b8492f', faint='#e9dcbc'),
           'light': dict(bg='#ffffff', ink='#000000', soft='#333333', bar='#ffffff', barink='#000000', line='#000000', box='#ffffff', on='#000000', onink='#ffffff', go='#000000', goink='#ffffff', red='#000000', faint='#cccccc'),
           'dark': dict(bg='#000000', ink='#ffffff', soft='#cfcfcf', bar='#000000', barink='#ffffff', line='#ffffff', box='#121212', on='#ffffff', onink='#000000', go='#ffffff', goink='#000000', red='#ffffff', faint='#444444')}
+THEMES['night'] = dict(THEMES['colour'], bg='#000000', ink='#f1e2c6', soft='#bfae92', bar='#1d4541', barink='#fdf8ec', line='#8a6a3a', box='#1b1611', on='#266864', red='#e0705a', faint='#8a7a5c')
 
 class Panel(QtWidgets.QWidget):
     opened = Signal(int, int)           # open this surah at this verse
@@ -53,7 +54,7 @@ class Panel(QtWidgets.QWidget):
     def paintEvent(self, _):
         c = self.c = THEMES[self.theme]; q = QtGui.QPainter(self); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); q.fillRect(self.rect(), QColor(c['bg'])); k = min(self.width()/W, self.height()/H); q.translate((self.width()-W*k)/2, (self.height()-H*k)/2); q.scale(k, k); self.p = Pen(q, self.face, self.arabic, self.rtl); self.spots = []
         q.fillRect(QRectF(0, 0, W, 104), QColor(c['bar']))
-        if self.theme != 'colour': q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 104, W, 104)
+        if self.theme not in ('colour', 'night'): q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 104, W, 104)
         self.reading(q) if self.surah else self.choosing(q); q.end()
     def side(self, x, w): return W-x-w if self.rtl else x
     def box(self, q, r, on=False, thick=2, fill=None): c = self.c; q.setPen(QPen(QColor(c['line']), thick)); q.setBrush(QColor(fill or c['on' if on else 'box'])); q.drawRoundedRect(QRectF(r), 14, 14)
@@ -104,7 +105,7 @@ class Panel(QtWidgets.QWidget):
         b = QRectF(40, 756, W-80, 92)
         if live: self.button(q, b, '\u25b6\ufe0e  '+w['listen'] if not self.rtl else w['listen']+'  \u25c0\ufe0e', ('listen',), px=36, fill=c['go'], ink=c['goink'])
         else:
-            z = self.playing; self.box(q, b, fill=c['red'] if self.theme == 'colour' else c['go']); ink = '#ffffff' if self.theme == 'colour' else c['goink']; p.line(QRectF(60, 758, W-120, 52), '\u25a0  '+w['stop'], 32, ink); p.line(QRectF(60, 806, W-120, 34), w['turn'] if self.turn else '  ·  '.join([w['verse'].format(n=z.verse)]+([w['count'].format(n=z.said, of=z.each)] if z.each > 1 else [])+([w['round'].format(n=z.round, of=z.whole)] if z.whole > 1 else [])), 22, ink, bold=False); self._spot(b, ('stop',))
+            z = self.playing; self.box(q, b, fill=c['red'] if self.theme in ('colour', 'night') else c['go']); ink = '#ffffff' if self.theme in ('colour', 'night') else c['goink']; p.line(QRectF(60, 758, W-120, 52), '\u25a0  '+w['stop'], 32, ink); p.line(QRectF(60, 806, W-120, 34), w['turn'] if self.turn else '  ·  '.join([w['verse'].format(n=z.verse)]+([w['count'].format(n=z.said, of=z.each)] if z.each > 1 else [])+([w['round'].format(n=z.round, of=z.whole)] if z.whole > 1 else [])), 22, ink, bold=False); self._spot(b, ('stop',))
         there = (self.surah, self.verse) in self.places.ribbons; b = QRectF(40, 890, W-80, 88); self.box(q, b, thick=4 if there else 2); self.ribbon(q, self.side(64, 24), 886, 66, 24); p.line(QRectF(self.side(110, 420), 890, 420, 88), w['take' if there else 'leave'], 29, c['ink'], start); self._spot(b, ('ribbon',))
     # ---- touch ----
     def hit(self, p): k = min(self.width()/W, self.height()/H); q = QPointF((p.x()-(self.width()-W*k)/2)/k, (p.y()-(self.height()-H*k)/2)/k); return next((w for r, w in self.spots if r.contains(q)), None)

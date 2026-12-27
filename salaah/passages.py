@@ -22,6 +22,7 @@ import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from . import theme
 from .audio import WHOLE, Span, heard
 from .mosque import MosqueScreen
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
@@ -91,6 +92,15 @@ FRAME_PAPER = "#FCF8EC"
 FRAME_INK = "#20463F"          # the artwork's own green
 FRAME_SAID = "#6A5A3C"
 FRAME_RED = "#C0392B"          # the Qur'an's red for a word being said, on a light page
+#: The same four on the dark frame of the night (pages/N-night.png).
+NIGHT_FRAME = ("#14100B", "#F1E2C6", "#BFAE92", "#FF7A5A")
+
+
+def frame_colours() -> tuple[str, str, str, str]:
+    """The frame's paper, ink, small words and red, as the mat looks now."""
+    return NIGHT_FRAME if theme.is_night() else (FRAME_PAPER, FRAME_INK, FRAME_SAID, FRAME_RED)
+
+
 #: The words in the band are as large as they will go down from this (a multiple of 30px, as
 #: before) and never smaller than FRAME_FLOOR_PX; the transliteration goes at SAID_SHARE of it.
 FRAME_FLOOR_PX = 20
@@ -99,7 +109,7 @@ SAID_SHARE = 0.7
 
 def frame_picture(assets: Path, number: int) -> Path | None:
     path = Path(assets).joinpath(*KALIMA_PAGES) / f"{number}.png"
-    return path if path.is_file() else None
+    return theme.picture_now(path) if path.is_file() else None
 
 
 class KalimaFrame(QtWidgets.QWidget):
@@ -123,8 +133,7 @@ class KalimaFrame(QtWidgets.QWidget):
                               ARABIC_FLOOR, ARABIC_CAP, rtl=True, by_word=True)
         self.arabic.setParent(self)
         self.arabic.scale = window.s
-        self.arabic.ink_color = FRAME_INK
-        self.arabic.highlight_color = FRAME_RED
+        _, self.arabic.ink_color, _, self.arabic.highlight_color = frame_colours()
         self.arabic.grow = True
         self.said = QtWidgets.QLabel(self)
         self.said.setObjectName("passageSaid")
@@ -137,6 +146,15 @@ class KalimaFrame(QtWidgets.QWidget):
         self.meaning_px = 0
         self.said_px = 0
         self.shown = (0, 0)
+
+    def follow_theme(self) -> None:
+        """Day to night or back: the other frame, and the ink that shows on it."""
+        _, self.arabic.ink_color, _, self.arabic.highlight_color = frame_colours()
+        number, self.number = self.number, 0
+        if number:
+            self.show_page(number)
+            self.fit_the_words()
+        self.arabic.update()
 
     def show_page(self, number: int) -> None:
         if number == self.number:
@@ -169,7 +187,7 @@ class KalimaFrame(QtWidgets.QWidget):
             # No frame on this mat (an update that brought the code and not the pictures): a
             # plain cream card, so the green ink is never left on a dark page.
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QtGui.QColor(FRAME_PAPER))
+            p.setBrush(QtGui.QColor(frame_colours()[0]))
             p.drawRoundedRect(where, 24 * scale, 24 * scale)
         else:
             p.drawPixmap(where, self.picture, QtCore.QRectF(self.picture.rect()))
@@ -226,8 +244,8 @@ class KalimaFrame(QtWidgets.QWidget):
             # widget's type size and colour and a setFont() is quietly overruled by it.
             self.shown = (size, said_size)
             self.meaning_px, self.said_px = size, said_size
-            self.meaning.setStyleSheet(f"font-size:{size}px; color:{FRAME_INK}; background:transparent;")
-            self.said.setStyleSheet(f"font-size:{said_size}px; color:{FRAME_SAID}; "
+            self.meaning.setStyleSheet(f"font-size:{size}px; color:{frame_colours()[1]}; background:transparent;")
+            self.said.setStyleSheet(f"font-size:{said_size}px; color:{frame_colours()[2]}; "
                                     f"font-style:italic; background:transparent;")
 
 

@@ -30,7 +30,7 @@ def fits(face, lines, wide, high):
     return px
 def board(w, h, words, face, sizes, theme, due=False, next_=False):
     """A board with one or two lines on it. The one whose time it is now is green."""
-    im = QtGui.QImage(w, h, QtGui.QImage.Format.Format_ARGB32); im.fill(QColor(20, 40, 38, 0)); q = QtGui.QPainter(im); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); m = h*.035; r = h*.17; plain = theme != 'colour'; light = theme == 'light'
+    im = QtGui.QImage(w, h, QtGui.QImage.Format.Format_ARGB32); im.fill(QColor(20, 40, 38, 0)); q = QtGui.QPainter(im); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); m = h*.035; r = h*.17; plain = theme not in ('colour', 'night'); light = theme == 'light'
     back = QColor(GREEN if due else '#1d4f4b' if not plain else '#ffffff' if light else '#000000'); rim = QColor('#e2b04f' if not plain else '#000000' if light else '#ffffff'); ink = QColor('#fffaf0' if due or not plain else '#000000' if light else '#ffffff')
     q.setPen(QPen(rim, h*(.055 if next_ else .035))); q.setBrush(back); q.drawRoundedRect(QRectF(m, m, w-2*m, h-2*m), r, r)
     if not plain: c = QColor('#f4dca0'); c.setAlpha(120); q.setPen(QPen(c, max(1., h*.008))); q.setBrush(Qt.BrushStyle.NoBrush); e = h*.075; q.drawRoundedRect(QRectF(e, e, w-2*e, h-2*e), r*.7, r*.7)
@@ -41,7 +41,7 @@ def board(w, h, words, face, sizes, theme, due=False, next_=False):
     q.end(); return im
 def engraved(text, face, theme):
     """The time across the dome: words with no board, and a dark edge so they can be read on gold and on green."""
-    f = lettering(face, 200); p = QtGui.QPainterPath(); p.addText(0, 0, f, text); b = p.boundingRect().adjusted(-14, -14, 14, 14); im = QtGui.QImage(max(8, int(b.width())), max(8, int(b.height())), QtGui.QImage.Format.Format_ARGB32); c = QColor('#12302e'); c.setAlpha(0); im.fill(c); q = QtGui.QPainter(im); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.translate(-b.left(), -b.top()); q.setPen(QPen(QColor(18, 48, 46, 200) if theme == 'colour' else QColor(0, 0, 0, 230), 18, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawPath(p); q.fillPath(p, QColor('#fffaf0')); q.end(); return im
+    f = lettering(face, 200); p = QtGui.QPainterPath(); p.addText(0, 0, f, text); b = p.boundingRect().adjusted(-14, -14, 14, 14); im = QtGui.QImage(max(8, int(b.width())), max(8, int(b.height())), QtGui.QImage.Format.Format_ARGB32); c = QColor('#12302e'); c.setAlpha(0); im.fill(c); q = QtGui.QPainter(im); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.translate(-b.left(), -b.top()); q.setPen(QPen(QColor(18, 48, 46, 200) if theme in ('colour', 'night') else QColor(0, 0, 0, 230), 18, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawPath(p); q.fillPath(p, QColor('#fffaf0')); q.end(); return im
 
 class Arches(QtWidgets.QWidget):
     """The mosque, or the hall of one prayer. A tap on an arch sends its name: 'fajr' and so on, or '1', '2', '3' from the left."""
@@ -89,7 +89,7 @@ class Arches(QtWidgets.QWidget):
 
     # ---- the picture ----
     @property
-    def theme(self): t = self._theme() if callable(self._theme) else self._theme; return t if t in ('colour', 'light', 'dark') else 'colour'
+    def theme(self): t = self._theme() if callable(self._theme) else self._theme; return t if t in ('colour', 'night', 'light', 'dark') else 'colour'
     @property
     def eye(self): return S.COURT if self.kinds is None else S.hall_eye(self.look.hx, len(self.kinds))
     @property
@@ -126,7 +126,7 @@ class Arches(QtWidgets.QWidget):
     def title(self, q, w, h, k=1.):
         """The prayer's name at the top of its hall."""
         if not self.time_text or self.kinds is None: return
-        px = h*.052; f = lettering(self.label_face or self.clock_font, px); wide = QtGui.QFontMetricsF(f).horizontalAdvance(self.time_text)+px*2.2; r = QRectF((w-wide)/2, h*.022, wide, px*1.75); t = self.theme; q.save(); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setOpacity(k); q.setPen(QPen(QColor('#e2b04f' if t == 'colour' else '#000000' if t == 'light' else '#ffffff'), px*.075)); q.setBrush(QColor('#1d4f4b' if t == 'colour' else '#ffffff' if t == 'light' else '#000000')); q.drawRoundedRect(r, px*.45, px*.45); q.setPen(QColor('#fffaf0' if t != 'light' else '#000000')); q.setFont(f); q.drawText(r, MID, self.time_text); q.restore()
+        px = h*.052; f = lettering(self.label_face or self.clock_font, px); wide = QtGui.QFontMetricsF(f).horizontalAdvance(self.time_text)+px*2.2; r = QRectF((w-wide)/2, h*.022, wide, px*1.75); t = self.theme; q.save(); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setOpacity(k); q.setPen(QPen(QColor('#e2b04f' if t in ('colour', 'night') else '#000000' if t == 'light' else '#ffffff'), px*.075)); q.setBrush(QColor('#1d4f4b' if t in ('colour', 'night') else '#ffffff' if t == 'light' else '#000000')); q.drawRoundedRect(r, px*.45, px*.45); q.setPen(QColor('#fffaf0' if t != 'light' else '#000000')); q.setFont(f); q.drawText(r, MID, self.time_text); q.restore()
     def clock(self, q, w, h):
         """The time on the dome, laid on the still picture, so that a new minute does not mean a new picture."""
         if not self.time_text or self.kinds is not None: return
@@ -147,7 +147,7 @@ class Arches(QtWidgets.QWidget):
         if not self.prepare(): q.fillRect(self.rect(), QColor({'colour': '#fdf8ec', 'light': '#ffffff'}.get(self.theme, '#000000'))); q.end(); return
         q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still); self.clock(q, w, h); self.title(q, w, h); r = self.glow_box()
         if r and r.intersects(QRectF(e.rect())):
-            k = .5+.5*math.sin(time.monotonic()*1.7); c = QColor('#ffd36b' if self.theme == 'colour' else GREEN if self.kinds is None else '#000000' if self.theme == 'light' else '#ffffff'); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setBrush(Qt.BrushStyle.NoBrush); b = r.adjusted(r.width()*.07, r.height()*.04, -r.width()*.07, -r.height()*.03)
+            k = .5+.5*math.sin(time.monotonic()*1.7); c = QColor('#ffd36b' if self.theme in ('colour', 'night') else GREEN if self.kinds is None else '#000000' if self.theme == 'light' else '#ffffff'); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setBrush(Qt.BrushStyle.NoBrush); b = r.adjusted(r.width()*.07, r.height()*.04, -r.width()*.07, -r.height()*.03)
             for i in range(5): c.setAlpha(int((16+44*k)*(1-i/5))); q.setPen(QPen(c, 3+i*5)); q.drawRoundedRect(b, 22, 22)
         q.end()
     def mousePressEvent(self, e):

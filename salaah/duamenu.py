@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from .qt import QtCore, QtWidgets, Qt, Signal
 from .filmsheet import FilmSheet
+from .pagedsheet import PagedSheet
 from .render import Banner
 from .knowledge import Tile
 
@@ -54,8 +55,7 @@ SAYINGS = ("faith", "prayer", "purification", "fasting", "charity", "hajj",
            "marriage", "business", "justice", "greetings", "dress", "health")
 SAYINGS_ACROSS = 6
 
-#: The games on the second page of the children's menu (3.39). The page is drawn by
-#: tools/make_children_page2.py, which has the same list.
+#: The games that came after the first eight (3.39). Since 3.44 they are dealt with the rest.
 CHILDREN_PAGE_2 = ("wuduguide",)
 
 
@@ -85,7 +85,8 @@ class DuaMenu(QtWidgets.QWidget):
     back = Signal()             # the banner's Back, when there is one
     step = Signal(bool)         # and its < and >
 
-    def __init__(self, window, names=CATEGORIES, folder="duas-menu", across=ACROSS, title=None):
+    def __init__(self, window, names=CATEGORIES, folder="duas-menu", across=ACROSS, title=None,
+                 paged=False):
         # The three arguments are what the hadith menu needed: twelve tiles four across, out of
         # its own drawing. Everything else about the screen -- the grid, the picture cache that
         # inverts for the dark screen, the empty-kind fallback -- is the same, and a second copy
@@ -120,7 +121,7 @@ class DuaMenu(QtWidgets.QWidget):
         # Drawn as one moving picture if the folder has one, and as the separate stills if it
         # does not. The sheet keeps the same Tile objects for its touch targets, so everything
         # downstream -- the names, the pictures, what a press does -- is the same either way.
-        self.sheet = FilmSheet(window, folder, list(names))
+        self.sheet = (PagedSheet if paged else FilmSheet)(window, folder, list(names))
         if self.sheet.ready:
             self.sheet.chose.connect(self.chose.emit)
             lay.setContentsMargins(0, 0, 0, 0)

@@ -357,7 +357,14 @@ class Rules:
 # ------------------------------------------------------------------------------- drawing
 
 ART = "children/lightletters"
-THEMES = ("colour", "light", "dark")
+THEMES = ("colour", "light", "dark")       # the looks there are drawings for
+
+
+def drawings() -> str:
+    """Which of them to play with: at night the coloured ones, which have a night sky already."""
+    return "colour" if theme_mode() == "night" else theme_mode()
+
+
 SHAKE = (6, -6, 4, -2)
 FRAME = 33                 # ms: thirty a second
 
@@ -708,13 +715,13 @@ class Screen(QtWidgets.QWidget):
         # Before it is on screen a widget has no size worth scaling to.
         if not self.isVisible():
             s = 1.0 if self._sheets is None else self._sheets[0][1]
-        key = (theme_mode(), round(s, 3))
+        key = (drawings(), round(s, 3))
         if self._sheets is None or self._sheets[0] != key:
             self._sheets = (key, Sheets(self.win.assets / ART / key[0], key[1]))
         return self._sheets[1]
 
     def field(self):
-        key = (theme_mode(), self.width(), self.height())
+        key = (drawings(), self.width(), self.height())
         if self._field is None or self._field[0] != key:
             picture = QtGui.QImage(str(self.win.assets / ART / f"field-{key[0]}.png"))
             ground = QtGui.QImage(max(1, key[1]), max(1, key[2]), QtGui.QImage.Format.Format_RGB32)
@@ -730,10 +737,10 @@ class Screen(QtWidgets.QWidget):
     def glyph(self, letter: str, diameter: float):
         """A letter as a picture, centred on its own ink rather than on the font's line box, which
         for Arabic puts a letter with dots under it visibly low."""
-        theme = theme_mode()
+        theme = drawings()
         key = (letter, round(diameter), theme)
         if key not in self._glyphs:
-            ink = {"colour": "#0F2A33", "light": "#000000", "dark": "#FFFFFF"}[theme]
+            ink = {"colour": "#0F2A33", "night": "#0F2A33", "light": "#000000", "dark": "#FFFFFF"}[theme]
             font = QtGui.QFont(Fonts.families.get("arabic") or Fonts.for_panel(letter))
             font.setPixelSize(max(4, int(diameter * 0.66)))
             font.setBold(True)

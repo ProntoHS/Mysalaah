@@ -459,7 +459,9 @@
   "starrally.computer": "کمپیوٹر",
   "starrally.friend": "دوست",
   "starrally.left": "بائیں",
-  "starrally.right": "دائیں"
+  "starrally.right": "دائیں",
+  "settings.theme_night": "رات",
+  "settings.theme_auto": "خودکار"
  },
  "version": 0
 }

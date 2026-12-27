@@ -253,6 +253,7 @@ SCALE = 7.7                      # a picture's 100 by 100, on the pitch
 LOOKS = {"colour": ("#0F2A33", "#FDF8EC", "#E0B04A", "#FFD66B", "#5E7C86"),
          "light": ("#FFFFFF", "#000000", "#FFFFFF", "#000000", "#000000"),
          "dark": ("#000000", "#FFFFFF", "#000000", "#FFFFFF", "#FFFFFF")}
+LOOKS["night"] = LOOKS["colour"]
 #: Chunky old-school numbers, five rows of three.
 DIGITS = {"0": "111101101101111", "1": "010110010010111", "2": "111001111100111",
           "3": "111001111001111", "4": "101101111001001", "5": "111100111001111",
@@ -599,7 +600,7 @@ class Screen(QtWidgets.QWidget):
             w.setVisible(waving)
         if waving:
             c, size = colours(), side(54)
-            fill = "#E0B04A" if theme_mode() == "colour" else c["bg"]
+            fill = "#E0B04A" if theme_mode() in ("colour", "night") else c["bg"]
             for n, w in enumerate(self.wave_buttons):
                 w.say(t("starrally.tap.%d" % n), "", self.kept_picture(
                     ("tap", n, size, c["ink"]), lambda n=n: tap_picture(n, size, c["ink"], fill)))
@@ -619,7 +620,7 @@ class Screen(QtWidgets.QWidget):
             self.update(0, 0, self.width(), math.ceil(self.header()[1]) + 2)
 
     def follow_theme(self) -> None:
-        c, side, plain = colours(), self.win.side_px, theme_mode() != "colour"
+        c, side, plain = colours(), self.win.side_px, theme_mode() not in ("colour", "night")
         under = f"border-bottom: {side(3)}px solid {c['line']};" if plain else ""
         self.companion.setStyleSheet(
             f"QWidget#starRallyCompanion {{ background: {c['bg']}; color: {c['ink']}; }}"
@@ -736,7 +737,7 @@ class Screen(QtWidgets.QWidget):
 
     def pill(self, words: str):
         """White words on the other games' dark green."""
-        back, ink = {"colour": ("#20463f", "#fdf8ec"), "light": ("#ffffff", "#000000"),
+        back, ink = {"colour": ("#20463f", "#fdf8ec"), "night": ("#20463f", "#fdf8ec"), "light": ("#ffffff", "#000000"),
                      "dark": ("#000000", "#ffffff")}[theme_mode()]
         px = max(18, min(self.width() // 48, self.height() // 30))
 
@@ -747,7 +748,7 @@ class Screen(QtWidgets.QWidget):
             picture.fill(Qt.GlobalColor.transparent)
             p = QtGui.QPainter(picture)
             p.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing)
-            p.setPen(QtGui.QPen(QtGui.QColor(ink if theme_mode() != "colour" else "#d99a2b"), 2.5))
+            p.setPen(QtGui.QPen(QtGui.QColor(ink if theme_mode() not in ("colour", "night") else "#d99a2b"), 2.5))
             p.setBrush(QtGui.QColor(back))
             p.drawRoundedRect(QtCore.QRectF(picture.rect()).adjusted(2, 2, -2, -2), px * .85, px * .85)
             p.setPen(QtGui.QColor(ink))
@@ -1190,29 +1191,29 @@ class Screen(QtWidgets.QWidget):
             s, ox, oy = self.layout_of()
             p = QtGui.QPainter(picture)
             p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-            if theme == "colour":
+            if theme in ("colour", "night"):
                 night = QtGui.QLinearGradient(0, 0, 0, key[3])
                 for at, tone in ((0, "#0B1B33"), (0.55, "#0F2D3E"), (0.88, "#1B4A52"), (1, "#2A5A58")):
                     night.setColorAt(at, QtGui.QColor(tone))
                 p.fillRect(picture.rect(), night)
             p.translate(ox, oy)
             p.scale(s, s)
-            if theme == "colour" or not together:   # in black and white they would hide the picture
+            if theme in ("colour", "night") or not together:   # in black and white they would hide the picture
                 for x, y, r in SKY:
                     p.fillPath(star_path(x, y, r * 1.7, r * 0.6), QtGui.QColor(faint))
-            if theme == "colour":
+            if theme in ("colour", "night"):
                 self._draw_town(p)
                 p.fillRect(QtCore.QRectF(0, TALL, WIDE, TALL), QtGui.QColor("#0C2430"))
             if not together:                   # the net, with the crescent at the top of it
                 for y in range(150, TALL - 20, 66):
                     p.fillRect(QtCore.QRectF(WIDE / 2 - 6, y, 12, 34), QtGui.QColor(faint))
             x, y = (WIDE - 330, 130) if together else (WIDE / 2, 88)
-            if theme == "colour":
+            if theme in ("colour", "night"):
                 glow = QtGui.QRadialGradient(x, y, 150)
                 glow.setColorAt(0, QtGui.QColor(255, 214, 107, 70))
                 glow.setColorAt(1, QtGui.QColor(255, 214, 107, 0))
                 p.fillRect(QtCore.QRectF(x - 150, y - 150, 300, 300), glow)
-            p.fillPath(crescent(x, y, 44), QtGui.QColor(ink if theme != "colour" else "#E0B04A"))
+            p.fillPath(crescent(x, y, 44), QtGui.QColor(ink if theme not in ("colour", "night") else "#E0B04A"))
             p.setPen(QtGui.QPen(QtGui.QColor(ink), 6))
             p.drawLine(0, 3, WIDE, 3)
             p.drawLine(0, TALL - 3, WIDE, TALL - 3)
@@ -1272,7 +1273,7 @@ class Screen(QtWidgets.QWidget):
             picture.fill(Qt.GlobalColor.transparent)
             q = QtGui.QPainter(picture)
             q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-            if theme == "colour":
+            if theme in ("colour", "night"):
                 glow = QtGui.QRadialGradient(side / 2, side / 2, side / 2)
                 glow.setColorAt(0, QtGui.QColor(255, 214, 107, 130))
                 glow.setColorAt(1, QtGui.QColor(255, 214, 107, 0))
@@ -1310,7 +1311,7 @@ class Screen(QtWidgets.QWidget):
         picture.fill(QtGui.QColor(ground))
         p = QtGui.QPainter(picture)
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-        if theme_mode() == "colour":
+        if theme_mode() in ("colour", "night"):
             night = QtGui.QLinearGradient(0, 0, 0, high)
             for at, tone in ((0, "#0B1B33"), (0.6, "#0F2D3E"), (1, "#1B4A52")):
                 night.setColorAt(at, QtGui.QColor(tone))
@@ -1400,7 +1401,7 @@ class Screen(QtWidgets.QWidget):
             at = way.pointAtPercent(1)
             p.drawPath(star_path(at.x(), at.y(), 46, 20))
             p.setPen(Qt.PenStyle.NoPen)
-            p.fillPath(crescent(across * .80, 74, 34), QtGui.QColor(ink if theme_mode() != "colour" else "#E0B04A"))
+            p.fillPath(crescent(across * .80, 74, 34), QtGui.QColor(ink if theme_mode() not in ("colour", "night") else "#E0B04A"))
             p.end()
             return framed(picture, self.win.side_px(20), self.win.side_px(4))
         return self.kept_picture(("poster", theme_mode(), wide, high), make)
@@ -1418,7 +1419,7 @@ class Screen(QtWidgets.QWidget):
             scale = tall / (100 * REACH[-1] + 48)
             p.translate(wide / 2 - (PADDLE_WIDE + 24) * scale / 2, (tall - (high + 48) * scale) / 2)
             p.scale(scale, scale)
-            draw_lantern(p, high, c["ink"], "#E0B04A" if theme_mode() == "colour" else c["bg"])
+            draw_lantern(p, high, c["ink"], "#E0B04A" if theme_mode() in ("colour", "night") else c["bg"])
             p.end()
             return picture
         return self.kept_picture(("small lantern", reach, theme_mode()), make)
@@ -1467,7 +1468,7 @@ class Screen(QtWidgets.QWidget):
 
         def make():
             _, _, wide, high = self.bubble_box(side)
-            back, ink, fill = {"colour": ("#FDF8EC", "#20463F", "#E0B04A"), "light": ("#FFFFFF", "#000000", "#FFFFFF"),
+            back, ink, fill = {"colour": ("#FDF8EC", "#20463F", "#E0B04A"), "night": ("#FDF8EC", "#20463F", "#E0B04A"), "light": ("#FFFFFF", "#000000", "#FFFFFF"),
                                "dark": ("#000000", "#FFFFFF", "#000000")}[theme]
             picture = QtGui.QPixmap(int(wide * scale) + 1, int(high * scale) + 1)
             picture.fill(Qt.GlobalColor.transparent)
@@ -1530,7 +1531,7 @@ class Screen(QtWidgets.QWidget):
             p.scale(s * SCALE, s * SCALE)
             part = min(1.0, self.shone / 1.3)
             # In the coloured sky the lines come up with a soft light round them.
-            if theme_mode() == "colour":
+            if theme_mode() in ("colour", "night"):
                 self._glow_painted = int(self.shone * 15)
                 breath = 60 + 30 * math.sin(self._glow_painted / 15 * 2.4)
                 self.draw_lines(p, game.picture, part, QtGui.QPen(

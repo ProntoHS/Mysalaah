@@ -24,7 +24,7 @@ from pathlib import Path
 
 from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
-from .theme import palette
+from .theme import mode as the_look, palette, picture_now
 from .try_it import OFFERS, TryIt
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
                      back_to_the_edge, balance, both_edges, lay_out_words, pads)
@@ -303,6 +303,7 @@ class NameCard(QtWidgets.QWidget):
     BAND = (1400, 1880)             # where the plain parchment is, from top to bottom
     SIDE = 100                      # clear space either side of the meaning
     INK = "#21443D"                 # the ink of the Arabic on the cards
+    NIGHT_INK = "#F1E2C6"           # and on the dark cards of the night
     BIGGEST, SMALLEST = 120, 44     # the meaning's size, in card pixels
 
     def __init__(self, window, parent=None):
@@ -370,7 +371,7 @@ class NameCard(QtWidgets.QWidget):
             self.size_used = self.fit(font)
             font.setPixelSize(self.size_used)
             p.setFont(font)
-            p.setPen(QtGui.QColor(self.INK))
+            p.setPen(QtGui.QColor(self.NIGHT_INK if self.path.endswith("-night.png") else self.INK))
             p.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.rtl else Qt.LayoutDirection.LeftToRight)
             p.drawText(self.meaning_rect(), int(Qt.AlignmentFlag.AlignCenter) | int(Qt.TextFlag.TextWordWrap),
                        self.meaning)
@@ -490,7 +491,7 @@ def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
             return path
     # one picture for every theme and language (2.97: the 99 names)
     path = folder / f"{name}.png"
-    return path if path.is_file() else None
+    return picture_now(path) if path.is_file() else None
 
 
 _WEBP: bool | None = None
@@ -1270,7 +1271,7 @@ class TopicScreen(QtWidgets.QWidget):
 
     def title_card(self) -> Path | None:
         path = self.win.assets / "content" / "topics" / "names" / "title.png"
-        return path if path.is_file() else None
+        return picture_now(path) if path.is_file() else None
 
     def show_the_title(self) -> bool:
         """The 99 Names of Allah title card on the small screen, as the beginning (3.00)."""
@@ -1398,7 +1399,7 @@ class TopicScreen(QtWidgets.QWidget):
             w.hide()
         self.setStyleSheet("")
         self.outer.setStretchFactor(self.split, 0)
-        theme = self.win.settings.theme or "light"
+        theme = the_look()
         path = picture_for(self.win.assets, self.data, theme, lang)
         self.scroller.show()
         if path is not None:
@@ -1411,7 +1412,7 @@ class TopicScreen(QtWidgets.QWidget):
         """The card of name [n]: assets/content/topics/names/cards/NN.png, one set for every
         theme and language (2.97: the words that change are drawn over it)."""
         path = self.win.assets / "content" / "topics" / "names" / "cards" / f"{n:02d}.png"
-        return path if path.is_file() else None
+        return picture_now(path) if path.is_file() else None
 
     def meaning_of(self, n: int, lang: str) -> str:
         items = self.data.get("items", []) if self.data else []
@@ -1428,7 +1429,7 @@ class TopicScreen(QtWidgets.QWidget):
         if path is None or not 1 <= n <= NAMES:
             return
         lang = self.lang()
-        theme = self.win.settings.theme or "light"
+        theme = the_look()
         meaning = self.meaning_of(n, lang)
         side = getattr(self.win, "side", None)
         was = self.viewing

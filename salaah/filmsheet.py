@@ -87,7 +87,9 @@ def film_now(path: Path) -> Path:
         return path
     # 3.09: the coloured theme is on parchment now, so a film drawn for it ON parchment
     # (NAME-parchment.webp: transparent, dark ink) comes first, then the film drawn on black.
-    for twin in (parchment_twin(path), coloured_twin(path)):
+    # At night it is the other way about: the film drawn on black, which was the first of the two.
+    twins = (parchment_twin(path), coloured_twin(path))
+    for twin in reversed(twins) if palette().dark else twins:
         if twin.is_file():
             return twin
     return path
@@ -237,6 +239,12 @@ def tile_path(folder: Path, name: str, black: bool = False, mono: bool = False) 
 
     3.17: and the one-ink line drawings for the light and dark themes: `<tile>-mono.webp` (black
     line) and `<tile>-mono-white.webp` (white line)."""
+    if black and not mono and palette().colour:
+        # 3.44: NIGHT. The coloured tile with a cream rim where one is drawn, else the coloured
+        # tile as it is. Never the -black one, which is white line art from the old dark screen
+        # and would flash white among the colours each time the tile moved.
+        night = folder / "tiles" / f"{name}-night.webp"
+        return night if night.is_file() else folder / "tiles" / f"{name}.webp"
     return folder / "tiles" / f"{name}{mono_suffix(black) if mono else '-black' if black else ''}.webp"
 
 
@@ -441,9 +449,11 @@ class FilmSheet(QtWidgets.QWidget):
         elif palette().colour:
             # 3.09: the film drawn for the parchment (see-through between the tiles) first,
             # then the one drawn on black.
-            shared = parchment_twin(self.plain)
+            shared, other = parchment_twin(self.plain), coloured_twin(self.plain)
+            if palette().dark:
+                shared, other = other, shared
             if not shared.is_file():
-                shared = coloured_twin(self.plain)
+                shared = other
             spelled = words_path(sheet.parent, self.lang)
             if shared.is_file() and spelled.is_file():
                 wanted, words = shared, spelled

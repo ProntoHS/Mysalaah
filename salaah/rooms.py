@@ -45,7 +45,7 @@ def own_timezone() -> str:
 
 
 def door_theme() -> str:
-    return "colour" if theme.is_colour() else "dark" if theme.is_dark() else "light"
+    return theme.mode()
 
 
 class Rooms(QtCore.QObject):
@@ -446,7 +446,7 @@ class Rooms(QtCore.QObject):
             return
         now = now or datetime.now()
         times = times or self.win.prayer_times(now)
-        self.house.set_sky(*day_fraction(now, times))
+        self.house.set_sky(*theme.evening(*day_fraction(now, times)))
         hours = {name: at.hour + at.minute / 60 for name, at in times.items() if at is not None}
         if all(n in hours for n in ("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")):
             self.house.set_times(now.hour + now.minute / 60, hours)
@@ -554,7 +554,7 @@ class Rooms(QtCore.QObject):
         settings = self.win.settings
         self.near.set_place(settings.latitude, settings.longitude)
         now = datetime.now()
-        self.near.set_sky(*day_fraction(now, self.win.prayer_times(now)))
+        self.near.set_sky(*theme.evening(*day_fraction(now, self.win.prayer_times(now))))
         self._turn_to(self.near)
         return True
 

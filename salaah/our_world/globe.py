@@ -53,6 +53,7 @@ void main(){
  float edge = clamp((1.0-o)/e+.5, 0.0, 1.0); vec3 back = b+h.z*exp(-max(0.0, o-1.0)*62.0)*(vec3(.52, .76, .86)-b);
  vec3 g = mix(back, f, edge); gl_FragColor = vec4(i > .5 ? g.bgr : g, 1.0); }"""
 MAPS = dict(colour='earth.jpg', light='earth-light.png', dark='earth-dark.png')
+MAPS['night'] = MAPS['colour']
 
 class GL: pass
 class Globe:
@@ -123,7 +124,7 @@ class Globe:
     def _pic(s, tex, x, y, w, h): g = s.g; g.BindTexture(TEX2D, tex); g.Uniform4f(s.pic[1]['r'], x, y, w, h); g.DrawArrays(5, 0, 4)
     def _ball(s, c, x, y, R, w, h, f, i):
         g = s.g; p, u = s.ball; m = s.map(c.theme); g.UseProgram(p); g.BindTexture(TEX2D, m); g.Uniform1i(u['s'], 0); g.Uniform1f(u['z'], c.margin); g.Uniform1f(u['e'], 1/R); g.Uniform1f(u['l'], (c.lon % 360)*RAD); g.Uniform2f(u['c'], math.cos(c.lat*RAD), math.sin(c.lat*RAD)); g.Uniform4f(u['r'], x, y, R*c.margin, R*c.margin); g.Uniform2f(u['S'], w, h); g.Uniform1f(u['f'], f); g.Uniform1f(u['i'], i)
-        a, b = c.sun[0]*RAD, (c.sun[1]-c.lon)*RAD; g.Uniform3f(u['L'], math.cos(a)*math.sin(b), math.sin(a), math.cos(a)*math.cos(b)); g.Uniform3f(u['b'], *c.back); g.Uniform1f(u['k'], 0. if c.theme == 'colour' else 1.); g.Uniform4f(u['h'], *dict(colour=(1., 0., .55, 0.), light=(.70, 0., 0., 1.), dark=(.55, 0., 0., 1.))[c.theme])
+        a, b = c.sun[0]*RAD, (c.sun[1]-c.lon)*RAD; g.Uniform3f(u['L'], math.cos(a)*math.sin(b), math.sin(a), math.cos(a)*math.cos(b)); g.Uniform3f(u['b'], *c.back); g.Uniform1f(u['k'], 0. if c.theme in ('colour', 'night') else 1.); g.Uniform4f(u['h'], *dict(colour=(1., 0., .55, 0.), night=(1., 0., .55, 0.), light=(.70, 0., 0., 1.), dark=(.55, 0., 0., 1.))[c.theme])
         g.BindBuffer(ARR, s.quad); s._arrays(1); g.VertexAttribPointer(0, 2, 0x1406, 0, 0, None); g.DrawArrays(5, 0, 4)
     def _arrays(s, n): [(s.g.EnableVertexAttribArray if i < n else s.g.DisableVertexAttribArray)(i) for i in range(3)]
     def _draw(s, target, c, size, qt):

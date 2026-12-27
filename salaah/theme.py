@@ -1,39 +1,39 @@
-"""Screen colours: black on white, white on black, or Harry's colour on cream parchment.
+"""Screen colours: Harry's coloured artwork, on cream parchment by day and on black by night.
 
 Everything the app draws itself reads its colours from here at the moment it paints, so a change
 of theme is a repaint, never a rebuild, and a prayer in progress keeps its place.
 
-Settings offers three choices, and from 2.45 they are the only three:
+Settings offers three choices:
 
-    light   black on white, always
-    dark    white on black, always
-    colour  Harry's coloured artwork, in dark ink on cream parchment (3.09; it was on black)
+    colour  the coloured artwork, in dark ink on cream parchment (3.09)
+    night   THE SAME ARTWORK on black, with warm cream words. Only the pictures that are a pale
+            card by day have a dark copy (picture_now), and it does not dim anything:
+            brightness has its own setting.
+    auto    night from Maghrib until sunrise, and colour the rest of the day
 
-The few colours with a meaning (the red of the word being recited, the green once facing the
-Qibla, the gold of the lit arch) stay as they are; the red is a touch brighter on black so it
-reads as clearly.
+WHY THERE ARE TWO LOOKS AND NOT THREE. Harry, 26 December 2026: "i am wondering if light & dark
+is actually useful, considering how great the coloured theme looks", and then "colour, night,
+auto". Light and dark were black-and-white drawings of everything, so every picture had to be
+made three times. Light did what colour now does. Dark was there for Fajr in a dark room, and
+night does that with the pictures he likes. A mat that was on light comes back on colour, and one
+that was on dark comes back on night: see settings.carried_over.
 
-COLOUR WAS A DARK PALETTE until 3.08 (Harry drew the coloured mosques on black, so `dark` was
-true in colour). From 3.09 it is a LIGHT palette on parchment: see the note above COLOUR below.
-Only the places that choose a PICTURE, the lettering on the dome and the parchment itself ask
-the new question, `colour`.
+NIGHT IS BOTH dark AND colour. `colour` asks "are the pictures the coloured ones?" and `dark` asks
+"is the ground black?", and at night both are so. Code that asks `dark` first and means "the line
+drawings" has to ask `colour` as well.
 
-AUTO IS GONE. Harry, 18 November 2026: "remove auto from screen mode selection. keep it simple
-3 modes to choose from." It meant dark from Maghrib until sunrise, with a 7pm-to-7am fallback
-for places so far north the sun does not set. Nothing changes the screen on its own any more.
-Dark is the black-backed mode; light and colour are bright, so the mat is kind at Fajr only
-if dark is chosen -- a choice somebody makes rather than one the clock makes for them.
+AUTO NEVER CHANGES THE SCREEN UNDER ANYBODY. It turns only while the mat is at rest: see
+MainWindow.at_rest. Maghrib is exactly when people begin to pray.
 
-The one thing auto still does is decide what a mat that SAYS "auto" becomes when it upgrades:
-see resolve_auto below. It runs once, at the moment of the upgrade, so nobody's screen jumps
-under them, and then never again.
+LIGHT and DARK below are not offered any more. They are still here, with their drawings, until
+the drawings come out of the app; nothing but the tests asks for them.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
 
-MODES = ("light", "dark", "colour")
+MODES = ("colour", "night", "auto")
 
 
 @dataclass(frozen=True)
@@ -78,8 +78,17 @@ COLOUR = Palette(dark=False, paper="#FDF8EC", ink="#20463F", soft="#46635C", fai
                  highlight="#A4563E", green="#2E7D4F", progress_track="#D8CBA6",
                  progress_fill="#266864", colour=True)
 
+#: NIGHT: the coloured artwork on black (26 December 2026). The words are a warm cream rather than
+#: white, because white on black glares in a dark room, and the greens and golds are the parchment's
+#: own, lifted until they can be read on black.
+NIGHT = Palette(dark=True, paper="#000000", ink="#F1E2C6", soft="#BFAE92", faint="#5A4E3E",
+                line="#6B5B45", pressed="#332A20", panel="#1B1611", lapis="#7FC4BD",
+                highlight="#FF7A5A", green="#6FC58E", progress_track="#2C251C",
+                progress_fill="#3C8D86", colour=True)
+
+
 #: Which palette each mode uses. The one place that knows.
-PALETTES = {"light": LIGHT, "dark": DARK, "colour": COLOUR}
+PALETTES = {"light": LIGHT, "dark": DARK, "colour": COLOUR, "night": NIGHT}
 
 
 class _Current:
@@ -93,12 +102,12 @@ def palette() -> Palette:
 
 
 def set_mode(mode: str) -> bool:
-    """Switches the palette to one of the three modes. Returns True if that changed anything.
+    """Switches the palette to one of the looks. Returns True if that changed anything.
 
-    An unknown mode -- an older settings file saying "auto", a typo somebody put in by hand --
-    lands on light, which is what the mat did before any of this existed.
+    "auto" is not a look: ask showing() first, which says which of the two it means just now.
+    Anything unknown lands on colour, which is what the mat looks like out of the box by day.
     """
-    wanted = PALETTES.get(mode, LIGHT)
+    wanted = PALETTES.get(mode, COLOUR)
     if _Current.palette is wanted:
         return False
     _Current.palette = wanted
@@ -148,27 +157,36 @@ def is_colour() -> bool:
 # at the mat and wanted it, not because the palette makes it easy.
 
 
-def resolve_auto(mode: str, now: datetime, times: dict) -> str:
-    """What a mat that says "auto" becomes, worked out once and then written down.
+def is_night() -> bool:
+    return _Current.palette is NIGHT
 
-    Auto was the default, so every mat in the world says it, including Harry's. Dropping the
-    mode without this would move everybody to whatever the fallback is at the moment they
-    happen to upgrade -- a white screen at Fajr for somebody who had chosen auto precisely so
-    that would not happen.
 
-    So auto gets to make one last decision: the mode the mat is on at the instant it upgrades
-    is the mode it keeps. Upgrade after Maghrib and it lands on dark, at noon on light, and
-    from then on it stays where it is put. Anything that is already one of the three modes is
-    left alone.
-    """
-    if mode in MODES:
-        return mode
-    return "dark" if _auto_is_dark(now, times) else "light"
+def picture_now(path):
+    """The picture to show as the mat looks now: at night `NAME-night.png` if there is one, a dark
+    copy of a picture that is a pale card by day. Found on disk, like filmsheet's twins."""
+    if path is None or not is_night():
+        return path
+    twin = path.with_name(f"{path.stem}-night{path.suffix}")
+    return twin if twin.is_file() else path
+
+
+def evening(up: bool, through: float) -> tuple[bool, float]:
+    """The sky for a room or a mosque. In the night look the sun is always down, so that a mat that
+    was asked to be dark in the daytime is not full of daylight. The turning world is not asked: it
+    shows where the sun really is."""
+    return (False, 0.35) if up and is_night() else (up, through)
+
+
+def showing(mode: str, now: datetime, times: dict) -> str:
+    """Which look a mode means at this moment: "auto" is night from Maghrib until sunrise."""
+    if mode == "auto":
+        return "night" if _auto_is_dark(now, times) else "colour"
+    return mode
 
 
 def _auto_is_dark(now: datetime, times: dict) -> bool:
-    """Auto's rule, for the last time it is ever asked: dark from Maghrib until sunrise, and
-    without the times (a place so far north the sun does not set) the clock, 7pm to 7am."""
+    """Auto's rule: dark from Maghrib until sunrise, and without the times (a place so far north
+    the sun does not set) the clock, 7pm to 7am."""
     sunrise, maghrib = times.get("sunrise"), times.get("maghrib")
     if sunrise is None or maghrib is None:
         return now.hour >= 19 or now.hour < 7

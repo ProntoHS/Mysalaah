@@ -459,7 +459,9 @@
   "starrally.computer": "Компьютер",
   "starrally.friend": "Друг",
   "starrally.left": "Слева",
-  "starrally.right": "Справа"
+  "starrally.right": "Справа",
+  "settings.theme_night": "Ночь",
+  "settings.theme_auto": "Авто"
  },
  "version": 0
 }

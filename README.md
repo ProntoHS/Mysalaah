@@ -927,6 +927,18 @@ Hadith and du'as: up to five of each can be kept, and the last one opened is rem
 list. The du'a house is now a street. Titles of the hadiths in the other languages are not
 reviewed.
 
+## Night, and eight to a page (3.44)
+
+Settings offers Colour, Night and Auto; Light and Dark have gone from it (their pictures and
+palettes are still in the tree). Night is the coloured pictures on black. Auto is night from Maghrib
+until sunrise, and only turns at the front door, at the five arches or asleep.
+
+Knowledge, the children's menu and the radio show eight to a page with < and >, in a new order each
+time they are opened from the front; coming back from a topic or a game finds everything where it
+was. A station that is playing is put first. `tools/build_paged_menus.py` makes the names and the
+night copies of the moving tiles: after adding a tile put its films in `tiles/`, its names in
+`labels/<tile>.<lang>.png`, its name in the menu's list, and run it.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

@@ -16,9 +16,11 @@ QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtG
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 RTL = ('ar', 'ur')
 INK = dict(colour=('#1d4f4b', '#e2b04f', '#fffaf0'), light=('#ffffff', '#000000', '#000000'), dark=('#000000', '#ffffff', '#ffffff'))      # a board, its edge, its words
+INK['night'] = INK['colour']
 PAPER = dict(colour=dict(back='#fffaf0', edge='#d9b46a', line='#266864', ink='#20463f', soft='#7a5a20', faint='#8a7a5c', board='#266864', on='#fdf8ec', go='#1e9e57', goon='#ffffff', stop='#a4563e', said='#a4563e', yours='#1a7f49', pale='#f3e6c6'),
              light=dict(back='#ffffff', edge='#000000', line='#000000', ink='#000000', soft='#333333', faint='#555555', board='#ffffff', on='#000000', go='#000000', goon='#ffffff', stop='#c0392b', said='#c0392b', yours='#00695c', pale='#eeeeee'),
              dark=dict(back='#0c0c0c', edge='#ffffff', line='#ffffff', ink='#ffffff', soft='#dddddd', faint='#bbbbbb', board='#000000', on='#ffffff', go='#ffffff', goon='#000000', stop='#ff5a47', said='#ff5a47', yours='#6fe3a5', pale='#262626'))
+PAPER['night'] = dict(PAPER['colour'], back='#14100b', edge='#8a6a3a', line='#8a6a3a', ink='#f1e2c6', soft='#bfae92', faint='#8a7a5c', board='#1d4541', stop='#a4563e', said='#ff7a5a', yours='#6fc58e', pale='#262019')
 WIDE = 1836.                            # a du'a is laid out on a sheet this wide, whatever the size of the screen, so that its lines always break in the same places
 SHEET = 1500                            # how wide it is painted, to be laid on the paper while it moves
 LEAD = 1.92                             # from one line of the Arabic to the next, against the size of the letters
@@ -365,7 +367,7 @@ class DuaHouse(QtWidgets.QWidget):
     def buttons(self, q, p, c, key, row, live=False):
         W = self.words; i = row.index(key); f = self.foot(); v = self.voice; on = live and v.busy; hush = self.hushed
         def one(k, text, back, ink, px=36, sign=None):
-            r = f[k]; q.setPen(QPen(QColor(c['line']), 3) if back in (c['board'], c['back']) and self.theme != 'colour' or back == c['back'] else Qt.PenStyle.NoPen); q.setBrush(QColor(back)); q.drawRoundedRect(r, 18, 18); t = r.adjusted(16, 0, -16, 0)
+            r = f[k]; q.setPen(QPen(QColor(c['line']), 3) if back in (c['board'], c['back']) and self.theme not in ('colour', 'night') or back == c['back'] else Qt.PenStyle.NoPen); q.setBrush(QColor(back)); q.drawRoundedRect(r, 18, 18); t = r.adjusted(16, 0, -16, 0)
             if sign is not None:
                 m = QRectF(r.right()-88 if self.rtl else r.x()+8, r.y()+6, 80, 80); mark(q, m, ink, sign); t = QRectF(r.x()+16, r.y(), r.width()-100, r.height()) if self.rtl else QRectF(r.x()+84, r.y(), r.width()-100, r.height())
             p.line(t, text, px, ink)
@@ -404,14 +406,14 @@ class DuaHouse(QtWidgets.QWidget):
             else: self.leaf(q, self.key, True)
             l.paint(q, c['ink'], self.voice.at, c['yours'] if self.voice.state == 'turn' else c['said'], part); q.end(); return
         if self.kind:
-            b = self.boards(); r = b['head']; h = r.height(); n = len(self.duas.under(self.kind)); self.board(q, r); p.line(QRectF(r.x()+14, r.y()+h*.10, r.width()-28, h*.50), self.name(self.kind), h*.36, ink); p.line(QRectF(r.x()+14, r.y()+h*.58, r.width()-28, h*.32), W['one'] if n == 1 else W['count'].format(n=n), h*.21, '#f0cf7a' if self.theme == 'colour' else ink); self.board(q, b['back']); p.line(b['back'].adjusted(12, 0, -12, 0), W['house'], b['back'].height()*.38, ink)
+            b = self.boards(); r = b['head']; h = r.height(); n = len(self.duas.under(self.kind)); self.board(q, r); p.line(QRectF(r.x()+14, r.y()+h*.10, r.width()-28, h*.50), self.name(self.kind), h*.36, ink); p.line(QRectF(r.x()+14, r.y()+h*.58, r.width()-28, h*.32), W['one'] if n == 1 else W['count'].format(n=n), h*.21, '#f0cf7a' if self.theme in ('colour', 'night') else ink); self.board(q, b['back']); p.line(b['back'].adjusted(12, 0, -12, 0), W['house'], b['back'].height()*.38, ink)
             for k, r in zip(self.duas.under(self.kind), self.cards()): self.card(q, r, k)
             q.end(); return
         if self.now and not self.side: self.now_card(q, self.now_box())
         for n, r in self.arrows().items(): self.board(q, r); w, h = r.width(), r.height(); c_ = r.center(); a = w*.24; q.setPen(QPen(QColor(ink), w*.13, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawPolyline(QtGui.QPolygonF([c_+QPointF(-n*a*.55, -a*1.2), c_+QPointF(n*a*.55, 0), c_+QPointF(-n*a*.55, a*1.2)]))
         if self.side:
-            for i, r in enumerate(self.dots()): q.setPen(QPen(QColor(INK[self.theme][0] if self.theme != 'light' else '#000000'), max(1.5, r.width()*.16))); q.setBrush(QColor(('#f0cf7a' if self.theme == 'colour' else '#000000' if self.theme == 'light' else '#ffffff') if i == self.stop else ('#fffaf0' if self.theme == 'colour' else '#ffffff' if self.theme == 'light' else '#555555'))); k = r.width()*(.22 if i == self.stop else 0); q.drawEllipse(r.adjusted(-k, -k, k, k))
-        if self.close_button: r = self.close_box(); q.setPen(QPen(QColor(INK[self.theme][1]), 2.5)); q.setBrush(QColor('#20463f' if self.theme == 'colour' else INK[self.theme][0])); q.drawRoundedRect(r, r.height()/2, r.height()/2); p.line(r.adjusted(12, 0, -12, 0), W['close'], r.height()*.46, ink)
+            for i, r in enumerate(self.dots()): q.setPen(QPen(QColor(INK[self.theme][0] if self.theme != 'light' else '#000000'), max(1.5, r.width()*.16))); q.setBrush(QColor(('#f0cf7a' if self.theme in ('colour', 'night') else '#000000' if self.theme == 'light' else '#ffffff') if i == self.stop else ('#fffaf0' if self.theme in ('colour', 'night') else '#ffffff' if self.theme == 'light' else '#555555'))); k = r.width()*(.22 if i == self.stop else 0); q.drawEllipse(r.adjusted(-k, -k, k, k))
+        if self.close_button: r = self.close_box(); q.setPen(QPen(QColor(INK[self.theme][1]), 2.5)); q.setBrush(QColor('#20463f' if self.theme in ('colour', 'night') else INK[self.theme][0])); q.drawRoundedRect(r, r.height()/2, r.height()/2); p.line(r.adjusted(12, 0, -12, 0), W['close'], r.height()*.46, ink)
         q.end()
     def hit(self, point):
         """What is under a finger: ('place', kind), ('along', 1 or -1), ('open', key), ('play', key), ('back',), ('turn', 1 or -1), ('listen',), ('turns',), ('repeat',), ('close',) or None."""

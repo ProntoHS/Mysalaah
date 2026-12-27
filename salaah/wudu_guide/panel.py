@@ -8,6 +8,7 @@ W, H = 600, 1024
 THEMES = {'colour': dict(bg='#fdf8ec', ink='#20463f', soft='#7a5a20', bar='#266864', barink='#fdf8ec', line='#d9b46a', box='#fffdf6', on='#266864', onink='#fdf8ec', go='#1e9e57', goink='#ffffff', water='#2f8fb3', empty='#e4eef0', faint='#6c7c75'),
           'light': dict(bg='#ffffff', ink='#000000', soft='#333333', bar='#ffffff', barink='#000000', line='#000000', box='#ffffff', on='#000000', onink='#ffffff', go='#000000', goink='#ffffff', water='#000000', empty='#ffffff', faint='#666666'),
           'dark': dict(bg='#000000', ink='#ffffff', soft='#cfcfcf', bar='#000000', barink='#ffffff', line='#ffffff', box='#121212', on='#ffffff', onink='#000000', go='#ffffff', goink='#000000', water='#ffffff', empty='#000000', faint='#9a9a9a')}
+THEMES['night'] = dict(THEMES['colour'], bg='#000000', ink='#f1e2c6', soft='#bfae92', bar='#1d4541', barink='#fdf8ec', line='#8a6a3a', box='#1b1611', on='#266864', empty='#2a241b', faint='#8a7a5c')
 
 class Panel(QtWidgets.QWidget):
     tapped = Signal(str)                 # 'learn', 'own', 'basin', 'show', 'again', 'menu', 'next', 'back', 'auto', 'pace', 'pray', or 'pick3' for the fourth step
@@ -32,7 +33,7 @@ class Panel(QtWidgets.QWidget):
     def paintEvent(self, _):
         c = self.c = THEMES[self.theme]; w = self.words; k = self.view.course; q = QtGui.QPainter(self); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); q.fillRect(self.rect(), QColor(c['bg'])); f = min(self.width()/W, self.height()/H); self.fit = f, (self.width()-W*f)/2, (self.height()-H*f)/2; q.translate(*self.fit[1:]); q.scale(f, f); self.spots = []
         q.fillRect(QRectF(0, 0, W, 96), QColor(c['bar'])); self.put(q, QRectF(30, 8, W-60, 80), w['title'] if k.mode is None else w[k.mode], 46 if k.mode is None else 40, c['barink'])
-        if self.theme != 'colour': q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 96, W, 96)
+        if self.theme not in ('colour', 'night'): q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 96, W, 96)
         {'menu': self.menu, 'choose': self.choosing, 'end': self.end}.get(k.phase, self.doing)(q, c, w, k); q.end()
     def side(self, x, n): return W-x-n if self.rtl else x
     def menu(self, q, c, w, k):

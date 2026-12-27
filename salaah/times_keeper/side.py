@@ -14,6 +14,7 @@ W, H = 600, 1024
 THEMES = {'colour': dict(bg='#fdf8ec', ink='#20463f', bar='#266864', barink='#fdf8ec', accent='#986c28', line='#20463f', box='#f3e6c6', button='#266864', buttonink='#fdf8ec', gold='#d99a2b'),
           'light': dict(bg='#ffffff', ink='#000000', bar='#ffffff', barink='#000000', accent='#000000', line='#000000', box='#f0f0f0', button='#ffffff', buttonink='#000000', gold='#000000'),
           'dark': dict(bg='#000000', ink='#ffffff', bar='#000000', barink='#ffffff', accent='#ffffff', line='#ffffff', box='#1e1e1e', button='#000000', buttonink='#ffffff', gold='#ffffff')}
+THEMES['night'] = dict(THEMES['colour'], bg='#000000', ink='#f1e2c6', bar='#1d4541', barink='#fdf8ec', accent='#d9b46a', line='#8a6a3a', box='#1b1611')
 NP = Qt.PenStyle.NoPen; AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 
 class Dial(QtWidgets.QWidget):
@@ -79,7 +80,7 @@ class SidePanel(QtWidgets.QWidget):
         q.setPen(QColor(col)); q.drawText(QRectF(box), t, o); return r.height()
     def _height(self, q, t, px, w=W-72):
         q.setFont(self._font(px, False)); o = QtGui.QTextOption(); o.setWrapMode(QtGui.QTextOption.WrapMode.WordWrap); return q.boundingRect(QRectF(0, 0, w, 5000), t, o).height()
-    def _plain(self): return self.theme != 'colour'
+    def _plain(self): return self.theme not in ('colour', 'night')
     def _button(self, q, box, t, px, do, col=None):
         c = THEMES[self.theme]; q.setPen(QPen(QColor(c['line']), 3) if self._plain() else NP); q.setBrush(QColor(c['button'] if self._plain() or not col else col)); q.drawRoundedRect(box, 18, 18); self._text(q, box.adjusted(12, 4, -12, -4), t, px, c['buttonink'], MID); self.buttons.append((box, do))
     def paintEvent(self, _):

@@ -28,7 +28,17 @@ import salaah.filmsheet as _fs311  # noqa: E402
 _fs311.TILED = False
 from salaah.qt import API, QtCore, QtGui, QtWidgets, Qt  # noqa: E402
 from salaah.render import MIN_ARABIC_PX  # noqa: E402
-from salaah.settings import Settings  # noqa: E402
+from salaah.settings import Settings as _Settings  # noqa: E402
+
+
+class Settings(_Settings):
+    """A new mat starts on auto, which looks at the clock: a test that said nothing about the screen
+    mode would pass by day and fail by night. This suite was written when a new mat was dark."""
+
+    def __init__(self, **said):
+        super().__init__(**{"theme": "dark", **said})
+
+
 from salaah.buttons import LOUDER, NEXT  # noqa: E402
 from salaah.knowledge import TILES as KNOWLEDGE_TILES  # noqa: E402
 from salaah.topics import PROPHETS as PROPHETS_ALL  # noqa: E402
@@ -2933,9 +2943,8 @@ class QiblaScreenTest(unittest.TestCase):
 
 
 class ThemeTest(unittest.TestCase):
-    """Light, dark and colour. AUTOMATIC WENT AT 2.45 at Harry's asking -- "remove auto from
-    screen mode selection. keep it simple 3 modes to choose from" -- and what it used to do is
-    now done once, at the upgrade, by theme.resolve_auto."""
+    """Colour, night and auto are what Settings offers; the light and dark palettes are still in
+    the code until their drawings are taken out, and much of this suite is written on them."""
 
     def window(self, **settings):
         from salaah import theme
@@ -2947,33 +2956,6 @@ class ThemeTest(unittest.TestCase):
         self.addCleanup(lambda: (w.shutdown(), w.close(), w.deleteLater(), APP.processEvents(),
                                  theme.set_dark(False)))
         return w
-
-    def test_a_mat_that_still_says_automatic_keeps_the_screen_it_had(self):
-        """WAS test_automatic_follows_maghrib_and_sunrise, and asks the same question of the
-        same rule -- the rule now runs ONCE, when a mat that says "auto" upgrades, instead of
-        every ten seconds forever.
-
-        It matters because auto was the default, so every mat that has never been touched says
-        it. Dropping the mode without this would move everybody to the fallback at whatever
-        moment they happened to upgrade: a white screen at Fajr for somebody who chose auto
-        precisely so that would not happen.
-        """
-        from datetime import datetime, time as clock
-        from salaah.theme import resolve_auto
-        times = {"sunrise": clock(6, 53), "maghrib": clock(19, 12)}
-        day = datetime(2026, 9, 21, 12, 0)
-        self.assertEqual("light", resolve_auto("auto", day, times))
-        self.assertEqual("light", resolve_auto("auto", day.replace(hour=19, minute=11), times))
-        self.assertEqual("dark", resolve_auto("auto", day.replace(hour=19, minute=12), times))
-        self.assertEqual("dark", resolve_auto("auto", day.replace(hour=2), times))
-        self.assertEqual("light", resolve_auto("auto", day.replace(hour=6, minute=53), times))
-        # no sunset that far north: the clock decides
-        self.assertEqual("dark", resolve_auto("auto", day.replace(hour=22),
-                                              {"sunrise": None, "maghrib": None}))
-        # and a mat that has been set to one of the three is left where it is
-        for mode in ("light", "dark", "colour"):
-            with self.subTest(mode):
-                self.assertEqual(mode, resolve_auto(mode, day.replace(hour=22), times))
 
     def test_dark_is_white_on_black(self):
         w = self.window(theme="dark")
@@ -3039,13 +3021,13 @@ class ThemeTest(unittest.TestCase):
         self.assertTrue(theme.is_dark())
 
     def test_settings_offers_the_three_choices_in_a_dropdown(self):
-        w = self.window(theme="light")
+        w = self.window(theme="night")
         picker = w.theme_picker
         labels = [picker.itemText(i) for i in range(picker.count())]
-        self.assertEqual(["Light", "Dark", "Colour"], labels)
-        self.assertEqual(["light", "dark", "colour"],
+        self.assertEqual(["Colour", "Night", "Auto"], labels)
+        self.assertEqual(["colour", "night", "auto"],
                          [picker.itemData(i) for i in range(picker.count())])
-        self.assertEqual("Light", picker.currentText(), "the setting it is on")
+        self.assertEqual("Night", picker.currentText(), "the setting it is on")
 
     def test_picking_from_the_dropdown_changes_the_screen(self):
         from salaah import theme
@@ -4776,20 +4758,15 @@ class RadioTest(unittest.TestCase):
                       "the button did not land on the Wi-Fi screen")
 
     def test_there_is_nothing_on_the_screen_but_the_stations(self):
-        """Harry: "remove the Back button and Radio text box completely".
-
-        Swept rather than asserted one name at a time: the two that went were a QLabel and a
-        QPushButton, and the check that interests anybody is that nothing of that kind is left
-        on the screen -- not that those two particular attributes are gone. The squares are
-        QAbstractButtons and are counted separately, because they are the screen.
-        """
+        """Harry: "remove the Back button and Radio text box completely". Since 3.44 the only
+        other things on it are the < and > between the pages."""
         w = self.window(online=True)
         screen = self.screen(w)
         spare = [x for x in screen.findChildren(QtWidgets.QWidget)
                  if x.isVisible() and isinstance(x, (QtWidgets.QPushButton, QtWidgets.QLabel))]
         self.assertEqual([], [x.text() for x in spare],
                          "there are words or buttons on the radio screen besides the stations")
-        self.assertEqual(len(w.stations.items), len(screen.boxes))
+        self.assertEqual(8, len(screen.boxes))
 
     def test_the_way_out_is_the_seven_inch_menu_rather_than_a_button(self):
         """Which is why the Back button could go at all, and the thing to break if it could
@@ -4806,47 +4783,34 @@ class RadioTest(unittest.TestCase):
                          "the 7in menu could not get off the radio screen")
         self.assertFalse(screen.player.playing, "it left the station playing behind it")
 
-    def test_twelve_stations_go_six_and_six(self):
-        """Harry, 26 December 2026: "lets expand to 12 and drop ikhlas completely". Before that
-        there were ten: "this will make 10 in total, shrink the others slight to fit these, 5
-        top, 5 bottom, centred".
-
-        Four by three is the tidier sum and it is taller than the screen, so across() goes on to
-        the next count that divides twelve evenly. This is here so it cannot quietly stop.
-        """
+    def test_twelve_stations_go_eight_to_a_page_four_and_four(self):
+        """Harry, 26 December 2026: "could i have a 8 grid for radio page & the same < & >
+        buttons. there are 12 on there and its crowded"."""
         w = self.window()
         screen = self.screen(w)
-        self.assertEqual(12, len(screen.boxes), "the list is no longer twelve stations")
-        self.assertNotIn("radio-ikhlas", [s["key"] for s in screen.rows_for])
-        self.assertEqual(6, screen.across(12))
-        self.assertEqual(0, screen.scroll.verticalScrollBar().maximum(), "the page slides")
-        self.assertEqual(5, screen.across(10))
-        tops = sorted({b.mapTo(screen, QtCore.QPoint(0, 0)).y() for b in screen.boxes})
-        self.assertEqual(2, len(tops), "they are not in two rows")
-        for row in tops:
-            across = [b for b in screen.boxes
-                      if b.mapTo(screen, QtCore.QPoint(0, 0)).y() == row]
-            self.assertEqual(6, len(across), "that row is not six squares")
-        for how_many, want in ((4, 2), (6, 3), (8, 4), (9, 3), (10, 5), (12, 6), (16, 4)):
-            with self.subTest(how_many):
-                across = screen.across(how_many)
-                self.assertEqual(want, across)
-                self.assertEqual(0, how_many % across, "that leaves a gap in the block")
+        self.assertEqual(12, len(w.stations.items), "the list is no longer twelve stations")
+        self.assertNotIn("radio-ikhlas", [s["key"] for s in w.stations.items])
+        for page, stations, empty in ((0, 8, 0), (1, 4, 4)):
+            with self.subTest(page):
+                self.assertEqual((stations, empty), (len(screen.boxes), len(screen.empties)))
+                self.assertEqual(0, screen.scroll.verticalScrollBar().maximum(), "the page slides")
+                every = screen.boxes + screen.empties
+                tops = sorted({b.mapTo(screen, QtCore.QPoint(0, 0)).y() for b in every})
+                self.assertEqual(2, len(tops), "they are not in two rows")
+                for row in tops:
+                    self.assertEqual(4, len([b for b in every
+                                             if b.mapTo(screen, QtCore.QPoint(0, 0)).y() == row]))
+            screen.turn(1)
+            settle()
+        self.assertEqual(0, screen.page)
 
-    def test_the_squares_shrink_to_make_room_for_ten(self):
-        """"shrink the others slight to fit these". They were at the biggest a square is ever
-        allowed when there were eight of them, four to a row; five to a row means the row is
-        the thing that decides, and they come down to fit it."""
+    def test_the_squares_are_a_size_worth_pressing_and_stand_on_the_screen(self):
         from salaah.radio import BOX_MOST, BOX_LEAST
         w = self.window()
         screen = self.screen(w)
         side = screen.boxes[0].width()
-        self.assertLess(side, w.px(BOX_MOST), "the squares did not shrink at all")
+        self.assertLessEqual(side, w.px(BOX_MOST))
         self.assertGreater(side, w.px(BOX_LEAST), "they shrank past what is worth pressing")
-        # And it stands on the screen rather than running off it. Five to a row is decided
-        # by the width, which is the first time the gutter has had to be right: at the 20
-        # points the block was laid out with when there were four to a row, ten squares came
-        # within 22 points of both edges. Measured at 40 each side now, so 30 is the bar.
         lefts = [b.mapTo(screen, QtCore.QPoint(0, 0)).x() for b in screen.boxes]
         self.assertGreaterEqual(min(lefts), w.px(30),
                                 f"the block starts {min(lefts)}px from the edge")
@@ -4858,8 +4822,8 @@ class RadioTest(unittest.TestCase):
         screen = self.screen(w)
         self.assertTrue(screen.scroll.isVisible())
         self.assertFalse(screen.offline.isVisible())
-        self.assertEqual(len(w.stations.items), len(screen.rows_for))
-        self.assertEqual([s["name"] for s in w.stations.items],
+        self.assertEqual(8, len(screen.rows_for))
+        self.assertEqual([s["name"] for s in screen.in_order()[:8]],
                          [b.station["name"] for b in screen.boxes],
                          "the squares are not the stations, in order")
 
@@ -10357,7 +10321,7 @@ class SwitchTest(unittest.TestCase):
         said = {b.itemText(i) for b in pickers for i in range(b.count())}
         for face in ("Traditional", "Clear naskh", "Noto naskh"):
             self.assertIn(face, said, "the lettering is not a yes-or-no question")
-        for mode in ("Light", "Dark"):
+        for mode in ("Colour", "Night", "Auto"):
             self.assertIn(mode, said, "the screen mode is not a yes-or-no question")
 
     def test_a_switch_is_one_target_rather_than_two_small_ones(self):
@@ -20192,7 +20156,7 @@ class TheColourThemeOnTheScreenTest(unittest.TestCase):
         w.stack.setCurrentWidget(w.settings_screen)
         settle()
         offered = [w.theme_picker.itemData(i) for i in range(w.theme_picker.count())]
-        self.assertEqual(["light", "dark", "colour"], offered)
+        self.assertEqual(["colour", "night", "auto"], offered)
 
     def test_the_sky_shows_through_the_coloured_mosque(self):
         """The stars and the moon are drawn under the drawing. Harry's arrived on solid black,
@@ -24892,7 +24856,7 @@ class MoreGamesTest(unittest.TestCase):
                          "delete it again or delete this test")
         self.assertIsNotNone(win.children_menu, "the children's menu did not build")
         self.assertTrue(win.children_menu.ready)
-        self.assertEqual(len(win.children_menu.tiles), 8)
+        self.assertEqual(len(win.children_menu.tiles), 9)
 
     def test_the_children_and_knowledge_menus_both_built(self):
         """Not skipped when they did not: on a machine with the assets, they must be there."""
@@ -25473,7 +25437,7 @@ class TheThingsHarryAskedForIn214Test(unittest.TestCase):
         w.open_corner("radio")
         APP.processEvents()
         boxes = [b for b in w.radio_screen.boxes if b.isVisible()]
-        self.assertGreaterEqual(len(boxes), 10, f"only {len(boxes)} stations are shown")
+        self.assertEqual(8, len(boxes), f"{len(boxes)} stations are shown")     # eight to a page, 3.44
         tops = sorted({b.mapTo(w.radio_screen, QtCore.QPoint(0, 0)).y() for b in boxes})
         self.assertGreaterEqual(len(tops), 2, "the stations are all on one row")
         first = [b for b in boxes
@@ -25711,7 +25675,7 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
 
         def painted(lang, mode="colour"):
             w = self.mat(mode, lang)
-            w.open_the_children_menu()
+            w.open_the_kinds_of_dua()
             settle()
             sheets = [s for s in w.findChildren(FilmSheet) if s.isVisible() and s.ready]
             self.assertTrue(sheets, f"{lang}: no film menu came up")
@@ -25746,14 +25710,14 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         way about. It must show the black-and-white menu it already has rather than a coloured
         one with no captions on it -- an unlabelled menu is worse than an unstyled one."""
         from salaah.filmsheet import FilmSheet
-        folder = ASSETS / "children"
+        folder = ASSETS / "duas-menu"
         words = folder / "words" / "ur.png"
         self.assertTrue(words.is_file(), "the Urdu words are missing from the tree")
         hidden = words.with_suffix(".png.hidden")
         words.rename(hidden)
         self.addCleanup(lambda: hidden.rename(words) if hidden.is_file() else None)
         w = self.mat("colour", "ur")
-        w.open_the_children_menu()
+        w.open_the_kinds_of_dua()
         settle()
         sheet = [s for s in w.findChildren(FilmSheet) if s.isVisible() and s.ready][0]
         self.assertEqual("menu.ur.gif", Path(sheet.film.fileName()).name,
@@ -25768,7 +25732,7 @@ class TheColouredFilmsOnTheScreenTest(unittest.TestCase):
         the screen afterwards."""
         from salaah.filmsheet import FilmSheet
         w = self.mat("dark")
-        w.open_the_children_menu()
+        w.open_the_kinds_of_dua()
         settle()
         sheet = [s for s in w.findChildren(FilmSheet) if s.isVisible() and s.ready][0]
         self.assertFalse(sheet.playing_colour)
@@ -25950,6 +25914,9 @@ class TheColouredStepsAndMarksOnTheScreenTest(unittest.TestCase):
         screen.fill()
         screen.size_the_boxes()
         screen.resize(1920, 1080)
+        settle()
+        screen.dealt, screen.page = ["nasheeds"], 0      # 3.44: eight to a page
+        screen.fill()
         settle()
         box = next(b for b in screen.boxes if b.station["key"] == "nasheeds")
         self.assertIsNotNone(box.painted, "nasheeds has no coloured mark to give up")
@@ -28353,13 +28320,13 @@ class TheEditsOf280Test(unittest.TestCase):
             ui = json.loads((pack / "pack.json").read_text(encoding="utf-8")).get("ui", {})
             if "settings.theme_light" not in ui:
                 continue                # Arabic never had them and never gets new strings
-            names = [ui[f"settings.theme_{m}"] for m in ("light", "dark", "colour")]
+            names = [ui[f"settings.theme_{m}"] for m in ("colour", "night", "auto")]
             for name in names:
                 self.assertNotRegex(name, "[:：]", f"{pack.name}: extra information after the name")
                 self.assertTrue(name.strip(), pack.name)
             self.assertEqual(3, len(set(names)), f"{pack.name}: two modes share a name")
             seen[pack.name] = names
-        self.assertEqual(["Light", "Dark", "Colour"], seen["en"])
+        self.assertEqual(["Colour", "Night", "Auto"], seen["en"])
         self.assertGreaterEqual(len(seen), 9)
 
     # --- 4: the words recited STAY red, so the page fills up (2.81) ----------------------
@@ -32059,7 +32026,7 @@ class TheTransparentMenusOf310UiTest(unittest.TestCase):
         self.addCleanup(lambda: shut(w))
         return w
 
-    def sheet(self, w, corner="children"):
+    def sheet(self, w, corner="duas"):
         from salaah.filmsheet import FilmSheet
         w.open_corner(corner)
         settle(3)
@@ -32806,7 +32773,8 @@ class TheMonoMenusOf317Test(unittest.TestCase):
         for menu in self.MENUS:
             folder = ASSETS / menu
             names = sorted(p.name[:-5] for p in (folder / "tiles").glob("*.webp")
-                           if not p.name.endswith(("-black.webp", "-mono.webp", "-mono-white.webp")))
+                           if not p.name.endswith(("-black.webp", "-mono.webp", "-mono-white.webp",
+                                                      "-night.webp")))
             self.assertTrue(names, menu)
             for dark in (False, True):
                 with self.subTest(menu=menu, dark=dark):
@@ -33379,12 +33347,13 @@ class TheEditsOf322Test(unittest.TestCase):
         settle(5)
         return w, w.children_menu.sheet
 
-    def test_the_children_menu_has_eight_games_and_no_empty_box_in_every_theme(self):
+    def test_the_children_menu_has_a_full_first_page_in_every_theme(self):
         for theme in ("light", "dark", "colour"):
             with self.subTest(theme):
                 _, sheet = self.children(theme)
                 self.assertTrue(sheet.tiled)
-                self.assertEqual(8, len(sheet.tiles))   # 3.24 filled the last
+                self.assertEqual(9, len(sheet.tiles))
+                self.assertEqual(8, len(sheet.reels))
                 self.assertEqual(set(), set(sheet.spare_cards))
 
     def test_the_prophet_cards_are_teal_in_colour_and_the_radios_own_teal(self):
@@ -33447,13 +33416,13 @@ class TheStarRallyAndTheRingOf324Test(unittest.TestCase):
                                       points=lambda: made, accept=lambda: None)
         self.assertTrue(g.event(event))
 
-    def test_the_tile_opens_it_with_its_panel_and_the_eighth_box_is_filled(self):
+    def test_the_tile_opens_it_with_its_panel(self):
         w, g = self.game()
         self.assertIs(w.game_in_front, g)
         self.assertIs(w.side.stack.currentWidget(), g.companion)
         self.assertEqual("Star Rally", g.title.text())
         self.assertEqual("Touch to serve", g.status.text())
-        self.assertEqual(8, len(w.children_menu.tiles))
+        self.assertIn("starrally", [t.name for t in w.children_menu.tiles])
 
     def test_it_takes_the_whole_screen_and_the_banner_comes_back_on_leaving(self):
         w, g = self.game()
@@ -34374,10 +34343,10 @@ class TheTwoGamesOf336Test(unittest.TestCase):
                 self.assertIs(w.side.stack.currentWidget(), e.game.side)
                 self.assertEqual(title, e.game.view.words["title"])
 
-    def test_the_childrens_menu_holds_these_eight(self):
+    def test_the_childrens_menu_holds_these_nine(self):
         w = self.window()
         self.assertEqual(["timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars", "mosque",
-                          "lightletters", "starrally"], [t.name for t in w.children_menu.tiles])
+                          "lightletters", "starrally", "wuduguide"], [t.name for t in w.children_menu.tiles])
 
     def test_closing_gives_back_the_childrens_menu_and_each_opens_again(self):
         for tile in self.WALKS:
@@ -35352,11 +35321,10 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
 
     def arrow(self, w, page, which):
         return next(a for a in w.page_arrows
-                    if a.menu is w.children_pages[page] and a.which == which)
+                    if a.menu is w.children_menu and a.which == which)
 
     def guide(self, w):
         self.children(w)
-        self.arrow(w, 0, "next").click()
         w.open_from_the_children_menu("wuduguide")
         settle()
         return w.walks["wuduguide"]
@@ -35366,14 +35334,12 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
     def test_the_arrows_go_to_the_other_page_and_round(self):
         w = self.window()
         self.children(w)
-        first, second = w.children_pages
-        self.assertIs(first, w.children_menu)
-        self.assertIs(first, w.corner_screen.currentWidget())
-        for page, which, there in ((0, "next", second), (1, "next", first),
-                                   (0, "prev", second), (1, "prev", first)):
-            with self.subTest(page=page, which=which):
-                self.arrow(w, page, which).click()
-                self.assertIs(there, w.corner_screen.currentWidget())
+        sheet = w.children_menu.sheet
+        for which, there in (("next", 1), ("next", 0), ("prev", 1), ("prev", 0)):
+            with self.subTest(which=which, there=there):
+                self.arrow(w, 0, which).click()
+                self.assertEqual(there, sheet.page)
+                self.assertIs(w.children_menu, w.corner_screen.currentWidget())
 
     def test_the_children_tile_starts_at_the_first_page(self):
         w = self.window()
@@ -35381,28 +35347,7 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
         self.arrow(w, 0, "next").click()
         w.go_home()
         self.children(w)
-        self.assertIs(w.children_menu, w.corner_screen.currentWidget())
-
-    def test_page_two_holds_the_guide_and_seven_empty_boxes(self):
-        w = self.window()
-        second = w.children_pages[1]
-        self.assertEqual(["wuduguide"], [t.name for t in second.tiles])
-        layout = json.loads((ASSETS / "children-2" / "menu.json").read_text(encoding="utf-8"))
-        self.assertEqual(7, len(layout["spare"]))
-        for suffix in ("", "-black", "-mono", "-mono-white"):
-            for name in ("wuduguide", *layout["spare"]):
-                self.assertTrue((ASSETS / "children-2" / "tiles" / f"{name}{suffix}.webp").is_file(),
-                                name + suffix)
-
-    def test_without_the_second_drawing_there_are_no_arrows(self):
-        real = _Menu.ready
-        with mock.patch.object(_Menu, "ready", property(
-                lambda s: s.folder != "children-2" and real.fget(s))):
-            w = self.window()
-        self.assertEqual([w.children_menu], w.children_pages)
-        self.assertEqual([], w.page_arrows)
-        self.children(w)
-        self.assertIs(w.children_menu, w.corner_screen.currentWidget())
+        self.assertEqual(0, w.children_menu.sheet.page)
 
     def test_the_arrows_are_in_the_themes_colours(self):
         w = self.window()
@@ -35417,13 +35362,12 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
     def test_an_arrow_moves_only_while_it_is_seen(self):
         w = self.window()
         self.children(w)
-        here, there = self.arrow(w, 0, "next"), self.arrow(w, 1, "next")
+        here = self.arrow(w, 0, "next")
         running = QtGui.QMovie.MovieState.Running
         self.assertEqual(running, here.movie.state())
-        here.click()
+        w.go_home()
         settle()
         self.assertNotEqual(running, here.movie.state())
-        self.assertEqual(running, there.movie.state())
 
     def test_the_arrows_sit_at_the_two_ends_half_way_down(self):
         w = self.window()
@@ -35438,14 +35382,16 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
 
     # -- the Wu'du Guide --
 
-    def test_the_tile_opens_the_guide_and_closing_comes_back_to_page_two(self):
+    def test_the_tile_opens_the_guide_and_closing_comes_back_to_the_same_page(self):
         w = self.window()
         guide = self.guide(w)
+        page = w.children_menu.sheet.page = 1
         self.assertTrue(guide.is_open)
         w.close_the_explorer()
         settle()
         self.assertFalse(guide.is_open)
-        self.assertIs(w.children_pages[1], w.corner_screen.currentWidget())
+        self.assertIs(w.children_menu, w.corner_screen.currentWidget())
+        self.assertEqual(page, w.children_menu.sheet.page)
 
     def test_at_the_basin_is_left_out_of_both_screens(self):
         w = self.window()
@@ -35606,8 +35552,7 @@ class PageTwoAndTheStudyOf339Test(unittest.TestCase):
         panels = [w.side.stack.widget(i) for i in range(w.side.stack.count())]
         self.assertEqual([w.rooms.study_panel],
                          [p for p in panels if isinstance(p, _StudyPanel)])
-        self.assertEqual(2, len(w.children_pages))
-        self.assertEqual(4, len(w.page_arrows))
+        self.assertEqual(4, len(w.page_arrows))      # two on each of the two paged menus
 
     # -- the words --
 
@@ -36213,3 +36158,195 @@ class TheEditsOf343Test(unittest.TestCase):
         middle = picture.pixelColor(arrow.width() // 2, arrow.height() // 2)
         self.assertAlmostEqual(128, middle.red(), delta=6)
 
+
+
+class TheEditsOf344Test(unittest.TestCase):
+    """3.44: Knowledge, the children's menu and the radio eight to a page, in an order that changes
+    each time they are opened; and night's own copies of the tiles that move."""
+
+    KNOWLEDGE = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj",
+                 "friday", "angels", "eidfitr", "eidadha", "explorer", "umrahexplorer", "hajjexplorer")
+
+    def setUp(self):
+        import salaah.filmsheet as fs
+        was = fs.TILED
+        fs.TILED = True
+        self.addCleanup(lambda: setattr(fs, "TILED", was))
+        from salaah import theme
+        was_look = theme._Current.palette
+        self.addCleanup(lambda: setattr(theme._Current, "palette", was_look))
+
+    def window(self, mode="colour", **settings):
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(**{"theme": mode, "recitation": False, "place": "Bury", **settings}),
+                       scale=1.0, save_settings=False, aspect=None, side=True)
+        w.look_now = lambda: mode
+        from salaah.theme import set_mode
+        set_mode(mode)
+        w.resize(1920, 1080)
+        w.show()
+        w.apply_theme()
+        settle(3)
+        self.addCleanup(lambda: shut(w))
+        return w
+
+    def open(self, w, which):
+        w.open_corner(which)
+        settle(3)
+        return w.knowledge_menu if which == "knowledge" else w.children_menu
+
+    def arrow(self, w, menu, which):
+        return next(a for a in w.page_arrows if a.menu is menu and a.which == which)
+
+    def test_knowledge_is_two_full_pages_of_eight(self):
+        w = self.window()
+        menu = self.open(w, "knowledge")
+        first = menu.sheet.on_page()
+        self.arrow(w, menu, "next").click()
+        second = menu.sheet.on_page()
+        self.assertEqual((8, 8), (len(first), len(second)))
+        self.assertEqual(sorted(self.KNOWLEDGE), sorted(first + second))
+        self.assertEqual({}, menu.sheet.spare_cards)
+        self.assertEqual(sorted(second), sorted(t.name for t in menu.tiles if t.isVisible()))
+        self.assertEqual(sorted(second), sorted(menu.sheet.reels))
+
+    def test_the_order_changes_each_time_it_is_opened_from_the_front(self):
+        w = self.window()
+        for which in ("knowledge", "children"):
+            with self.subTest(which):
+                seen = []
+                for _ in range(6):
+                    menu = self.open(w, which)
+                    self.assertEqual(0, menu.sheet.page)
+                    seen.append(tuple(menu.sheet.dealt))
+                    menu.sheet.turn(1)
+                    w.go_home()
+                    settle()
+                self.assertTrue(all(a != b for a, b in zip(seen, seen[1:])), seen)
+                self.assertTrue(all(sorted(d) == sorted(seen[0]) for d in seen))
+
+    def test_coming_back_from_a_topic_finds_everything_where_it_was(self):
+        w = self.window()
+        menu = self.open(w, "knowledge")
+        self.arrow(w, menu, "next").click()
+        before = list(menu.sheet.dealt)
+        w.open_topic("angels")
+        settle()
+        w.leave_a_topic()
+        settle()
+        self.assertEqual((before, 1), (menu.sheet.dealt, menu.sheet.page))
+
+    def test_the_empty_boxes_are_at_the_end(self):
+        w = self.window()
+        menu = self.open(w, "children")
+        sheet = menu.sheet
+        self.assertEqual({}, sheet.spare_cards)
+        self.arrow(w, menu, "next").click()
+        self.assertEqual(1, len(sheet.on_page()))
+        self.assertEqual(sheet.slots[0], sheet.boxes[sheet.on_page()[0]])
+        self.assertEqual(sorted(sheet.slots[1:]), sorted(sheet.spare_boxes.values()))
+        self.assertEqual(7, len(sheet.spare_cards))
+
+    def test_a_finger_on_a_box_opens_whatever_is_standing_in_it(self):
+        w = self.window()
+        menu = self.open(w, "knowledge")
+        chosen = []
+        menu.chose.connect(chosen.append)
+        for name in menu.sheet.on_page():
+            box = menu.sheet.on_screen(menu.sheet.boxes[name])
+            self.assertIs(menu.sheet.childAt(box.center()).name, name)
+
+    def test_every_tile_has_its_name_in_every_language_and_a_night_film(self):
+        for folder, names in (("knowledge-menu", self.KNOWLEDGE),
+                              ("children", ("timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars",
+                                            "mosque", "lightletters", "starrally", "wuduguide"))):
+            where = ASSETS / folder
+            for name in names:
+                with self.subTest(folder=folder, name=name):
+                    for lang in ("en", "ar", "fr", "es", "ur", "hi", "zh", "ru", "pt", "bn"):
+                        if (name, lang) == ("prophets", "ar"):    # never drawn: English shows
+                            continue
+                        self.assertTrue((where / "labels" / f"{name}.{lang}.png").is_file(), lang)
+                    self.assertTrue((where / "tiles" / f"{name}-night.webp").is_file())
+
+    def test_night_moves_the_coloured_tiles_and_never_the_white_line_ones(self):
+        from salaah.theme import palette
+        w = self.window("night")
+        self.assertTrue(palette().dark and palette().colour)
+        for which in ("knowledge", "children"):
+            menu = self.open(w, which)
+            for page in range(menu.sheet.pages):
+                for name, reel in menu.sheet.reels.items():
+                    with self.subTest(which=which, name=name):
+                        self.assertEqual(f"{name}-night.webp", reel.path.name)
+                menu.sheet.turn(1)
+
+    def test_at_night_a_tile_with_no_night_film_keeps_its_colours(self):
+        from salaah.filmsheet import tile_path
+        from salaah.theme import set_mode
+        set_mode("night")
+        where = ASSETS / "prophets-menu"
+        self.assertEqual("nobody.webp", tile_path(where, "nobody", True).name)
+
+    def test_the_name_under_a_tile_follows_the_language(self):
+        english = self.open(self.window(), "knowledge").sheet
+        urdu = self.open(self.window(lang="ur"), "knowledge").sheet
+        self.assertNotEqual(english.label_of("angels").toImage(), urdu.label_of("angels").toImage())
+        arabic = self.open(self.window(lang="ar"), "knowledge").sheet
+        self.assertEqual(english.label_of("prophets").toImage(), arabic.label_of("prophets").toImage())
+
+    # -- the radio --
+
+    def radio(self, w):
+        r = w.radio_screen
+        r.ask_the_network = lambda: None
+        w.open_corner("radio")
+        settle(3)
+        return r
+
+    def test_the_radio_deals_a_new_order_each_time_and_eight_to_a_page(self):
+        w = self.window()
+        seen = []
+        for _ in range(6):
+            r = self.radio(w)
+            self.assertEqual(0, r.page)
+            seen.append(tuple(s["key"] for s in r.in_order()))
+            r.turn(1)
+            w.go_home()
+            settle()
+        self.assertTrue(all(a != b for a, b in zip(seen, seen[1:])), seen)
+        self.assertEqual(2, r.pages)
+        self.assertEqual(sorted(s["key"] for s in w.stations.items), sorted(seen[0]))
+
+    def test_a_station_that_is_playing_is_first_when_the_radio_is_opened(self):
+        w = self.window()
+        r = self.radio(w)
+        for station in w.stations.items:
+            with self.subTest(station["key"]):
+                r.playing = station
+                r.shuffle()
+                self.assertEqual(station["key"], r.boxes[0].station["key"])
+        r.playing = None
+
+    def test_the_radios_arrows_turn_the_page(self):
+        w = self.window()
+        r = self.radio(w)
+        first = [b.station["key"] for b in r.boxes]
+        right = next(a for a in r.arrows if a.which == "next")
+        self.assertTrue(right.isVisible())
+        self.assertGreater(right.geometry().center().x(), r.width() * 0.92)
+        self.assertLess(abs(right.geometry().center().y() - r.height() / 2), r.height() * 0.08)
+        right.click()
+        settle()
+        self.assertEqual(1, r.page)
+        self.assertFalse(set(first) & {b.station["key"] for b in r.boxes})
+
+    def test_every_station_has_its_two_new_pictures(self):
+        from PIL import Image
+        from salaah.radio import Stations
+        logos = ASSETS / "content" / "radio" / "logos"
+        for station in Stations(ASSETS).items:
+            for end in ("", "-colour"):
+                with self.subTest(station["key"] + end):
+                    with Image.open(logos / f"{station['key']}{end}.png") as picture:
+                        self.assertEqual((406, 430), picture.size)

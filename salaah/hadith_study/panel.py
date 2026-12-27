@@ -7,6 +7,7 @@ W, H = 600, 1024
 THEMES = {'colour': dict(bg='#fdf8ec', ink='#20463f', soft='#7a5a20', bar='#266864', barink='#fdf8ec', line='#d9b46a', box='#fffdf6', on='#266864', onink='#fdf8ec', go='#1e9e57', goink='#ffffff', faint='#8a7a5c'),
           'light': dict(bg='#ffffff', ink='#000000', soft='#333333', bar='#ffffff', barink='#000000', line='#000000', box='#ffffff', on='#000000', onink='#ffffff', go='#000000', goink='#ffffff', faint='#555555'),
           'dark': dict(bg='#000000', ink='#ffffff', soft='#cfcfcf', bar='#000000', barink='#ffffff', line='#ffffff', box='#121212', on='#ffffff', onink='#000000', go='#ffffff', goink='#000000', faint='#aaaaaa')}
+THEMES['night'] = dict(THEMES['colour'], bg='#000000', ink='#f1e2c6', soft='#bfae92', bar='#1d4541', barink='#fdf8ec', line='#8a6a3a', box='#1b1611', on='#266864', faint='#8a7a5c')
 
 class Panel(QtWidgets.QWidget):
     def __init__(self, room, parent=None):
@@ -18,7 +19,7 @@ class Panel(QtWidgets.QWidget):
     def paintEvent(self, _):
         m = self.room; c = self.c = THEMES[m.theme]; q = QtGui.QPainter(self); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); q.fillRect(self.rect(), QColor(c['bg'])); f = min(self.width()/W, self.height()/H); self.fit = f, (self.width()-W*f)/2, (self.height()-H*f)/2; q.translate(*self.fit[1:]); q.scale(f, f); self.spots = []; self.p = Pen(q, m.face, m.arabic, m.rtl); self.rtl = m.rtl
         q.fillRect(QRectF(0, 0, W, 92), QColor(c['bar'])); self.p.line(QRectF(30, 8, W-60, 76), m.name(m.cat) if m.cat and (m.key is None or m.key in m.sayings.under(m.cat)) else m.words['title'], 42, c['barink'])
-        if m.theme != 'colour': q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 92, W, 92)
+        if m.theme not in ('colour', 'night'): q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 92, W, 92)
         (self.reading if m.key else self.sheets if m.cat else self.choosing)(q, c, m.words, m); q.end()
     def side(self, x, w): return W-x-w if self.rtl else x
     def title(self, key):

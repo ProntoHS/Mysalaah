@@ -459,7 +459,9 @@
   "starrally.computer": "Computador",
   "starrally.friend": "Amigo",
   "starrally.left": "Esquerda",
-  "starrally.right": "Direita"
+  "starrally.right": "Direita",
+  "settings.theme_night": "Noite",
+  "settings.theme_auto": "Auto"
  },
  "version": 0
 }

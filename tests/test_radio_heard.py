@@ -97,7 +97,7 @@ class Mat(unittest.TestCase):
 
     def setUp(self):
         Station.hits.clear()
-        self.w = ui.MainWindow(load(ASSETS), available_packs(ASSETS), Settings(), scale=1200 / 1080, aspect=None, side=False, save_settings=False)
+        self.w = ui.MainWindow(load(ASSETS), available_packs(ASSETS), Settings(theme="dark"), scale=1200 / 1080, aspect=None, side=False, save_settings=False)
         self.w.the_output._run = lambda *_: mock.Mock(returncode=0, stdout="", stderr="")
         self.w.resize(1920, 1200)
         self.w.show()

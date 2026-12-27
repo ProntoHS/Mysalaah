@@ -14,7 +14,9 @@ QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtG
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 RTL = ('ar', 'ur')
 INK = dict(colour=('#1d4f4b', '#e2b04f', '#fffaf0'), light=('#ffffff', '#000000', '#000000'), dark=('#000000', '#ffffff', '#ffffff'))      # a board, its edge, its words
+INK['night'] = INK['colour']
 PAPER = dict(colour=dict(back='#fffaf0', edge='#d9b46a', line='#266864', ink='#20463f', soft='#7a5a20', faint='#8a7a5c', board='#266864', on='#fdf8ec'), light=dict(back='#ffffff', edge='#000000', line='#000000', ink='#000000', soft='#333333', faint='#555555', board='#000000', on='#ffffff'), dark=dict(back='#0c0c0c', edge='#ffffff', line='#ffffff', ink='#ffffff', soft='#dddddd', faint='#bbbbbb', board='#ffffff', on='#000000'))
+PAPER['night'] = dict(PAPER['colour'], back='#14100b', edge='#8a6a3a', line='#8a6a3a', ink='#f1e2c6', soft='#bfae92', faint='#8a7a5c', board='#1d4541')
 MOST = 5                                # how many can be kept
 SHEET = 1500, 850                       # the size a sheet is painted at, to be laid on the paper while it moves
 
@@ -248,7 +250,7 @@ class HadithStudy(QtWidgets.QWidget):
         q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing)
         if self.key: self.leaf(q, self.leaf_box(), self.key); q.end(); return
         if self.cat:
-            p = Pen(q, self.face, self.arabic, self.rtl); W = self.words; ink = INK[self.theme][2]; b = self.desk_boards(); r = b['head']; h = r.height(); n = len(self.sayings.under(self.cat)); self.board(q, r); p.line(QRectF(r.x()+14, r.y()+h*.10, r.width()-28, h*.48), self.name(self.cat), h*.34, ink); p.line(QRectF(r.x()+14, r.y()+h*.56, r.width()-28, h*.34), W['one'] if n == 1 else W['sheets'].format(n=n), h*.20, '#f0cf7a' if self.theme == 'colour' else ink); self.board(q, b['back']); p.line(b['back'].adjusted(12, 0, -12, 0), W['cabinet'], b['back'].height()*.40, ink)
+            p = Pen(q, self.face, self.arabic, self.rtl); W = self.words; ink = INK[self.theme][2]; b = self.desk_boards(); r = b['head']; h = r.height(); n = len(self.sayings.under(self.cat)); self.board(q, r); p.line(QRectF(r.x()+14, r.y()+h*.10, r.width()-28, h*.48), self.name(self.cat), h*.34, ink); p.line(QRectF(r.x()+14, r.y()+h*.56, r.width()-28, h*.34), W['one'] if n == 1 else W['sheets'].format(n=n), h*.20, '#f0cf7a' if self.theme in ('colour', 'night') else ink); self.board(q, b['back']); p.line(b['back'].adjusted(12, 0, -12, 0), W['cabinet'], b['back'].height()*.40, ink)
             for k, r in zip(self.sayings.under(self.cat), self.cards()): self.card(q, r, k)
             q.end(); return
         for k, r in self.low_boards().items(): p = Pen(q, self.face, self.arabic, self.rtl); self.board(q, r); p.line(r.adjusted(16, 0, -16, 0), self.words[k if k == 'today' else 'mine'], r.height()*.36, INK[self.theme][2])

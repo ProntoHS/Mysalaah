@@ -16,9 +16,11 @@ from .render import Fonts
 from .theme import mode as theme_mode, palette
 
 #: The pitch's own colours, so a menu reads as part of the game.
-GROUND = {"colour": ("#0F2A33", "#FDF8EC"), "light": ("#FFFFFF", "#000000"),
+GROUND = {"colour": ("#0F2A33", "#FDF8EC"), "night": ("#0F2A33", "#FDF8EC"), "light": ("#FFFFFF", "#000000"),
           "dark": ("#000000", "#FFFFFF")}
-ART = {"colour": "waiting.webp", "light": "waiting-mono.webp", "dark": "waiting-mono-white.webp"}
+GROUND["night"] = GROUND["colour"]
+ART = {"colour": "waiting.webp", "night": "waiting.webp", "light": "waiting-mono.webp", "dark": "waiting-mono-white.webp"}
+ART["night"] = ART["colour"]
 CODE_LENGTH = 6
 PIN_LENGTH = 4
 PIN_TRIES = 5

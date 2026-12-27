@@ -278,7 +278,7 @@ class OurWorld(QtWidgets.QWidget):
     def _scene(self, dpr=1.):
         """Everything on the left of the page, and where it may be touched."""
         c = C[self.theme]; b = self.globe_box; o, R = self.ball_at; out = self._out(b); k = self._k = self.fit[0]*dpr; ox, oy = b.x(), b.y(); X, Y = o.x()-ox, o.y()-oy; v = self.view; S = Scene(round(out.width()*dpr), round(out.height()*dpr), X*k, Y*k, R*k, v.lat, v.lon, over(self.moment), self.theme, c['bg'], MARGIN); w = self.words; labels = []; main = self.mode in ('main', 'find'); self.globe_spots = spots = []
-        if self.theme != 'colour': S.sprites.append((('rim', round(R*k), self.theme), lambda: self._rim(R*k, c['line']), S.x, S.y))
+        if self.theme not in ('colour', 'night'): S.sprites.append((('rim', round(R*k), self.theme), lambda: self._rim(R*k, c['line']), S.x, S.y))
         def see(p): x, y, z = v.see(p); return X+x*R, Y-y*R, z
         def put(a, key_make): S.sprites.append((*key_make, a[0]*k, a[1]*k))
         def ways(key, l, wide, colour, edge, over_, dash=None): S.lines.append((key, l, wide*k, rgb(colour), rgb(edge), over_*k, dash))

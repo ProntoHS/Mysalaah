@@ -32,10 +32,12 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import time
 from pathlib import Path
 
 from .audio import Stream
+from .pager import AT, TOUCHED, Arrow
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 
 # A station's square, at 1080p: how big it is allowed to get, and how little it may shrink
@@ -60,6 +62,14 @@ BOX_SIDE_ROOM = 40
 # same look as the tiles on the 7" menu, which is where somebody has just come from.
 BOX_EDGE = 6
 BOX_ROUND = 18
+# 3.44: EIGHT TO A PAGE, with < and >. Harry, 26 December 2026: "could i have a 8 grid for radio
+# page & the same < & > buttons. there are 12 on there and its crowded", then "also make this
+# random aswell". Harry's new pictures carry their own margin, so they are drawn to the whole card.
+PER_PAGE, PAGE_ACROSS = 8, 4
+#: Kept clear under two rows for "stop in 30 minutes": the block is centred, so twice over.
+UNDER_A_PAGE = 90
+
+
 # How much of the square the logo is allowed, across and down, inside the border. Short of
 # the whole of it on purpose: these are marks drawn by as many different people as there are
 # stations, and the breathing room is what makes them look like one set.
@@ -69,8 +79,8 @@ BOX_ROUND = 18
 # wide ones -- Unity FM's wordmark is nearly four times as wide as it is tall -- and holding
 # them to the same 0.74 made them small in a way that read as a worse logo rather than a
 # wider one.
-LOGO_WIDE = 0.86
-LOGO_TALL = 0.74
+LOGO_WIDE = 1.0
+LOGO_TALL = 1.0
 
 
 # THE FILL OF A STATION THAT IS NOT PLAYING, IN COLOUR (3.20). Near-black warmed towards the
@@ -291,6 +301,44 @@ class StationBox(QtWidgets.QAbstractButton):
         return font
 
 
+class EmptyBox(QtWidgets.QWidget):
+    """A square with nothing in it, so that a short page keeps its stations where eight would be."""
+
+    def __init__(self, window):
+        super().__init__()
+        self.win = window
+
+    def paintEvent(self, _):
+        from .theme import palette
+        c = palette()
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        edge = max(2, self.win.px(BOX_EDGE))
+        box = QtCore.QRectF(self.rect()).adjusted(edge / 2, edge / 2, -edge / 2, -edge / 2)
+        pen = QtGui.QPen(QtGui.QColor(c.line))
+        pen.setWidthF(edge)
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRoundedRect(box, self.win.px(BOX_ROUND), self.win.px(BOX_ROUND))
+
+
+class PageArrow(Arrow):
+    """The menus' < and >, at either end of this screen. The menus put theirs over a drawing;
+    there is no drawing here, so they are placed as if one of the same shape filled the screen."""
+
+    def place(self) -> None:
+        screen = self.menu
+        k = min(screen.width() / 1980, screen.height() / 1080)
+        side = max(1, round(TOUCHED * k))
+        x, y = AT[self.which]
+        where = QtCore.QRect(0, 0, side, side)
+        where.moveCenter(QtCore.QPoint(round((screen.width() - 1980 * k) / 2 + x * k),
+                                       round((screen.height() - 1080 * k) / 2 + y * k)))
+        where.moveLeft(max(0, min(where.left(), screen.width() - side)))
+        self.setGeometry(where)
+        self.raise_()
+
+
 class StopAfter(QtWidgets.QAbstractButton):
     """The one other thing on this screen, and only while a station is playing: stop by itself.
 
@@ -454,6 +502,7 @@ class RadioScreen(QtWidgets.QWidget):
         self.silent: dict | None = None
         self.rows_for: list[dict] = []
         self.boxes: list[StationBox] = []
+        self.empties: list[EmptyBox] = []
         self.columns = 0
         # What the mat could reach when it was last asked. True to begin with: a screen that
         # opens saying "connect to Wi-Fi" and then fills in with stations a second later
@@ -537,6 +586,48 @@ class RadioScreen(QtWidgets.QWidget):
         self.stop_after = StopAfter(window, self)
         self.stop_after.clicked.connect(self.set_the_stop)
         self.stop_after.hide()
+
+        #: The stations in the order they are dealt, by key, and the page that is showing.
+        self.luck = random.Random()
+        self.dealt: list[str] = []
+        self.page = 0
+        self.arrows = []
+        folder = Path(window.assets) / "children" / "pager"
+        for which, by in (("prev", -1), ("next", 1)):
+            arrow = PageArrow(self, which, folder)
+            arrow.clicked.connect(lambda _=False, b=by: self.turn(b))
+            arrow.hide()
+            self.arrows.append(arrow)
+
+    # Which stations are on the page
+
+    def in_order(self) -> list[dict]:
+        """Every station, in the order dealt. One the deal has not seen goes at the end."""
+        place = {key: n for n, key in enumerate(self.dealt)}
+        return sorted(self.stations.items, key=lambda s: place.get(s["key"], len(place)))
+
+    @property
+    def pages(self) -> int:
+        return max(1, math.ceil(len(self.stations.items) / PER_PAGE))
+
+    def shuffle(self) -> None:
+        """Opened from the front: a new order, from the first page. A station that is playing
+        goes first, so that it never has to be hunted for to be stopped."""
+        keys = [s["key"] for s in self.stations.items]
+        was = list(self.dealt) or keys
+        dealt = list(was)
+        while len(keys) > 1 and dealt == was:
+            dealt = self.luck.sample(keys, len(keys))
+        if self.playing is not None:
+            dealt.remove(self.playing["key"])
+            dealt.insert(0, self.playing["key"])
+        self.dealt, self.page = dealt, 0
+        self.fill()
+
+    def turn(self, by: int) -> None:
+        self.win.stir()
+        self.page = (self.page + by) % self.pages
+        self.fill()
 
     # What is on the list
 
@@ -625,35 +716,51 @@ class RadioScreen(QtWidgets.QWidget):
         return (rows * self.side(across) + (rows - 1) * self.win.px(BOX_GAP * ROW_GAP_TIMES)
                 + 2 * self.win.px(20))
 
+    def columns_for_a_page(self) -> int:
+        """Four to a row where there are pages; else whatever suits how many there are."""
+        if len(self.stations.items) <= PER_PAGE:
+            return self.across(len(self.boxes))
+        room = max(self.width() - self.win.px(2 * BOX_SIDE_ROOM), self.win.px(BOX_LEAST))
+        fits = max(1, (room + self.win.px(BOX_GAP))
+                   // (self.win.px(BOX_LEAST) + self.win.px(BOX_GAP)))
+        return min(PAGE_ACROSS, fits)
+
     def size_the_boxes(self) -> None:
         """Every square the same size, as large as the row allows and no larger."""
         if not self.boxes:
             return
-        across = self.across(len(self.boxes))
+        across = self.columns_for_a_page()
         side = self.side(across)
-        for box in self.boxes:
+        paged = len(self.stations.items) > PER_PAGE
+        gap = self.win.px(BOX_GAP * ROW_GAP_TIMES)
+        if paged:
+            tallest = (self.height() - gap - 2 * self.win.px(UNDER_A_PAGE)) // 2
+            side = max(self.win.px(BOX_LEAST), min(side, tallest))
+        for box in self.boxes + self.empties:
             box.setFixedSize(side, side)
         # And laid out again if the number of columns has changed under a resize.
         if across != self.columns:
             self.columns = across
-            for i, box in enumerate(self.boxes):
+            for i, box in enumerate(self.boxes + self.empties):
                 self.rows.addWidget(box, i // across, i % across)
+        for arrow in self.arrows:
+            arrow.place()
 
     def fill(self) -> None:
         while self.rows.count():
             old = self.rows.takeAt(0)
             if old.widget() is not None:
                 old.widget().deleteLater()
-        self.boxes = []
+        self.boxes, self.empties = [], []
         self.columns = 0
-        self.rows_for = self.stations.items
-        across = self.across(len(self.rows_for))
-        for i, station in enumerate(self.rows_for):
+        self.page %= self.pages
+        self.rows_for = self.in_order()[self.page * PER_PAGE:(self.page + 1) * PER_PAGE]
+        for station in self.rows_for:
             box = StationBox(self.win, station)
             box.clicked.connect(lambda _=False, s=station: self.touched(s))
-            self.rows.addWidget(box, i // across, i % across)
             self.boxes.append(box)
-        self.columns = across
+        if self.pages > 1:
+            self.empties = [EmptyBox(self.win) for _ in range(PER_PAGE - len(self.boxes))]
         self.size_the_boxes()
         here = self.online() and bool(self.rows_for)
         self.scroll.setVisible(here)
@@ -661,6 +768,9 @@ class RadioScreen(QtWidgets.QWidget):
         self.offline_said.setText(self.win.t("radio.offline" if not self.online()
                                              else "radio.empty"))
         self.wifi_button.setVisible(not self.online())
+        for arrow in self.arrows:
+            arrow.setVisible(here and self.pages > 1)
+            arrow.raise_()
         self.mark()
 
     def mark(self) -> None:

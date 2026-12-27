@@ -7,6 +7,7 @@ W, H = 600, 1024
 THEMES = {'colour': dict(bg='#fdf8ec', ink='#20463f', soft='#8a5f1e', bar='#266864', barink='#fdf8ec', line='#d99a2b', box='#f3e6c6', paper='#fffdf6', button='#266864', buttonink='#fdf8ec', go='#1e9e57', goon='#ffffff', pale='#e4f1e4', pick='#d99a2b', pickon='#20463f', star='#e8a72f', staredge='#7a5412'),
           'light': dict(bg='#ffffff', ink='#000000', soft='#333333', bar='#ffffff', barink='#000000', line='#000000', box='#eeeeee', paper='#ffffff', button='#ffffff', buttonink='#000000', go='#000000', goon='#ffffff', pale='#eeeeee', pick='#000000', pickon='#ffffff', star='#000000', staredge='#000000'),
           'dark': dict(bg='#000000', ink='#ffffff', soft='#cfcfcf', bar='#000000', barink='#ffffff', line='#ffffff', box='#2a2a2a', paper='#0c0c0c', button='#000000', buttonink='#ffffff', go='#ffffff', goon='#000000', pale='#262626', pick='#ffffff', pickon='#000000', star='#ffffff', staredge='#ffffff')}
+THEMES['night'] = dict(THEMES['colour'], bg='#000000', ink='#f1e2c6', soft='#bfae92', bar='#1d4541', barink='#fdf8ec', line='#8a6a3a', box='#1b1611', paper='#15110c', pale='#262019', pick='#266864', pickon='#fdf8ec', staredge='#f1e2c6')
 
 class Panel(QtWidgets.QWidget):
     def __init__(self, page, parent=None):
@@ -17,12 +18,12 @@ class Panel(QtWidgets.QWidget):
     def fit(self): f = min(self.width()/W, self.height()/H); return f, (self.width()-W*f)/2, (self.height()-H*f)/2
     def mir(self, r): return QRectF(W-r.right(), r.y(), r.width(), r.height()) if self.rtl else r
     def button(self, q, r, text, what, back=None, ink=None, px=30, live=True):
-        c = self.c; r = self.mir(QRectF(r)); plain = self.room.theme != 'colour'; q.setPen(QPen(QColor(c['line']), 3) if plain or not live or back == c['paper'] else Qt.PenStyle.NoPen); q.setBrush(QColor(back or c['button']) if live else QColor(c['bg'])); q.drawRoundedRect(r, 16, 16); self.p.line(r.adjusted(14, 0, -14, 0), text, px, (ink or c['buttonink']) if live else c['soft'])
+        c = self.c; r = self.mir(QRectF(r)); plain = self.room.theme not in ('colour', 'night'); q.setPen(QPen(QColor(c['line']), 3) if plain or not live or back == c['paper'] else Qt.PenStyle.NoPen); q.setBrush(QColor(back or c['button']) if live else QColor(c['bg'])); q.drawRoundedRect(r, 16, 16); self.p.line(r.adjusted(14, 0, -14, 0), text, px, (ink or c['buttonink']) if live else c['soft'])
         if live: self.spots.append((r, what))
     def paintEvent(self, e):
         m = self.room; c = self.c = THEMES[m.theme]; w = m.words; q = QtGui.QPainter(self); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); q.fillRect(self.rect(), QColor(c['bg'])); f, x, y = self.fit; q.translate(x, y); q.scale(f, f); self.rtl = m.rtl; self.p = p = Pen(q, m.face, m.rtl); self.spots = []
         q.fillRect(QRectF(0, 0, W, 92), QColor(c['bar'])); p.line(QRectF(30, 8, W-60, 76), w['title'], 42, c['barink'])
-        if m.theme != 'colour': q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 92, W, 92)
+        if m.theme not in ('colour', 'night'): q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 92, W, 92)
         if m.empty: p.text(QRectF(50, 200, W-100, 500), w['no_place' if m.lat is None or m.lon is None else 'none'], 36, c['ink'])
         else: self.five(q, c, w, m, p)
         if m.close_button: self.button(q, QRectF(30, 936, W-60, 70), w['close'], ('close',), c['paper'], c['ink'], 30)

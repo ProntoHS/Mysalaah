@@ -18,6 +18,7 @@ THEMES = {
                   miqat='#ffffff', plaza='#ffffff', hall='#ffffff', mataf='#ffffff', masa='#ffffff', barber='#ffffff', edge='#000000', num='#000000', numink='#ffffff'),
     'dark': dict(bg='#000000', ink='#ffffff', bar='#000000', barink='#ffffff', accent='#ffffff', line='#ffffff', dua='#1e1e1e', new='#ffffff', old='#000000', you='#ffffff',
                  miqat='#000000', plaza='#000000', hall='#000000', mataf='#000000', masa='#000000', barber='#000000', edge='#ffffff', num='#ffffff', numink='#000000')}
+THEMES['night'] = dict(THEMES['colour'], plan='#20463f', bg='#000000', ink='#f1e2c6', bar='#1d4541', barink='#fdf8ec', accent='#d9b46a', line='#8a6a3a', dua='#1b1611', edge='#3c8d86')
 # where each number or dot sits on the map, moved a little where they would overlap
 SPOT = {'kiswah': (0, 9.6), 'blackstone': (8, 8.8), 'kdoor': (8.4, 1.4), 'yemeni': (-7.8, 8.4), 'hijr': (0, -16.8), 'minaret': (-10, 47), 'shoebag': (9, 47), 'zamzam': (24, 41.4), 'barber': (53.4, -30), 'wheels': (38.6, 26), 'green': (45.6, 11.5), 'safa': (42, 40.2), 'marwa': (42, -30.4), 'ihram': (-8.4, 73.4), 'wash': (-6.6, 67), 'coach': (8.6, 73.4), 'gate': (0, 44)}
 NAME_AT = {'miqat': (0, 78.6, 20), 'plaza': (0, 52.6, 24), 'hall': (-10, 38.4, 30), 'mataf': (-15, 24.6, 26), 'masa': (42, -10, 9.6)}
@@ -70,7 +71,7 @@ class SidePanel(QWidget):
         k, x, y = self._scale(); q.translate(x, y); q.scale(k, k); (self._card if self.item else self._map)(q, c); q.end()
     def _to_plan(self): return 5.05, 300-13*5.05, 282+34*5.05            # metres to pixels, and where (0, 0) falls
     def _map(self, q, c):
-        colour = self.theme == 'colour'; w = self.words; NP = Qt.PenStyle.NoPen
+        colour = self.theme in ('colour', 'night'); w = self.words; NP = Qt.PenStyle.NoPen
         q.fillRect(QRectF(0, 0, W, 170), QColor(c['bar'])); self._text(q, QRectF(120 if self.rtl else 36, 24, W-156, 58), w['title'], 46, c['barink']); self._speaker(q, c)
         q.setPen(NP); q.setBrush(QColor(0, 0, 0, 50) if colour else QColor(128, 128, 128, 90)); q.drawRoundedRect(QRectF(36, 90, W-72, 16), 8, 8)
         part = min(1, (self.at+(self.lap/7 if self.on else 0))/9)
@@ -97,7 +98,7 @@ class SidePanel(QWidget):
         q.setPen(QPen(LINE, 4.5)); q.drawArc(QRectF(P(-6, -14.4), P(6, -2.4)), 0, 180*16)
         q.setPen(NP if colour else QPen(LINE, 3)); q.setBrush(QColor('#17161a')); q.drawRect(QRectF(P(-5, -6), P(5, 6))); q.setPen(QPen(QColor('#d9a94e' if colour else '#ffffff'), 5)); q.drawLine(P(-5, -2.6), P(5, -2.6))
         q.setPen(NP); q.setBrush(QColor('#d9a94e') if colour else LINE); q.drawEllipse(P(15.5, 1), 5, 5)
-        for name, (a, b, m) in NAME_AT.items(): p = P(a, b); t = w['rooms'][name]; h = 130 if name == 'masa' else 36; self._text(q, QRectF(p.x()-m*s/2, p.y()-h/2, m*s, h), t, 20, c['ink'], Qt.AlignmentFlag.AlignCenter, least=11)
+        for name, (a, b, m) in NAME_AT.items(): p = P(a, b); t = w['rooms'][name]; h = 130 if name == 'masa' else 36; self._text(q, QRectF(p.x()-m*s/2, p.y()-h/2, m*s, h), t, 20, c.get('plan', c['ink']), Qt.AlignmentFlag.AlignCenter, least=11)
         for i in COUNTED:
             it = ITEMS[i]; p = P(*SPOT.get(i, (it['at'][0], it['at'][2]))); st = it['step']; old = i in self.found and not st >= self.at
             q.setPen(QPen(QColor(c['edge']), 2.5)); q.setBrush(QColor(c['old' if old else 'num' if st >= 0 else 'new']))
@@ -127,7 +128,7 @@ class SidePanel(QWidget):
         if dua:
             q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor(c['dua'])); q.drawRoundedRect(QRectF(28, y, W-56, tall), 18, 18); self._text(q, QRectF(44, y+10, W-88, tall-88), dua, 38 if long else 42, c['ink'], Qt.AlignmentFlag.AlignCenter, family=ARABIC_FONT, rtl=True)
             if self.lang != 'ar': self._text(q, QRectF(44, y+tall-76, W-88, 70), w['dua'], 27, c['ink'], Qt.AlignmentFlag.AlignCenter, bold=False)
-        q.setPen(QPen(QColor(c['line']), 3) if self.theme != 'colour' else Qt.PenStyle.NoPen); q.setBrush(QColor(c['bar'])); q.drawRoundedRect(QRectF(36, 916, W-72, 84), 18, 18); self._text(q, QRectF(48, 920, W-96, 76), self.words['back'], 34, c['barink'], Qt.AlignmentFlag.AlignCenter)
+        q.setPen(QPen(QColor(c['line']), 3) if self.theme not in ('colour', 'night') else Qt.PenStyle.NoPen); q.setBrush(QColor(c['bar'])); q.drawRoundedRect(QRectF(36, 916, W-72, 84), 18, 18); self._text(q, QRectF(48, 920, W-96, 76), self.words['back'], 34, c['barink'], Qt.AlignmentFlag.AlignCenter)
 
     # ---- touch ----
     def mousePressEvent(self, e): self.down = e.position()

@@ -2087,15 +2087,7 @@ class MainWindow(QtWidgets.QWidget):
         self.rooms = Rooms(self)                 # the salaah pages and the Qur'an room (3.38)
         self.facing = Facing(compass or NoCompass(), settings.compass_declination,
                              settings.compass_mounting)
-        # AUTO'S LAST DECISION. Every mat that has not been touched says "auto", because that
-        # was the default, so the mode is resolved here once -- to whatever auto would have
-        # shown at this instant -- and written down. Nobody's screen jumps at the upgrade, and
-        # from the next start this is an ordinary three-way choice. See theme.resolve_auto.
-        settled = theme.resolve_auto(self.settings.theme, datetime.now(), self.prayer_times())
-        if settled != self.settings.theme:
-            self.settings.theme = settled
-            self.persist()
-        theme.set_mode(self.settings.theme)
+        theme.set_mode(self.look_now())
         # The 7" screen, when there is one: the Qibla between prayers, the posture during one.
         self.side: SideWindow | None = None
         if side:
@@ -2394,7 +2386,7 @@ class MainWindow(QtWidgets.QWidget):
         for screen in screens:
             if screen is None or not getattr(screen, "ready", False):
                 continue
-            screen.set_sky(*day_fraction(now, times))
+            screen.set_sky(*theme.evening(*day_fraction(now, times)))
             if screen.own_sky:
                 screen.flutter.start() if screen.isVisible() else None
 
@@ -2992,6 +2984,14 @@ class MainWindow(QtWidgets.QWidget):
     def colours(self) -> SimpleNamespace:
         """The stylesheet's colours for the theme in use. By day they are the app's own black
         on white; after dark, white on black, with the blue lifted so it reads on black."""
+        if theme.is_night():
+            # The coloured theme on black: `paper` is transparent here too, and what shows
+            # through it is the black that parchment.paint gives at night.
+            return SimpleNamespace(paper="transparent", ink="#F1E2C6", strong="#FFF3DC",
+                                   line="#6B5B45", lapis="#7FC4BD", stone="#BFAE92",
+                                   pale="#1B2A28", chip="#1D4541", hint="#BFAE92",
+                                   source="#A8987E", divider="#5A4E3E", pressed="#332A20",
+                                   highlight=theme.palette().highlight)
         if theme.is_colour():
             # THE PARCHMENT (3.09). `paper` is TRANSPARENT here, so the parchment the window
             # paints (parchment.py) shows through every page; it is the one place the word
@@ -4407,17 +4407,16 @@ class MainWindow(QtWidgets.QWidget):
                     continue
                 self.game_builders[tile] = build
             tiles.append(tile)
+        tiles += CHILDREN_PAGE_2
 
         self.children_menu = DuaMenu(self, names=tuple(tiles), folder="children",
-                                     across=6)
+                                     across=6, paged=True)
         if self.children_menu.ready and tiles:
             self.children_menu.chose.connect(self.open_from_the_children_menu)
             stack.addWidget(self.children_menu)
         else:
             self.children_menu.deleteLater()
             self.children_menu = None
-
-        self.build_the_second_page(stack)
 
         # Knowledge: one tile, Wu'du, on a sheet drawn for eighteen. It is the way back to
         # the wu'du steps now that the children's menu is eleven games and has no Wu'du on it
@@ -4434,13 +4433,15 @@ class MainWindow(QtWidgets.QWidget):
         # the six articles of faith, Ramadan, the Prophet's life and the 99 names. Six across, as
         # the sheet is, so that is how the tiles are laid out here.
         self.knowledge_menu = DuaMenu(self, names=KNOWLEDGE_TILES, folder="knowledge-menu",
-                                      across=6)
+                                      across=6, paged=True)
         if self.knowledge_menu.ready:
             self.knowledge_menu.chose.connect(self.chose_from_the_knowledge_menu)
             stack.addWidget(self.knowledge_menu)
         else:
             self.knowledge_menu.deleteLater()
             self.knowledge_menu = None
+
+        self.add_the_page_arrows()
 
         # THE PROPHETS MENU (3.06). Harry, 17 December 2026: "consolidate all the prophets into its own
         # menu... a 10 grid menu, Prophet Muhammad included... a nice Arabic font of their name, the
@@ -4636,10 +4637,11 @@ class MainWindow(QtWidgets.QWidget):
             self.open_the_kinds_of_saying()
             return
         if which == "knowledge" and getattr(self, "knowledge_menu", None) is not None:
+            self.deal_afresh(self.knowledge_menu)
             self.open_the_knowledge_menu()
             return
         if which == "children" and getattr(self, "children_menu", None) is not None:
-            self.children_page = 0          # the Children tile starts at the beginning
+            self.deal_afresh(self.children_menu)
             self.open_the_children_menu()
             return
         if which in self.section_lists and self.section_lists[which].passages.items:
@@ -4656,6 +4658,7 @@ class MainWindow(QtWidgets.QWidget):
             # Always opens, with or without a connection: the screen says what is wrong and
             # offers the way to fix it, which is more use than a tile that does nothing.
             self.radio_screen.retitle()
+            self.radio_screen.shuffle()
             self.corner_screen.setCurrentWidget(self.radio_screen)
             self.stack.setCurrentWidget(self.corner_page)
             return
@@ -4917,41 +4920,33 @@ class MainWindow(QtWidgets.QWidget):
         """
         if self.side is not None and getattr(self.side, "showing_game", False):
             self.side.show_idle()
-        pages = self.children_pages or [self.children_menu]
-        self.corner_screen.setCurrentWidget(pages[self.children_page % len(pages)])
+        self.corner_screen.setCurrentWidget(self.children_menu)
         self.stack.setCurrentWidget(self.corner_page)
 
-    def build_the_second_page(self, stack) -> None:
-        """Page 2 of the children's menu (3.39): eight more boxes, for what comes next.
-
-        Harry, 25 December 2026: "i want to potentially add more topics but dont want to crowd
-        with more icons". Without its drawing there is one page and no arrows, as before."""
-        self.children_pages = [self.children_menu] if self.children_menu is not None else []
-        self.children_page = 0
+    def add_the_page_arrows(self) -> None:
+        """< and > on every menu that is shown eight to a page (3.39, and both menus from 3.44)."""
         self.page_arrows: list = []
-        if self.children_menu is None or self.children_menu.sheet is None:
-            return
-        second = DuaMenu(self, names=CHILDREN_PAGE_2, folder="children-2", across=4)
-        if not second.ready or second.sheet is None:
-            second.deleteLater()
-            return
-        second.chose.connect(self.open_from_the_children_menu)
-        stack.addWidget(second)
-        self.children_pages.append(second)
         folder = self.assets / "children" / "pager"
-        for menu in self.children_pages:
+        for menu in (self.children_menu, self.knowledge_menu):
+            if menu is None or menu.sheet is None or menu.sheet.pages < 2:
+                continue
             for which, by in (("prev", -1), ("next", 1)):
                 arrow = Arrow(menu, which, folder)
-                arrow.clicked.connect(lambda _=False, b=by: self.turn_the_children_menu(b))
+                arrow.clicked.connect(lambda _=False, m=menu, b=by: self.turn_the_page(m, b))
                 self.page_arrows.append(arrow)
 
-    def turn_the_children_menu(self, by: int) -> None:
-        """< and >. Two pages go round, so either arrow leads to the other one."""
+    def turn_the_page(self, menu, by: int) -> None:
+        """< and >. The pages go round, so either arrow leads on."""
         if self.playing or self.asleep:
             return
         self.stir()
-        self.children_page = (self.children_page + by) % len(self.children_pages)
-        self.open_the_children_menu()
+        menu.sheet.turn(by)
+
+    def deal_afresh(self, menu) -> None:
+        """Opened from the front: a new order, from the first page (3.44). Coming back from a
+        topic or a game does not come through here, so things are where they were left."""
+        if menu is not None and menu.sheet is not None:
+            menu.sheet.shuffle()
 
     def open_from_the_children_menu(self, which: str) -> None:
         """A tile on the children's own menu. Only the games that can be played have tiles at
@@ -5125,7 +5120,7 @@ class MainWindow(QtWidgets.QWidget):
 
     def the_sky(self):
         now = datetime.now()
-        return day_fraction(now, self.prayer_times(now))
+        return theme.evening(*day_fraction(now, self.prayer_times(now)))
 
     def open_surah(self, number: int, verse: int = 1) -> None:
         self.reader.open(number)
@@ -5526,24 +5521,24 @@ class MainWindow(QtWidgets.QWidget):
         times = self.prayer_times(now)
         for screen in (self.rooms.room, self.rooms.study, self.rooms.near):
             if screen is not None:
-                screen.set_sky(*day_fraction(now, times))
+                screen.set_sky(*theme.evening(*day_fraction(now, times)))
         self.rooms.tell_the_house(now, times)
         self.mosque.set_time(now.strftime("%H:%M"))
         self.mosque.set_lit(current_prayer(now, times))
-        self.mosque.set_sky(*day_fraction(now, times))
+        self.mosque.set_sky(*theme.evening(*day_fraction(now, times)))
         for menu in getattr(self, "arch_menus", {}).values():
-            menu.follow_clock(now.strftime("%H:%M"), *day_fraction(now, times))
+            menu.follow_clock(now.strftime("%H:%M"), *theme.evening(*day_fraction(now, times)))
         # The front door keeps the same clock and the same sky as the screens behind it. No
         # prayer is lit on it: it is a way in, not a choice of prayer.
         front = getattr(self, "welcome_mosque", None)
         if front is not None:
             front.set_time(now.strftime("%H:%M"))
-            front.set_sky(*day_fraction(now, times))
+            front.set_sky(*theme.evening(*day_fraction(now, times)))
         # A prayer's own page gets the same sky and nothing else: its dome carries the prayer's
         # name, so there is no clock on it to keep.
         units = getattr(self, "prayer_mosque", None)
         if units is not None:
-            units.set_sky(*day_fraction(now, times))
+            units.set_sky(*theme.evening(*day_fraction(now, times)))
         self.write_the_times(now, times)
 
     def forget_the_strips_that_have_gone(self) -> None:
@@ -5668,16 +5663,25 @@ class MainWindow(QtWidgets.QWidget):
 
     # Light and dark
 
-    # wants_dark() HAS GONE WITH AUTO. It asked the clock and the prayer times whether the
-    # screen should be dark; with three fixed modes the answer is simply which mode is set,
-    # and theme.set_mode knows that. What used to happen at Maghrib and at sunrise now happens
-    # when somebody chooses, which is what Harry asked for: "remove auto from screen mode
-    # selection. keep it simple 3 modes to choose from."
+    def look_now(self) -> str:
+        """Which look the screen mode in Settings means at this moment."""
+        now = datetime.now()
+        return theme.showing(self.settings.theme, now, self.prayer_times(now))
+
+    def at_rest(self) -> bool:
+        """Whether nobody is in the middle of anything: the front door, the five arches, or asleep.
+
+        Auto may only turn the screen here. Maghrib is exactly when people begin to pray, and a
+        screen that changed under somebody praying, reading or playing would be worse than one
+        that is an hour late."""
+        if self.playing or any(walk.is_open for walk in self.walks.values()):
+            return False
+        return bool(self.asleep) or self.stack.currentWidget() in (self.home, self.welcome)
 
     def apply_theme(self, chosen: bool = False) -> bool:
-        """Light, dark or colour, as Settings says. Nothing changes it on its own any more --
-        auto went at 2.45 -- but a change somebody makes still waits for a prayer in progress
-        to finish rather than repainting under them. Returns True if the screen changed."""
+        """The screen mode, as Settings says. A change somebody makes waits for a prayer in
+        progress to finish rather than repainting under them; and auto, which changes on its own,
+        waits until nobody is in the middle of anything. Returns True if the screen changed."""
         if not chosen and self.playing:
             return False
         # Light or dark is set for the whole application, so a window nobody is looking at must
@@ -5686,7 +5690,9 @@ class MainWindow(QtWidgets.QWidget):
         # quietly put the palette back to light underneath the window being examined.
         if not chosen and not self.isVisible():
             return False
-        if not theme.set_mode(self.settings.theme):
+        if not chosen and self.settings.theme == "auto" and not self.at_rest():
+            return False
+        if not theme.set_mode(self.look_now()):
             return False
         self.setStyleSheet(self.stylesheet())
         # Everything that reads a DIFFERENT DRAWING in the colour theme is told before anything
@@ -5722,6 +5728,7 @@ class MainWindow(QtWidgets.QWidget):
         self.settings.theme = mode
         self.persist()
         self.apply_theme(chosen=True)
+        self.tick()                          # the skies follow it too
 
     def enter_prayer(self, pid: str) -> None:
         """A tap on an arch of the mosque: walk into it, and come out at that prayer's units.
@@ -5980,11 +5987,13 @@ class MainWindow(QtWidgets.QWidget):
         # everything labelled Menu lands on it: the button off a prayer's units, Main screen
         # from the Knowledge Corner. From there one touch anywhere is the prayers.
         self.stack.setCurrentWidget(self.welcome if self.welcome is not None else self.home)
+        self.apply_theme()                   # if Maghrib or sunrise came while they were busy
 
     def go_to_prayers(self) -> None:
         """Straight to the five arches, past the front door. The Salaah tile on the 7in."""
         self.put_it_all_down()
         self.stack.setCurrentWidget(self.home)
+        self.apply_theme()
 
     # The Qibla
 
@@ -8058,7 +8067,7 @@ class MainWindow(QtWidgets.QWidget):
         section(left, "settings.theme")
         self.theme_picker = self.dropdown(
             [(mode, self.t(f"settings.theme_{mode}")) for mode in theme.MODES],
-            self.settings.theme if self.settings.theme in theme.MODES else "light", self.set_theme)
+            self.settings.theme if self.settings.theme in theme.MODES else "auto", self.set_theme)
         left.addWidget(self.theme_picker)
 
         # THE MOUSE POINTER ROW WAS HERE and Harry asked for it to go: "In settings page,

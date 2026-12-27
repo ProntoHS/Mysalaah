@@ -18,7 +18,7 @@ from .theme import palette
 OFFERS = {
     "hajj": ("hajjexplorer", "knowledge-menu", ("hajj-explorer", None)),
     "umrah": ("umrahexplorer", "knowledge-menu", ("umrah-explorer", None)),
-    "wudu": ("wuduguide", "children-2", (None, "popup.wuduguide")),
+    "wudu": ("wuduguide", "children", (None, "popup.wuduguide")),
     "friday": ("mosque", "children", ("walk-to-the-mosque", None)),
     "pillars": ("pillars", "children", ("build-upon-five", None)),
 }

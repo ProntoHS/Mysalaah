@@ -86,7 +86,8 @@ class Side(unittest.TestCase):
         seen = []
         for t in D.THEMES: s = self.panel('isha', theme=t); a = grid(s.grab().toImage()); s.show_prayer('isha', s.kinds, s.numbers, (0, 1, 2, 3, 4, 5)); s.grab(); seen.append(a); im = s.grab().toImage(); self.assertGreater(apart(a, grid(im)), .02)
         self.assertGreater(apart(seen[1], seen[2]), 60)
-        for t in seen[1:]: self.assertTrue(all(max(c)-min(c) < 6 for c in t))
+        for name, t in zip(D.THEMES, seen):
+            if name not in ('colour', 'night'): self.assertTrue(all(max(c)-min(c) < 6 for c in t), name)   # night is a coloured look
     def test_words(self):
         en = load_words('en'); self.assertEqual(load_words('xx'), en); d = os.path.join(D.ASSETS, 'strings')
         def shape(a): return {k: shape(v) if isinstance(v, dict) else '' for k, v in a.items()}

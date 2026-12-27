@@ -9,6 +9,7 @@ AL = Qt.AlignmentFlag; MID = AL.AlignCenter; NP = Qt.PenStyle.NoPen
 THEMES = {'colour': dict(bg='#fdf8ec', ink='#20463f', bar='#266864', barink='#fdf8ec', accent='#986c28', line='#d9b46a', box='#fffdf6', tag='#266864', fardh='#a4563e', witr='#12413d', tagink='#fdf8ec', lamp='#e8a21c'),
           'light': dict(bg='#ffffff', ink='#000000', bar='#ffffff', barink='#000000', accent='#000000', line='#000000', box='#ffffff', tag='#000000', fardh='#000000', witr='#000000', tagink='#ffffff', lamp='#000000'),
           'dark': dict(bg='#000000', ink='#ffffff', bar='#000000', barink='#ffffff', accent='#ffffff', line='#ffffff', box='#141414', tag='#ffffff', fardh='#ffffff', witr='#ffffff', tagink='#000000', lamp='#ffffff')}
+THEMES['night'] = dict(THEMES['colour'], bg='#000000', ink='#f1e2c6', bar='#1d4541', barink='#fdf8ec', accent='#d9b46a', line='#8a6a3a', box='#1b1611', witr='#2f6f69')
 RTL = ('ar', 'ur')
 
 def load_words(lang):
@@ -45,7 +46,7 @@ class Parts(QtWidgets.QWidget):
             px -= 1
         q.setPen(QColor(col)); q.drawText(QRectF(box), t, o); return r.height()
     def paintEvent(self, _):
-        c = THEMES[self.theme]; plain = self.theme != 'colour'; w = self.words; q = QtGui.QPainter(self); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); q.fillRect(self.rect(), QColor(c['bg'])); k = min(self.width()/W, self.height()/H); q.translate((self.width()-W*k)/2, (self.height()-H*k)/2); q.scale(k, k); self.rows = []; side = lambda x, n: W-x-n if self.rtl else x
+        c = THEMES[self.theme]; plain = self.theme not in ('colour', 'night'); w = self.words; q = QtGui.QPainter(self); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); q.fillRect(self.rect(), QColor(c['bg'])); k = min(self.width()/W, self.height()/H); q.translate((self.width()-W*k)/2, (self.height()-H*k)/2); q.scale(k, k); self.rows = []; side = lambda x, n: W-x-n if self.rtl else x
         q.fillRect(QRectF(0, 0, W, 104), QColor(c['bar'])); self._text(q, QRectF(36, 14, W-72, 76), w['names'].get(self.prayer, self.prayer), 46, c['barink'], AL.AlignLeft | AL.AlignVCenter)
         if plain: q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, 104, W, 104)
         self._text(q, QRectF(36, 116, W-72, 36), w['parts'], 25, c['accent'], MID); n = max(1, len(self.kinds)); top, foot = 160, 936; h = min(190, (foot-top)/n-10); coming = next((i for i in range(len(self.kinds)) if i not in self.done), None)

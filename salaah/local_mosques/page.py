@@ -17,6 +17,7 @@ FIRST = 13*60+15
 C = dict(colour=dict(bg='#fdf8ec', ink='#20463f', soft='#8a5f1e', faint='#6f6249', line='#266864', gold='#d99a2b', paper='#fffdf6', box='#f3e6c6', button='#266864', on='#fdf8ec', go='#1e9e57', goon='#ffffff', dot='#266864', doton='#fdf8ec', pick='#d99a2b', pickon='#20463f', glow='#ffc64a', ring='#266864', pale='#e4f1e4', red='#b4453a'),
          light=dict(bg='#ffffff', ink='#000000', soft='#333333', faint='#444444', line='#000000', gold='#000000', paper='#ffffff', box='#eeeeee', button='#ffffff', on='#000000', go='#000000', goon='#ffffff', dot='#ffffff', doton='#000000', pick='#000000', pickon='#ffffff', glow='#000000', ring='#000000', pale='#eeeeee', red='#000000'),
          dark=dict(bg='#000000', ink='#ffffff', soft='#dddddd', faint='#c4c4c4', line='#ffffff', gold='#ffffff', paper='#0c0c0c', box='#262626', button='#000000', on='#ffffff', go='#ffffff', goon='#000000', dot='#000000', doton='#ffffff', pick='#ffffff', pickon='#000000', glow='#ffffff', ring='#ffffff', pale='#262626', red='#ffffff'))
+C['night'] = dict(C['colour'], bg='#000000', ink='#f1e2c6', soft='#bfae92', faint='#8a7a5c', line='#8a6a3a', paper='#15110c', box='#1b1611', pick='#266864', pickon='#fdf8ec', pale='#262019', red='#e0705a')
 
 def load_words(lang):
     """strings/<lang>.json laid over English, so a missing line shows in English instead of failing."""
@@ -208,9 +209,9 @@ class LocalMosques(QtWidgets.QWidget):
             self.pix[k] = QtGui.QPixmap.fromImage(im)
         return self.pix[k]
     @property
-    def dress(self): return self.theme if self.theme != 'colour' else 'day' if self.up else 'night'
+    def dress(self): return self.theme if self.theme not in ('colour', 'night') else 'day' if self.up and self.theme != 'night' else 'night'
     def _button(self, q, r, text, what, px=30, back=None, ink=None, sign=None, on=False):
-        c = self.c; colour = self.theme == 'colour'; q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(QColor(back or c['button'])); q.drawRoundedRect(r, 16, 16); i = ink or c['on']; self.p.line(r.adjusted(9, 0, -9, 0), text, px, i)
+        c = self.c; colour = self.theme in ('colour', 'night'); q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(QColor(back or c['button'])); q.drawRoundedRect(r, 16, 16); i = ink or c['on']; self.p.line(r.adjusted(9, 0, -9, 0), text, px, i)
         if what: self.spots.append((QRectF(r), what))
     def paintEvent(self, e):
         c = self.c = C[self.theme]; q = QtGui.QPainter(self); q.setClipRect(e.rect()); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing | QtGui.QPainter.RenderHint.SmoothPixmapTransform); q.fillRect(self.rect(), QColor(c['bg'])); f, w, h = self.fit; q.scale(f, f); self.p = Pen(q, self.face, self.rtl); self.spots = []
@@ -228,13 +229,13 @@ class LocalMosques(QtWidgets.QWidget):
         late = []
         for k in order:
             g = self.grown.get(k, 0.); g = g*g*(3-2*g); r = self.sprite_box(k, g); a = self.foot(k)
-            if g: z = QtGui.QRadialGradient(a, 190); col = QColor(c['glow']); col.setAlphaF((.85 if self.theme == 'colour' else .55 if self.theme == 'dark' else .34)*g); z.setColorAt(0, col); z.setColorAt(.45, col); e = QColor(col); e.setAlphaF(0); z.setColorAt(1, e); q.save(); q.translate(a); q.scale(1, .74); q.translate(-a); q.setPen(Qt.PenStyle.NoPen); q.setBrush(z); q.drawEllipse(a, 190, 190); q.restore()
+            if g: z = QtGui.QRadialGradient(a, 190); col = QColor(c['glow']); col.setAlphaF((.85 if self.theme in ('colour', 'night') else .55 if self.theme == 'dark' else .34)*g); z.setColorAt(0, col); z.setColorAt(.45, col); e = QColor(col); e.setAlphaF(0); z.setColorAt(1, e); q.save(); q.translate(a); q.scale(1, .74); q.translate(-a); q.setPen(Qt.PenStyle.NoPen); q.setBrush(z); q.drawEllipse(a, 190, 190); q.restore()
             x = self._art(f'mosque{self.places.by[k].look}-{d}.png', 252*1.24 if g else 252); q.drawPixmap(r, x, QRectF(x.rect())); on = k == self.key; b = QPointF(a.x(), a.y()+58*(1+.24*g)); late.append((k, on, b, g)); self.spots.insert(0, (self.touch_box(k), ('pick', k)))
         plaque(self.ring_plate, t, 28); k = p.wide(w['you'], 28)+44; plaque(QRectF(o.x()-k/2, o.y()+58, k, 46), w['you'], 28)
         for k, on, b, g in late:                                             # the numbers last, so that nothing stands in front of one
             badge(q, p, b, 27+4*g, str(self.number(k)), c['pick'] if on else plate, c['pickon'] if on else ink)
-            if k == self.ours: star(q, QPointF(b.x()+50+5*g, b.y()), 24, '#ffc64a' if self.theme == 'colour' else c['paper'], '#5a3d10' if self.theme == 'colour' else c['ink'])
-        a = QPointF(m.right()-74, m.y()+74); q.setPen(QPen(QColor(ink), 3)); q.setBrush(QColor(plate)); q.drawEllipse(a, 50, 50); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor('#e06a5a' if self.theme == 'colour' else ink)); q.drawPolygon(QtGui.QPolygonF([QPointF(a.x(), a.y()-42), QPointF(a.x()-13, a.y()-12), QPointF(a.x()+13, a.y()-12)])); p.line(QRectF(a.x()-34, a.y()-10, 68, 44), w['north'], 32, ink)
+            if k == self.ours: star(q, QPointF(b.x()+50+5*g, b.y()), 24, '#ffc64a' if self.theme in ('colour', 'night') else c['paper'], '#5a3d10' if self.theme in ('colour', 'night') else c['ink'])
+        a = QPointF(m.right()-74, m.y()+74); q.setPen(QPen(QColor(ink), 3)); q.setBrush(QColor(plate)); q.drawEllipse(a, 50, 50); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor('#e06a5a' if self.theme in ('colour', 'night') else ink)); q.drawPolygon(QtGui.QPolygonF([QPointF(a.x(), a.y()-42), QPointF(a.x()-13, a.y()-12), QPointF(a.x()+13, a.y()-12)])); p.line(QRectF(a.x()-34, a.y()-10, 68, 44), w['north'], 32, ink)
         k = min(m.width()-640, p.wide(w['picture'], 25)+44); plaque(QRectF(o.x()-k/2, m.bottom()-79, k, 46), w['picture'], 25)
         for r, what, key, live in ((QRectF(m.x()+22, m.bottom()-90, 268, 68), ('turn', -1), 'nearer', self.page > 0), (QRectF(m.right()-290, m.bottom()-90, 268, 68), ('turn', 1), 'further', self.page < self.pages-1)):
             if live: self._button(q, r, w[key], what, 30, plate, ink)
@@ -253,7 +254,7 @@ class LocalMosques(QtWidgets.QWidget):
         w = self.words; p = self.p; b = self.card_box; x = self.place; mine = self.key == self.ours; first = len(self.spots); q.setPen(QPen(QColor(c['gold']), 3)); q.setBrush(QColor(c['paper'])); q.drawRoundedRect(b, 22, 22); L, W = b.x()+36, b.width()-72; al = AL.AlignRight if self.rtl else LEFT
         def mir(r): return QRectF(2*b.center().x()-r.right(), r.y(), r.width(), r.height()) if self.rtl else r
         y = b.y()+30; r = mir(QRectF(L, y, 62, 62)); badge(q, p, r.center(), 30, str(self.number(self.key)), c['pick'], c['pickon'])
-        t = w['ours'] if mine else w['make_ours']; k = min(W-80, p.wide(t, 30)+112); r = mir(QRectF(L+80, y, k, 62)); q.setPen(QPen(QColor(c['gold']), 3)); q.setBrush(QColor(c['box'] if mine else c['paper'])); q.drawRoundedRect(r, 31, 31); s = mir(QRectF(L+80+16, y+6, 50, 50)); star(q, s.center(), 21, '#e8a72f' if self.theme == 'colour' else c['ink'], '#7a5412' if self.theme == 'colour' else c['ink'], mine); p.line(mir(QRectF(L+80+70, y, k-92, 62)), t, 30, c['ink'], al); self.spots.append((r.adjusted(-8, -10, 8, 10), ('star',)))
+        t = w['ours'] if mine else w['make_ours']; k = min(W-80, p.wide(t, 30)+112); r = mir(QRectF(L+80, y, k, 62)); q.setPen(QPen(QColor(c['gold']), 3)); q.setBrush(QColor(c['box'] if mine else c['paper'])); q.drawRoundedRect(r, 31, 31); s = mir(QRectF(L+80+16, y+6, 50, 50)); star(q, s.center(), 21, '#e8a72f' if self.theme in ('colour', 'night') else c['ink'], '#7a5412' if self.theme in ('colour', 'night') else c['ink'], mine); p.line(mir(QRectF(L+80+70, y, k-92, 62)), t, 30, c['ink'], al); self.spots.append((r.adjusted(-8, -10, 8, 10), ('star',)))
         # from the foot upwards, then the words take what is left
         bottom = b.bottom()-22; p.text(QRectF(L-14, bottom-34, W+28, 34), w['source'], 22, c['faint'], bold=False); bottom -= 34+16; bottom = self._jumuah(q, c, mir, L, W, bottom, mine)
         n = 372.; r = mir(QRectF(L, bottom-n, n, n)); q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(QColor('#ffffff')); q.drawRoundedRect(r, 14, 14); want = self.want if x.ring else 'way'; im = self._code(x.way if want == 'way' else x.ring); f = self.fit[0]*self.devicePixelRatioF(); dots = max(1, int((n-6)*f/im.width())); s = dots*im.width()/f; q.save(); q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, False); a = q.transform().map(QPointF(r.center().x()-s/2, r.center().y()-s/2)); a = q.transform().inverted()[0].map(QPointF(round(a.x()), round(a.y()))); q.drawImage(QRectF(a.x(), a.y(), s, s), im); q.restore(); self.code_box = r

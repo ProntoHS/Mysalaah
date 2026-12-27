@@ -22,7 +22,7 @@ from pathlib import Path
 from .filmsheet import film_now
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import Fonts, TextBox
-from .theme import COLOUR, palette
+from .theme import mode as look, palette
 
 # The called words are the point of the box, and they were coming out at eighteen pixels on the
 # 7" screen -- readable at arm's length and not from across a room, which is where somebody
@@ -60,8 +60,7 @@ NAME_PX = 56
 
 def title_picture(assets, prayer: str) -> Path:
     """The prayer's name in calligraphy, drawn for the theme the mat is on."""
-    c = palette()
-    mode = "dark" if c.dark else "colour" if c is COLOUR else "light"
+    mode = look()
     return Path(assets) / "azaan" / "titles" / f"title-{prayer}-{mode}.png"
 
 

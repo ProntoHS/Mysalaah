@@ -8,6 +8,13 @@ from pathlib import Path
 PATH = Path.home() / ".config" / "salaah" / "settings.json"
 
 
+def carried_over(theme) -> str:
+    """What the screen mode of an older mat becomes. Light and dark are not offered since night
+    came (see theme.py): light is colour now, and dark is night. Nobody is put on auto who did
+    not choose it, except a mat whose setting cannot be read."""
+    return {"light": "colour", "dark": "night"}.get(theme, theme if theme in ("colour", "night", "auto") else "auto")
+
+
 @dataclass
 class Settings:
     school: str = "hanafi"
@@ -35,17 +42,9 @@ class Settings:
     #: on this mat and is never sent anywhere.
     our_world: dict = field(default_factory=dict)
     figure: str = "boy"  # whose posture pictures to show: a set in assets/postures
-    #: "light", "dark" or "colour". Auto -- dark from Maghrib to sunrise -- went at 2.45 at
-    #: Harry's asking, and theme.resolve_auto turns a mat that still says it into whichever of
-    #: the two it was showing at the moment it upgraded.
-    #:
-    #: A MAT OUT OF THE BOX NOW STARTS DARK, where it used to start auto. Light would be the
-    #: conventional default and it is the wrong one here: this is a prayer mat, the first thing
-    #: it is used for in a day is Fajr, and Fajr at Bury in November is twenty past five in the
-    #: morning. Auto existed so that a screen in a dark room was not white, and with auto gone
-    #: the default has to carry that on its own. One line to change if Harry would rather it
-    #: started light.
-    theme: str = "dark"
+    #: "colour", "night" or "auto" (night from Maghrib until sunrise): see theme.py. A mat out of
+    #: the box is on auto: the first thing it is used for in a day is Fajr, in a dark room.
+    theme: str = "auto"
     cursor: bool = True  # show the mouse pointer (turn off in Settings for a touchscreen alone)
     arabic_font: str = "scheherazade"  # a key from render.FONTS
     text_step: int = 0        # how large the Qur'an is set: 0, 1 or 2, chosen by the three A
@@ -182,6 +181,8 @@ class Settings:
                     data["brightness"] = max(10, 100 - int(data["dim"]))
                 except (TypeError, ValueError):
                     pass
+            if "theme" in data:
+                data["theme"] = carried_over(data["theme"])
             return Settings(**{k: v for k, v in data.items() if k in Settings.__dataclass_fields__})
         except (OSError, ValueError, TypeError):
             return Settings()

@@ -14,6 +14,7 @@ AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 RTL = ('ar', 'ur')
 SWIPE = 90; STILL = 26                  # dots: a finger that has gone this far sideways turns to the next bookcase; one that has gone less than STILL has touched
 INK = dict(colour=('#1d4f4b', '#e2b04f', '#fffaf0'), light=('#ffffff', '#000000', '#000000'), dark=('#000000', '#ffffff', '#ffffff'))      # a board, its edge, its words
+INK['night'] = INK['colour']
 
 def load_words(lang):
     """strings/<lang>.json laid over English, so a missing line shows in English instead of failing."""
@@ -199,15 +200,15 @@ class QuranRoom(QtWidgets.QWidget):
         im = QtGui.QImage(1780, int(1780*S.PAGE[1]/S.PAGE[0]/2), QtGui.QImage.Format.Format_ARGB32); im.fill(QColor(240, 225, 190, 0)); q = QtGui.QPainter(im); self.write(q, n, QRectF(im.rect())); q.end(); return im
     def write(self, q, n, b):
         """The surahs of volume n, on pages at b."""
-        q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); w, h = b.width(), b.height(); t = self.theme; ink, soft, gold, cell = ('#20463f', '#7a5a20', '#d9b46a', '#fffdf6') if t == 'colour' else ('#000000', '#333333', '#000000', '#ffffff') if t == 'light' else ('#ffffff', '#dddddd', '#ffffff', '#101010'); parts = J.parts(n, self.division); W = self.words
-        if t != 'colour': q.fillRect(b.adjusted(w*.0135, h*.026, -w*.5135, -h*.026), QColor(cell)); q.fillRect(b.adjusted(w*.5135, h*.026, -w*.0135, -h*.026), QColor(cell))
+        q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); w, h = b.width(), b.height(); t = self.theme; ink, soft, gold, cell = ('#20463f', '#7a5a20', '#d9b46a', '#fffdf6') if t in ('colour', 'night') else ('#000000', '#333333', '#000000', '#ffffff') if t == 'light' else ('#ffffff', '#dddddd', '#ffffff', '#101010'); parts = J.parts(n, self.division); W = self.words
+        if t not in ('colour', 'night'): q.fillRect(b.adjusted(w*.0135, h*.026, -w*.5135, -h*.026), QColor(cell)); q.fillRect(b.adjusted(w*.5135, h*.026, -w*.0135, -h*.026), QColor(cell))
         head = [QRectF(b.x()+w*.03+i*w/2, b.y()+h*.058, w*.44, h*.085) for i in ((1, 0) if self.rtl else (0, 1))]; p.line(head[0], W['juz'].format(n=n), h*.060, ink); p.line(head[1], W['one'] if len(parts) == 1 else W['surahs'].format(n=len(parts)), h*.040, soft); place = self.places.place
         for box, s, first, last in self.cells(n, b):
             u = self.surahs[s]; here = place is not None and place[0] == s and first <= place[1] <= last; q.setPen(QPen(QColor(gold), h*(.0045 if here else .002))); q.setBrush(QColor(cell)); q.drawRoundedRect(box, h*.014, h*.014); bh, bw = box.height(), box.width(); d = min(bh*.62, bw*.16); side = lambda x, k: box.right()-(x-box.x())-k if self.rtl else x
-            disc = QRectF(side(box.x()+bw*.022, d), box.center().y()-d/2, d, d); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor('#266864' if t == 'colour' else ink)); q.drawEllipse(disc); p.line(disc.adjusted(d*.1, 0, -d*.1, 0), str(s), d*.46, '#fdf8ec' if t == 'colour' else cell)
+            disc = QRectF(side(box.x()+bw*.022, d), box.center().y()-d/2, d, d); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor('#266864' if t in ('colour', 'night') else ink)); q.drawEllipse(disc); p.line(disc.adjusted(d*.1, 0, -d*.1, 0), str(s), d*.46, '#fdf8ec' if t in ('colour', 'night') else cell)
             aw = bw*.30; x = box.x()+bw*.044+d; nw = bw-(bw*.044+d)-aw-bw*.05; begin = AL.AlignRight if self.rtl else AL.AlignLeft; p.line(QRectF(side(x, nw), box.y()+bh*.10, nw, bh*.46), u.name, bh*.36, ink, begin); p.line(QRectF(side(x, nw), box.y()+bh*.53, nw, bh*.36), self.surah_line(s, first, last), bh*.235, soft, begin, bold=False)
             ax = side(box.right()-aw-bw*.03, aw); p.line(QRectF(ax, box.y(), aw, bh*.96), u.arabic, bh*.48, ink, AL.AlignLeft if self.rtl else AL.AlignRight, arabic=True)
-            if here: k = bh*.16; x = side(box.x()+bw*.004, k); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor('#b8492f' if t == 'colour' else ink)); y = box.y()-h*.004; q.drawPolygon(QtGui.QPolygonF([QPointF(x, y), QPointF(x+k, y), QPointF(x+k, y+bh*.46), QPointF(x+k/2, y+bh*.36), QPointF(x, y+bh*.46)]))
+            if here: k = bh*.16; x = side(box.x()+bw*.004, k); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor('#b8492f' if t in ('colour', 'night') else ink)); y = box.y()-h*.004; q.drawPolygon(QtGui.QPolygonF([QPointF(x, y), QPointF(x+k, y), QPointF(x+k, y+bh*.46), QPointF(x+k/2, y+bh*.36), QPointF(x, y+bh*.46)]))
         if len(parts) == 1: u = self.surahs[parts[0][0]]; x = b.x()+(0 if self.rtl else w/2); p.line(QRectF(x+w*.05, b.y()+h*.30, w*.40, h*.26), u.arabic, h*.15, ink, arabic=True); p.line(QRectF(x+w*.05, b.y()+h*.55, w*.40, h*.08), u.meaning, h*.045, soft)
         f = self.foot(b)
         for k, text in (('back', W['back']), ('before', W['juz'].format(n=n-1) if n > 1 else ''), ('after', W['juz'].format(n=n+1) if n < 30 else '')):
@@ -225,24 +226,24 @@ class QuranRoom(QtWidgets.QWidget):
         return self.written[k]
     def write_spines(self, at):
         l, b, r, t = S.SHEET; k = 1760/(r-l); im = QtGui.QImage(1760, int((t-b)*k), QtGui.QImage.Format.Format_ARGB32); theme = self.theme; im.fill(QColor({'colour': '#fff3d2', 'light': '#ffffff'}.get(theme, '#000000')).rgb() & 0xffffff); q = QtGui.QPainter(im); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, False)
-        paper, rim, ink, cloth = ('#fff6df', '#e2b04f', '#173f3b', '#fff3d2') if theme == 'colour' else ('#ffffff', '#000000', '#000000', '#000000') if theme == 'light' else ('#000000', '#ffffff', '#ffffff', '#ffffff')
+        paper, rim, ink, cloth = ('#fff6df', '#e2b04f', '#173f3b', '#fff3d2') if theme in ('colour', 'night') else ('#ffffff', '#000000', '#000000', '#000000') if theme == 'light' else ('#000000', '#ffffff', '#ffffff', '#ffffff')
         for i in range(S.books(at)):
             x, y, g = S.spot_of(at, i, self.rtl); x = (x-S.along(at, self.rtl)-l)*k; top = (t-y-S.TALL/2)*k; g *= k; h = S.TALL*k
             if at == S.JUZ: d = g*.74; c = QPointF(x, top+h*.46)
             else: d = g*.66; c = QPointF(x, top+h*.105+d/2)
             if at != S.JUZ:
                 s = self.surahs[at*S.EACH+i+1]; a = c.y()+d/2+h*.030; z = top+h*.900
-                if theme != 'colour': q.setPen(QPen(QColor(rim), 2)); q.setBrush(QColor(paper)); q.drawRoundedRect(QRectF(x-g*.30, a-h*.012, g*.60, z-a+h*.024), 8, 8)
+                if theme not in ('colour', 'night'): q.setPen(QPen(QColor(rim), 2)); q.setBrush(QColor(paper)); q.drawRoundedRect(QRectF(x-g*.30, a-h*.012, g*.60, z-a+h*.024), 8, 8)
                 q.save(); q.translate(x, (a+z)/2); q.rotate(90); n = z-a; p.line(QRectF(-n/2, -g*.40, n, g*.78), s.arabic if self.rtl else s.name, g*(.62 if self.rtl else .47), cloth, MID, arabic=self.rtl); q.restore()
             q.setPen(QPen(QColor(rim), max(2., d*.05))); q.setBrush(QColor(paper)); q.drawEllipse(c, d/2, d/2); text = str(i+1 if at == S.JUZ else at*S.EACH+i+1); p.line(QRectF(c.x()-d*.42, c.y()-d/2, d*.84, d), text, d*(.56 if len(text) < 3 else .46), ink)
         q.end(); return im
     def front(self, s):
         """What is on the front of a surah's book: so that you see at once whether it is the one you meant."""
-        im = QtGui.QImage(624, 792, QtGui.QImage.Format.Format_ARGB32); theme = self.theme; ink, gold = ('#fff3d2', '#f0cf7a') if theme == 'colour' else ('#ffffff', '#ffffff'); im.fill(QColor(ink).rgb() & 0xffffff); q = QtGui.QPainter(im); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); u = self.surahs[s]
+        im = QtGui.QImage(624, 792, QtGui.QImage.Format.Format_ARGB32); theme = self.theme; ink, gold = ('#fff3d2', '#f0cf7a') if theme in ('colour', 'night') else ('#ffffff', '#ffffff'); im.fill(QColor(ink).rgb() & 0xffffff); q = QtGui.QPainter(im); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); u = self.surahs[s]
         if theme == 'light': ink = gold = '#000000'; q.setPen(QPen(QColor('#000000'), 4)); q.setBrush(QColor('#ffffff')); q.drawRoundedRect(QRectF(30, 130, 564, 540), 24, 24)
         p.line(QRectF(50, 170, 524, 220), u.arabic, 150, gold, arabic=True); p.line(QRectF(50, 410, 524, 110), u.name, 84, ink); p.line(QRectF(50, 530, 524, 70), u.meaning, 44, ink, bold=False); q.end(); return im
     def shelf_words(self, q):
-        q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); W = self.words; ink = INK[self.theme][2]; soft = '#f0cf7a' if self.theme == 'colour' else ink
+        q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); W = self.words; ink = INK[self.theme][2]; soft = '#f0cf7a' if self.theme in ('colour', 'night') else ink
         for name, (r, n) in self.arrows().items():
             self.board(q, r); w, h = r.width(), r.height(); way = 1 if name == 'right' else -1; c = QPointF(r.center().x()+way*w*.04, r.y()+h*.36); a = w*.23; q.setPen(QPen(QColor(ink), w*.115, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawPolyline(QtGui.QPolygonF([c+QPointF(-way*a*.55, -a*1.15), c+QPointF(way*a*.55, 0), c+QPointF(-way*a*.55, a*1.15)])); p.line(QRectF(r.x()+w*.09, r.y()+h*.66, w*.82, h*.22), self.span(n), w*.29, soft)
         b = self.low_boards()

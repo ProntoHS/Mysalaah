@@ -459,7 +459,9 @@
   "starrally.computer": "कंप्यूटर",
   "starrally.friend": "दोस्त",
   "starrally.left": "बाएँ",
-  "starrally.right": "दाएँ"
+  "starrally.right": "दाएँ",
+  "settings.theme_night": "रात",
+  "settings.theme_auto": "ऑटो"
  },
  "version": 0
 }

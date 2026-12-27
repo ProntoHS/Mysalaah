@@ -7,6 +7,7 @@ RTL = ('ar', 'ur')
 C = dict(colour=dict(bg='#fdf8ec', ink='#20463f', soft='#8a5f1e', faint='#6f6249', line='#266864', gold='#d99a2b', paper='#fffdf6', box='#f3e6c6', button='#266864', on='#fdf8ec', go='#1e9e57', goon='#ffffff', pale='#e4f1e4', plate='#266864', on_plate='#fdf8ec', way='#b4453a', casing='#fdf8ec', gold_line='#ffc64a', gold_edge='#5a3d10', gold_ink='#4a320c', bar='#266864', barink='#fdf8ec'),
          light=dict(bg='#ffffff', ink='#000000', soft='#333333', faint='#444444', line='#000000', gold='#000000', paper='#ffffff', box='#eeeeee', button='#ffffff', on='#000000', go='#000000', goon='#ffffff', pale='#eeeeee', plate='#ffffff', on_plate='#000000', way='#b4453a', casing='#ffffff', gold_line='#ffffff', gold_edge='#000000', gold_ink='#000000', bar='#ffffff', barink='#000000'),
          dark=dict(bg='#000000', ink='#ffffff', soft='#dddddd', faint='#c4c4c4', line='#ffffff', gold='#ffffff', paper='#0c0c0c', box='#262626', button='#000000', on='#ffffff', go='#ffffff', goon='#000000', pale='#262626', plate='#000000', on_plate='#ffffff', way='#e8604f', casing='#000000', gold_line='#ffffff', gold_edge='#000000', gold_ink='#000000', bar='#000000', barink='#ffffff'))
+C['night'] = dict(C['colour'], bg='#000000', ink='#f1e2c6', soft='#bfae92', faint='#8a7a5c', line='#8a6a3a', paper='#15110c', box='#1b1611', pale='#262019', bar='#1d4541', barink='#fdf8ec')
 KEYS = ('qwertyuiop', 'asdfghjkl', 'zxcvbnm')
 def clock(m): return f'{m//60:02d}:{m % 60:02d}'
 
@@ -94,7 +95,7 @@ class Sheet:
                 d, o = l[i]; self.box(x, v, w, 80, c['box'], c['gold'], ('town', o)); g = self.mir(QRectF(x+20, v+27, 26, 26)); self.q.setPen(QPen(QColor(c['gold_edge'] if c['gold_edge'] != c['bg'] else c['line']), 3)); self.q.setBrush(QColor(c['gold_line'])); self.q.drawEllipse(g); self.line(x+64, v+6, w-200, 40, o.name, 30, rtl=False); self.line(x+64, v+42, w-200, 30, o.country, 22, 'soft', rtl=False)
                 import datetime; z = o.clock(m.moment+datetime.timedelta(minutes=d if soon else -d)); self.line(x+w-140, v, 120, 80, z.strftime('%H:%M'), 36, to=2, rtl=False)
             v += 88
-        run = m.running is not None; self.button(x, v+6, w, 62, t['stop'] if run else t['watch'], ('watch',), 29, back=c['way'] if run and m.theme == 'colour' else None, ink='#ffffff' if run and m.theme == 'colour' else None); v += 92
+        run = m.running is not None; self.button(x, v+6, w, 62, t['stop'] if run else t['watch'], ('watch',), 29, back=c['way'] if run and m.theme in ('colour', 'night') else None, ink='#ffffff' if run and m.theme in ('colour', 'night') else None); v += 92
         self.line(x, v, w, 40, t['family'], 31); v += 48; k = (w-12)/2
         for i in range(4): self.tile(x+(i % 2)*(k+12), v+(i//2)*92, k, 82, i)
         v += 2*92+12; on = m.all_ways; self.button(x, v, w, 72, t['everyone'], ('everyone',), 31, back=c['go'] if on else c['pale'], ink=c['goon'] if on else c['ink'], edge=c['go']); v += 86

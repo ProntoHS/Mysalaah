@@ -16,6 +16,7 @@ THEMES = {
                    yard='#e9dcc0', home='#efd6cb', market='#f3dfb4', mosque='#cfe3dc', garden='#dfe3c4', camp='#f1e3c3'),
     'light': dict(bg='#ffffff', ink='#000000', bar='#ffffff', barink='#000000', accent='#000000', line='#000000', box='#f0f0f0', empty='#ffffff', you='#000000', button='#ffffff', buttonink='#000000', edge='#000000', **dict.fromkeys(ROOMS, '#ffffff')),
     'dark': dict(bg='#000000', ink='#ffffff', bar='#000000', barink='#ffffff', accent='#ffffff', line='#ffffff', box='#1e1e1e', empty='#000000', you='#ffffff', button='#000000', buttonink='#ffffff', edge='#ffffff', **dict.fromkeys(ROOMS, '#000000'))}
+THEMES['night'] = dict(THEMES['colour'], plan='#20463f', bg='#000000', ink='#f1e2c6', bar='#1d4541', barink='#fdf8ec', accent='#d9b46a', line='#8a6a3a', box='#1b1611', empty='#2a241b', edge='#3c8d86')
 MAP = (7.7, 300-1.0*7.7, 0)            # pixels a metre, and where x = 0 falls. The map hangs from `top`, which depends on the game
 NP = Qt.PenStyle.NoPen; AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 
@@ -62,7 +63,7 @@ class SidePanel(QWidget):
         q.setPen(QColor(col)); q.drawText(QRectF(box), t, o); return r.height()
     def _height(self, q, t, px, w=W-72):
         q.setFont(self._font(px, False)); o = QTextOption(); o.setWrapMode(QTextOption.WrapMode.WordWrap); return q.boundingRect(QRectF(0, 0, w, 5000), t, o).height()
-    def _plain(self): return self.theme != 'colour'
+    def _plain(self): return self.theme not in ('colour', 'night')
     def _button(self, q, box, t, px, do, col=None, ink=None):
         c = THEMES[self.theme]; q.setPen(QPen(QColor(c['line']), 3) if self._plain() else NP); q.setBrush(QColor(c['button'] if self._plain() or not col else col)); q.drawRoundedRect(box, 18, 18)
         self._text(q, box.adjusted(12, 4, -12, -4), t, px, c['buttonink'] if self._plain() or not ink else ink, MID); self.buttons.append((box, do))
@@ -102,7 +103,7 @@ class SidePanel(QWidget):
         px = 28; wide = W-104
         while px > 17 and sum(self._height(q, t, px, wide)+8 for t in lines) > 178: px -= 1
         high = 56+sum(self._height(q, t, px, wide)+8 for t in lines)+8+58; q.setPen(QPen(QColor(c['line'] if self._plain() else COLOUR[p]), 4)); q.setBrush(QColor(c['box'])); q.drawRoundedRect(QRectF(30, y, W-60, high), 20, 20)
-        self._text(q, QRectF(52, y+12, wide, 40), w['asks'].format(pillar=w['pillars'][p]['name']), 26, c['ink'] if self._plain() else COLOUR[p]); t = y+54
+        self._text(q, QRectF(52, y+12, wide, 40), w['asks'].format(pillar=w['pillars'][p]['name']), 26, c['ink'] if self._plain() else QColor(COLOUR[p]).lighter(190) if self.theme == 'night' else COLOUR[p]); t = y+54
         for l in lines: t += self._text(q, QRectF(52, t, wide, 400), l, px, c['ink'], bold=False)+8
         a, b = QRectF(46, y+high-60, 246, 50), QRectF(308, y+high-60, 246, 50)
         if clue < 2: self._button(q, a, w['more'], 23, lambda: self.hintTapped.emit(i))
@@ -123,7 +124,7 @@ class SidePanel(QWidget):
         q.setPen(QPen(QColor(c['bg']), 8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
         for a, b in (((-14, 4), (-14, 7)), ((14, 4), (14, 7)), ((-1.8, -12), (1.8, -12)), ((-10.4, 13), (-6.6, 13)), ((6.6, 13), (10.4, 13)), ((0, 20.9), (0, 23.9))): q.drawLine(P(*a), P(*b))
         for p, (a, b) in zip(PILLARS, WORLD['pillars']): q.setPen(QPen(LINE, 2)); q.setBrush(QColor(c['ink'] if plain else COLOUR[p])); q.drawEllipse(P(a, b), 1.25*k, 1.25*k)
-        for name, r in ROOMS.items(): r = r['r']; m = P(r[0]+r[2]/2, r[1]+r[3]/2+(2.4 if name == 'yard' else 0)); self._text(q, QRectF(m.x()-r[2]*k/2+4, m.y()-18, r[2]*k-8, 36), w['map_names'][name], 23, c['ink'], MID, least=11)
+        for name, r in ROOMS.items(): r = r['r']; m = P(r[0]+r[2]/2, r[1]+r[3]/2+(2.4 if name == 'yard' else 0)); self._text(q, QRectF(m.x()-r[2]*k/2+4, m.y()-18, r[2]*k-8, 36), w['map_names'][name], 23, c.get('plan', c['ink']), MID, least=11)
         x, z, turn = self.you; q.save(); q.translate(P(x, z)); q.rotate(-math.degrees(turn)); q.setPen(NP); h = QColor(c['you']); h.setAlpha(55); q.setBrush(h); q.drawEllipse(QPointF(0, 0), 25, 25); q.setPen(QPen(QColor(c['bg']), 3)); q.setBrush(QColor(c['you'])); q.drawPolygon(QPolygonF([QPointF(0, -22), QPointF(15, 16), QPointF(0, 7), QPointF(-15, 16)])); q.restore()
         self._text(q, QRectF(210 if self.rtl else 30, H-50, W-240, 42), w['tip'], 22, c['ink'], AL.AlignLeft | AL.AlignVCenter, bold=False); self._button(q, QRectF(30 if self.rtl else W-196, H-54, 166, 46), w['new'], 21, self.menuTapped.emit)
     def _speaker(self, q, c):

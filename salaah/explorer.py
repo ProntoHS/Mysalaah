@@ -457,8 +457,7 @@ class Guide(BuildUponFive):
             self.game.back()
 
     def menu(self):
-        pages = self.win.children_pages
-        return pages[-1] if pages else self.win.children_menu
+        return self.win.children_menu
 
 
 #: The tile that opens each, by the name the menu gives it. "pillars" is the box the old Five

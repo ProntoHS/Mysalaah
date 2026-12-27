@@ -73,7 +73,12 @@ def covered(name: str, width: int, height: int) -> QtGui.QPixmap | None:
 
 
 def paint(painter: QtGui.QPainter, rect: QtCore.QRect, kind: str = MAIN) -> None:
-    """Paint the parchment over [rect] -- the picture, or flat cream if it is not there."""
+    """Paint the parchment over [rect] -- the picture, or flat cream if it is not there. At night
+    the ground is black, and everything else about the coloured theme is the same."""
+    from .theme import is_night, palette
+    if is_night():
+        painter.fillRect(rect, QtGui.QColor(palette().paper))
+        return
     picture = covered(kind, rect.width(), rect.height())
     if picture is None:
         painter.fillRect(rect, QtGui.QColor(CREAM))

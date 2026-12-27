@@ -16,6 +16,7 @@ THEMES = {
                   box="#ffffff", button="#ffffff", buttonink="#000000"),
     "dark": dict(bg="#000000", ink="#ffffff", bar="#000000", barink="#ffffff", accent="#ffffff", line="#ffffff",
                  box="#000000", button="#000000", buttonink="#ffffff")}
+THEMES["night"] = dict(THEMES["colour"], bg="#000000", ink="#f1e2c6", bar="#1d4541", barink="#fdf8ec", accent="#d9b46a", line="#8a6a3a", box="#1b1611")
 HUES = {"together": "#266864", "match": "#4a6fa0", "online": "#4a4380", "go": "#266864", "leave": "#986c28"}
 
 
@@ -67,7 +68,7 @@ class Tile(QtWidgets.QPushButton):
             self.update()
 
     def paintEvent(self, _):
-        c, plain, px = colours(), theme_mode() != "colour", self.win.side_px
+        c, plain, px = colours(), theme_mode() not in ("colour", "night"), self.win.side_px
         box = self.kind == "box"
         p = QtGui.QPainter(self)
         p.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing)

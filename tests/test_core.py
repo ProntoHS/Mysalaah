@@ -2358,7 +2358,7 @@ class TheEditsOf326Test(unittest.TestCase):
             self.assertIn(name, meta["tiles"])
             for kind in ("", "-mono", "-mono-white", "-black"):
                 with Image.open(know / "tiles" / f"{name}{kind}.webp") as film:
-                    self.assertEqual(((284, 275), 36), (film.size, film.n_frames), name + kind)
+                    self.assertEqual(((406, 430), 36), (film.size, film.n_frames), name + kind)
 
     def test_each_harder_level_is_one_letter_wider_and_faster(self):
         from salaah.light_letters import LEVELS
@@ -9103,7 +9103,7 @@ class ItSaysWhyItWouldNotStartTest(unittest.TestCase):
 
 
 class ThreeScreenModesTest(unittest.TestCase):
-    """Light, dark and colour, and nothing else.
+    """Colour, night and auto, and nothing else (light and dark went when night came).
 
     Harry, 18 November 2026: "remove auto from screen mode selection. keep it simple 3 modes to
     choose from", and "colour theme will sit on black".
@@ -9115,8 +9115,8 @@ class ThreeScreenModesTest(unittest.TestCase):
         was = theme.palette()
         self.addCleanup(lambda: setattr(theme._Current, "palette", was))
 
-    def test_there_are_three_and_auto_is_not_one_of_them(self):
-        self.assertEqual(("light", "dark", "colour"), self.theme.MODES)
+    def test_there_are_three_and_auto_is_one_of_them_again(self):
+        self.assertEqual(("colour", "night", "auto"), self.theme.MODES)
 
     def test_colour_is_a_light_palette_of_ink_on_cream(self):
         """3.09: the coloured theme moved from black to cream parchment. Dark ink #20463F on
@@ -9129,7 +9129,7 @@ class ThreeScreenModesTest(unittest.TestCase):
         self.assertEqual("#986C28", self.theme.palette().line.upper())
 
     def test_only_colour_says_it_is_colour(self):
-        for mode, expected in (("light", False), ("dark", False), ("colour", True)):
+        for mode, expected in (("light", False), ("dark", False), ("colour", True), ("night", True)):
             with self.subTest(mode):
                 self.theme.set_mode(mode)
                 self.assertEqual(expected, self.theme.is_colour())
@@ -9146,40 +9146,35 @@ class ThreeScreenModesTest(unittest.TestCase):
         self.theme.set_mode("mauve")
         self.assertFalse(self.theme.is_dark())
 
-    def test_a_mat_that_still_says_auto_keeps_the_screen_it_had(self):
-        """AUTO'S LAST DECISION, and the reason it is not simply deleted. Auto was the default,
-        so every mat that has never been touched says it -- including Harry's. Dropping it
-        without this would move everybody to the fallback at whatever moment they happened to
-        upgrade: a white screen at Fajr for somebody who chose auto precisely so that would
-        not happen."""
+    def test_auto_is_night_without_the_times_from_seven_to_seven(self):
         from datetime import datetime
-        for hour, expected in ((20, "dark"), (2, "dark"), (12, "light"), (9, "light")):
+        for hour, expected in ((20, "night"), (2, "night"), (12, "colour"), (9, "colour")):
             with self.subTest(hour=hour):
-                self.assertEqual(expected, self.theme.resolve_auto(
+                self.assertEqual(expected, self.theme.showing(
                     "auto", datetime(2026, 11, 18, hour, 0), {}))
 
     def test_it_uses_maghrib_and_sunrise_when_it_has_them(self):
-        from datetime import time
+        from datetime import datetime, time
         times = {"sunrise": time(7, 30), "maghrib": time(16, 8)}
-        from datetime import datetime
-        self.assertEqual("dark", self.theme.resolve_auto(
-            "auto", datetime(2026, 11, 18, 16, 30), times))
-        self.assertEqual("light", self.theme.resolve_auto(
-            "auto", datetime(2026, 11, 18, 15, 30), times))
+        for hour, minute, expected in ((16, 8, "night"), (16, 7, "colour"), (7, 29, "night"),
+                                       (7, 30, "colour")):
+            with self.subTest(hour=hour, minute=minute):
+                self.assertEqual(expected, self.theme.showing(
+                    "auto", datetime(2026, 11, 18, hour, minute), times))
 
-    def test_a_mode_that_is_already_one_of_the_three_is_left_alone(self):
+    def test_a_mode_that_is_chosen_is_left_alone(self):
         from datetime import datetime
-        for mode in self.theme.MODES:
-            with self.subTest(mode):
-                self.assertEqual(mode, self.theme.resolve_auto(
-                    mode, datetime(2026, 11, 18, 20, 0), {}))
+        for mode in ("colour", "night"):
+            for hour in (2, 12, 20):
+                with self.subTest(mode, hour=hour):
+                    self.assertEqual(mode, self.theme.showing(
+                        mode, datetime(2026, 11, 18, hour, 0), {}))
 
-    def test_a_new_mat_starts_dark(self):
-        """Light is the conventional default and the wrong one here. This is a prayer mat, the
-        first thing it is used for in a day is Fajr, and Fajr at Bury in November is twenty
-        past five in the morning. Auto carried that; with auto gone the default has to."""
+    def test_a_new_mat_starts_on_auto(self):
+        """Colour by day, and night for Fajr, which at Bury in November is twenty past five in the
+        morning: a white screen then is why the default used to be dark."""
         from salaah.settings import Settings
-        self.assertEqual("dark", Settings().theme)
+        self.assertEqual("auto", Settings().theme)
 
     def test_every_mode_has_a_word_for_itself(self):
         """In the nine packs that carry the screen-mode wording at all. ARABIC CARRIES NONE OF
@@ -9197,10 +9192,8 @@ class ThreeScreenModesTest(unittest.TestCase):
                                  f"{pack.name} has lost its screen-mode wording")
                 continue
             with self.subTest(pack.name):
-                for mode in ("light", "dark", "colour"):
+                for mode in ("colour", "night", "auto"):
                     self.assertIn(f"settings.theme_{mode}", ui, f"no word for {mode}")
-                self.assertNotIn("settings.theme_auto", ui,
-                                 "the wording for a mode that no longer exists")
 
 
 class TheColouredMosquesTest(unittest.TestCase):
@@ -11789,7 +11782,8 @@ class TheTilesOf287Test(unittest.TestCase):
     def test_every_name_has_a_card_for_the_small_screen(self):
         from PIL import Image
         folder = self.NAMES / "cards"
-        self.assertEqual([f"{n:02d}.png" for n in range(1, 100)], sorted(p.name for p in folder.iterdir()))
+        self.assertEqual(sorted(f"{n:02d}{look}.png" for n in range(1, 100) for look in ("", "-night")),
+                         sorted(p.name for p in folder.iterdir()))
         sizes = {Image.open(p).size for p in folder.glob("*.png")}
         self.assertEqual({(1200, 2048)}, sizes)
 
@@ -13692,6 +13686,8 @@ class TheTileFilmsOf311Test(unittest.TestCase):
         from salaah.filmsheet import tile_path
         for menu in self.MENUS:
             for name, (w, h) in self.tiles(menu).items():
+                if menu == "knowledge-menu":
+                    w, h = 406, 430     # 3.44: eight to a page, in boxes the children's size
                 for black in (False, True):
                     path = tile_path(ASSETS / menu, name, black)
                     self.assertTrue(path.is_file(), path)
@@ -13712,7 +13708,9 @@ class TheTileFilmsOf311Test(unittest.TestCase):
         total = sum(f.stat().st_size for m in self.MENUS for f in (ASSETS / m / "tiles").glob("*.webp"))
         # 3.17: 32MB, up from 20. The line-art sets (-mono, -mono-white) are 6.1MB of the 21MB;
         # the whole release is about 650MB against a 1GiB cap, so this still guards a runaway.
-        self.assertLess(total, 32 * 1024 * 1024, total)
+        # 3.44: 64MB. The Knowledge tiles went up to the children's size and both menus gained
+        # night films; the release is under 900MB against a 2GiB cap.
+        self.assertLess(total, 64 * 1024 * 1024, total)
 
 
 
