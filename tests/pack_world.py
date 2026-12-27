@@ -145,7 +145,7 @@ class Real(unittest.TestCase):
         sys.path.insert(0, REAL); from salaah.prayer_times import times_for, Place; t = Towns(os.path.join(REAL, 'assets', 'content', 'cities.json')); r = random.Random(5); self.assertGreater(len(t.rows), 30000)
         for _ in range(800):
             x = r.choice(t.all); d = datetime.date(2026, 1, 1)+datetime.timedelta(days=r.randrange(365)); k = r.choice((1, 2)); a = times_for(d, Place(x.lat, x.lon), 'hanafi' if k == 2 else 'standard', 0.)
-            for p in sky.PRAYERS: b = sky.begins(p, x.lat, x.lon, d, k, p in ('fajr', 'isha')); self.assertEqual(None if b is None else round(b*60) % 1440, None if a[p] is None else a[p].hour*60+a[p].minute, (x.name, d, p))
+            for p in sky.PRAYERS: b = sky.begins(p, x.lat, x.lon, d, k, p in ('fajr', 'isha')); self.assertEqual(None if b is None else (math.ceil(b*60-1e-6) if p == 'maghrib' else round(b*60)) % 1440, None if a[p] is None else a[p].hour*60+a[p].minute, (x.name, d, p))
     def test_always_something_to_show(self):
         """Every prayer, all day: how often it is out over the sea with nowhere even near."""
         p = OurWorld(Towns(os.path.join(REAL, 'assets', 'content', 'cities.json'))); none = 0

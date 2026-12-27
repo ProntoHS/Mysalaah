@@ -286,8 +286,9 @@ class PlaceScreen(QtWidgets.QWidget):
         """What today would look like there. Shown before anything is saved, so a typo is
         caught by the times looking wrong rather than a fortnight later."""
         where = Place(found.latitude, found.longitude, found.outward)
-        when = times_for(date.today(), where, self.win.school.id,
-                         high_latitude=self.win.settings.high_latitude)
+        settings = self.win.settings
+        when = times_for(date.today(), where, settings.asr or self.win.school.id,
+                         high_latitude=settings.high_latitude, method=settings.times_method)
         parts = []
         for prayer in PRAYERS:
             at = when.get(prayer)

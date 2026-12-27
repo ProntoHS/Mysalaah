@@ -638,8 +638,8 @@ Maghrib, Maghrib until Isha, and Isha through the night until Fajr. The arch is 
 that window, which is why nothing is lit between sunrise and Dhuhr.
 
 Times are worked out on the device from the sun's position, using the **Muslim World League** method
-(Fajr 18 degrees, Isha 17) and the Asr rule of the school chosen in Settings — the Hanafi school
-uses the longer shadow, so its Asr is later. No internet and no service is involved, so the times
+(Fajr 18 degrees, Isha 17) unless Settings, Prayer times says otherwise, and the later, Hanafi Asr unless the
+earlier one is chosen there. No internet and no service is involved, so the times
 are the same offline and never stop working.
 
 Set your location in `~/.config/salaah/settings.json`. It comes set to Bury:
@@ -961,6 +961,32 @@ Restart / Sleep / Shut down question as holding the switch.
 Settings has Manage PIN beside About, and a forgotten PIN can be cleared a day later. Umrah and Hajj
 Explorer moved from Knowledge to the children's menu. A press anywhere outside the shutdown box
 closes it.
+
+## Prayer times to match a mosque, and Ramadan (3.47)
+
+**Settings, Prayer times** (`timesscreen.py`) shows one day worked out in eight well-known ways, and a family touches the
+row that is the same as their mosque's timetable. Each prayer can also be moved a minute at a time; a change belongs to the
+day it was made on and carries on from there. The earlier or later Asr, the rule for summer nights, the Islamic date (a day
+or two either way) and whether special days are shown are on the same page. The sums are in `prayer_times.py` and were checked
+against the adhan library. Since 3.47 they use where the sun is at the moment itself, not at midnight, and **Maghrib is
+rounded up, never down**: people break their fast by it.
+
+**A mosque's own timetable** (`timetable.py`) is used in place of the sums on the days it covers. Put a spreadsheet saved as
+`~/.salaah/mosque-times.csv` on the mat (date,fajr,sunrise,dhuhr,asr,maghrib,isha; the mosque's name in
+`mosque-times.txt`). It is read when the app starts or the day changes. Days that do not agree with the sun are left out.
+MAWAQIT is written but switched off: they do not allow their service to be used without their authorisation, so the mat asks them
+nothing until `~/.salaah/mawaqit.json` is there.
+
+**The Islamic date** (`hijri.py`) is the Umm al-Qura calendar, to 2077, with no internet. **Ramadan, both Eids and the
+first ten days of Dhul Hijjah** (`special.py`, `homeday.py`) take over the home page by themselves. The 7" asks a grown-up when
+each begins. If nobody answers, the calendar is followed from midnight.
+
+## 3.47: Ramadan, Eid, the Islamic date and prayer times
+
+The sums now use where the sun is at the moment itself, and Maghrib is rounded up. Before this,
+Maghrib could be before sunset. Settings has a Prayer times page. Ramadan, the Eids and the first
+ten days of Dhul Hijjah take over the home page. MAWAQIT is written and switched off: leave it off
+until they give permission in writing.
 
 ## Known limits (prototype)
 

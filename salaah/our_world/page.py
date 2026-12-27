@@ -84,7 +84,7 @@ class OurWorld(QtWidgets.QWidget):
     def _hours(self, prayer, day):
         """When a prayer begins in each of the towns, in hours after midnight UTC. Worked out once a day."""
         k = prayer, day, self.shadow
-        if k not in self.base: self.base = {q: v for q, v in self.base.items() if q[1] == day}; self.base[k] = [(h % 24, t) for t in self.towns.all for h in (begins(prayer, t.lat, t.lon, day, self.shadow),) if h is not None]
+        if k not in self.base: self.base = {q: v for q, v in self.base.items() if q[1] == day}; self.base[k] = [(h % 24, t) for t in self.towns.all for h in (begins(prayer, t.lat, t.lon, day, self.shadow, times=1),) if h is not None]
         return self.base[k]
     def reached(self, prayer=None, moment=None):
         """(the towns a prayer has only just come to, soon): [(minutes since, town)], three at the most, in different countries and not on top of each other. soon: it is out at sea, and these are the next."""
@@ -100,7 +100,8 @@ class OurWorld(QtWidgets.QWidget):
         out.sort(key=lambda r: r[0]); self.got = {k: (out, soon)} if len(self.got) > 40 else {**self.got, k: (out, soon)}; return self.got[k]
     def day_of(self, t):
         """(the clock there, [(prayer, when)], the prayer whose time it is, or None)."""
-        c = t.clock(self.moment); d = c.date(); off = c.utcoffset().total_seconds()/3600; h = {p: begins(p, t.lat, t.lon, d, self.shadow, p in ('fajr', 'isha')) for p in (*PRAYERS, 'sunrise')}; h = {p: None if v is None else round(((v+off) % 24)*60) % 1440 for p, v in h.items()}; n = c.hour*60+c.minute; is_ = None
+        c = t.clock(self.moment); d = c.date(); off = c.utcoffset().total_seconds()/3600; h = {p: begins(p, t.lat, t.lon, d, self.shadow, p in ('fajr', 'isha')) for p in (*PRAYERS, 'sunrise')}; h = {p: None if v is None else (math.ceil(((v+off) % 24)*60-1e-6) if p == 'maghrib' else round(((v+off) % 24)*60)) % 1440 for p, v in h.items()}      # Maghrib is never early, as on the mat
+        n = c.hour*60+c.minute; is_ = None
         for p, e in (('fajr', 'sunrise'), ('dhuhr', 'asr'), ('asr', 'maghrib'), ('maghrib', 'isha'), ('isha', 'fajr')):
             a, b = h[p], h[e]
             if a is not None and b is not None and (a <= n < b if a < b else n >= a or n < b): is_ = p

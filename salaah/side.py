@@ -76,6 +76,65 @@ class Strip(QtWidgets.QWidget):
             self.tapped.emit()
 
 
+class Ask(QtWidgets.QWidget):
+    """A question across the top of the 7", with two answers: "Has Ramadan begun?" (3.47)."""
+
+    SHARE = 0.17                   # of the height of the 7"
+    answered = Signal(bool)
+
+    def __init__(self, window):
+        super().__init__()
+        self.win, self.words, self.free, self.boxes = window, ("", "", ""), True, ()
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(160)
+        self.hide()
+
+    def put(self, question: str, yes: str, no: str) -> None:
+        if (question, yes, no) != self.words:
+            self.words = question, yes, no
+            self.refresh()
+
+    def refresh(self, free: bool | None = None) -> None:
+        self.free = self.free if free is None else free
+        self.setVisible(bool(self.words[0]) and self.free)
+        self.update()
+
+    def line(self, painter, box, words, size, colour) -> None:
+        font = QtGui.QFont(Fonts.for_panel(words))
+        font.setBold(True)
+        while size > 12:
+            font.setPixelSize(int(size))
+            if QtGui.QFontMetricsF(font).horizontalAdvance(words) <= box.width():
+                break
+            size -= 1
+        painter.setFont(font)
+        painter.setPen(QtGui.QColor(colour))
+        painter.drawText(box, int(Qt.AlignmentFlag.AlignCenter), words)      # "؟" is a letter of its own direction
+
+    def paintEvent(self, _):
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        ink, paper = QtGui.QColor(palette().ink), QtGui.QColor(palette().paper)
+        painter.fillRect(self.rect(), ink)
+        w, h = float(self.width()), float(self.height())
+        self.line(painter, QtCore.QRectF(w * .04, h * .05, w * .92, h * .36), self.words[0], h * .21, paper)
+        wide = w * .45
+        first, second = QtCore.QRectF(w * .035, h * .45, wide, h * .45), QtCore.QRectF(w * .515, h * .45, wide, h * .45)
+        self.boxes = (second, first) if self.win.settings.lang in ("ar", "ur") else (first, second)
+        for n, box in enumerate(self.boxes):
+            painter.setPen(QtGui.QPen(paper, 3))
+            painter.setBrush(paper if n == 0 else Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(box, 14, 14)
+            self.line(painter, box.adjusted(8, 0, -8, 0), self.words[1 + n], h * .185, ink if n == 0 else paper)
+        painter.end()
+
+    def mouseReleaseEvent(self, event):
+        for n, box in enumerate(self.boxes):
+            if box.contains(event.position()):
+                self.answered.emit(n == 0)
+                return
+
+
 class SideWindow(QtWidgets.QWidget):
     """The 7" screen's own window. The main window owns it and says what to show."""
 
@@ -98,6 +157,13 @@ class SideWindow(QtWidgets.QWidget):
         self.strip = Strip(window)
         self.strip.tapped.connect(window.open_the_pin)
         lay.addWidget(self.strip)
+        #: Ramadan and Eid (3.47): is it time, and are the prayer times right?
+        self.check = Strip(window)
+        self.check.tapped.connect(window.open_the_times)
+        lay.addWidget(self.check)
+        self.ask = Ask(window)
+        self.ask.answered.connect(window.answer_the_question)
+        lay.addWidget(self.ask)
         lay.addWidget(self.stack, 1)
 
         # The compass. It keeps watching after it is lined up, as the mat can be moved.
@@ -126,7 +192,8 @@ class SideWindow(QtWidgets.QWidget):
         column.addWidget(self.posture, 1)
         self.stack.addWidget(self.prayer)
 
-        self.stack.currentChanged.connect(lambda _n: self.strip.refresh(self.between_prayers))
+        self.stack.currentChanged.connect(
+            lambda _n: [each.refresh(self.between_prayers) for each in (self.strip, self.check, self.ask)])
         self.dim = QtWidgets.QWidget(self)
         self.dim.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.dim.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -273,7 +340,8 @@ class SideWindow(QtWidgets.QWidget):
         super().paintEvent(event)
 
     def resizeEvent(self, _):
-        self.strip.setFixedHeight(max(40, round(self.height() * Strip.SHARE)))
+        for each in (self.strip, self.check, self.ask):
+            each.setFixedHeight(max(40, round(self.height() * each.SHARE)))
         self.dim.setGeometry(self.rect())
         # AND MEASURE THE PANEL AGAIN. fill_screen shows this window at 640x480 and then asks
         # the desktop to make it full screen; on Wayland the compositor grants that when it is

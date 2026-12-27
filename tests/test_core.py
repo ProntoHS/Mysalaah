@@ -7008,7 +7008,7 @@ class HighLatitudeTest(unittest.TestCase):
         from datetime import date
         from salaah.prayer_times import times_for, HIGH_LATITUDE
         midsummer = date(2026, 6, 21)
-        self.assertEqual(("none", "nearest_day"), HIGH_LATITUDE)
+        self.assertEqual(("none", "nearest_day", "middle", "seventh", "angle"), HIGH_LATITUDE)      # 3.47
         self.assertIsNone(times_for(midsummer, self.BURY, high_latitude="none")["fajr"])
         self.assertIsNotNone(times_for(midsummer, self.BURY, high_latitude="nearest_day")["fajr"])
 

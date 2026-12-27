@@ -100,6 +100,14 @@ def said(table: dict, lang: str) -> str:
     return table.get(lang) or table.get("en", "")
 
 
+def topic_title(assets: Path, name: str, lang: str) -> str:
+    """What a topic is called, from its own file; "" if it is not on the mat."""
+    try:
+        return said(json.loads((assets / "content" / "topics" / f"{name}.json").read_text(encoding="utf-8"))["title"], lang)
+    except (OSError, ValueError, KeyError, AttributeError):
+        return ""
+
+
 def banner_title(assets: Path, name: str, lang: str, fallback: str = "") -> str:
     """The title for a Knowledge page that has no file of its own (Wu'du), from
     assets/content/topics/banner-titles.json: English for a language with none -- the Arabic

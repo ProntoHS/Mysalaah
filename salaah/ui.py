@@ -5,9 +5,10 @@ import json
 import unicodedata
 import math
 import sys
+import threading
 import time
 from collections import OrderedDict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import __version__
@@ -24,6 +25,10 @@ from .pager import Arrow
 from .rooms import DIVISIONS, Rooms
 from .salaah_doors import Arches
 from .prayer_times import Place, current_prayer, day_fraction, next_prayer, times_for
+from .hijri import RAMADAN
+from .homeday import TOPIC, HomeDay, load_words as day_words, say_date
+from .special import Special
+from .timetable import Mawaqit, Timetable, look_for_a_sheet
 from .pages import TextPage, build_pages
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .render import (FONTS, MAX_ARABIC_PX, MIN_ARABIC_PX, Fonts, PixmapCache, PostureView,
@@ -40,7 +45,7 @@ from .duamenu import DuaMenu, SAYINGS, SAYINGS_ACROSS, CHILDREN_PAGE_2
 from .light_letters import Screen as LightLettersScreen
 from .star_rally import Screen as StarRallyScreen
 from .touchscroll import DRAG, TouchScrolling
-from .topics import ORDER, PROPHETS, TOPICS, KalimaPicture, TopicScreen, banner_title
+from .topics import ORDER, PROPHETS, TOPICS, KalimaPicture, TopicScreen, banner_title, topic_title
 from .radio import RadioScreen, Stations
 from .duaboard import DuaBoard
 from .recite import Store, WordTimes
@@ -670,6 +675,9 @@ STRIP_WORDS = 30
 #: three pixels off each of the page's pills is the last of the room About needed in Chinese
 #: -- see the note where the Sources heading used to be built.
 SET_PILL_PAD = 11
+#: The same, for the rows of what the mat is attached to: there are five since 3.47, and in Chinese the page
+#: would scroll. Five pixels a side, half the gaps between them, and half the gap above.
+SET_FIVE_PAD = 6
 #: The version's gap from the bottom of the Settings page, at 1080p. 2.74.
 VERSION_FOOT = 14
 #: The ring outline on the answer the ring has moved to in a Notice -- gold, because it has to
@@ -1374,6 +1382,10 @@ class BigButton(QtWidgets.QPushButton):
         lay.addStretch(1)
 
 
+#: Not one of the five: it has no arch and no call, and is offered on the home page in Ramadan (3.47).
+TARAWEEH = "taraweeh"
+
+
 class FrontDoor(QtWidgets.QWidget):
     """The screen the mat opens on: one moving picture, and touching it goes in.
 
@@ -1403,6 +1415,7 @@ class FrontDoor(QtWidgets.QWidget):
     """
 
     chosen = Signal(str)
+    pressed = Signal(str)     # a button on a special day's page: "dua", "taraweeh", "topic:eidfitr"
 
     THANKS_HEIGHT = 0.020     # of the screen's height. 21px on a 1080 screen, 24 on the mat's
                               # 1200: there to be read in a photograph and when somebody looks
@@ -1426,6 +1439,9 @@ class FrontDoor(QtWidgets.QWidget):
         # else in the middle of a screen that means "go in", on the screen that gets touched
         # without being looked at to wake the mat. The full list is a tap away in Settings.
         self.thanks = ""
+        #: Ramadan and the Eids (3.47), when they have a page; and the Islamic date, every day.
+        self.day = None
+        self.date_said = ""
         self.sheet = QtGui.QPixmap(str(picture)) if picture.is_file() else QtGui.QPixmap()
         self.reel = film
         self.film: QtGui.QMovie | None = None
@@ -1533,6 +1549,20 @@ class FrontDoor(QtWidgets.QWidget):
         self.update()
 
     def turned(self, _frame: int) -> None:
+        if self.special:                     # only the mark moves: the page behind it does not
+            field, card = self.field(), self.day.card.toAlignedRect()
+            self.update(card.translated(field.topLeft()).adjusted(-2, -2, 2, 2))
+            return
+        self.update()
+
+    @property
+    def special(self) -> bool:
+        """Whether today's page is up in place of the mark. Only with the coloured artwork."""
+        return self.day is not None and theme.palette().colour and self.day.on
+
+    def tell(self, date_said: str) -> None:
+        """The Islamic date, under the banner. The day's own page has it already."""
+        self.date_said = date_said
         self.update()
 
     def now(self) -> QtGui.QPixmap:
@@ -1548,6 +1578,12 @@ class FrontDoor(QtWidgets.QWidget):
         if shown.isNull():
             return
         p = QtGui.QPainter(self)
+        if self.special:
+            parchment.fill(p, self.rect(), theme.palette().paper)       # behind the banner
+            self.day.thanks = self.thanks
+            self.day.paint(p, self.field(), self.devicePixelRatioF())
+            self.day.paint_mark(p, self.field(), shown)
+            return
         # The field first, in the colour it was drawn on, so a screen that is not the film's
         # shape has no bar down the side of it -- and so the inversion below takes the whole
         # screen rather than leaving a white edge round a black picture.
@@ -1571,6 +1607,20 @@ class FrontDoor(QtWidgets.QWidget):
         if theme.palette().dark and not keeps:
             turn_inside_out(p, self.rect())
         self.draw_thanks(p)
+        self.draw_the_date(p)
+
+    def draw_the_date(self, p: QtGui.QPainter) -> None:
+        """After the inversion, for the reason draw_thanks gives."""
+        if not self.date_said or not theme.palette().colour:      # the old line drawings are left as they were
+            return
+        field = self.field()
+        font = QtGui.QFont(Fonts.for_panel(self.date_said))
+        font.setBold(True)
+        font.setPixelSize(max(14, int(self.height() * 0.031)))
+        p.setFont(font)
+        p.setPen(QtGui.QColor(theme.palette().ink))
+        box = QtCore.QRect(0, field.top() + int(field.height() * 0.03), self.width(), int(self.height() * 0.06))
+        p.drawText(box, int(Qt.AlignmentFlag.AlignCenter), self.date_said)
 
     def say_thanks(self, said: str) -> None:
         """The acknowledgement to carry. Empty for none, and then nothing is drawn."""
@@ -1622,6 +1672,11 @@ class FrontDoor(QtWidgets.QWidget):
     def mousePressEvent(self, ev):
         if ev.position().y() < self.strip_height():
             return      # the banner's, not the front door's
+        if self.special:
+            what = self.day.touched(ev.position() - QtCore.QPointF(self.field().topLeft()))
+            if what:
+                self.pressed.emit(what)
+                return
         self.chosen.emit("enter")
 
 
@@ -1972,6 +2027,8 @@ class MainWindow(QtWidgets.QWidget):
         self.english = packs["en"]
         self.settings = settings
         self.pin_clock = pins.Clock(settings)       # a forgotten grown-ups' PIN goes a day later
+        self.special = Special(settings, self.prayer_times)      # Ramadan and the Eids (3.47)
+        self.timetable = Timetable.kept()                        # the mosque's own, if the mat has it
         self.save_settings = save_settings
         self.s = scale
         #: The 7in panel's own scale, set once its window exists. 1.0 until then, so anything
@@ -2998,10 +3055,13 @@ class MainWindow(QtWidgets.QWidget):
             self.stack.removeWidget(w)
             w.deleteLater()
         self.about_page = None          # it was in the stack, so it has just gone too
+        self.times_page = None
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.pack.rtl else Qt.LayoutDirection.LeftToRight)
         self.setStyleSheet(self.stylesheet())
+        self.day_words = day_words(self.assets, self.settings.lang)
         self.home = self.build_home()
         self.welcome = self.build_welcome()
+        self.look_at_the_day()
         self.pick = QtWidgets.QWidget()
         self.player = self.build_player()
         self.settings_screen = self.build_settings()
@@ -3275,6 +3335,8 @@ class MainWindow(QtWidgets.QWidget):
                                                                     padding-right:{px(6)}px; }}
             /* The juz button shares a line with a switch, so it is no taller than the switch
                (3.38): a full pill there made the Chinese page scroll. */
+            QWidget#settingsRoot QPushButton#pill[five="true"] {{ padding-top:{px(SET_FIVE_PAD)}px;
+                padding-bottom:{px(SET_FIVE_PAD)}px; }}
             QWidget#settingsRoot QPushButton#pill[slim="true"] {{ padding-top:0px;
                                                                   padding-bottom:0px; }}
             /* Square, and no side padding: the width is set in make_banner to match its own
@@ -3730,6 +3792,11 @@ class MainWindow(QtWidgets.QWidget):
         # line cannot say one thing while the mat holds another. See salaah/sources.py.
         from . import sources
         screen.say_thanks(sources.short(self.quran))
+        screen.day = HomeDay(self.assets)
+        lang = self.settings.lang
+        screen.day.speak(lang, {name: topic_title(self.assets, name, lang) for name in set(TOPIC.values())
+                                 if topic_title(self.assets, name, lang)})
+        screen.pressed.connect(self.pressed_on_the_day)
         # There is no mosque on the front door any more, so nothing here to keep a sky or a
         # clock for. The two places that look for one take None for an answer.
         self.welcome_mosque = None
@@ -5459,6 +5526,10 @@ class MainWindow(QtWidgets.QWidget):
         self.rooms.azaan(False)
         self.let_go_of_the_box()
         self.stir()
+        # At Maghrib in Ramadan, the du'a for breaking the fast follows the call.
+        here = self.special.now(datetime.now())
+        if here is not None and here.count == "breaking" and self.stack.currentWidget() is self.welcome:
+            self.open_the_iftar_dua()
 
     def stir(self) -> None:
         """Something happened. Start the going-to-sleep clock again from the top.
@@ -5603,15 +5674,174 @@ class MainWindow(QtWidgets.QWidget):
     def prayer_times(self, when: datetime | None = None) -> dict:
         """Worked out on the device, so it needs no internet. Cached for the day."""
         when = when or datetime.now()
-        key = (when.date(), self.settings.latitude, self.settings.longitude, self.school.id)
+        s, table = self.settings, self.timetable if self.settings.mosque_times else None
+        # What the answer depends on, besides the day. More than one day is kept (3.47): the home page
+        # asks for tomorrow's Fajr every ten seconds in Ramadan.
+        key = (s.latitude, s.longitude, self.school.id, s.asr, s.high_latitude, s.times_method, repr(s.times_moved),
+               s.hijri_shift, repr(s.hijri_seen), repr(s.hijri_later), id(table))
         if getattr(self, "_times_key", None) != key:
-            self._times_key = key
-            self._times = times_for(when.date(), self.place, self.school.id,
-                                    high_latitude=self.settings.high_latitude)
-        return self._times
+            self._times_key, self._times = key, {}
+        day = when.date()
+        if day not in self._times:
+            if len(self._times) > 40:
+                self._times.clear()
+            self._times[day] = (table.for_day(day) if table is not None else None) or self.sums_for(day)
+        return self._times[day]
+
+    def sums_for(self, day, method: str = "") -> dict:
+        """The times worked out from the sun: the family's way, or [method] just as it is published."""
+        s = self.settings
+        hijri = self.special.calendar.on(day)
+        return times_for(day, self.place, s.asr or self.school.id, high_latitude=s.high_latitude,
+                         method=method or s.times_method, changes=None if method else s.times_moved,
+                         ramadan=hijri is not None and hijri[1] == RAMADAN)
+
+    # -- Ramadan, the Eids and the Islamic date (3.47): special.py, homeday.py --
+    def look_at_the_day(self, now: datetime | None = None) -> None:
+        """What the home page and the 7" have to say about today. With the clock, every ten seconds."""
+        now = now or datetime.now()
+        if getattr(self, "looked_on", None) != now.date():
+            self.looked_on = now.date()
+            self.look_for_a_timetable()
+        self.take_the_new_timetable()
+        here = self.special.now(now)
+        door = getattr(self, "welcome", None)
+        if door is not None and not sip_deleted(door) and door.day is not None:
+            night = bool(theme.palette().dark)
+            if door.day.set(here, now, self.prayer_times(now), night, self.settings.latitude < 0):
+                door.update()
+            said = say_date(self.day_words, here.hijri) if here is not None else ""
+            if said != door.date_said:
+                door.tell(said)
+        if self.side is None or sip_deleted(self.side):
+            return
+        asked = self.special.question(now)
+        self.side.ask.put(self.day_words["q_" + asked[0]] if asked else "", self.day_words["yes"], self.day_words["not_yet"])
+        self.side.check.say(*((self.day_words["check"], self.day_words["check_touch"]) if self.times_want_checking(now)
+                              else ("", "")))
+
+    def times_want_checking(self, now: datetime) -> bool:
+        """From four days before Ramadan until a grown-up has said that the times are right.
+
+        People stop eating by Fajr and break their fast by Maghrib. Whoever set the mat up may have done it in summer."""
+        if not self.settings.special_days:
+            return False
+        for ahead in range(0, 5):
+            day = now.date() + timedelta(days=ahead)
+            hijri = self.special.calendar.on(day)
+            if hijri is not None and hijri[1] == RAMADAN and hijri[2] <= 3:
+                return self.settings.times_checked < (now.date() - timedelta(days=14)).isoformat()
+        return False
+
+    def answer_the_question(self, yes: bool) -> None:
+        """"Has Ramadan begun?" A child cannot make it Eid: the PIN is asked for, where there is one."""
+        if self.asleep or self.playing or self.ask_a_grown_up(lambda: self.answer_the_question(yes)):
+            return
+        self.stir()
+        if self.special.answer(datetime.now(), yes):
+            self.persist()
+        self.tick()
+
+    def pressed_on_the_day(self, what: str) -> None:
+        """A button on a special day's home page."""
+        self.stir()
+        if what == "dua":
+            self.open_the_iftar_dua()
+        elif what == "taraweeh":
+            self.start_taraweeh()
+        elif what.startswith("topic:"):
+            self.open_topic(what[6:])
+
+    def open_the_iftar_dua(self) -> bool:
+        """The du'a for breaking the fast, open on the big screen. It is not said until it is asked to be."""
+        if not self.rooms.enter_the_house():
+            return False
+        self.rooms.house.open("breaking_the_fast")
+        return True
+
+    def start_taraweeh(self) -> None:
+        """Two rakats, as often as wanted: the mat does not say how many Taraweeh is, and does not count them."""
+        self.start(TARAWEEH, UnitEntry("sunnah", "two_rakat"))
+
+    def prayer_name(self, prayer: str) -> str:
+        return self.day_words["taraweeh"] if prayer == TARAWEEH else self.t(f"prayer.{prayer}")
+
+    def open_the_times(self) -> None:
+        """Settings' "Prayer times", and the 7"'s reminder before Ramadan."""
+        if self.playing or self.asleep or self.ask_a_grown_up(self.open_the_times):
+            return
+        self.stir()
+        page = getattr(self, "times_page", None)
+        if page is None or sip_deleted(page):
+            from .timesscreen import TimesScreen
+            screen = TimesScreen(self)
+            screen.leave.clicked.connect(self.open_settings)
+            screen.changed.connect(self.the_times_changed)
+            self.times_screen = screen
+            page = QtWidgets.QWidget()
+            lay = QtWidgets.QVBoxLayout(page)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lay.setSpacing(0)
+            lay.addWidget(self.make_banner(gear=False, home=True))
+            lay.addWidget(screen, 1)
+            self.times_page = page
+            self.stack.addWidget(page)
+        self.times_screen.redraw()
+        self.stack.setCurrentWidget(page)
+        for button in (self.times_screen.right, self.times_screen.leave):
+            self.match_the_update_button(button)
+
+    def the_times_changed(self) -> None:
+        self.persist()
+        self.say_whose_times()
+        self.tick()
+
+    def say_whose_times(self) -> None:
+        """Beside the button in Settings: the mosque, or the way they are worked out."""
+        label = getattr(self, "whose_times_label", None)
+        if label is None or sip_deleted(label):
+            return
+        s = self.settings
+        if self.timetable is not None and s.mosque_times and self.timetable.for_day(datetime.now().date()):
+            label.setText(self.timetable.name or self.day_words["mosque"])
+        else:
+            name = self.day_words["way_" + s.times_method] if "way_" + s.times_method in self.day_words else ""
+            label.setText(name + (" ±" if s.times_moved else ""))
+
+    def look_for_a_timetable(self) -> None:
+        """A file somebody has put on the mat; and MAWAQIT's new year, if their permission is here."""
+        found = look_for_a_sheet(self.place)
+        if found is not None:
+            self.timetable, self.settings.mosque_times = found, True
+            self.persist()
+            self.say_whose_times()
+        table, soon = self.timetable, date.today() + timedelta(days=7)
+        if table is None or table.source != "mawaqit" or table.until >= soon.isoformat():
+            return
+        source, place = Mawaqit.load(), self.place
+        if source is None:
+            return
+
+        def ask() -> None:                       # off this thread, and taken by the clock when it comes
+            try:
+                self.new_timetable = source.year(table.uuid, table.name, place, soon.year)
+            except Exception:                    # noqa: BLE001 - no internet: tomorrow, then
+                pass
+        threading.Thread(target=ask, daemon=True).start()
+
+    new_timetable = None
+
+    def take_the_new_timetable(self) -> None:
+        new, self.new_timetable = self.new_timetable, None
+        if new is not None and new.days:
+            if self.timetable is not None:
+                new.days = {**{d: t for d, t in self.timetable.days.items() if d >= date.today().isoformat()}, **new.days}
+            new.keep()
+            self.timetable = new
 
     def tick(self) -> None:
         self.apply_theme()
+        self.look_at_the_day()
         # A 3D mosque whose graphics are lost keeps its last picture, and the banner its clock.
         if not hasattr(self, "mosque") or not (self.mosque.ready
                                                or isinstance(self.mosque, Arches)):
@@ -6445,7 +6675,7 @@ class MainWindow(QtWidgets.QWidget):
         self.kind = entry.kind
         if self.counts_dhikr:
             self.slide.tasbih.show_dhikr(self.content.dhikr)   # back to 33, 33, 33
-        self.title = f"{self.t(f'prayer.{prayer}')}, {self.content.unit_label(entry, self.pack, self.english)}"
+        self.title = f"{self.prayer_name(prayer)}, {self.content.unit_label(entry, self.pack, self.english)}"
         self.title_label.setText(self.title)
         # Greyed out where there is nothing to hide: Arabic only, or a language the mat has no
         # translation file for. A switch that does nothing is worse than no switch, and this
@@ -6462,10 +6692,11 @@ class MainWindow(QtWidgets.QWidget):
         translation = self.translation
         if translation is not None and translation.intention:
             # The intention is said in the language chosen for the translation.
-            intention = translation.intend(unit_rakats, entry.kind, prayer)
+            intention = translation.intend(unit_rakats, entry.kind,
+                                           prayer if prayer in translation.prayers else self.prayer_name(prayer))
         else:
             intention = self.t("intention", n=unit_rakats, kind=self.t(f"kind.{entry.kind}"),
-                               prayer=self.t(f"prayer.{prayer}"))
+                               prayer=self.prayer_name(prayer))
         steps = list(session.pages)
         if self.counts_dhikr:
             # After the salam of a fardh prayer, before the beads: astaghfirullah three times,
@@ -6489,7 +6720,10 @@ class MainWindow(QtWidgets.QWidget):
         self.text_pages = []
         self.last_click = None
         self.slide.ask.hide()
-        if self.prayer:
+        if self.prayer == TARAWEEH:            # it has no arches: home, where the next two are offered
+            self.prayer = ""
+            self.go_home()
+        elif self.prayer:
             self.open_prayer(self.prayer)
         else:
             self.go_home()
@@ -8430,11 +8664,12 @@ class MainWindow(QtWidgets.QWidget):
         # is a heading with its control under it; this one has no heading, so without a gap of
         # its own the first row reads as though it belonged to the setting above it -- which on
         # the first render was "Mouse pointer", with a green circle apparently answering it.
-        right.addSpacing(self.px(12))
+        one = self.side is None            # its juz button has a line of this column, and Spanish has no room left
+        right.addSpacing(0 if one else self.px(6))
         self.attached = QtWidgets.QGridLayout()
         self.attached.setContentsMargins(0, 0, 0, 0)
         self.attached.setHorizontalSpacing(self.px(14))
-        self.attached.setVerticalSpacing(self.px(6))
+        self.attached.setVerticalSpacing(0 if one else self.px(3))
         # The value column takes the slack, so the labels stay in a column of their own width
         # instead of being pushed about by however long a network name happens to be.
         self.attached.setColumnStretch(2, 1)
@@ -8523,6 +8758,25 @@ class MainWindow(QtWidgets.QWidget):
         self.attached.setRowMinimumHeight(3, self.place_button.sizeHint().height())
         self.show_whether_the_place_is_known()
 
+        # PRAYER TIMES, under where the mat is (3.47): between them they say when to pray.
+        self.times_dot = Dot(self.px(SET_DOT))
+        self.times_dot.set_color(MINT)
+        self.times_button = no_focus(QtWidgets.QPushButton(self.day_words["title"]))
+        self.times_button.setObjectName("pill")
+        self.times_button.clicked.connect(self.open_the_times)
+        self.whose_times_label = QtWidgets.QLabel("")
+        self.whose_times_label.setObjectName("settingValue")
+        self.wrappable(self.whose_times_label)
+        self.attached.addWidget(self.times_dot, 4, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.attached.addWidget(self.times_button, 4, 1, Qt.AlignmentFlag.AlignVCenter)
+        self.attached.addWidget(self.whose_times_label, 4, 2, Qt.AlignmentFlag.AlignVCenter)
+        self.attached.setRowMinimumHeight(4, self.times_button.sizeHint().height())
+        self.say_whose_times()
+
+        for row, each in enumerate((self.ring_button, self.bt_button, self.wifi_button, self.place_button,
+                                    self.times_button)):
+            each.setProperty("five", True)
+            self.attached.setRowMinimumHeight(row, each.sizeHint().height())
         right.addLayout(self.attached)
         right.addStretch(1)
 

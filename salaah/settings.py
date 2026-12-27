@@ -127,6 +127,18 @@ class Settings:
     # the times from the closest date that did have them. "none" leaves them blank, which is
     # what the mat did before. Which convention is right is a question for a teacher.
     high_latitude: str = "nearest_day"
+    #: 3.47. Whose way of finding Fajr and Isha (prayer_times.METHODS); "" for Asr follows the school.
+    times_method: str = "mwl"
+    asr: str = ""
+    #: Minutes a prayer is moved, and from which day: {"fajr": [["2027-02-08", 12]]}. See prayer_times.moved.
+    times_moved: dict = field(default_factory=dict)
+    times_checked: str = ""         # the day a grown-up last said the times are right, "2027-02-06"
+    mosque_times: bool = True       # use the mosque's own timetable, where the mat has one (timetable.py)
+    #: The Islamic date (hijri.py): moved by a day or two; the months told of, and the ones put off.
+    hijri_shift: int = 0
+    hijri_seen: dict = field(default_factory=dict)
+    hijri_later: dict = field(default_factory=dict)
+    special_days: bool = True       # Ramadan and Eid on the home page (special.py)
     qibla_start: bool = True        # show the Qibla compass when the app starts
     qibla_heading: float | None = None   # which way the display faced when last lined up
     compass_declination: float = 0.0     # magnetic to true north, east positive (UK: under 1)

@@ -15833,7 +15833,7 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         self.assertTrue(all(want), f"nothing was drawn where the circle should be: {want}")
 
         dots = [d for d in body.findChildren(Dot) if d.isVisible()]
-        self.assertEqual(4, len(dots), f"expected four status dots, found {len(dots)}")
+        self.assertEqual(5, len(dots), f"expected five status dots, found {len(dots)}")      # Prayer times, 3.47
         for n, dot in enumerate(dots):
             with self.subTest(n):
                 self.assertEqual(want, ink(dot, dot.width()),
