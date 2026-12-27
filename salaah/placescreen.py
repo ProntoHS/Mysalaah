@@ -156,11 +156,9 @@ class PlaceScreen(QtWidgets.QWidget):
         # takes what is left (it has the stretch), so it gives up exactly the height the two
         # taller buttons need and nothing more. See MainWindow.open_place for the sizing.
         feet = QtWidgets.QHBoxLayout()
-        # 48 ON THE LEFT, exactly as the Bluetooth and Wi-Fi feet have it: Set Location stands where
-        # Search again stands, and in Urdu and Arabic, where Back swaps over to the leading edge,
-        # it lands inside the same 48 that Settings gives its Update button. Nothing on the right
-        # and nothing underneath: Back is the Update button's place.
-        feet.setContentsMargins((window.px(48) if window.pack.rtl else 0), window.px(14), 0, 0)
+        # NO MARGIN AT EITHER SIDE since 3.48: Back stands where Update stands, in the corner of the screen,
+        # whichever side the language puts it on, and the other button in the other corner.
+        feet.setContentsMargins(0, window.px(14), 0, 0)
         self.save = QtWidgets.QPushButton(two_lines(window.t("place.save").upper()))
         self.save.setObjectName("wayOutPrimary")
         self.save.setFocusPolicy(Qt.FocusPolicy.NoFocus)

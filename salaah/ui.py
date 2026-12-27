@@ -750,6 +750,8 @@ NIGHT_TEXT = "#E6E7E3"
 # Settings screen, the update messages -- fall back to English through the pack fallback that
 # has always been there, so nothing goes blank.
 ARABIC_ONLY = "ar"
+#: What WirePlumber calls the mat's own sound output.
+BUILT_IN_SINK = "Built-in Audio"
 
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
@@ -2208,6 +2210,7 @@ class MainWindow(QtWidgets.QWidget):
         self.idle.timeout.connect(self.maybe_sleep)
         self.stir()
         self.watch_the_ring()
+        self.watch_for_a_newer_version()
 
     def content_box(self) -> QtCore.QRect:
         """The area the app draws in: the largest box of the right shape that fits.
@@ -2764,6 +2767,7 @@ class MainWindow(QtWidgets.QWidget):
         if box is not None and not sip_deleted(box) and box is self.notice:
             box.slept = False                       # the power button got there first
             box.reject()
+        self.put_the_newer_version_away(self.UPDATE_BUSY_RETRY)
         self.asleep = True
         self.end_any_challenge("sleep")
         # THE LIGHT GOES OUT FIRST, before anything is darkened or powered down. Harry's brief
@@ -2886,7 +2890,7 @@ class MainWindow(QtWidgets.QWidget):
                 self.backlight.settle(5.0)   # a monitor left at zero is the next person's mat
             self.asleep = False
             self.blanked = ()
-        for timer in ("muezzin", "call_watch", "idle", "ring_timer", "pin_watch"):
+        for timer in ("muezzin", "call_watch", "idle", "ring_timer", "pin_watch", "newer_timer", "newer_listen"):
             if hasattr(self, timer):
                 getattr(self, timer).stop()
         # And the recitation's own clock. It ticks twenty times a second and repaints the page
@@ -5294,6 +5298,7 @@ class MainWindow(QtWidgets.QWidget):
         self.stack.setCurrentWidget(self.corner_page)
         if verse > 1:
             self.reader.show_verse(verse - 1)
+        self.reader.pick_up(verse)
         self.rooms.sync()
 
     @property
@@ -5463,6 +5468,7 @@ class MainWindow(QtWidgets.QWidget):
             radio.stop()
         # A match with another mat ends, and the friend is told why (3.25).
         self.end_any_challenge("pray")
+        self.put_the_newer_version_away(self.UPDATE_BUSY_RETRY)
         self.effects.stop()          # nothing of a game sounds over the call (3.27)
         self.go_home()
         # Fajr has its own recording, because the call at dawn says something the others do
@@ -7254,6 +7260,16 @@ class MainWindow(QtWidgets.QWidget):
             elif action == NEXT:
                 box.commit()
             return
+        # AND THE NEW-VERSION BOX (3.48), the same way, so that a press never goes through it to
+        # the screen behind. Dismiss comes first round, never Yes.
+        newer = self.newer_box
+        if newer is not None and newer is self.notice and not sip_deleted(newer) and newer.isVisible():
+            self.volume_sequence.reset()
+            if action in (LOUDER, QUIETER):
+                newer.pick(1 if action == LOUDER else -1)
+            elif action == NEXT:
+                newer.commit()
+            return
         # BEFORE EVERY SCREEN, because a volume button that works on some screens and not
         # others is a broken volume button. The ring's top and bottom are volume wherever you
         # are; only its middle is the press the screens below read.
@@ -7359,9 +7375,15 @@ class MainWindow(QtWidgets.QWidget):
             # itself: the listener is not hurried on to the next saying (3.38).
             reader = getattr(self, "reader", None)
             if action == NEXT and reader is not None and self.showing(reader) and reader.resting > 0:
-                reader.rest_held = not reader.rest_held
+                reader.toggle_reciting()
                 return
             held = self.sound_to_hold()
+            # The Qur'an page's own button and the ring do the same thing, and the mark on the button
+            # follows whichever was pressed (3.48).
+            if (held is not None and action == NEXT and reader is not None and self.showing(reader)
+                    and reader.reciting):
+                reader.toggle_reciting()
+                return
             if held is not None:
                 held.carry_on() if held.held else held.hold()
                 return
@@ -7504,6 +7526,122 @@ class MainWindow(QtWidgets.QWidget):
         giving_up.setSingleShot(True)
         giving_up.timeout.connect(lambda: later() if asked is self.notice else None)
         giving_up.start(self.RING_ASK_FOR)
+
+    # A newer version (3.48)
+
+    #: Milliseconds: the first look, the daily one, after no internet or no answer, and while busy.
+    UPDATE_LOOK_AFTER = 60_000
+    UPDATE_LOOK_AGAIN = 24 * 60 * 60 * 1000
+    UPDATE_TRY_AGAIN = 60 * 60 * 1000
+    UPDATE_BUSY_RETRY = 30_000
+    UPDATE_ASK_FOR = 30_000
+
+    def watch_for_a_newer_version(self) -> None:
+        """Harry, 27 December 2026: a box like the ring's when a new version is out, Yes or Dismiss.
+
+        The asking is done on a plain thread that cannot hold up the screen or the closing of the
+        app, and a timer looks for its answer."""
+        self.newer_release = None            # found, and not yet put to anybody
+        self.newer_box = None
+        self.newer_answer: list = []
+        self.newer_timer = QtCore.QTimer(self)
+        self.newer_timer.setSingleShot(True)
+        self.newer_timer.timeout.connect(self.time_to_look_for_a_newer_version)
+        self.newer_listen = QtCore.QTimer(self)
+        self.newer_listen.setInterval(500)
+        self.newer_listen.timeout.connect(self.hear_about_a_newer_version)
+        self.newer_timer.start(self.UPDATE_LOOK_AFTER)
+
+    def time_to_look_for_a_newer_version(self) -> None:
+        if self.newer_release is not None:
+            return self.offer_the_newer_version()
+        self.look_for_a_newer_version()
+
+    def look_for_a_newer_version(self) -> None:
+        from . import update as updater
+        if self.newer_listen.isActive():
+            return
+        answer, url, check = self.newer_answer, self.update_url(), updater.check
+        answer.clear()
+
+        def ask() -> None:
+            try:
+                answer.append(check(url))
+            except Exception as why:             # noqa: BLE001 - no internet is not news
+                answer.append(why)
+        threading.Thread(target=ask, daemon=True).start()
+        self.newer_listen.start()
+
+    def hear_about_a_newer_version(self) -> None:
+        if self.newer_answer:
+            self.newer_listen.stop()
+            self.update_answered(self.newer_answer.pop())
+
+    def update_answered(self, answer) -> None:
+        from . import update as updater
+        if isinstance(answer, Exception):
+            return self.newer_timer.start(self.UPDATE_TRY_AGAIN)
+        if not updater.newer(answer.version, __version__) or answer.version == self.settings.update_skipped:
+            self.newer_release = None
+            return self.newer_timer.start(self.UPDATE_LOOK_AGAIN)
+        self.newer_release = answer
+        self.offer_the_newer_version()
+
+    def free_to_be_asked(self) -> bool:
+        """Only at the front door or the five arches, with nothing sounding and no other box:
+        never over a prayer, the call, a game, sleep or anything somebody has opened."""
+        other = getattr(self, "online_box", None)
+        return not (self.asleep or self.updating or self.calling or self.notice is not None
+                    or not self.at_rest() or self.something_is_sounding()
+                    or (other is not None and not sip_deleted(other) and other.isVisible()))
+
+    def offer_the_newer_version(self) -> None:
+        release = self.newer_release
+        if release is None:
+            return
+        if not self.free_to_be_asked():
+            return self.newer_timer.start(self.UPDATE_BUSY_RETRY)
+        self.say("", times=1.5)
+        asked = self.newer_box = self.notice
+        said = (self.t("update.offer", number=release.version, size=round(release.bytes / 1_000_000))
+                if release.bytes else self.t("update.found", number=release.version))
+
+        def dismiss() -> None:
+            self.newer_release = None
+            self.settings.update_skipped = release.version
+            self.persist()
+            self.newer_timer.start(self.UPDATE_LOOK_AGAIN)
+            asked.reject()
+
+        def yes() -> None:
+            self.newer_release = None
+            self.newer_timer.start(self.UPDATE_LOOK_AGAIN)
+            asked.reject()
+            # After the box has finished closing: see offer().
+            QtCore.QTimer.singleShot(0, lambda: self.install_the_newer_version(release))
+
+        asked.choose(said, ((self.t("update.dismiss").upper(), dismiss, True),
+                            (self.t("update.yes").upper(), yes, False)))
+        giving_up = QtCore.QTimer(asked)
+        giving_up.setSingleShot(True)
+        giving_up.timeout.connect(lambda: self.put_the_newer_version_away() if asked is self.notice else None)
+        giving_up.start(self.UPDATE_ASK_FOR)
+
+    def put_the_newer_version_away(self, again_in: int = 0) -> None:
+        """Take the box down unanswered: nobody said no, so it is asked again."""
+        box = getattr(self, "newer_box", None)
+        if box is None or box is not self.notice or sip_deleted(box):
+            return
+        self.newer_timer.start(again_in or self.UPDATE_TRY_AGAIN)
+        box.reject()
+
+    def install_the_newer_version(self, release) -> None:
+        if self.playing or self.calling:
+            self.newer_release = release
+            return self.newer_timer.start(self.UPDATE_BUSY_RETRY)
+        if self.ask_a_grown_up(lambda: self.install_the_newer_version(release)):
+            return
+        self.apply_update(release)
 
     def ring_came_back(self) -> None:
         """The ring has connected while the question was on screen: take the question away.
@@ -7817,11 +7955,10 @@ class MainWindow(QtWidgets.QWidget):
 
             # BACK WHERE UPDATE IS, since 2.77. Harry, 10 December 2026: "in the about MySalaah
             # page move BACK button to the bottom right, same place as update button in settings."
-            # After the stretch, hard against the right-hand edge and the bottom, with the 48 on
-            # the leading side that Wi-Fi and Bluetooth give their feet -- it never touches
-            # Back in English, and is the margin Settings gives Update where the pair mirrors.
+            # After the stretch, hard against the edge and the bottom: the corner, in either
+            # direction of reading, which is where Update is since 3.48.
             feet = QtWidgets.QHBoxLayout()
-            feet.setContentsMargins(self.px(48), self.px(14), 0, 0)
+            feet.setContentsMargins(0, self.px(14), 0, 0)
             self.about_leave = no_focus(QtWidgets.QPushButton(self.t("corner.back").upper()))
             self.about_leave.setObjectName("wayOut")
             self.about_leave.clicked.connect(self.open_settings)
@@ -8156,7 +8293,13 @@ class MainWindow(QtWidgets.QWidget):
         if isinstance(speaker, tuple):
             speaker, sink = speaker
         sink = (sink or "").strip()
-        if speaker is False:
+        if speaker is not False and sink.startswith(BUILT_IN_SINK):
+            # THE MAT'S OWN SPEAKER (3.48), which the desktop calls "Built-in Audio Digital Stereo
+            # (HDMI)". Green with or without the ring, which offers itself as a headset: either
+            # way this is where the sound comes out, and it is working.
+            colour, value = MINT, self.sink_name(sink)
+            said, named = value, (speaker.name or "") if speaker is not None else ""
+        elif speaker is False:
             colour, said = BRICK, self.t("bt.no_adapter")
             value, named = self.t("bt.no_adapter"), ""
         elif speaker is None:
@@ -8165,7 +8308,7 @@ class MainWindow(QtWidgets.QWidget):
         else:
             # The sink wins when there is one: it is the thing making the noise. The connected
             # device's name is the fallback for a mat whose wpctl said nothing.
-            shown = sink or speaker.shown
+            shown = self.sink_name(sink) or speaker.shown
             colour, said = MINT, self.t("bt.connected", name=shown)
             value, named = shown, speaker.name or ""
         self.bt_dot.set_color(colour)
@@ -8178,6 +8321,10 @@ class MainWindow(QtWidgets.QWidget):
         if named != getattr(self, "speaker_name", ""):
             self.speaker_name = named
             self.refresh_attached()
+
+    def sink_name(self, sink: str) -> str:
+        """An output's name as it is said on the screen."""
+        return self.t("settings.internal_speaker") if sink.startswith(BUILT_IN_SINK) else sink
 
     def wrappable(self, label: "QtWidgets.QLabel") -> None:
         """Let a value in the two-column block wrap, and let it give way.
@@ -8285,7 +8432,10 @@ class MainWindow(QtWidgets.QWidget):
         # Nothing on the right and nothing at the bottom, so the Update button can sit hard
         # in the corner of the glass -- Harry: "to the bottom right completely". Everything
         # above it puts its own 48 back, which is why the margin moved rather than went.
-        outer.setContentsMargins(self.px(48), self.px(12), 0, 0)
+        # THE OTHER CORNER WHERE THE PAGE READS RIGHT TO LEFT (3.48). Qt mirrors what is in a layout
+        # but not its margins, so in Urdu and Arabic the button stood 48 in from the left edge.
+        near, far = (0, self.px(48)) if self.pack.rtl else (self.px(48), 0)
+        outer.setContentsMargins(near, self.px(12), far, 0)
         outer.setSpacing(self.px(6))
 
         # No cog at the top any more. It went in 1.83 -- Harry: "remove settings icon ...
@@ -8318,7 +8468,10 @@ class MainWindow(QtWidgets.QWidget):
         columns.addLayout(right, 1)
         self.settings_scroll.setWidget(body)
         scrolled = QtWidgets.QHBoxLayout()
-        scrolled.setContentsMargins(0, 0, self.px(48), 0)
+        if self.pack.rtl:
+            scrolled.setContentsMargins(self.px(48), 0, 0, 0)
+        else:
+            scrolled.setContentsMargins(0, 0, self.px(48), 0)
         scrolled.addWidget(self.settings_scroll, 1)
         outer.addLayout(scrolled, 1)
 

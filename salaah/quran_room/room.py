@@ -292,7 +292,8 @@ class QuranRoom(QtWidgets.QWidget):
         if h is None: return
         if h[0] == 'juz': self.take(h[1])
         elif h[0] == 'carry': self.carry_on()
-        elif h[0] == 'surah': self.open(h[1], h[2])
+        elif h[0] == 'surah':           # where it was left, if that is in what was touched: a whole surah, or the part of it in this juz
+            last = next((l for _r, s, f, l in self.cells(self.juz) if (s, f) == h[1:]), 999) if self.juz is not None else 999; self.open(h[1], self.places.back_to(h[1], h[2], last))
         elif h[0] == 'turn': self.turn_to(h[1])
         elif h[0] == 'case': self.go_to(h[1])
         elif h[0] == 'shelf': self.show_shelf(h[1])

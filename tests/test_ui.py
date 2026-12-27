@@ -28172,7 +28172,7 @@ class TheEditsOf278Test(unittest.TestCase):
 
     def test_set_location_and_search_again_are_hard_against_the_left_edge(self):
         """Not 48 in: Harry saw 'still a gap'. In Urdu the row mirrors and Back takes the left,
-        so there the 48 stays, which is where Settings puts its Update."""
+        and since 3.48 it is hard in that corner too, which is where Settings puts its Update."""
         for lang in self.LANGS:
             with self.subTest(lang):
                 w = self.window(lang)
@@ -28188,7 +28188,7 @@ class TheEditsOf278Test(unittest.TestCase):
                 wifi = self.left_gap(w, w.wifi_screen.again)
                 if rtl:
                     # The row mirrors: Set Location / Search again go to the right-hand edge
-                    # and Back to the left, inside the 48 Settings gives its Update.
+                    # and Back to the left, in the corner Settings gives its Update.
                     self.assertEqual(0, self.right_gap(w, w.wifi_screen.again), "wifi")
                     w.open_bluetooth()
                     settle(20)
@@ -28196,7 +28196,7 @@ class TheEditsOf278Test(unittest.TestCase):
                     w.open_place()
                     settle(20)
                     self.assertEqual(0, self.right_gap(w, w.place_screen.save), "place")
-                    self.assertEqual(w.px(48), self.left_gap(w, w.place_screen.leave))
+                    self.assertEqual(0, self.left_gap(w, w.place_screen.leave))
                 else:
                     self.assertEqual((0, 0, 0), (save, bt, wifi))
 
@@ -35179,7 +35179,8 @@ class TheSalaahPagesAndTheQuranRoomOf338Test(unittest.TestCase):
         self.assertEqual([2, 2], self.said(w))
 
     def test_stop_and_leaving_end_it(self):
-        for what in ("stop", "home", "back", "a prayer", "the play button"):
+        # Not the play button, since 3.48: it holds the gap, as the ring does. See tests/test_pause.py.
+        for what in ("stop", "home", "back", "a prayer"):
             with self.subTest(what):
                 w = self.window()
                 self.read(w, 36)
@@ -35189,8 +35190,7 @@ class TheSalaahPagesAndTheQuranRoomOf338Test(unittest.TestCase):
                 {"stop": w.rooms.panel.stopped.emit,
                  "home": w.go_home,
                  "back": w.reader.back.emit,
-                 "a prayer": lambda: w.start("fajr", w.school.prayers["fajr"][0]),
-                 "the play button": w.reader.recite_button.click}[what]()
+                 "a prayer": lambda: w.start("fajr", w.school.prayers["fajr"][0])}[what]()
                 settle()
                 self.assertFalse(w.reader.reciting)
                 self.assertIsNone(w.reader.repeat)

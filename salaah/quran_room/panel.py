@@ -18,6 +18,7 @@ class Panel(QtWidgets.QWidget):
     listen = Signal(object)             # a Repeat: say these verses
     stopped = Signal()                  # stop saying them
     changed = Signal()                  # a ribbon was left or taken out: save the places
+    again = Signal()                    # back to the first verse of the surah that is open
     bookcase = Signal(int)              # go to this bookcase, 0 to 2: QuranRoom.go_to
     shelf = Signal(str)                 # 'surah' or 'juz': QuranRoom.show_shelf
     divided = Signal(str)               # the other way of dividing the juz was chosen
@@ -73,7 +74,7 @@ class Panel(QtWidgets.QWidget):
             self.button(q, QRectF(110, y+132, W-220, 52), w['carry'], ('open', s, v), px=27, fill=c['go'], ink=c['goink'])
         else: self.box(q, QRectF(24, y, W-48, 110)); p.line(QRectF(44, y, W-88, 110), w['nothing'], 26, c['ink'], bold=False)
         p.line(QRectF(30, 348, W-60, 32), w['often'], 22, c['soft'], start); each = (W-48-20)/3
-        for i, s in enumerate(self.places.favourites()): self.button(q, QRectF(self.side(24+i*(each+10), each), 382, each, 58), self.surahs[s].name, ('open', s, 1), px=25)
+        for i, s in enumerate(self.places.favourites()): self.button(q, QRectF(self.side(24+i*(each+10), each), 382, each, 58), self.surahs[s].name, ('often', s), px=25)
         p.line(QRectF(30, 450, W-60, 32), w['ribbons'], 22, c['soft'], start); y = 486
         if not self.places.ribbons: self.para(q, QRectF(40, y, W-80, 100), w['none'], 23, c['ink'])
         for s, v in reversed(self.places.ribbons):
@@ -106,7 +107,8 @@ class Panel(QtWidgets.QWidget):
         if live: self.button(q, b, '\u25b6\ufe0e  '+w['listen'] if not self.rtl else w['listen']+'  \u25c0\ufe0e', ('listen',), px=36, fill=c['go'], ink=c['goink'])
         else:
             z = self.playing; self.box(q, b, fill=c['red'] if self.theme in ('colour', 'night') else c['go']); ink = '#ffffff' if self.theme in ('colour', 'night') else c['goink']; p.line(QRectF(60, 758, W-120, 52), '\u25a0  '+w['stop'], 32, ink); p.line(QRectF(60, 806, W-120, 34), w['turn'] if self.turn else '  ·  '.join([w['verse'].format(n=z.verse)]+([w['count'].format(n=z.said, of=z.each)] if z.each > 1 else [])+([w['round'].format(n=z.round, of=z.whole)] if z.whole > 1 else [])), 22, ink, bold=False); self._spot(b, ('stop',))
-        there = (self.surah, self.verse) in self.places.ribbons; b = QRectF(40, 890, W-80, 88); self.box(q, b, thick=4 if there else 2); self.ribbon(q, self.side(64, 24), 886, 66, 24); p.line(QRectF(self.side(110, 420), 890, 420, 88), w['take' if there else 'leave'], 29, c['ink'], start); self._spot(b, ('ribbon',))
+        there = (self.surah, self.verse) in self.places.ribbons; b = QRectF(self.side(40, 330), 890, 330, 88); self.box(q, b, thick=4 if there else 2); self.ribbon(q, self.side(58, 22), 886, 62, 22); p.line(QRectF(self.side(92, 266), 890, 266, 88), w['take' if there else 'leave'], 25, c['ink'], start); self._spot(b, ('ribbon',))
+        self.button(q, QRectF(self.side(382, 178), 890, 178, 88), w['again'], ('again',), px=25, live=self.verse > 1 or self.surah in self.places.stops)
     # ---- touch ----
     def hit(self, p): k = min(self.width()/W, self.height()/H); q = QPointF((p.x()-(self.width()-W*k)/2)/k, (p.y()-(self.height()-H*k)/2)/k); return next((w for r, w in self.spots if r.contains(q)), None)
     def step(self, k, d):
@@ -122,6 +124,8 @@ class Panel(QtWidgets.QWidget):
         a = h[0]
         if a == 'step': self.down = h[1:]; self.times = 0; self.step(*h[1:]); self.held.start(420)
         elif a == 'open': self.opened.emit(h[1], h[2])
+        elif a == 'often': self.opened.emit(h[1], self.places.back_to(h[1]))
+        elif a == 'again': self.set_playing(None); self.again.emit()
         elif a == 'case': self.bookcase.emit(h[1])
         elif a == 'shelf': h[1] != self.view and self.shelf.emit(h[1])
         elif a == 'divide': h[1] != self.division and self.divided.emit(h[1])

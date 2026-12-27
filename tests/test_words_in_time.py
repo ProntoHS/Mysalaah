@@ -30,7 +30,7 @@ class TheWordsWaitForTheVoiceTest(unittest.TestCase):
 
     def test_the_quran_page(self):
         words = NS(whole_only=lambda *_: False, word_at=lambda s, v, t: next((i for i, (a, b) in enumerate(((0, 1), (1, 2))) if a <= t < b), None))
-        page = NS(reciting=True, resting=0, waiting=False, win=NS(recitation=self.player, word_times=words), keep_up=lambda: None, number=1, at_verse=0, spread=NS(verses=[NS(number=1)], highlight_at=lambda v, w: self.lit.append(w), clear_highlight=lambda: self.lit.append(None)))
+        page = NS(reciting=True, held=False, resting=0, waiting=False, win=NS(recitation=self.player, word_times=words), keep_up=lambda: None, number=1, at_verse=0, spread=NS(verses=[NS(number=1)], highlight_at=lambda v, w: self.lit.append(w), clear_highlight=lambda: self.lit.append(None)))
         self.assertEqual([None, 0, 0, 1, 1, None], self.at(lambda: reading.Reader.tick(page), .4, .6, 1.4, 1.6, 2.4, 2.6))
 
     def passage(self):

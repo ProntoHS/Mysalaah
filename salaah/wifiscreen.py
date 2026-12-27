@@ -181,18 +181,9 @@ class WifiScreen(QtWidgets.QWidget):
         body.addWidget(self.scroll, 1)
 
         feet = QtWidgets.QHBoxLayout()
-        # 48 ON THE LEADING EDGE, WHICH IS THE SETTINGS PAGE'S, AND IT IS FOR URDU AND ARABIC.
-        # In a left-to-right language this margin never touches the Back button -- that one
-        # sits after a stretch, hard against the trailing edge, where both pages now give up
-        # their margin. MIRRORED, the two swap: Back goes to the leading edge and lands inside
-        # whatever margin is there. Settings has 48 and this page had 20, so the button that
-        # matched perfectly in English sat 28 pixels off in Urdu. Matching the number here
-        # makes the rectangle the same in all ten languages rather than in six of them.
-        #
-        # The cost, which is real and small: "Scan again" moves 28 pixels in from the edge in
-        # the left-to-right languages, to keep company with a Back button it has to share a
-        # row with.
-        feet.setContentsMargins((self.win.px(48) if self.win.pack.rtl else 0), self.win.px(14), 0, 0)
+        # NO MARGIN AT EITHER SIDE since 3.48: Back stands where Update stands, in the corner of the screen,
+        # whichever side the language puts it on, and the other button in the other corner.
+        feet.setContentsMargins(0, self.win.px(14), 0, 0)
         # SEARCH / AGAIN, since 2.76: the size of Back, in the mat's blue with white words, upper
         # case, over two lines at Back's own type size. Harry, 9 December 2026: "make the search
         # again button same size as back button but blue with white font, bottom left location,

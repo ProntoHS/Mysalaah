@@ -16,6 +16,8 @@ Al-Ikhlas because its verses are longer, which is exactly what a printed mushaf 
 """
 from __future__ import annotations
 
+import sys
+
 from .audio import WHOLE, Span, heard
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .quran import RTL, Quran, Surah, Verse
@@ -341,6 +343,7 @@ class Spread(QtWidgets.QWidget):
     """Two pages of one surah, and the working out of where the pages fall."""
 
     turned = Signal()
+    shown = Signal()             # the page has been set, or set again: anything lit on it has gone
 
     def __init__(self, window):
         super().__init__()
@@ -551,6 +554,7 @@ class Spread(QtWidgets.QWidget):
             self.right.set_lines([self.numbered(v) for v in some[:half]])
             self.left.set_lines([self.numbered(v) for v in some[half:]])
         self.update()
+        self.shown.emit()
 
     # Lighting a word
 
@@ -813,6 +817,12 @@ class Reader(QtWidgets.QWidget):
         self.resting = 0.0
         self.rest_held = False           # the ring's middle button, pressed in the gap
         self.spread.turned.connect(self.say_the_place)
+        # PAUSE, AND WHERE A SURAH WAS LEFT (3.48). Harry, 27 December 2026: "it should pause at that
+        # moment and play from that point". stopped is (index of the verse, seconds into it) once the
+        # voice has been stopped part way, and begin_from is how far into its verse the next one starts.
+        self.stopped: tuple[int, float] | None = None
+        self.begin_from = 0.0
+        self.spread.shown.connect(self.mark_the_stop)
 
     def say_the_place(self) -> None:
         """The page has turned, or a verse has begun: where the reader is now (3.38)."""
@@ -834,6 +844,8 @@ class Reader(QtWidgets.QWidget):
         start, end = spread.pages[max(0, min(spread.at, len(spread.pages) - 1))]
         if self.reciting and 0 <= self.at_verse < len(spread.verses):
             index = self.at_verse
+        elif self.stopped is not None and start <= self.stopped[0] < end:
+            index = self.stopped[0]
         elif spread.wanted is not None and start <= spread.wanted < end:
             index = spread.wanted
         else:
@@ -853,6 +865,7 @@ class Reader(QtWidgets.QWidget):
     def open(self, number: int) -> None:
         if self.reciting:
             self.stop_reciting()
+        self.stopped = None
         self.number = number
         surah = self.quran.surah(number)
         if surah is not None:
@@ -989,31 +1002,130 @@ class Reader(QtWidgets.QWidget):
         return (self.win.recitation.available
                 and self.win.word_times.known(self.number))
 
+    @property
+    def held(self) -> bool:
+        """Paused: the voice is waiting where it is, or the listener's gap is."""
+        return self.reciting and (self.rest_held if self.resting > 0
+                                  else bool(getattr(self.win.recitation, "held", False)))
+
     def toggle_reciting(self) -> None:
-        self.stop_reciting() if self.reciting else self.start_reciting()
+        """PLAY AND PAUSE, since 3.48, for the button as for the ring: until then the button stopped
+        the voice, and the next touch began the page again.
+
+        If another page has been turned to while it was paused, that page is what is wanted now."""
+        said = self.win.recitation
+        if not self.reciting:
+            return self.start_reciting()
+        if self.resting > 0:
+            self.rest_held = not self.rest_held
+        elif self.waiting:                      # nothing is sounding yet: this verse, when asked again
+            return self.stop_reciting()
+        elif self.held:
+            if self.repeat is None and self.spread.page_of(self.at_verse) != self.spread.at:
+                return self.start_reciting()
+            if not said.carry_on():
+                return self.stop_reciting()
+        elif not said.hold():                   # a player that cannot be held is stopped, and goes on from here
+            return self.stop_reciting()
+        self.say_whether_it_sounds(not self.held)
+
+    def say_whether_it_sounds(self, sounding: bool) -> None:
+        self.reciting_now = sounding
+        self.draw_recite_mark()
+        self.recite_button.setToolTip(self.win.t("quran.stop_reciting" if sounding else "quran.recite"))
+
+    def where_the_voice_is(self) -> tuple[int, float] | None:
+        """(index of the verse, seconds into it), at the beginning of the word being said."""
+        verses = self.spread.verses
+        if not self.reciting or not 0 <= self.at_verse < len(verses):
+            return None
+        if self.waiting or self.resting > 0:
+            return self.at_verse, self.begin_from
+        now, number = heard(self.win.recitation.position()), verses[self.at_verse].number
+        if now is None:
+            return self.at_verse, 0.0
+        words = self.win.word_times.words(self.number, number)
+        if not words:                           # one of the twelve
+            return self.at_verse, max(0.0, now)
+        if now * 1000 >= words[-1][3]:          # said: the next one, if there is one
+            return (self.at_verse + 1, 0.0) if self.at_verse + 1 < len(verses) else (self.at_verse, 0.0)
+        return self.at_verse, max((w[2] for w in words if w[2] <= now * 1000), default=0) / 1000.0
+
+    def pick_up(self, verse: int) -> None:
+        """This surah has just been opened at [verse]. If the voice was stopped in that verse, go on from the
+        word it had come to, and show that word."""
+        at, seconds = self.win.rooms.places.stops.get(self.number, (0, 0.0))
+        if at == verse and seconds > 0 and verse <= len(self.spread.verses):
+            self.stopped = verse - 1, seconds
+            self.mark_the_stop()
+
+    def mark_the_stop(self) -> None:
+        """The word it is paused at, red, whenever its page is set."""
+        if self.held and not self.resting:
+            spot = self.where_the_voice_is()
+        else:
+            spot = None if self.reciting else self.stopped
+        if spot is None or spot[1] <= 0 or spot[0] >= len(self.spread.verses):
+            return
+        number = self.spread.verses[spot[0]].number
+        word = self.win.word_times.word_at(self.number, number, spot[1] + 0.001)
+        if word is not None and self.spread.page_of(spot[0]) == self.spread.at:
+            self.spread.highlight_at(spot[0], word)
+
+    def start_again(self) -> None:
+        """The first verse of the surah, and quiet."""
+        if self.reciting:
+            self.stop_reciting()
+        self.stopped = None
+        self.spread.clear_highlight()
+        self.spread.clear_progress()
+        self.spread.go_to(0)
+        self.spread.wanted = 0
 
     def start_reciting(self, at: int | None = None) -> None:
         """Begin at the top of the page being looked at, not at the top of the surah: somebody
-        on page nine of Al-Baqarah wants to hear page nine."""
+        on page nine of Al-Baqarah wants to hear page nine. But if this is the page the voice was
+        stopped on, go on from there (3.48), and if a verse was asked for, from that one."""
         if not self.spread.verses:
             return
         if not self.can_recite():
             self.saying.setText(self.win.t("quran.cannot_recite"))
             return
-        start, _end = self.spread.pages[max(0, min(self.spread.at, len(self.spread.pages) - 1))]
+        start, end = self.spread.pages[max(0, min(self.spread.at, len(self.spread.pages) - 1))]
+        self.begin_from = 0.0
+        if at is None:
+            at = start
+            if self.stopped is not None and start <= self.stopped[0] < end:
+                at, self.begin_from = self.stopped
+            elif self.spread.wanted is not None and start <= self.spread.wanted < end:
+                at = self.spread.wanted
+        self.stopped = None
         self.reciting = True
         self.spread.clear_progress()
-        self.at_verse = start if at is None else at
-        self.reciting_now = True
-        self.draw_recite_mark()
-        self.recite_button.setToolTip(self.win.t("quran.stop_reciting"))
+        self.at_verse = at
+        self.say_whether_it_sounds(True)
         self.begin_verse()
         self.follow.start()
 
     def stop_reciting(self, said: str = "", keep_red: bool = False) -> None:
         """Stop, and leave [said] in the bar. Stopping used to clear the bar unconditionally,
         which wiped the very message explaining why it had stopped -- so it reads what it is
-        told to read, and the default is nothing."""
+        told to read, and the default is nothing.
+
+        WHERE IT HAD COME TO IS KEPT, since 3.48, unless it had come to the end or was being said
+        over and over: see where_the_voice_is."""
+        self.stopped = None
+        if keep_red:
+            self.win.rooms.said_to_the_end(self.number)
+        elif self.repeat is None:
+            # NOTHING HERE MAY KEEP THE VOICE FROM STOPPING: this is also what silences it for the call.
+            try:
+                self.stopped = self.where_the_voice_is()
+                if self.stopped is not None:
+                    self.win.rooms.stopped_at(self.number, self.spread.verses[self.stopped[0]].number, self.stopped[1])
+            except Exception as why:             # noqa: BLE001 - a place not kept is a small thing
+                print(f"reading: the place was not kept: {why!r}", file=sys.stderr)
+                self.stopped = None
         self.follow.stop()
         self.reciting = False
         self.waiting = False
@@ -1031,9 +1143,8 @@ class Reader(QtWidgets.QWidget):
         else:
             self.spread.clear_progress()
         self.saying.setText(said)
-        self.reciting_now = False
-        self.draw_recite_mark()
-        self.recite_button.setToolTip(self.win.t("quran.recite"))
+        self.begin_from = 0.0
+        self.say_whether_it_sounds(False)
 
     #: How long the finished page stays red, in milliseconds. 2.81
     RED_AFTER_THE_END = 2500
@@ -1070,9 +1181,10 @@ class Reader(QtWidgets.QWidget):
             return False
         self.waiting = False
         path = self.win.verses.path_for(self.number, number)
-        if not self.win.recitation.play(path, Span(0.0, WHOLE)):
+        if not self.win.recitation.play(path, Span(self.begin_from, WHOLE)):
             self.stop_reciting(self.win.t("quran.cannot_recite"))
             return False
+        self.begin_from = 0.0
         return True
 
     def tick(self) -> None:
@@ -1095,6 +1207,8 @@ class Reader(QtWidgets.QWidget):
         if self.waiting:
             self.waited += self.follow.interval() / 1000.0
             self.play_now()
+            return
+        if self.held:                                    # paused: the page may be turned and looked at
             return
         position = self.win.recitation.position()
         if position is None and not self.win.recitation.busy:

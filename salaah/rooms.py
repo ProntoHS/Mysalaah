@@ -174,6 +174,7 @@ class Rooms(QtCore.QObject):
             self.panel.shelf.connect(self._to_the_shelf_of)
             self.panel.listen.connect(self._listen)
             self.panel.stopped.connect(self._hush)
+            self.panel.again.connect(self.start_the_surah_again)
             self.panel.changed.connect(self.save_places)
             self.panel.divisions = [(d, win.t(f"settings.juz_{d}")) for d in DIVISIONS]
             self.panel.divided.connect(self.set_division)
@@ -252,7 +253,7 @@ class Rooms(QtCore.QObject):
         self.places.opened(surah)
         self.save_places()
         self.came_from = "list"
-        self.win.open_surah(surah)
+        self.win.open_surah(surah, self.places.back_to(surah))
 
     def leave_the_reader(self) -> None:
         """The reading page's Back: to wherever it was opened from."""
@@ -294,6 +295,25 @@ class Rooms(QtCore.QObject):
 
     def _hush(self) -> None:
         self.win.reader.stop_reciting()
+
+    def stopped_at(self, surah: int, verse: int, seconds: float) -> None:
+        """The voice has been stopped part way: where, so that this surah goes on from there (3.48)."""
+        self.places.heard_to(surah, verse, seconds)
+        self.save_places()
+
+    def said_to_the_end(self, surah: int) -> None:
+        self.places.finished(surah)
+        self.save_places()
+
+    def start_the_surah_again(self) -> None:
+        """"Start again" on the 7": the first verse, and quiet until it is asked for."""
+        if not self.win.showing(self.win.reader):
+            return
+        self.win.stir()
+        self.win.reader.start_again()
+        self.places.start_again(self.win.reader.number)
+        self.save_places()
+        self.look_at()
 
     def playing(self, repeat, turn: bool = False) -> None:
         """What the reader is saying over and over, for the 7"."""

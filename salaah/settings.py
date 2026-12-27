@@ -150,6 +150,7 @@ class Settings:
     #: chosen a PIN and turned them on, from Settings.
     online_play: bool = False
     online_find: bool = False  # "Find a player": whoever else is waiting, not only a friend
+    update_skipped: str = ""   # the version "Dismiss" was last pressed on (3.48)
     parent_pin: str = ""       # salted and hashed
     pin_clears_at: float = 0.0 # "Forgotten PIN?" was pressed: when it goes, a day later (pin.py)
     pin_reset_at: float = 0.0  # when it last went that way, so that the 7" can say so

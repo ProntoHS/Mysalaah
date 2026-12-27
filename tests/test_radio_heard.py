@@ -186,8 +186,11 @@ class Mat(unittest.TestCase):
                 self.w.resize(*size)
                 self.r.touched(self.box["good"].station)
                 spin(0.1)
-                low = max(b.mapTo(self.r, QtCore.QPoint(0, b.height())).y() for b in self.r.boxes)
-                self.assertGreaterEqual(self.r.stop_after.y(), low)
+                # 3.48: between the two rows rather than below the stations, so asked of every square.
+                stop = self.r.stop_after.geometry()
+                for card in self.r.boxes + self.r.empties:
+                    at = QtCore.QRect(card.mapTo(self.r, QtCore.QPoint(0, 0)), card.size())
+                    self.assertFalse(stop.intersects(at), f"{size}: over a station")
                 self.assertLessEqual(self.r.stop_after.geometry().bottom(), self.r.height())
                 self.r.stop()
 

@@ -570,6 +570,12 @@ but the refusals. Serve a zip you have edited after signing, a manifest signed w
 key, a release that crashes on startup. Each one should be refused or rolled back without the mat
 needing anything from you.
 
+## Pausing the Qur'an, and going back to where you were (3.48)
+
+The button on the Qur'an page and the ring's middle button both hold the voice and let it go from the same word. Each surah
+remembers the verse and the word it was left at (`stops` in the `quran_places` setting) and opens there. One heard to the
+end opens at the beginning. "Start again" on the 7" goes back to the first verse.
+
 ## Recitation audio (learning aid)
 
 Settings has **Play the recitation**, **on by default** at volume 80. Any screen showing a
@@ -987,6 +993,14 @@ The sums now use where the sun is at the moment itself, and Maghrib is rounded u
 Maghrib could be before sunset. Settings has a Prayer times page. Ramadan, the Eids and the first
 ten days of Dhul Hijjah take over the home page. MAWAQIT is written and switched off: leave it off
 until they give permission in writing.
+
+## 3.48: four edits (27 December 2026)
+
+- Where the screen reads right to left (Urdu, Arabic), the Update button is in the bottom left corner.
+- The mat's own output, which the desktop calls "Built-in Audio ... (HDMI)", is shown as **Internal speaker**.
+- The radio's "stop after 30 minutes" button stays between the two rows of stations on every page.
+- A new version is announced by a box, **Yes** or **Dismiss**: a minute after starting, then daily, only at the front door or
+  the five arches. Yes asks for the PIN if one is set. Dismiss hides it until a newer version still.
 
 ## Known limits (prototype)
 

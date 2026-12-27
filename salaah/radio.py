@@ -811,12 +811,23 @@ class RadioScreen(QtWidgets.QWidget):
         """In the middle of the space under the stations, or at the foot if there is little."""
         if not self.stop_after.isVisible() or not self.boxes:
             return
+        tall = self.stop_after.height()
+        left = (self.width() - self.stop_after.width()) // 2
+        # BETWEEN THE TWO ROWS, IN THE MIDDLE OF THE SCREEN (3.48). Harry, 27 December 2026. It was
+        # placed under the last station, so on a page with one row of them it stood elsewhere. The
+        # empty squares count: they hold the second row's place.
+        cards = self.boxes + self.empties
+        if len(cards) > self.columns > 0:
+            above, below = cards[0], cards[self.columns]
+            foot = above.mapTo(self, QtCore.QPoint(0, above.height())).y()
+            head = below.mapTo(self, QtCore.QPoint(0, 0)).y()
+            if head - foot >= tall:
+                self.stop_after.move(left, foot + (head - foot - tall) // 2)
+                return self.stop_after.raise_()
         last = self.boxes[-1]
         foot = last.mapTo(self, QtCore.QPoint(0, last.height())).y()
-        tall = self.stop_after.height()
-        self.stop_after.move((self.width() - self.stop_after.width()) // 2,
-                             min(self.height() - tall - self.win.px(10),
-                                 max(foot + self.win.px(14), (foot + self.height() - tall) // 2)))
+        self.stop_after.move(left, min(self.height() - tall - self.win.px(10),
+                                       max(foot + self.win.px(14), (foot + self.height() - tall) // 2)))
         self.stop_after.raise_()
 
     # Playing one
