@@ -1,5 +1,5 @@
 """The 7" beside the picture map: the five as a list, with the same numbers; further away; and for the one that is open, the star and its Jumu'ah time.
-A plain QWidget, laid out for 600 x 1024 and scaled to whatever size it is given. Everything here can be done on the big screen too, except Close."""
+A plain QWidget, laid out for 600 x 1024 and scaled to whatever size it is given. With side=True on the page, these buttons are only here."""
 from .qt import Qt, QtCore, QtGui, QtWidgets
 from .page import AL, LEFT, MID, Pen, badge, clock, star
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen

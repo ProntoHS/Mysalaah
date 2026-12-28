@@ -1,5 +1,5 @@
 """What is written on the cards: the one beside the globe, and the 7". The same things in both, laid out to the room there is."""
-import json, math, os, re
+import datetime, json, math, os, re
 from .qt import ASSETS, Qt, QtCore, QtGui
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter; LEFT = AL.AlignLeft
@@ -87,13 +87,23 @@ class Sheet:
     # ---- the whole card ----
     def big(self):
         m = self.m; {'main': self.main, 'town': self.town, 'who': self.who, 'find': self.find, 'makkah': self.makkah}[m.mode](34, self.W-68, 22, 1010)
+    def slim(self, end):
+        """Beside the large earth, when the 7" has everything else: the towns that the prayer has just reached."""
+        m, c, t, w = self.m, self.c, self.w, self.W-4; x = 2; l, soon = m.reached()
+        if m.mode == 'main' and m.all_ways: self.box(x, end/2-170, w, 340, c['pale'], c['go']); self.text(x+18, end/2-154, w-36, 308, t['all'], 32, to=1)
+        elif m.mode == 'main':
+            g = 132; y = end/2-(150+g*len(l))/2; self.text(x, y, w, 136, t['begins'][m.prayer] if not soon else t['soon'] if l else t['sea'], 29, 'ink', to=1); y += 150
+            for d, o in l:
+                self.box(x, y, w, g-14, c['box'], c['gold'], ('town', o)); self.line(x+18, y+8, w-36, 40, o.name, 30, rtl=False); z = o.clock(m.moment+datetime.timedelta(minutes=d if soon else -d)); self.text(x+18, y+50, w-140, 60, o.country, 22, 'soft', rtl=False); self.line(x+w-118, y+52, 100, 52, z.strftime('%H:%M'), 36, to=2, rtl=False); y += g
+            if m.count > 1: self.text(x, y+4, w, 74, t['mats'].format(n=f'{m.count:,}'), 23, 'soft', to=1)
+        if m.mode == 'main' and not m.all_ways or m.mode == 'town' and m.town is not m.me: self.text(x, end-84, w, 80, t['rough'], 22, 'faint', to=1, bold=False)
     def main(self, x, w, y, end):
         m, c, t = self.m, self.c, self.w; self.line(x, y, w, 52, t['where'], 40); self.prayers(x, y+64, w, 60); l, soon = m.reached(); self.text(x, y+132, w, 40, t['everyone'] if m.all_ways else t['begins'][m.prayer] if not soon else t['soon'] if l else t['sea'], 27, 'soft'); v = y+178
         if m.all_ways: self.box(x, v, w, 256, c['pale'], c['go']); self.text(x+30, v+16, w-60, 224, t['all'], 36, to=1); v += 264
         for i in range(0 if m.all_ways else 3):
             if i < len(l):
                 d, o = l[i]; self.box(x, v, w, 80, c['box'], c['gold'], ('town', o)); g = self.mir(QRectF(x+20, v+27, 26, 26)); self.q.setPen(QPen(QColor(c['gold_edge'] if c['gold_edge'] != c['bg'] else c['line']), 3)); self.q.setBrush(QColor(c['gold_line'])); self.q.drawEllipse(g); self.line(x+64, v+6, w-200, 40, o.name, 30, rtl=False); self.line(x+64, v+42, w-200, 30, o.country, 22, 'soft', rtl=False)
-                import datetime; z = o.clock(m.moment+datetime.timedelta(minutes=d if soon else -d)); self.line(x+w-140, v, 120, 80, z.strftime('%H:%M'), 36, to=2, rtl=False)
+                z = o.clock(m.moment+datetime.timedelta(minutes=d if soon else -d)); self.line(x+w-140, v, 120, 80, z.strftime('%H:%M'), 36, to=2, rtl=False)
             v += 88
         run = m.running is not None; self.button(x, v+6, w, 62, t['stop'] if run else t['watch'], ('watch',), 29, back=c['way'] if run and m.theme in ('colour', 'night') else None, ink='#ffffff' if run and m.theme in ('colour', 'night') else None); v += 92
         self.line(x, v, w, 40, t['family'], 31); v += 48; k = (w-12)/2

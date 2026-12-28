@@ -11,9 +11,9 @@ THEMES['night'] = dict(THEMES['colour'], bg='#000000', ink='#f1e2c6', soft='#bfa
 SAID = QRectF(30, 108, W-60, 372)       # where the word being said goes
 
 class Panel(QtWidgets.QWidget):
-    def __init__(self, room, parent=None):
-        """room: the DuaHouse on the big screen. It does whatever is tapped here."""
-        super().__init__(parent); self.room = room; self.spots = []; self.held = None; self.kept_plan = None, 0., None; self.setMinimumSize(150, 256); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent); [s.connect(lambda *_: self.update()) for s in (room.looked, room.read, room.changed, room.voice.changed)]; room.voice.word.connect(lambda _: self.update(self.out(SAID)))
+    def __init__(self, room, parent=None, close=None):
+        """room: the DuaHouse on the big screen. It does whatever is tapped here. close: a Close button here; None: if there is one on the street."""
+        super().__init__(parent); self.room = room; self.close_button = room.close_button if close is None else close; self.spots = []; self.held = None; self.kept_plan = None, 0., None; self.setMinimumSize(150, 256); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent); [s.connect(lambda *_: self.update()) for s in (room.looked, room.read, room.changed, room.voice.changed)]; room.voice.word.connect(lambda _: self.update(self.out(SAID)))
     def follow_theme(self): self.update()
     @property
     def fit(self): f = min(self.width()/W, self.height()/H); return f, (self.width()-W*f)/2, (self.height()-H*f)/2
@@ -34,13 +34,13 @@ class Panel(QtWidgets.QWidget):
     def tall(self): return 36+max(84, 57*len(self.room.kept))
     def yours(self, q, c, w, m):
         """The du'a for now takes all the room that the ones you keep leave, so that all of it is there, as large as it can be."""
-        p = self.p; start = AL.AlignRight if self.rtl else AL.AlignLeft; end = 922 if m.kind else 926 if m.last or m.close_button else 1008; low = end-self.tall(); k = m.now
+        p = self.p; start = AL.AlignRight if self.rtl else AL.AlignLeft; end = 922 if m.kind else 926 if m.last or self.close_button else 1008; low = end-self.tall(); k = m.now
         if k: p.line(QRectF(30, 98, W-60, 38), f"{w['now']}: {w['now_kinds'][m.now_kind]}", 25, c['soft'], start); self.today(q, QRectF(24, 138, W-48, low-14-138), k)
         self.mine(q, low)
         if m.kind: self.button(q, QRectF(24, 930, W-48, 78), w['house'], ('back',), px=32); return
-        n = 356 if m.close_button else W-48
+        n = 356 if self.close_button else W-48
         if m.last: p.line(QRectF(30, 928, W-60, 28), w['last'], 21, c['soft'], start); r = QRectF(self.side(24, n), 958, n, 54); self.box(q, r, c['paper'], 2.5, 14); p.line(r.adjusted(16, 0, -16, 0), m.title(m.last), 25, c['ink']); self.spots.append((r, ('open', m.last)))
-        if m.close_button: n = 184 if m.last else W-48; self.button(q, QRectF(self.side(W-24-n, n), 958, n, 54), w['close'], ('close',), px=27)
+        if self.close_button: n = 184 if m.last else W-48; self.button(q, QRectF(self.side(W-24-n, n), 958, n, 54), w['close'], ('close',), px=27)
     def today(self, q, r, k):
         """A du'a on a card: its title, all of its Arabic, its meaning and its book, and a button to hear it. If there is not room for both, the meaning is left out, and never a part of either."""
         c, p, m = self.c, self.p, self.room; self.box(q, r, c['paper']); y = r.y()+8; y += p.text(QRectF(r.x()+20, y, r.width()-40, 74), m.title(k), 29, c['ink'], AL.AlignHCenter | AL.AlignTop, least=21, rtl=self.rtl)+4; foot = r.bottom()-70; self.spots.append((r, ('open', k)))

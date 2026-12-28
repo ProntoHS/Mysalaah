@@ -124,6 +124,29 @@ being recited is a little brighter so it shows up on black. Choosing in Settings
 screen straight away. A black screen has less glare in a dark room. On an LCD monitor the
 backlight stays on either way, so for battery the monitor's own brightness matters more.
 
+## The Kaaba on the home page (3.52)
+
+In the colour and night looks the home page has Harry's painted Kaaba, black with its gold band, in the same two films as before
+(`front-parchment.webp`, `front-colour.gif`): the name turns over through its ten languages exactly as it did. Behind the Kaaba is a
+soft light (`glow-parchment.webp`, `glow-colour.webp`) that comes and goes once in eight seconds. The Kaaba is cut out of the light,
+so the Kaaba itself never changes. `FrontDoor.HALO` is how slow it is, `HALO_LEAST` how faint it gets; `HALO_LEAST = 1.0` keeps it still.
+Only the part the light reaches is painted again, and nothing while the mat sleeps. The special days' pages have the new Kaaba on their
+card, without the light. The light and dark line themes are as they were. Tests: `tests/test_home_kaaba.py`.
+
+## Tidying the two screens (3.52)
+
+**Nothing on the big screen that the 7" has already.** `OurWorld` and `LocalMosques` take `side=True` when there is a 7", as the Qur'an room
+and the study do. The World then has no buttons on the big screen: the earth stands in the middle, larger than the page is high, with the towns
+the prayer has just reached beside it (`Sheet.slim`). Mosques near you keeps the picture map, the address and the code (`_slim`); the
+star, Nearer, Further away and the Jumu'ah time are on the 7". The Close on the du'a street is on the 7" only
+(`Panel(close=True)`). Without a 7" all three are exactly as they were. Tests: `tests/test_two_screens.py`.
+
+**The menus' `<` and `>`** stand 62 lower than in 3.43 (`pager.AT`), under the names of the upper row and never over one. Their size and
+how far they can be seen through are the same. The radio's stay half way down.
+
+**The small four-pointed sparkles** on the tiles of the 7" menu, Knowledge and Children, and on the Nasheeds station, are round dots, in every
+look. They could be taken for crosses. New tiles should have none. The small wheel on the Settings tile is whole.
+
 ## Interface language
 
 Settings → **Language** is a dropdown: **English**, **Español**, **Français**, **中文**,
@@ -953,7 +976,7 @@ On the last slide of Hajj, Umrah, Wu'du, Friday and the Five Pillars the mat off
 goes with it, with Try and Dismiss (`salaah/try_it.py`). It is offered each time the last slide is
 reached. Try opens the game, and its Close comes back to the slide.
 
-The `<` and `>` of the children's menu are twice the size and half see-through, where they were.
+The `<` and `>` of the children's menu are twice the size and half see-through (a little lower since 3.52).
 
 Hadith and du'as: up to five of each can be kept, and the last one opened is remembered
 (`hadith_study` and `dua_house` in the settings). A hadith kept before 3.43 is carried into the
@@ -1095,6 +1118,11 @@ Tests: `tests/test_painted_study.py`, which also runs the study's own tests of t
 
 The letters are a fifth bigger and the time alone is the buttons' red, on the home page and on the Ramadan, Dhul Hijjah and Eid pages
 (`draw_day_line` in `homeday.py`).
+
+## 3.52: Star Rally's small screen fits (28 December 2026)
+
+With the mat's own faces the page could ask for more height than the 7" has (Urdu most, by 124 points at the end of a match). The little
+sky now takes what the words and buttons leave (`_draw_the_sky` in `star_rally.py`, `tests/test_rally_fits.py`).
 
 ## Known limits (prototype)
 

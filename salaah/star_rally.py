@@ -577,9 +577,6 @@ class Screen(QtWidgets.QWidget):
         self.names[LEFT].setText(t("starrally.left" if other == "starrally.right" else "starrally.you"))
         self.names[RIGHT].setText(t(other))
         self.sky_shown.setVisible(not starting and (together or not choosing))
-        if not starting:
-            high = side(250 if choosing or waving and not together else 330 if waving or not together else 440)
-            self.sky_shown.setPixmap(self.small_sky(side(540), high) if together else self.rally_sky(side(540), high))
         self.status.setText(self.said())
         self.rally_shown.setText(t("starrally.rally", n=str(game.rally)))
         self.rally_shown.setVisible(False)          # said inside the little sky
@@ -615,9 +612,23 @@ class Screen(QtWidgets.QWidget):
                                     (self.status, 40, True, "ink"), (self.rally_shown, 30, False, "ink"),
                                     (self.longest_shown, 28, False, "accent"), (self.lantern_words, 25, True, "accent")):
             self.dress(w, size, bold, tone)
+        if not starting:
+            self._draw_the_sky(together, side(250 if choosing or waving and not together
+                                              else 330 if waving or not together else 440))
         if self._told != self.heading():
             self._told = self.heading()
             self.update(0, 0, self.width(), math.ceil(self.header()[1]) + 2)
+
+    def _draw_the_sky(self, together: bool, high: int) -> None:
+        """The little sky takes the height it likes, or what the words and buttons leave of the small screen. The mat's
+        own faces stand taller than others (Urdu most), and the foot of the page went off the bottom."""
+        side = self.win.side_px
+        if self.sky_shown.isVisibleTo(self.companion):
+            for layout in self.companion.findChildren(QtWidgets.QLayout):
+                layout.invalidate()
+            others = self.companion.minimumSizeHint().height() - self.sky_shown.minimumSizeHint().height()
+            high = max(side(120), min(high, side(1024) - others))
+        self.sky_shown.setPixmap(self.small_sky(side(540), high) if together else self.rally_sky(side(540), high))
 
     def follow_theme(self) -> None:
         c, side, plain = colours(), self.win.side_px, theme_mode() not in ("colour", "night")

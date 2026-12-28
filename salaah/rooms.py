@@ -422,6 +422,7 @@ class Rooms(QtCore.QObject):
                                   arabic_font=Fonts.arabic(win.settings.arabic_font), names=names,
                                   repeat=win.settings.dua_repeat,
                                   saved=win.settings.dua_house, side=win.side is not None,
+                                  close=win.side is None,      # it is on the 7"
                                   arabic_only=win.settings.lang == "ar")
         except (OSError, ValueError, KeyError, TypeError) as why:
             print(f"house of du'as: {why!r}; the du'a menu is used", file=sys.stderr)
@@ -521,7 +522,8 @@ class Rooms(QtCore.QObject):
         content = win.assets / "content"
         try:
             near = LocalMosques(MosqueList(content / "local" / "places.json"), lang, theme=door_theme,
-                                font=self.face(), ask=self._ask_first)
+                                font=self.face(), ask=self._ask_first,
+                                side=win.side is not None)
             near.restore(win.settings.local_mosques)
             near.changed.connect(self._keep_our_mosque)
             near.left.connect(win.go_home)
@@ -530,7 +532,8 @@ class Rooms(QtCore.QObject):
             print(f"mosques near you: {why!r}; not shown", file=sys.stderr)
         try:
             world = OurWorld(Towns(content / "cities.json"), lang, theme=door_theme,
-                             font=self.face(), shadow=self._shadow(), ask=self._ask_first)
+                             font=self.face(), shadow=self._shadow(), ask=self._ask_first,
+                             side=win.side is not None)
             if world.ready and world.towns.all:
                 world.restore(win.settings.our_world)
                 world.changed.connect(self._keep_the_family)
@@ -666,7 +669,7 @@ class Rooms(QtCore.QObject):
         elif self.house is not None and current is self.house:
             # Made when first wanted, like the study's.
             if self.house_panel is None:
-                self.house_panel = HousePanel(self.house)
+                self.house_panel = HousePanel(self.house, close=True)
                 self.house_panel.installEventFilter(self)
             if shown is not self.house_panel:
                 side.show_game(self.house_panel)

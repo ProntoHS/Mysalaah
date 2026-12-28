@@ -1,5 +1,6 @@
 """The world. On the left the earth, which turns under a finger and stays where it is left. Night lies on it where it is night now, and a golden line shows where one of the prayers is beginning at
 this moment. On the right a card: which prayer, the towns it has just reached, and the places where your own family live. Touch any town and you see its time and its way to Makkah.
+With a 7" beside it (side=True) every button is on the 7" and none is here: the earth stands in the middle, larger, and all that is written beside it is what the 7" does not say, the towns the prayer has just reached.
 
 It never makes a sound and never uses the internet. The places you add stay on this mat.
 """
@@ -13,6 +14,8 @@ QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtG
 KAABA = (21.4225, 39.8262); K = vector(*KAABA)
 WIDE, HIGH = 1920., 1040.
 CARD = 708., 1032.
+STRIP = 316.                            # what is left free on either side of the large earth, and how wide the words there are
+SLIM = 286., 1032.
 WHO = ('grandparents', 'aunt', 'uncle', 'cousins', 'friends', 'home')
 ROOM = 4                                # how many places can be kept
 MILE = 1.609344
@@ -35,10 +38,10 @@ class OurWorld(QtWidgets.QWidget):
     missed = 0
     level = 0                           # which of SIZES. It is remembered from one time to the next
 
-    def __init__(self, towns, lang='en', theme='colour', font='', shadow=2, ask=None, close=True, parent=None):
+    def __init__(self, towns, lang='en', theme='colour', font='', shadow=2, ask=None, close=True, side=False, parent=None):
         """towns: see towns.py. theme: 'colour', 'light' or 'dark', or something that says which when it is called. shadow: 2 for the Hanafi Asr, 1 for the others, as in the app's settings.
-        ask(then): called before a place is kept or removed. Ask for the grown-up's PIN if there is one, and call then() if it is right. None: anybody may. close: a Close button on the 7"."""
-        super().__init__(parent); self.towns = towns; self._theme = theme; self.shadow = shadow; self.ask = ask; self.close_button = close; self.family = []; self.others = (); self.count = 0; self.me = None; self.prayer = 'maghrib'; self.mode = 'main'; self.town = None; self.typed = ''; self.results = []; self.all_ways = False; self.running = None
+        ask(then): called before a place is kept or removed. Ask for the grown-up's PIN if there is one, and call then() if it is right. None: anybody may. close: a Close button on the 7". side: there is a 7", with our Panel on it: nothing that is there is here too."""
+        super().__init__(parent); self.towns = towns; self._theme = theme; self.shadow = shadow; self.ask = ask; self.close_button = close; self.beside = side; self.family = []; self.others = (); self.count = 0; self.me = None; self.prayer = 'maghrib'; self.mode = 'main'; self.town = None; self.typed = ''; self.results = []; self.all_ways = False; self.running = None
         self.now = lambda: datetime.datetime.now(UTC); self.view = View(30., 20.); self.still = None; self.paces = []; self.glass = None; self.straight = False; self.asked = 0.; self.seen = None; self.before = None; self.sizes = {}; self.shown = None; self.globe_spots = []; self.card_spots = []; self.held = None; self.drag = None; self.glide = None; self.base = {}; self.got = {}; self.spun = 0.; self.turned = False; self.opened = False
         self.beat = QtCore.QTimer(self); self.beat.setInterval(16); self.beat.setTimerType(Qt.TimerType.PreciseTimer); self.beat.timeout.connect(self._beat); self.minute = QtCore.QTimer(self); self.minute.setInterval(15000); self.minute.timeout.connect(self._minute); self.setMinimumSize(320, 180); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent); self.set_language(lang, font)
     # ---- what the app calls ----
@@ -243,11 +246,13 @@ class OurWorld(QtWidgets.QWidget):
     def fit(self): f = min(self.width()/WIDE, self.height()/HIGH); return f, self.width()/f, self.height()/f
     def side(self, r): return QRectF(self.fit[1]-r.right(), r.y(), r.width(), r.height()) if self.rtl else r
     @property
-    def globe_box(self): _, w, h = self.fit; return self.side(QRectF(0, 0, w-CARD[0]-54, h))
+    def globe_box(self): _, w, h = self.fit; return QRectF(STRIP, 0, w-2*STRIP, h) if self.beside else self.side(QRectF(0, 0, w-CARD[0]-54, h))
     @property
-    def card_box(self): _, w, h = self.fit; return self.side(QRectF(w-30-CARD[0], 24, CARD[0], h-48))
+    def card_box(self): _, w, h = self.fit; return self.side(QRectF(w-20-SLIM[0], 24, SLIM[0], h-48)) if self.beside else self.side(QRectF(w-30-CARD[0], 24, CARD[0], h-48))
     @property
-    def ball_at(self): b = self.globe_box; return b.center(), min((b.width()-56)/2, (b.height()-52)/2, 505.)
+    def ball_at(self):
+        """The middle of the earth, and how large it is. Beside a 7" it is larger than the page is high: its top and its foot are over the edge, and a finger brings them in."""
+        b = self.globe_box; return b.center(), min(b.width()/2/1.07, b.height()*.56) if self.beside else min((b.width()-56)/2, (b.height()-52)/2, 505.)
     def _out(self, r): f = self.fit[0]; return QRectF(r.x()*f, r.y()*f, r.width()*f, r.height()*f).toAlignedRect()
     def spot(self, v):
         """Where a place on the earth is on the page, and how near it is to us: below 0, it is round the back."""
@@ -298,10 +303,10 @@ class OurWorld(QtWidgets.QWidget):
         if t: ways(('way', t.key), [[along(t.v, K, i/40) for i in range(41)]], 7, c['way'], c['casing'], 5, (.026, .038))
         def dot(p, r, fill, edge, what, text=None, plate=None, ink=None, px=25):
             a = see(p)
-            if a[2] < .06: return
+            if a[2] < .06 or not 8 < a[1] < b.height()-8: return
             put(a, self._dot(r, fill, edge)); spots.append((QRectF(ox+a[0]-34, oy+a[1]-34, 68, 68), what)); labels.append((a[0], a[1], r, self._name(text, plate, ink, px), what))
         a = see(K)
-        if a[2] > .05: put(a, (('kaaba', k), self._badge)); spots.append((QRectF(ox+a[0]-40, oy+a[1]-40, 80, 80), ('makkah',))); labels.append((a[0], a[1], 34, self._name(w['makkah'], c['plate'], c['on_plate'], 25), ('makkah',)))
+        if a[2] > .05 and 8 < a[1] < b.height()-8: put(a, (('kaaba', k), self._badge)); spots.append((QRectF(ox+a[0]-40, oy+a[1]-40, 80, 80), ('makkah',))); labels.append((a[0], a[1], 34, self._name(w['makkah'], c['plate'], c['on_plate'], 25), ('makkah',)))
         if self.me and self.running is None: dot(self.me.v, 12, c['way'], c['casing'], ('you',), w['you'], c['plate'], c['on_plate'])
         if self.mode in ('town', 'who') and self.town and self.town is not self.me: dot(self.town.v, 13, c['way'], c['casing'], ('town', self.town), self.town.name, c['go'], c['goon'], 28)
         if main and not self.all_ways:
@@ -309,14 +314,14 @@ class OurWorld(QtWidgets.QWidget):
         if self.running is None:
             for who, t in self.family:
                 if t is not self.town: dot(t.v, 10, c['plate'], c['on_plate'], ('town', t), w['whos'][who], c['plate'], c['on_plate'], 22)
-        self._labels(S, labels, b.width(), b.height(), ox, oy)
-        if not self.turned and self.mode == 'main': n = self._name(w['turn'], c['plate'], c['on_plate'], 25); S.sprites.append((n[0], n[1], X*k, (b.height()-35)*k))
+        n = self._name(w['turn'], c['plate'], c['on_plate'], 25) if not self.turned and self.mode == 'main' else None; at = n[2]/2+3 if n and self.beside else X; self._labels(S, labels, b.width(), b.height(), ox, oy, [(at-n[2]/2-6, b.height()-35-n[3]/2-4, at+n[2]/2+6, b.height())] if n else [])      # beside the large earth, not on it
+        if n: S.sprites.append((n[0], n[1], at*k, (b.height()-35)*k))
         return S
     def _rim(self, r, ink): s = math.ceil(2*r+8); im = QtGui.QImage(s, s, QtGui.QImage.Format.Format_ARGB32_Premultiplied); im.fill(0); q = QtGui.QPainter(im); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setPen(QPen(QColor(ink), 3*self._k)); q.drawEllipse(QPointF(s/2, s/2), r, r); q.end(); return im
     def _badge(self): k = self._k; s = math.ceil(76*k); im = QtGui.QImage(s, s, QtGui.QImage.Format.Format_ARGB32_Premultiplied); im.fill(0); q = QtGui.QPainter(im); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.scale(k, k); badge_kaaba(q, QPointF(s/k/2, s/k/2), 34); q.end(); return im
-    def _labels(self, S, labels, W, H, ox, oy):
-        """Each name beside its dot, on whichever side there is room."""
-        taken = [(x-r-3, y-r-3, x+r+3, y+r+3) for x, y, r, *_ in labels]; k = self._k
+    def _labels(self, S, labels, W, H, ox, oy, full=()):
+        """Each name beside its dot, on whichever side there is room. full: where something else is written."""
+        taken = [(x-r-3, y-r-3, x+r+3, y+r+3) for x, y, r, *_ in labels]+list(full); k = self._k
         for i, (x, y, r, (key, make, w, h), what) in enumerate(labels):
             best = None; up = (x-w/2, y-r-h-7), (x-w/2, y+r+7)
             for a, b in (*(up[::-1] if what == ('makkah',) else up), (x+r+8, y-h/2), (x-r-8-w, y-h/2), (x+r*.6, y-r-h-4), (x+r*.6, y+r+4), (x-w-r*.6, y-r-h-4), (x-w-r*.6, y+r+4)):
@@ -341,10 +346,13 @@ class OurWorld(QtWidgets.QWidget):
         return self._many
     # ---- the card ----
     def _card(self, q, c):
-        b = self.card_box; d = self.fit[0]*self.devicePixelRatioF()
+        b = self.card_box; d = self.fit[0]*self.devicePixelRatioF(); size = SLIM if self.beside else CARD
         if getattr(self, 'card_pix', None) is None:
-            im = QtGui.QPixmap(max(1, round(b.width()*d)), max(1, round(b.height()*d))); im.fill(QColor(c['bg'])); g = QtGui.QPainter(im); g.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); g.scale(d, d); k = min(b.width()/CARD[0], b.height()/CARD[1]); g.translate((b.width()-CARD[0]*k)/2, (b.height()-CARD[1]*k)/2); g.scale(k, k)
-            s = Sheet(g, self, c, CARD[0]); g.setPen(QPen(QColor(c['gold']), 3)); g.setBrush(QColor(c['paper'])); g.drawRoundedRect(QRectF(1.5, 1.5, CARD[0]-3, CARD[1]-3), 22, 22); s.big(); g.end(); self.card_pix = im; ox, oy = b.x()+(b.width()-CARD[0]*k)/2, b.y()+(b.height()-CARD[1]*k)/2; self.card_spots = [(QRectF(ox+r.x()*k, oy+r.y()*k, r.width()*k, r.height()*k), x) for r, x in s.spots]
+            im = QtGui.QPixmap(max(1, round(b.width()*d)), max(1, round(b.height()*d))); im.fill(QColor(c['bg'])); g = QtGui.QPainter(im); g.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); g.scale(d, d); k = min(b.width()/size[0], b.height()/size[1]); g.translate((b.width()-size[0]*k)/2, (b.height()-size[1]*k)/2); g.scale(k, k)
+            s = Sheet(g, self, c, size[0])
+            if self.beside: s.slim(size[1])
+            else: g.setPen(QPen(QColor(c['gold']), 3)); g.setBrush(QColor(c['paper'])); g.drawRoundedRect(QRectF(1.5, 1.5, size[0]-3, size[1]-3), 22, 22); s.big()
+            g.end(); self.card_pix = im; ox, oy = b.x()+(b.width()-size[0]*k)/2, b.y()+(b.height()-size[1]*k)/2; self.card_spots = [(QRectF(ox+r.x()*k, oy+r.y()*k, r.width()*k, r.height()*k), x) for r, x in s.spots]
         f = self.fit[0]; q.save(); q.resetTransform(); self.card_pix.setDevicePixelRatio(self.devicePixelRatioF()); q.drawPixmap(QPointF(round(b.x()*f), round(b.y()*f)), self.card_pix); q.restore()
     # ---- touch ----
     def _p(self, e): f = self.fit[0]; p = e.position(); return QPointF(p.x()/f, p.y()/f)

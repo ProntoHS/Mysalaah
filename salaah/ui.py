@@ -1452,6 +1452,8 @@ class FrontDoor(QtWidgets.QWidget):
         self.lived = QtCore.QElapsedTimer()
         self.lived.start()
         self.resting, self.effort = False, 0.0
+        #: The light behind the Kaaba (3.52), and the same at the size it was last drawn.
+        self.halo, self.halo_ready = QtGui.QPixmap(), None
         self.sheet = QtGui.QPixmap(str(picture)) if picture.is_file() else QtGui.QPixmap()
         self.reel = film
         self.film: QtGui.QMovie | None = None
@@ -1547,6 +1549,9 @@ class FrontDoor(QtWidgets.QWidget):
         movie.jumpToFrame(0)
         self.turns = how_it_turns(movie.currentPixmap())
         self.playing_file = wanted
+        # Its light goes by the film's own name: front-parchment has glow-parchment. A film without one has no light.
+        self.halo = QtGui.QPixmap(str(wanted.with_name(wanted.stem.replace("front", "glow", 1) + ".webp")))
+        self.halo_ready = None
         if self.isVisible():
             movie.start()
 
@@ -1573,7 +1578,8 @@ class FrontDoor(QtWidgets.QWidget):
 
     def see_to_the_living(self) -> None:
         """Run the picture's own clock while there is something in it that moves and somebody to see it."""
-        wanted = self.isVisible() and not self.resting and self.special and bool(self.day.life.things)
+        moves = bool(self.day.life.things) if self.special else self.glowing
+        wanted = self.isVisible() and not self.resting and moves
         if wanted != self.living.isActive():
             self.living.start() if wanted else self.living.stop()
 
@@ -1588,7 +1594,50 @@ class FrontDoor(QtWidgets.QWidget):
     def live(self) -> None:
         self.see_to_the_living()
         if self.living.isActive():
-            self.update(self.day.moving(self.field(), self.lived.elapsed() / 1000))
+            self.update(self.day.moving(self.field(), self.lived.elapsed() / 1000) if self.special
+                        else self.halo_box())
+
+    #: The light behind the Kaaba (3.52) comes and goes once in this many seconds, never less than HALO_LEAST of itself.
+    #: Slow on purpose: a lamp in a quiet room, not a heartbeat. The Kaaba does not change, and the light is only round it.
+    HALO, HALO_LEAST = 8.0, .30
+
+    @property
+    def glowing(self) -> bool:
+        return not self.special and theme.palette().colour and not self.halo.isNull()
+
+    def breath(self) -> float:
+        turn = self.lived.elapsed() / 1000 / self.HALO
+        return self.HALO_LEAST + (1 - self.HALO_LEAST) * (.5 - .5 * math.cos(2 * math.pi * turn))
+
+    def film_box(self) -> QtCore.QRect:
+        """Where the film is: whole, in the middle of the room there is."""
+        field = self.field()
+        size = QtCore.QSize(1920, 1080).scaled(field.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        return QtCore.QRect(field.left() + (field.width() - size.width()) // 2,
+                            field.top() + (field.height() - size.height()) // 2, size.width(), size.height())
+
+    def halo_box(self) -> QtCore.QRect:
+        """The part of it the light reaches, which is all that is drawn again while only the light moves."""
+        film = self.film_box()
+        k = film.width() / 1920
+        return QtCore.QRect(film.left() + int(460 * k), film.top() + int(100 * k), int(1000 * k), int(722 * k))
+
+    def paint_the_halo(self, p: QtGui.QPainter) -> None:
+        """Over the film, for the Kaaba itself is cut out of it. Made ready once at the size it is shown."""
+        box, film, r = self.halo_box(), self.film_box(), self.devicePixelRatioF()
+        if self.halo_ready is None or self.halo_ready[0] != (box, r):
+            whole = QtGui.QPixmap(round(box.width() * r), round(box.height() * r))
+            whole.fill(Qt.GlobalColor.transparent)
+            q = QtGui.QPainter(whole)
+            q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+            q.scale(r, r)
+            q.drawPixmap(film.translated(-box.topLeft()), self.halo)
+            q.end()
+            whole.setDevicePixelRatio(r)
+            self.halo_ready = ((box, r), whole)
+        p.setOpacity(self.breath())
+        p.drawPixmap(box.topLeft(), self.halo_ready[1])
+        p.setOpacity(1.0)
 
     def rest(self, resting: bool) -> None:
         """The mat has gone to sleep, or woken: nothing moves on a dark screen."""
@@ -1644,6 +1693,11 @@ class FrontDoor(QtWidgets.QWidget):
                              Qt.TransformationMode.SmoothTransformation)
         p.drawPixmap(field.left() + (field.width() - shown.width()) // 2,
                      field.top() + (field.height() - shown.height()) // 2, shown)
+        if self.glowing:
+            began = self.lived.nsecsElapsed()
+            self.paint_the_halo(p)
+            self.not_too_much(self.lived.nsecsElapsed() - began)
+        self.see_to_the_living()
         if theme.palette().dark and not keeps:
             turn_inside_out(p, self.rect())
         self.draw_thanks(p)

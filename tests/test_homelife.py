@@ -52,8 +52,8 @@ class OnTheHomePage(R.OnTheMat):
         w = self.mat(on(2027, 2, 19, 11)); d = w.welcome; self.assertTrue(d.living.isActive()); w.chosen = None
         w.stack.setCurrentWidget(w.home); settle(); self.assertFalse(d.living.isActive()); w.go_home(); settle(); w.grab(); self.assertTrue(d.living.isActive())
         w.sleep(); settle(); w.grab(); self.assertFalse(d.living.isActive()); w.wake(); settle(); w.grab(); self.assertTrue(d.living.isActive())
-        Clock.at = on(2027, 3, 20, 11); w.tick(); settle(); w.grab(); d.live(); self.assertFalse(d.living.isActive())
-    def test_never_on_an_ordinary_day(self): self.assertFalse(self.mat(on(2026, 12, 27, 14)).welcome.living.isActive())
+        Clock.at = on(2027, 3, 20, 11); w.tick(); settle(); w.grab(); d.live(); self.assertFalse(d.special); self.assertEqual(d.glowing, d.living.isActive())      # from 3.52 an ordinary day has the light behind the Kaaba
+    def test_on_an_ordinary_day_only_the_light_behind_the_kaaba(self): d = self.mat(on(2026, 12, 27, 14)).welcome; d.grab(); self.assertFalse(d.special); self.assertTrue(d.glowing); self.assertTrue(d.living.isActive())
     def test_a_slow_machine_is_asked_half_as_often(self):
         d = self.mat(on(2027, 3, 9, 10)).welcome; d.effort = 0.
         for _ in range(40): d.not_too_much(60_000_000)

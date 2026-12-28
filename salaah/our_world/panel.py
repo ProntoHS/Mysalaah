@@ -1,5 +1,5 @@
 """The 7" beside the globe: which prayer, the family's places, and everything else that can be done, with room for a finger. When a town is open, its times; when you look for one, the keyboard.
-A plain QWidget, laid out for 600 x 1024 and scaled to whatever size it is given. Everything here can be done on the big screen too, except Close."""
+A plain QWidget, laid out for 600 x 1024 and scaled to whatever size it is given. With side=True on the page, these buttons are only here."""
 from .qt import Qt, QtCore, QtGui, QtWidgets
 from .sheet import C, Sheet
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen

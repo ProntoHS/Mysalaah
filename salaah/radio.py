@@ -324,13 +324,14 @@ class EmptyBox(QtWidgets.QWidget):
 
 class PageArrow(Arrow):
     """The menus' < and >, at either end of this screen. The menus put theirs over a drawing;
-    there is no drawing here, so they are placed as if one of the same shape filled the screen."""
+    there is no drawing here, so they are placed as if one of the same shape filled the screen, half
+    way down it, between the two rows of stations."""
 
     def place(self) -> None:
         screen = self.menu
         k = min(screen.width() / 1980, screen.height() / 1080)
         side = max(1, round(TOUCHED * k))
-        x, y = AT[self.which]
+        x, y = AT[self.which][0], 540
         where = QtCore.QRect(0, 0, side, side)
         where.moveCenter(QtCore.QPoint(round((screen.width() - 1980 * k) / 2 + x * k),
                                        round((screen.height() - 1080 * k) / 2 + y * k)))

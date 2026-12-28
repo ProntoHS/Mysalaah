@@ -36150,7 +36150,7 @@ class TheEditsOf343Test(unittest.TestCase):
     def test_the_arrows_are_twice_the_size_and_half_seen_through(self):
         from salaah import pager
         self.assertEqual((200, 260, 0.5), (pager.DRAWN, pager.TOUCHED, pager.SEEN))
-        self.assertEqual({"prev": (55, 540), "next": (1925, 540)}, pager.AT)
+        self.assertEqual({"prev": (55, 602), "next": (1925, 602)}, pager.AT)   # 3.52: off the names
         w = self.window()
         w.open_the_children_menu()
         settle()

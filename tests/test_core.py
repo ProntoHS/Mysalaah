@@ -13416,7 +13416,13 @@ class TheAngelsOf323Test(unittest.TestCase):
             for suffix in ("", "-black", "-mono", "-mono-white"):
                 with self.subTest(f"{menu}/tiles/{name}{suffix}"):
                     with Image.open(where / "tiles" / f"{name}{suffix}.webp") as im:
-                        self.assertEqual(36, im.n_frames)
+                        # 3.52: by how long it runs, not how many frames. Two frames alike are stored as one, held longer.
+                        ran = 0
+                        for n in range(im.n_frames):
+                            im.seek(n)
+                            im.load()
+                            ran += im.info["duration"]
+                        self.assertEqual(36 * 90, ran)
 
     def test_the_sources_page_counts_the_angels_among_the_explanations(self):
         self.assertIn("the angels", (ASSETS / "content" / "sources.json").read_text(encoding="utf-8"))

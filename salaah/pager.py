@@ -1,8 +1,8 @@
 """The < and > that turn the pages of the children's menu (3.39).
 
 Harry, 25 December 2026: "2 floating < & > buttons in either ends of middle of the screen in the
-apps particular theme". Each floats over one end of the menu's drawing, half way down, where only
-the corners of the nearest tiles pass behind it.
+apps particular theme". Each floats over one end of the menu's drawing, a little under half way
+down, where only the corners of the nearest pictures pass behind it.
 """
 from __future__ import annotations
 
@@ -11,10 +11,12 @@ from .qt import QtCore, QtGui, QtWidgets
 
 #: Where the middle of each button lies on the menu's drawing (1980 x 1080), how wide the button
 #: is drawn there, and how wide it is to a finger.
-AT = {"prev": (55, 540), "next": (1925, 540)}
+#: They stand just under the names of the upper row (which end at 496) and over the corner of the
+#: lower row's pictures, so that no name is behind them (3.52).
+AT = {"prev": (55, 602), "next": (1925, 602)}
 DRAWN, TOUCHED = 200, 260
-#: Harry, 26 December 2026: "make twice as big", "same location but 50 % transparency" -- so the
-#: names of the tiles behind them can be read through them.
+#: Harry, 26 December 2026: "make twice as big", "same location but 50 % transparency" -- so what
+#: is behind them can be seen through them.
 SEEN = 0.5
 
 

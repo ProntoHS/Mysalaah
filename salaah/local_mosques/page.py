@@ -1,6 +1,7 @@
 """Mosques near you: a picture map with your house in the middle, and beside it the card of the one you touched, with a code that shows a phone the way.
 
 An ordinary widget, drawn again only when something in it has changed. Laid out on a sheet 1920 wide and scaled to whatever size it is given.
+With a 7" beside it (side=True) every button that is on the 7" is left off here: the picture is wider, and the card has the address and a larger code, which are only here.
 It never makes a sound, never uses the internet, and never says anything about a mosque that is not in the directory, except what you typed in yourself.
 """
 import datetime, json, math, os, time, re
@@ -64,10 +65,10 @@ class LocalMosques(QtWidgets.QWidget):
     left = Signal()                     # Close was tapped
     own_sky = True
 
-    def __init__(self, places, lang='en', theme='colour', font='', ask=None, close=True, parent=None):
+    def __init__(self, places, lang='en', theme='colour', font='', ask=None, close=True, side=False, parent=None):
         """places: see places.py. theme: 'colour', 'light' or 'dark', or something that says which when it is called.
-        ask(then): called before our mosque or its time is changed. Ask for the grown-up's PIN if there is one, and call then() if it is right. None: anybody may. close: a Close button on the 7"."""
-        super().__init__(parent); self.places = places; self._theme = theme; self.ask = ask; self.close_button = close; self.lat = self.lon = None; self.ours = None; self.times = {}; self.found = []; self.page = 0; self.key = None; self.want = 'way'; self.editing = None; self.up = True; self.pix = {}; self.codes = {}; self.stand = {}; self.held = None
+        ask(then): called before our mosque or its time is changed. Ask for the grown-up's PIN if there is one, and call then() if it is right. None: anybody may. close: a Close button on the 7". side: there is a 7", with our Panel on it: nothing that is there is here too."""
+        super().__init__(parent); self.places = places; self._theme = theme; self.ask = ask; self.close_button = close; self.beside = side; self.lat = self.lon = None; self.ours = None; self.times = {}; self.found = []; self.page = 0; self.key = None; self.want = 'way'; self.editing = None; self.up = True; self.pix = {}; self.codes = {}; self.stand = {}; self.held = None
         self.now = datetime.datetime.now; self.grown = {}; self.beat = QtCore.QTimer(self); self.beat.setInterval(33); self.beat.timeout.connect(self._grow); self.setMinimumSize(320, 180); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent); self.set_language(lang, font)
     # ---- what the app calls ----
     def set_place(self, lat, lon):
@@ -162,9 +163,11 @@ class LocalMosques(QtWidgets.QWidget):
     def fit(self): f = min(self.width()/WIDE, self.height()/HIGH); return f, self.width()/f, self.height()/f
     def side(self, r): return QRectF(self.fit[1]-r.right(), r.y(), r.width(), r.height()) if self.rtl else r
     @property
-    def map_box(self): _, w, h = self.fit; return self.side(QRectF(30, 24, w-60-738-22, h-48))
+    def card_wide(self): return 610 if self.beside else 738
     @property
-    def card_box(self): _, w, h = self.fit; return self.side(QRectF(w-30-738, 24, 738, h-48))
+    def map_box(self): _, w, h = self.fit; return self.side(QRectF(30, 24, w-60-self.card_wide-22, h-48))
+    @property
+    def card_box(self): _, w, h = self.fit; return self.side(QRectF(w-30-self.card_wide, 24, self.card_wide, h-48))
     @property
     def ring(self): m = self.map_box; return m.width()*.40, m.height()*.345
     def _stand(self):
@@ -238,7 +241,7 @@ class LocalMosques(QtWidgets.QWidget):
         a = QPointF(m.right()-74, m.y()+74); q.setPen(QPen(QColor(ink), 3)); q.setBrush(QColor(plate)); q.drawEllipse(a, 50, 50); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor('#e06a5a' if self.theme in ('colour', 'night') else ink)); q.drawPolygon(QtGui.QPolygonF([QPointF(a.x(), a.y()-42), QPointF(a.x()-13, a.y()-12), QPointF(a.x()+13, a.y()-12)])); p.line(QRectF(a.x()-34, a.y()-10, 68, 44), w['north'], 32, ink)
         k = min(m.width()-640, p.wide(w['picture'], 25)+44); plaque(QRectF(o.x()-k/2, m.bottom()-79, k, 46), w['picture'], 25)
         for r, what, key, live in ((QRectF(m.x()+22, m.bottom()-90, 268, 68), ('turn', -1), 'nearer', self.page > 0), (QRectF(m.right()-290, m.bottom()-90, 268, 68), ('turn', 1), 'further', self.page < self.pages-1)):
-            if live: self._button(q, r, w[key], what, 30, plate, ink)
+            if live and not self.beside: self._button(q, r, w[key], what, 30, plate, ink)
         q.restore(); q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawRoundedRect(m, 22, 22)
     def _code(self, text):
         """The picture of a code: black on white in every theme, with the white edge that a phone needs round it."""
@@ -251,13 +254,14 @@ class LocalMosques(QtWidgets.QWidget):
             self.codes[text] = im
         return self.codes[text]
     def _card(self, q, c):
+        if self.beside: return self._slim(q, c)
         w = self.words; p = self.p; b = self.card_box; x = self.place; mine = self.key == self.ours; first = len(self.spots); q.setPen(QPen(QColor(c['gold']), 3)); q.setBrush(QColor(c['paper'])); q.drawRoundedRect(b, 22, 22); L, W = b.x()+36, b.width()-72; al = AL.AlignRight if self.rtl else LEFT
         def mir(r): return QRectF(2*b.center().x()-r.right(), r.y(), r.width(), r.height()) if self.rtl else r
         y = b.y()+30; r = mir(QRectF(L, y, 62, 62)); badge(q, p, r.center(), 30, str(self.number(self.key)), c['pick'], c['pickon'])
         t = w['ours'] if mine else w['make_ours']; k = min(W-80, p.wide(t, 30)+112); r = mir(QRectF(L+80, y, k, 62)); q.setPen(QPen(QColor(c['gold']), 3)); q.setBrush(QColor(c['box'] if mine else c['paper'])); q.drawRoundedRect(r, 31, 31); s = mir(QRectF(L+80+16, y+6, 50, 50)); star(q, s.center(), 21, '#e8a72f' if self.theme in ('colour', 'night') else c['ink'], '#7a5412' if self.theme in ('colour', 'night') else c['ink'], mine); p.line(mir(QRectF(L+80+70, y, k-92, 62)), t, 30, c['ink'], al); self.spots.append((r.adjusted(-8, -10, 8, 10), ('star',)))
         # from the foot upwards, then the words take what is left
         bottom = b.bottom()-22; p.text(QRectF(L-14, bottom-34, W+28, 34), w['source'], 22, c['faint'], bold=False); bottom -= 34+16; bottom = self._jumuah(q, c, mir, L, W, bottom, mine)
-        n = 372.; r = mir(QRectF(L, bottom-n, n, n)); q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(QColor('#ffffff')); q.drawRoundedRect(r, 14, 14); want = self.want if x.ring else 'way'; im = self._code(x.way if want == 'way' else x.ring); f = self.fit[0]*self.devicePixelRatioF(); dots = max(1, int((n-6)*f/im.width())); s = dots*im.width()/f; q.save(); q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, False); a = q.transform().map(QPointF(r.center().x()-s/2, r.center().y()-s/2)); a = q.transform().inverted()[0].map(QPointF(round(a.x()), round(a.y()))); q.drawImage(QRectF(a.x(), a.y(), s, s), im); q.restore(); self.code_box = r
+        n = 372.; r = mir(QRectF(L, bottom-n, n, n)); want = self.want if x.ring else 'way'; self._draw_code(q, c, r, x.way if want == 'way' else x.ring)
         z = QRectF(L+n+28, r.y(), W-n-28, n)
         if x.ring:
             z_px = min([30.]+[30*(z.width()/2-6-20)/p.wide(w[v], 30) for v in ('way', 'call')])
@@ -269,6 +273,23 @@ class LocalMosques(QtWidgets.QWidget):
         if x.phone: p.line(mir(QRectF(L, y, W, 48)), x.phone, 38, c['ink'], al, rtl=False); y += 48+gap
         else: p.line(mir(QRectF(L, y, W, 40)), w['no_phone'], 26, c['faint'], al, bold=False); y += 40+gap
         p.line(mir(QRectF(L, y, W, 44)), far, 31, c['soft'], al); self.card_spots = self.spots[first:]
+    def _slim(self, q, c):
+        """The card when there is a 7": what the list there does not say. The star, the Jumu'ah time and how far it is are on the 7"."""
+        w = self.words; p = self.p; b = self.card_box; x = self.place; first = len(self.spots); q.setPen(QPen(QColor(c['gold']), 3)); q.setBrush(QColor(c['paper'])); q.drawRoundedRect(b, 22, 22); L, W = b.x()+34, b.width()-68; mid = AL.AlignHCenter; o = b.center().x()
+        bottom = b.bottom()-18; p.text(QRectF(L-10, bottom-60, W+20, 60), w['source'], 22, c['faint'], mid | AL.AlignVCenter, bold=False); bottom -= 60+10
+        want = self.want if x.ring else 'way'; p.text(QRectF(L, bottom-92, W, 92), w[want+'_help'], 31, c['ink'], mid | AL.AlignVCenter); bottom -= 92+12
+        n = min(440., (b.height()-470)); r = QRectF(o-n/2, bottom-n, n, n); self._draw_code(q, c, r, x.way if want == 'way' else x.ring); bottom -= n+16
+        if x.ring:
+            px = min([31.]+[31*(n/2-26)/p.wide(w[v], 31) for v in ('way', 'call')])
+            for i, v in enumerate(('way', 'call')): on = want == v; k = i if not self.rtl else 1-i; self._button(q, QRectF(o-n/2+k*(n+12)/2, bottom-68, (n-12)/2, 68), w[v], ('want', v), px, c['go'] if on else c['paper'], c['goon'] if on else c['ink'])
+            bottom -= 68+14
+        y = b.y()+24; badge(q, p, QPointF(o, y+31), 30, str(self.number(self.key)), c['pick'], c['pickon']); y += 62+12; room = bottom-y; low = 50 if x.phone else 40; px, h1 = p.fit(W, (room-low)*.60, x.name, 44, least=22); a_px, h2 = p.fit(W, room-low-h1-4, x.address, 30, False, least=20); gap = max(0., min(12., (room-low-h1-h2)/4)); y += max(0., (room-low-h1-h2-2*gap)/2)
+        p.text(QRectF(L, y, W, h1+2), x.name, px, c['ink'], mid, rtl=False); y += h1+gap; p.text(QRectF(L, y, W, h2+2), x.address, a_px, c['ink'], mid, bold=False, rtl=False); y += h2+gap
+        if x.phone: p.line(QRectF(L, y, W, 50), x.phone, 40, c['ink'], rtl=False)
+        else: p.line(QRectF(L, y, W, 40), w['no_phone'], 26, c['faint'], bold=False)
+        self.card_spots = self.spots[first:]
+    def _draw_code(self, q, c, r, text):
+        n = r.width(); q.setPen(QPen(QColor(c['line']), 3)); q.setBrush(QColor('#ffffff')); q.drawRoundedRect(r, 14, 14); im = self._code(text); f = self.fit[0]*self.devicePixelRatioF(); dots = max(1, int((n-6)*f/im.width())); s = dots*im.width()/f; q.save(); q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, False); a = q.transform().map(QPointF(r.center().x()-s/2, r.center().y()-s/2)); a = q.transform().inverted()[0].map(QPointF(round(a.x()), round(a.y()))); q.drawImage(QRectF(a.x(), a.y(), s, s), im); q.restore(); self.code_box = r
     def _jumuah(self, q, c, mir, L, W, bottom, mine):
         """The time you typed in yourself. Returns where it begins."""
         w = self.words; p = self.p; r = QRectF(L, bottom-112, W, 112); at = self.time_of(self.key)
