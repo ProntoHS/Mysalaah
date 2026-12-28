@@ -934,6 +934,11 @@ settings (`local_mosques`, `our_world`), behind the grown-ups' PIN where one is 
 **Before selling:** the mosque directory belongs to Mehmood Naqshbandi (MuslimsInBritain.org) and needs his
 permission for commercial use.
 
+In 3.51 the picture map became Harry's painting, in the colour and night looks: the countryside, your house and the three mosques.
+Only pictures changed: `land-day`, `land-night`, and `mosque0` to `mosque2` by day and by night, in `assets/local-mosques/data/`.
+They have the names and sizes of the ones they replace, and each mosque stands on the same spot of its picture. The house is part
+of the land. The light and dark line themes keep the old pictures.
+
 ## The radio, and the Qur'an shelves (3.42)
 
 Twelve stations, six across. A square turns red only when the station can be heard (`audio.Ear` reads ffplay).
@@ -1004,6 +1009,21 @@ nothing until `~/.salaah/mawaqit.json` is there.
 first ten days of Dhul Hijjah** (`special.py`, `homeday.py`) take over the home page by themselves. The 7" asks a grown-up when
 each begins. If nobody answers, the calendar is followed from midnight.
 
+## The painted street of du'as (3.51)
+
+Harry's paintings in place of the 3D street, in the colour and night looks. His three pictures (the garden and bedroom, the middle of the house, the
+end with the mosque) are joined into one, kept twice: by day, and with the lamps lit. `assets/dua-house/painted/` has the whole street in five tiles
+(`street0-day` to `street4-night`), each of the seventeen places again, finer (`<kind>-day`, `<kind>-night`), and the clouds. The sky is seen through
+holes in the street and its windows. It rains only at the window of Worry & Sadness.
+
+`salaah/dua_house/painted.py` puts them together. A view is the piece of the street that fills the page; going into a place is that piece growing
+smaller. `AT` says where each place is and how near you stand, `NAMES` where its name is, `TAP` what a finger may touch. `Move` is every movement, and
+stands where the eye stood in `Glide`: it lays flat pictures over each other.
+
+The cards, the du'as, the voice and the 7" are `DuaHouse`'s own and have not changed. The light and dark line themes keep the 3D street, and so does a
+mat where a painting is missing or cannot be read. `DuaHouse.paintings = False` brings it back everywhere. Tests: `tests/test_painted_house.py`, which
+also runs the street's own tests of touching, moving and saying on the paintings.
+
 ## 3.47: Ramadan, Eid, the Islamic date and prayer times
 
 The sums now use where the sun is at the moment itself, and Maghrib is rounded up. Before this,
@@ -1070,6 +1090,11 @@ Tests: `tests/test_painted_study.py`, which also runs the study's own tests of t
 - In Settings, **About** and **Manage PIN** changed places with **Where the words come from**.
 - Night and colour both count as colour to the palette but have different home page films, so `FrontDoor.follow_theme` compares
   the film's file. Before this a change between them left the old film up.
+
+## 3.51: the date line (28 December 2026)
+
+The letters are a fifth bigger and the time alone is the buttons' red, on the home page and on the Ramadan, Dhul Hijjah and Eid pages
+(`draw_day_line` in `homeday.py`).
 
 ## Known limits (prototype)
 

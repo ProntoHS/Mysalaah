@@ -27,7 +27,7 @@ from .salaah_doors import Arches
 from .prayer_times import Place, current_prayer, day_fraction, next_prayer, times_for
 from .hijri import RAMADAN
 from .homelife import EVERY
-from .homeday import TOPIC, HomeDay, load_words as day_words, say_day
+from .homeday import TOPIC, HomeDay, load_words as day_words, say_day, draw_day_line, DATE_SIZE, TIME_RED
 from .special import Special
 from .timetable import Mawaqit, Timetable, look_for_a_sheet
 from .pages import TextPage, build_pages
@@ -1656,11 +1656,9 @@ class FrontDoor(QtWidgets.QWidget):
         field = self.field()
         font = QtGui.QFont(Fonts.for_panel(self.date_said))
         font.setBold(True)
-        font.setPixelSize(max(14, int(self.height() * 0.031)))
-        p.setFont(font)
-        p.setPen(QtGui.QColor(theme.palette().ink))
-        box = QtCore.QRect(0, field.top() + int(field.height() * 0.03), self.width(), int(self.height() * 0.06))
-        p.drawText(box, int(Qt.AlignmentFlag.AlignCenter), self.date_said)
+        font.setPixelSize(max(14, int(self.height() * DATE_SIZE)))
+        box = QtCore.QRectF(0, field.top() + int(field.height() * 0.025), self.width(), int(self.height() * 0.07))
+        draw_day_line(p, box, self.date_said, font, theme.palette().ink, TIME_RED)
 
     def say_thanks(self, said: str) -> None:
         """The acknowledgement to carry. Empty for none, and then nothing is drawn."""

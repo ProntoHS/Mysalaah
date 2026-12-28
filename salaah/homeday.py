@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -24,6 +25,8 @@ from .theme import palette
 
 RTL = ("ar", "ur")
 CREAM, INK, GOLD = "#fdf8ec", "#20463f", "#ffe9ae"
+TIME_RED = "#B4443A"                                    # the buttons' red (ui.BRICK): the time on the date line (3.51)
+DATE_SIZE = 0.037                                       # that line's letters on the home page, of the screen's height
 WIDE, GROUND = 1920.0, 170.0                            # the pictures' width, and how much ground is at the foot of them
 MARK = QtCore.QRectF(303, 258, 1314, 688)               # Harry's mark in its film, every name, the Ka'bah in the middle
 TOPIC = {"eid_fitr": "eidfitr", "eid_adha": "eidadha", "hijjah": "hajj", "arafah": "hajj"}
@@ -55,6 +58,29 @@ def say_day(words: dict, hijri: tuple[int, int, int], when: datetime) -> str:
     year, month, day = hijri
     said = words["hdate"].format(d=day, month=words["months"][month - 1], y=year)
     return rightly(f"{said} - {when:%H:%M} - {when:%d/%m/%Y}")
+
+
+def draw_day_line(p, box, text: str, font, ink, red=None) -> None:
+    """The date line, centred in its box, with the time in `red`. One layout for the whole line, so that it keeps its
+    order in a language written from the right."""
+    layout = QtGui.QTextLayout(text, font)
+    option = QtGui.QTextOption(Qt.AlignmentFlag.AlignHCenter)
+    option.setTextDirection(Qt.LayoutDirection.RightToLeft if text.startswith("\u200f")
+                            else Qt.LayoutDirection.LeftToRight)
+    layout.setTextOption(option)
+    times = list(re.finditer(r"(?<![0-9])[0-9]{2}:[0-9]{2}(?![0-9])", text))
+    if red is not None and times:
+        span = QtGui.QTextLayout.FormatRange()
+        span.start, span.length = times[-1].start(), len(times[-1].group())
+        span.format.setForeground(QtGui.QBrush(QtGui.QColor(red)))
+        layout.setFormats([span])
+    layout.beginLayout()
+    line = layout.createLine()
+    line.setLineWidth(box.width())
+    layout.endLayout()
+    p.setFont(font)
+    p.setPen(QtGui.QColor(ink))
+    layout.draw(p, QtCore.QPointF(box.x(), box.y() + (box.height() - line.height()) / 2))
 
 
 def say_span(words: dict, minutes: int) -> str:
@@ -255,7 +281,7 @@ class HomeDay:
             source = QtCore.QRectF(MARK.x() * k, MARK.y() * k, MARK.width() * k, MARK.height() * k)
             p.drawPixmap(box.adjusted(pad, pad, -pad, -pad), frame, source)
 
-    def _line(self, p, box, text, px, colour, bold=True, shade=None) -> None:
+    def _line(self, p, box, text, px, colour, bold=True, shade=None, red=None) -> None:
         text = rightly(text)
         font = QtGui.QFont(Fonts.for_panel(text))
         font.setBold(bold)
@@ -266,6 +292,11 @@ class HomeDay:
             px -= 2
         p.setFont(font)
         flags = int(Qt.AlignmentFlag.AlignCenter)
+        if red is not None:                             # the date line, whose time is its own colour
+            if shade:
+                draw_day_line(p, box.translated(0, max(1.5, px * .035)), text, font, shade)
+            draw_day_line(p, box, text, font, colour, red)
+            return
         if shade:
             p.setPen(QtGui.QColor(shade))
             p.drawText(box.translated(0, max(1.5, px * .035)), flags, text)
@@ -297,8 +328,8 @@ class HomeDay:
                 x = w * (.25 if self.lang in RTL else .785)
             moon(p, QtCore.QPointF(x, 226 * s), 44 * s, now.hijri[2], self.south)
         up = 78 * s if self.scene.startswith("hijjah") else 0.0   # nothing hangs above them there, and there are hills below
-        self._line(p, QtCore.QRectF(w * .2, 146 * s - up, w * .6, 46 * s), say_day(self.words, now.hijri, self.when),
-                   37 * s, GOLD if light else INK, shade=shade)
+        self._line(p, QtCore.QRectF(w * .14, 141 * s - up, w * .72, 56 * s), say_day(self.words, now.hijri, self.when),
+                   44 * s, GOLD if light else INK, shade=shade, red=TIME_RED)
         self._line(p, QtCore.QRectF(w * .11, 196 * s - up, w * .78, 128 * s), big_words(self.words, now), 96 * s, ink, shade=shade)
         # The foot: what can be opened, in the middle; the mark, on the side the page ends.
         ground = GROUND * k

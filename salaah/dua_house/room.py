@@ -12,6 +12,8 @@ from .glide import Glide
 from .places import KINDS, PLACES, STOP, STOPS, TAPS
 from .duas import moment
 from .voice import Voice
+from . import painted as P
+from .painted import Painted, Move
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 RTL = ('ar', 'ur')
@@ -120,6 +122,7 @@ class DuaHouse(QtWidgets.QWidget):
     changed = Signal()                  # how many times to repeat, which du'as are for now, which are kept, or which was opened last: save what dump() gives
     left = Signal()                     # Close was tapped
     own_sky = True
+    paintings = True                    # False: the 3D street, as it was before 3.51
 
     def __init__(self, duas, player=None, lang='en', theme='colour', font='', arabic_font='', names=None, titles=None, repeat=1, arabic_only=False, close=True, saved=None, side=True, parent=None):
         """duas: see duas.py. player: what says them, see voice.py; None: the words light up in silence. names: the app's own names for the kinds, in the user's language: {'sleep': 'Sleep', ...}.
@@ -187,14 +190,28 @@ class DuaHouse(QtWidgets.QWidget):
         l = self.duas.under(self.kind or self.now_kind); l = l if self.kind or self.now in l else [self.key]; return l if self.key in l or self.key is None else [self.key]
     @property
     def eye(self): return S.at(self.kind, self.rtl) if self.kind else S.HOMES[self.stop]
+    @property
+    def painted(self):
+        """Harry's paintings, where they are there and the theme has colours; None: the 3D street."""
+        return Painted.get() if self.paintings and self.theme in ('colour', 'night') else None
+    def _move(self, kind, secs, melt, still, area, look, **k):
+        """The same as _go, of the paintings."""
+        m = Move(self, kind, look, **k); self._go(kind, secs, lambda t: (m.at(t), look), melt, still, area, m)
+    def lying(self, kind, but=None):
+        """The cards beside a place, for Move. Painted now, for they are sized by the place that is open."""
+        l = [(k, r) for k, r in zip(self.duas.under(kind), self.cards(kind)) if k != but] if kind and self.painted else []; ims = [self.card_picture(k, r) for k, r in l]; return [(self.card_key(k), lambda im=im: im, r) for (k, r), im in zip(l, ims)]
     def hurry(self):
         if self.glide and self.glide.running: self.glide.stop()
-    def _go(self, kind, secs, where, melt, still, area):
+    def _go(self, kind, secs, where, melt, still, area, painted=None):
         """Play it over whatever page is up now."""
         if still is None: return self._landed()
         top = self.window()
         if self.glide is None or self.glide.parentWidget() is not top: self.glide = Glide(top); self.glide.finished.connect(self._landed)
-        want, self.want = self.want, None; self.glide.start(dict(kind=kind, secs=secs, where=where, melt=melt, still=still, area=area, ready=lambda: self.isVisible() and self.prepare())); self.want = want
+        want, self.want = self.want, None; self.glide.start(dict(kind=kind, secs=secs, where=where, melt=melt, still=still, area=area, ready=lambda: self.isVisible() and self.prepare(), drop=painted and painted.drop)); self.want = want
+        st = Stage.get() if painted and self.glide.running else None
+        if st:                                                                        # paint what it is made of before it sets off: by now the old page is covering the new one
+            try: st.current(); painted.hold(st); self.glide.asked = time.monotonic()
+            except Exception as why: Painted.give_up(why); self.seen = None; painted.drop(); self.glide.stop(); self.update(); return
         if not self.glide.running: self._landed()
     def _landed(self):
         """It has stopped moving. If the play mark on a card was what was touched, say it now."""
@@ -229,15 +246,20 @@ class DuaHouse(QtWidgets.QWidget):
     def go_in(self, kind):
         """A place was touched."""
         if kind == self.kind and self.key is None or not self.duas.under(kind): return
-        was = self.kind; self.want = None; look, still, area = self._from(); self.came, self.stop = self.stop, STOP[kind]; self.kind = kind; self.key = None; self.tell(); look.dim = 0.; where, sheets = self.fly(look, was, kind); self._go('in', 1.9 if was else 1.6, where, .2, still, area); self.ahead(look, sheets)
+        was = self.kind; self.want = None; look, still, area = self._from(); out = self.lying(was); self.came, self.stop = self.stop, STOP[kind]; self.kind = kind; self.key = None; self.tell(); look.dim = 0.
+        if self.painted: return self._move('in', 1.9 if was else 1.6, .2, still, area, look, a=was or self.came, b=kind, out=out, into=self.lying(kind))
+        where, sheets = self.fly(look, was, kind); self._go('in', 1.9 if was else 1.6, where, .2, still, area); self.ahead(look, sheets)
     def walk(self, stop):
         """Along the street, to another of its three parts. False if there is none, or you are not in the street."""
         if self.kind or self.key or stop == self.stop or not 0 <= stop < len(STOPS): return False
         self.want = None; look, still, area = self._from(); old = self.stop; a, b = S.HOMES[old], S.HOMES[stop]; self.stop = stop; self.tell()
+        if self.painted: self._move('along', 1.1, .15, still, area, look, a=old, b=stop); return True
         def where(t): look.stop, look.named = (old, 1-S.ease(t/.30)) if t < .5 else (stop, S.ease((t-.70)/.30)); return S.between(a, b, t, 1.), look
         self._go('along', 1.1, where, .15, still, area); self.ahead(look); return True
     def go_out(self):
-        was = self.kind; self.came = self.stop = STOP[was]; self.want = None; look, still, area = self._from(); self.kind = self.key = None; self.tell(); look.dim = 0.; where, sheets = self.fly(look, was, None); self._go('in', 1.2, where, .2, still, area); self.ahead(look, sheets)
+        was = self.kind; self.came = self.stop = STOP[was]; self.want = None; look, still, area = self._from(); out = self.lying(was); self.kind = self.key = None; self.tell(); look.dim = 0.
+        if self.painted: return self._move('in', 1.2, .2, still, area, look, a=was, b=self.stop, out=out)
+        where, sheets = self.fly(look, was, None); self._go('in', 1.2, where, .2, still, area); self.ahead(look, sheets)
     def grow(self, look, key, box, eye, closing=False):
         """A card comes from its place to where it can be read; or goes back."""
         a, sa = self.hover(eye, box, 1.4); b, sb = self.hover(eye, self.leaf_box(), 1.2); small = self.card_key(key), lambda: self.card_picture(key); large = self.leaf_key(key), lambda: self.leaf_picture(key); rest = list(look.sheets); dim = look.dim
@@ -251,37 +273,55 @@ class DuaHouse(QtWidgets.QWidget):
         if key == self.key: return self.listen() if say and not self.voice.busy else None
         self.want = key if say else None
         if self.key is not None and key in self.row: return self.turn(self.row.index(key)-self.row.index(self.key))
-        look, still, area = self._from(); eye = self.eye; box = self.place_of(key); look.sheets = self.dealt(self.kind, eye, key) if self.kind else []; self.key = key; self.remember(key); self.tell(); where, sheets = self.grow(look, key, box, eye); self._go('sheet', .60, where, .15, still, area); self.ahead(look, sheets)
+        look, still, area = self._from(); eye = self.eye; box = self.place_of(key); look.sheets = self.dealt(self.kind, eye, key) if self.kind else []; lying = self.lying(self.kind, key); self.key = key; self.remember(key); self.tell()
+        if self.painted: return self._sheet(key, .60, still, area, look, box, lying)
+        where, sheets = self.grow(look, key, box, eye); self._go('sheet', .60, where, .15, still, area); self.ahead(look, sheets)
+    def _sheet(self, key, secs, still, area, look, box, lying, closing=False, leaf=None): self._move('sheet', secs, .15, still, area, look, a=self.kind or self.stop, out=lying, one=(self.card_key(key), lambda: self.card_picture(key), box), leafs=[(self.leaf_key(key), lambda: leaf or self.leaf_picture(key))], back_=closing)
     def lay_down(self):
         """The du'a goes back to where it came from."""
-        key = self.key; self.want = None; look, still, area = self._from(); eye = self.eye; look.sheets = self.dealt(self.kind, eye, key) if self.kind else []; look.dim = 0.; self.key = None; self.tell(); where, sheets = self.grow(look, key, self.place_of(key), eye, True); self._go('sheet', .50, where, .15, still, area); self.ahead(look, sheets)
+        key = self.key; self.want = None; look, still, area = self._from(); eye = self.eye; look.sheets = self.dealt(self.kind, eye, key) if self.kind else []; look.dim = 0.; lying = self.lying(self.kind, key); leaf = self.leaf_picture(key) if self.painted else None; self.key = None; self.tell()
+        if self.painted: return self._sheet(key, .50, still, area, look, self.place_of(key), lying, True, leaf)
+        where, sheets = self.grow(look, key, self.place_of(key), eye, True); self._go('sheet', .50, where, .15, still, area); self.ahead(look, sheets)
     def turn(self, by):
         """The du'a beside this one. False if there is none."""
         if self.key is None: return False
         row = self.row; i = row.index(self.key)+by
         if not by or not 0 <= i < len(row): return False
         if self.want != row[i]: self.want = None
-        old, new = self.key, row[i]; look, still, area = self._from(); eye = self.eye; look.sheets = (); self.key = new; self.remember(new); self.tell(); (x, y, z), size = self.hover(eye, self.leaf_box(), 1.2); s = (1 if by > 0 else -1)*(-1 if self.rtl else 1); far = size[0]*1.12; c, n = math.cos(eye.yaw), math.sin(eye.yaw); A, B = ((self.leaf_key(k), lambda k=k: self.leaf_picture(k)) for k in (old, new))
+        old, new = self.key, row[i]; look, still, area = self._from(); eye = self.eye; look.sheets = (); self.key = new; self.remember(new); self.tell()
+        if self.painted: self._move('turn', .45, .10, still, area, look, a=self.kind or self.stop, leafs=[(self.leaf_key(k), lambda k=k: self.leaf_picture(k)) for k in (old, new)], way=(1 if by > 0 else -1)*(-1 if self.rtl else 1)); return True
+        (x, y, z), size = self.hover(eye, self.leaf_box(), 1.2); s = (1 if by > 0 else -1)*(-1 if self.rtl else 1); far = size[0]*1.12; c, n = math.cos(eye.yaw), math.sin(eye.yaw); A, B = ((self.leaf_key(k), lambda k=k: self.leaf_picture(k)) for k in (old, new))
         def where(t): u = S.ease(t); p, r = s*far*(1-u), -s*far*u; look.sheets = [(*B, (x+c*p, y, z-n*p), size, 1., True), (*A, (x+c*r, y, z-n*r), size, 1., True)]; return eye, look
         self._go('turn', .45, where, .10, still, area); self.ahead(look, [(*A, None, None, 1., True), (*B, None, None, 1., True)]); return True
     # ---- the still picture ----
     def dress(self):
-        l = self.look; t = l.theme = self.theme; l.rtl = self.rtl; l.at = self.kind; l.stop = self.stop; l.dim = 1. if self.key else 0.; l.sheets = (); l.named = 0. if self.kind else 1.; l.labels = {c: (('label', c, t, self.face, self.name(c)), lambda c=c: self.label(c)) for c in KINDS}
-    def what(self): l = self.look; return self.width(), self.height(), self.devicePixelRatioF(), l.theme, round(l.up*2), l.morning, l.body[0], round(l.body[1]*60), l.rtl, l.at, None if l.at else self.stop, l.dim, l.named and tuple(k for k, _ in l.labels.values())
+        l = self.look; t = l.theme = self.theme; l.rtl = self.rtl; l.at = self.kind; l.stop = self.stop; l.dim = 1. if self.key else 0.; l.sheets = (); l.low = not self.side; l.named = 0. if self.kind else 1.; l.labels = {c: (('label', c, t, self.face, self.name(c)), lambda c=c: self.label(c)) for c in KINDS}
+    def what(self):
+        l = self.look
+        if self.painted: return self.width(), self.height(), self.devicePixelRatioF(), 'painted', round(l.up*2), l.morning, l.body[0], round(l.body[1]*60), l.rtl and l.at, l.at, None if l.at else (self.stop, l.low, tuple(k for k, _ in l.labels.values()))      # how dark it is behind a du'a is laid on afterwards
+        return self.width(), self.height(), self.devicePixelRatioF(), l.theme, round(l.up*2), l.morning, l.body[0], round(l.body[1]*60), l.rtl, l.at, None if l.at else self.stop, l.dim, l.named and tuple(k for k, _ in l.labels.values())
     def prepare(self):
         """Draw the still picture if anything in it has changed. True if there is one to show."""
         if not self.ready or self.width() < 16 or self.height() < 16: return self.still is not None
         self.dress(); k = self.what()
         if k != self.seen:
-            r = self.devicePixelRatioF(); im = Stage.get().picture(self.eye, self.look, self.width()*r, self.height()*r, 4)
+            r = self.devicePixelRatioF()
+            if self.painted:
+                try: im = self.painted.scene(self.look, round(self.width()*r), round(self.height()*r), self.kind, self.stop); im.setDevicePixelRatio(r); self.still = QtGui.QPixmap.fromImage(im); self.seen = k; self.made += 1; return True
+                except Exception as why: Painted.give_up(why); return self.prepare()
+            im = Stage.get().picture(self.eye, self.look, self.width()*r, self.height()*r, 4)
             if im is None: return self.still is not None
             im.setDevicePixelRatio(r); self.still = QtGui.QPixmap.fromImage(im); self.seen = k; self.made += 1
         return True
     # ---- where things are ----
     def spot(self, x, y, z): return Stage.spot(S.HOMES[self.stop], x, y, z, self.width(), self.height())
-    def tap_box(self, kind): x0, y0, x1, y1, z = PLACES[kind]['tap']; a, b = self.spot(x0, y1, z), self.spot(x1, y0, z); return QRectF(a[0], a[1], b[0]-a[0], b[1]-a[1])
+    def of_page(self, r): kx, ky = self.width()/P.W, self.height()/P.H; return QRectF(r.x()*kx, r.y()*ky, r.width()*kx, r.height()*ky)
+    def tap_box(self, kind):
+        if self.painted: return self.of_page(P.across(P.home(self.stop), P.TAP[kind]).intersected(P.FULL))
+        x0, y0, x1, y1, z = PLACES[kind]['tap']; a, b = self.spot(x0, y1, z), self.spot(x1, y0, z); return QRectF(a[0], a[1], b[0]-a[0], b[1]-a[1])
     def label_box(self, kind):
         """Where the name of a place is, on the street."""
+        if self.painted: return self.of_page(P.name_box(kind, self.label_wide(kind)/76, not self.side))
         (x, y, z), high = S.name_at(kind); w = high*self.label_wide(kind)/76; a, b = self.spot(x-w/2, y+high/2, z), self.spot(x+w/2, y-high/2, z); return QRectF(a[0], a[1], b[0]-a[0], b[1]-a[1])
     def near_box(self):
         """Where a du'a that has no card here comes from: below the screen, where the 7" is."""
@@ -332,8 +372,8 @@ class DuaHouse(QtWidgets.QWidget):
     def leaf_key(self, k): return 'leaf', k, self.theme, self.lang, self.face, self.kind, self.width(), self.height(), self.repeat, self.arabic_only, self.hushed
     def _picture(self, w, h, paint):
         c = QColor(PAPER[self.theme]['back']); c.setAlpha(0); im = QtGui.QImage(max(48, int(w)), max(32, int(h)), QtGui.QImage.Format.Format_ARGB32); im.fill(c); q = QtGui.QPainter(im); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); paint(q, QRectF(0, 0, im.width(), im.height())); q.end(); return im
-    def card_picture(self, key):
-        r = self.place_of(key); return self._picture(r.width(), r.height(), lambda q, b: self.card(q, b, key))
+    def card_picture(self, key, r=None):
+        r = r or self.place_of(key); return self._picture(r.width(), r.height(), lambda q, b: self.card(q, b, key))
     def leaf_picture(self, key):
         def paint(q, b): k = b.width()/WIDE; q.scale(k, k); self.leaf(q, key); Lines(self.duas.words(key), self.leaf_parts(key)[0], self.arabic, 168).paint(q, PAPER[self.theme]['ink'])
         return self._picture(SHEET, SHEET*self.tall/WIDE, paint)
@@ -399,7 +439,7 @@ class DuaHouse(QtWidgets.QWidget):
     def paintEvent(self, e):
         q = QtGui.QPainter(self); c = PAPER[self.theme]
         if not self.prepare(): q.fillRect(self.rect(), QColor({'colour': '#fdf8ec', 'light': '#ffffff'}.get(self.theme, '#000000'))); q.end(); return
-        q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); W = self.words; ink = INK[self.theme][2]
+        q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still); self.painted and self.look.dim and q.fillRect(QRectF(self.rect()), QColor(0, 0, 0, round(255*P.DIM*self.look.dim))); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing); p = Pen(q, self.face, self.arabic, self.rtl); W = self.words; ink = INK[self.theme][2]
         if self.key:
             b = self.leaf_box(); k = b.width()/WIDE; l = self.lay_lines(self.key); r = QRectF(e.rect()); part = QRectF((r.x()-b.x())/k, (r.y()-b.y())/k, r.width()/k, r.height()/k); q.translate(b.x(), b.y()); q.scale(k, k); area = self.leaf_parts(self.key)[0]
             if area.contains(part): q.fillRect(part, QColor(c['back']))               # only a word has changed
@@ -430,7 +470,7 @@ class DuaHouse(QtWidgets.QWidget):
         for n, r in self.arrows().items():                                         # all the way to the edge of the screen, and well above and below
             if r.adjusted(-w*.01, -h*.07, w*.008, h*.07).contains(p): return 'along', n
         if self.now and not self.side and self.now_box().contains(p): return ('play' if self.now_play().adjusted(-10, -10, 10, 10).contains(p) else 'open'), self.now
-        return next((('place', k) for k in KINDS if STOP[k] == self.stop and self.label_box(k).adjusted(-6, -6, 6, 6).contains(p)), None) or next((('place', k) for k in TAPS if STOP[k] == self.stop and self.tap_box(k).contains(p)), None)
+        return next((('place', k) for k in KINDS if STOP[k] == self.stop and self.label_box(k).adjusted(-6, -6, 6, 6).contains(p)), None) or next((('place', k) for k in (P.TAPS if self.painted else TAPS) if STOP[k] == self.stop and self.tap_box(k).contains(p)), None)
     def do(self, h):
         """What a tap does, here or on the 7"."""
         w = h[0]

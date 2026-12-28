@@ -57,9 +57,10 @@ class Glide(QtWidgets.QWidget):
         try: self.glass is not None and self.glass.hide()
         except RuntimeError: self.glass = None
     def stop(self, quiet=False):
-        was = self.running; self.timer.stop(); self.plan = self.image = None; self.hide(); direct = self.way = self.straight
+        was = self.running; self.timer.stop(); over = self.plan and self.plan.get('drop'); self.plan = self.image = None; self.hide(); direct = self.way = self.straight
         if direct and was and self.parentWidget() is not None: self.parentWidget().repaint(self.geometry())       # the page is there before the window over it goes
         self.shut_glass()
+        if over: over()
         if was and len(self.frames) > 6: self.settle(direct)
         if not quiet: self.finished.emit()
     def settle(self, direct=False):

@@ -32,7 +32,8 @@ def tap(w, p):
 def swipe(w, a, b): a, b = QPointF(*a), QPointF(*b); e = lambda k, p: QMouseEvent(k, p, p, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier); w.mousePressEvent(e(QEvent.Type.MouseButtonPress, a)); w.mouseReleaseEvent(e(QEvent.Type.MouseButtonRelease, b))
 def grid(im, n=24): im = im.convertToFormat(QImage.Format.Format_RGB32).scaled(n, n, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation); return [(c.red(), c.green(), c.blue()) for y in range(n) for x in range(n) for c in [im.pixelColor(x, y)]]
 def apart(a, b): return sum(abs(p-q) for u, v in zip(a, b) for p, q in zip(u, v))/len(a)/3
-def room(size=(W, H), duas=None, player=None, **k): r = DuaHouse(duas or Duas(ITEMS), player, **k); r.resize(*size); return r
+PAINTED = False       # these are of the 3D street, which the line themes still have; tests/test_painted_house.py runs them again on the paintings (3.51)
+def room(size=(W, H), duas=None, player=None, **k): r = DuaHouse(duas or Duas(ITEMS), player, **k); r.resize(*size); r.paintings = PAINTED; return r
 def run(r, f, secs, step=.03):
     """Let the voice's time pass, without waiting for it. Returns the words that were lit, and the states."""
     seen = []; v = r.voice; v.timer.stop()
