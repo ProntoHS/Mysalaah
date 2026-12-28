@@ -11,6 +11,7 @@ import copy, math, sys, time
 from .qt import Qt, QtCore, QtGui, QtWidgets, Signal
 from . import stage as S
 from .stage import Stage, Look
+from .painted import Painted, Glide, CLOCK, W as WIDE, H as HIGH
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen
 PRAYERS = ('fajr', 'dhuhr', 'asr', 'maghrib', 'isha')
 GREEN = '#1e9e57'                       # the prayer whose time it is, as in the banner
@@ -48,6 +49,7 @@ class Arches(QtWidgets.QWidget):
     chosen = Signal(str)
     own_names = False                   # the app writes the words, in the language the mat is set to
     own_sky = True
+    paintings = True                    # False: the 3D pages, as they were before 3.50
 
     def __init__(self, kinds=None, theme='colour', clock_font='', parent=None):
         """kinds: None for the mosque; for a hall, the kind of each part of the prayer from left to right, as the school's file has them: 'sunnah', 'farz', 'nafl' or 'witr'.
@@ -84,12 +86,16 @@ class Arches(QtWidgets.QWidget):
     def walk(self, name, over):
         """What Walk needs to walk through this arch: ask for it before the screen changes. over: the widget the walk is laid on."""
         if name not in self.names or not self.ready or self.width() < 16 or not self.isVisible(): return None
-        self.dress(); i = self.names.index(name); return dict(look=copy.copy(self.look), i=i, hall=self.kinds is not None, still=self.grab(), area=QtCore.QRect(self.mapTo(over, QtCore.QPoint(0, 0)), self.size()), wide=self.devicePixelRatioF())
+        self.dress(); i = self.names.index(name); return dict(look=copy.copy(self.look), i=i, hall=self.kinds is not None, kinds=self.kinds, painted=self.painted is not None, sign=self.sign(), still=self.grab(), area=QtCore.QRect(self.mapTo(over, QtCore.QPoint(0, 0)), self.size()), wide=self.devicePixelRatioF())
     def came_through(self, i): self.door = i if 0 <= i < S.FIVE else 2
 
     # ---- the picture ----
     @property
     def theme(self): t = self._theme() if callable(self._theme) else self._theme; return t if t in ('colour', 'night', 'light', 'dark') else 'colour'
+    @property
+    def painted(self):
+        """Harry's paintings, where they are there and the theme has colours; None: the 3D ones."""
+        return Painted.get() if self.paintings and self.theme in ('colour', 'night') else None
     @property
     def eye(self): return S.COURT if self.kinds is None else S.hall_eye(self.look.hx, len(self.kinds))
     @property
@@ -103,20 +109,27 @@ class Arches(QtWidgets.QWidget):
             l.lit = PRAYERS.index(self.lit) if self.lit in PRAYERS else None; z = (0, fits(f, [b for _, b in said], 470, 148)); l.names = {i: (('name', t, f, z, theme, i == l.lit), lambda t=t, i=i, z=z: board(560, 214, t, f, z, theme, due=i == l.lit)) for i, t in enumerate(said) if t[1]}; l.signs = {}
         else:
             z = (fits(f, [a for a, _ in said], 300, 140), fits(f, [b for _, b in said], 510, 100)); l.done = self.done; l.next = self.coming; l.signs = {i: (('sign', t, f, z, theme, i == l.next), lambda t=t, i=i, z=z: board(600, int(600/S.BOARD), t, f, z, theme, next_=i == l.next)) for i, t in enumerate(said) if t[1]}
-    def what(self): l = self.look; return (self.width(), self.height(), self.devicePixelRatioF(), l.theme, l.lit, round(l.up*2), l.morning, l.body[0], round(l.body[1], 2), tuple(sorted(l.done)), l.hx, tuple(k for k, _ in l.names.values()), tuple(k for k, _ in l.signs.values()))
+    def what(self): l = self.look; return (self.painted is not None, self.width(), self.height(), self.devicePixelRatioF(), l.theme, l.lit, round(l.up*2), l.morning, l.body[0], round(l.body[1], 2), tuple(sorted(l.done)), l.hx, tuple(k for k, _ in l.names.values()), tuple(k for k, _ in l.signs.values()))
     def prepare(self):
         """Draw the still picture if anything in it has changed. True if there is one to show."""
         if not self.ready or self.width() < 16 or self.height() < 16: return self.still is not None
         self.dress(); k = self.what()
         if k != self.key:
-            r = self.devicePixelRatioF(); im = Stage.get().picture(self.eye, self.look, self.width()*r, self.height()*r, 4)
+            r = self.devicePixelRatioF(); im = self.painting(round(self.width()*r), round(self.height()*r)) or Stage.get().picture(self.eye, self.look, self.width()*r, self.height()*r, 4)
             if im is None: return self.still is not None
             im.setDevicePixelRatio(r); self.still = QtGui.QPixmap.fromImage(im); self.key = k; self.made += 1
         return True
+    def painting(self, w, h):
+        p = self.painted
+        if p is None: return None
+        try: return p.picture(self, w, h)
+        except Exception as why: print(f'salaah doors: {why!r}; the 3D pages are used', file=sys.stderr); Painted.one, Painted.failed = None, True; return None
     def box(self, name):
         """Where an arch is on the widget, with its board."""
         if name not in self.names or self.width() < 16: return None
-        i = self.names.index(name); w, h = self.width(), self.height(); e = self.eye
+        i = self.names.index(name); w, h = self.width(), self.height(); p = self.painted
+        if p is not None: r = p.box(self, i); return QRectF(r.left()*w/WIDE, r.top()*h/HIGH, r.width()*w/WIDE, r.height()*h/HIGH)
+        e = self.eye
         if self.kinds is None: x = S.front_x(i); l = [(x-2.9, 0., 0.), (x+2.9, 5.9, 0.)]
         else:
             b = S.bays(self.kinds)[i]; a, s, gold = b; hx = S.front_x(self.door); x, z = S.bay_at(b, hx); c, n = math.cos(a)*1.95*s, math.sin(a)*1.95*s; l = [(x-c, 0., z-n), (x+c, (7.4 if gold else 5.9)*s, z+n), (x-c, (7.4 if gold else 5.9)*s, z-n), (x+c, 0., z+n)]
@@ -127,9 +140,17 @@ class Arches(QtWidgets.QWidget):
         """The prayer's name at the top of its hall."""
         if not self.time_text or self.kinds is None: return
         px = h*.052; f = lettering(self.label_face or self.clock_font, px); wide = QtGui.QFontMetricsF(f).horizontalAdvance(self.time_text)+px*2.2; r = QRectF((w-wide)/2, h*.022, wide, px*1.75); t = self.theme; q.save(); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setOpacity(k); q.setPen(QPen(QColor('#e2b04f' if t in ('colour', 'night') else '#000000' if t == 'light' else '#ffffff'), px*.075)); q.setBrush(QColor('#1d4f4b' if t in ('colour', 'night') else '#ffffff' if t == 'light' else '#000000')); q.drawRoundedRect(r, px*.45, px*.45); q.setPen(QColor('#fffaf0' if t != 'light' else '#000000')); q.setFont(f); q.drawText(r, MID, self.time_text); q.restore()
+    def sign(self):
+        """The time on a small board like the ones in the arches, for the painted mosque, whose dome is left as it was painted. None: there is none."""
+        if not self.time_text or self.kinds is not None or self.painted is None: return None
+        key = (self.time_text, self.clock_font, self.theme, 'sign')
+        if getattr(self, '_sign', (None,))[0] != key: self._sign = (key, board(480, 183, ('', self.time_text), self.clock_font, (0, 132), self.theme))
+        return self._sign[1]
     def clock(self, q, w, h):
-        """The time on the dome, laid on the still picture, so that a new minute does not mean a new picture."""
+        """The time: on its sign, or on the dome of the 3D mosque. It is laid on the still picture, so that a new minute does not mean a new picture."""
         if not self.time_text or self.kinds is not None: return
+        sign = self.sign()
+        if sign is not None: x, y, a, b = CLOCK; r = QRectF(x*w/WIDE, y*h/HIGH, a*w/WIDE, b*h/HIGH); q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform); q.drawImage(r, sign.scaled(max(1, round(r.width())), max(1, round(r.height())), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)); return
         key = (self.time_text, self.clock_font, self.theme)
         if getattr(self, '_clock', (None,))[0] != key: self._clock = (key, engraved(*key))
         im = self._clock[1]; x, y, z, a, b = S.TIME; p, r = Stage.spot(self.eye, x-a, y+b, z, w, h), Stage.spot(self.eye, x+a, y-b, z, w, h)
@@ -181,7 +202,7 @@ class Walk(QtWidgets.QWidget):
     missed = 0                          # how many times running it did not come
 
     def __init__(self, parent):
-        super().__init__(parent); self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents); self.plan = None; self.image = None; self.to = None; self.t = 0.; self.solid = 1.; self.frames = []; self.glass = None; self.straight = self.way = False; self.held = {}; self.leaving = None; self.hall = False; self.timer = QtCore.QTimer(self); self.timer.timeout.connect(self.tick); self.hide()
+        super().__init__(parent); self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents); self.plan = None; self.image = None; self.to = None; self.t = 0.; self.solid = 1.; self.frames = []; self.glass = None; self.straight = self.way = False; self.held = {}; self.leaving = None; self.hall = False; self.glide = None; self.timer = QtCore.QTimer(self); self.timer.timeout.connect(self.tick); self.hide()
     @property
     def pace(self): return Walk.on if self.hall else Walk.into
     @property
@@ -196,6 +217,7 @@ class Walk(QtWidgets.QWidget):
             self.secs = self.IN; l.door = i; self.kinds = l.hall
             if self.to: self.to.came_through(i); self.to.dress(); q = self.to.look; self.inside = copy.copy(q); self.inside.up, self.inside.morning, self.inside.body, self.inside.theme = l.up, l.morning, l.body, l.theme
             else: self.inside = copy.copy(l); self.inside.hx = S.front_x(i)
+        self.glide = Glide(plan, self.to) if plan.get('painted') and Painted.get() is not None and (self.to is None or self.to.painted is not None) else None
         self.plan = plan; self.image = None; self.i = i; self.t = 0.; self.solid = 1.; self.frames = []; self.began = None; self.before = None; self.leaving = None; self.asked = time.monotonic(); self.tries = 0; self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True); self.setGeometry(plan['area']); self.show(); self.raise_(); self.straight = self.open_glass(); self.timer.start(1 if self.straight else 5); self.update()
     def open_glass(self):
         """The window to draw on, laid exactly over the page. False if there cannot be one."""
@@ -217,6 +239,7 @@ class Walk(QtWidgets.QWidget):
         self.to = None; self.hide(); direct = self.way = self.straight
         if direct and was and self.parentWidget() is not None: self.parentWidget().repaint(self.geometry())       # the page is there before the window over it goes
         self.shut_glass()
+        if self.glide is not None: self.glide.drop(); self.glide = None
         if was and len(self.frames) > 6: self.settle(direct)
         if not quiet: self.finished.emit()
     def settle(self, direct=False):
@@ -239,6 +262,7 @@ class Walk(QtWidgets.QWidget):
         else: W.steady = True; W.level = len(self.SIZES)-1
     def where(self, t):
         """The eye and the look at this point of the walk, from 0 to 1."""
+        if self.glide is not None: return self.glide.at(t), self.look
         if self.hall: return S.walk_on(self.bay, self.look.hx, t, len(self.kinds)), self.look
         n = len(self.to.kinds) if self.to else len(self.kinds); e = S.walk_in(self.i, t, n)
         if e.z >= -.3: return e, self.look

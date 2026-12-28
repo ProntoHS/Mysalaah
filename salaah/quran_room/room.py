@@ -9,6 +9,7 @@ from . import stage as S, juz as J
 from .stage import Stage, Look
 from .glide import Glide
 from .places import Places
+from .painted import Painted, Move, slot, W as WIDE, H as HIGH, OPEN, EDGE, STAND, BOOK, LEFT, RIGHT, TALL
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 RTL = ('ar', 'ur')
@@ -45,11 +46,12 @@ class QuranRoom(QtWidgets.QWidget):
     looked = Signal(object)             # which juz is open now, 1 to 30, or None for the shelf: for the 7"
     moved = Signal(str, int)            # which shelf you are at: 'surah' or 'juz', and which of the three bookcases: for the 7"
     own_sky = True
+    paintings = True                    # False: the 3D room, as it was before 3.50
 
     def __init__(self, surahs, places=None, lang='en', theme='colour', font='', arabic_font='', division='madinah', side=True, parent=None):
         """surahs: the app's 114, each with number, arabic, name, meaning, place and verses. theme: 'colour', 'light' or 'dark', or something to call that says which.
         division: 'madinah' or 'indopak', see juz.py. side: whether there is a 7" with the Panel on it. If not, two boards by the stand do what cannot be done without it."""
-        super().__init__(parent); self.surahs = {s.number: s for s in surahs}; self.places = places if places is not None else Places(); self._theme = theme; self.arabic = arabic_font; self.division = division; self.side = side; self.look = Look(); self.juz = None; self.view = 'surah'; self.case = 0; self.stills = {}; self.written = {}; self.made = 0; self.glide = None; self.finger = None; self.set_language(lang, font)
+        super().__init__(parent); self.surahs = {s.number: s for s in surahs}; self.places = places if places is not None else Places(); self._theme = theme; self.arabic = arabic_font; self.division = division; self.side = side; self.look = Look(); self.juz = None; self.view = 'surah'; self.case = 0; self.stills = {}; self.written = {}; self.made = 0; self.glide = None; self.finger = None; self.open_book = None; self.set_language(lang, font)
         self.flutter = QtCore.QTimer(self); self.flutter.setInterval(700); self.flutter.timeout.connect(self._idle); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent); self.set_sky(True, .5)
     # ---- what the app calls ----
     @property
@@ -80,17 +82,30 @@ class QuranRoom(QtWidgets.QWidget):
     @property
     def theme(self): t = self._theme() if callable(self._theme) else self._theme; return t if t in INK else 'colour'
     @property
+    def painted(self):
+        """Harry's paintings, where they are there and the theme has colours; None: the 3D room."""
+        return Painted.get() if self.paintings and self.theme in ('colour', 'night') else None
+    @property
     def at(self): return S.JUZ if self.view == 'juz' else self.case
     def _along(self, view, case):
         self.dress(); look = copy.copy(self.look); look.out = None; still, area = self._before(); a = self.at; was, self.juz = self.juz, None; self.view, self.case = view, case; b = self.at
         if was is not None: self.looked.emit(None)
-        self.moved.emit(view, case); self.update(); self._go('along', .55+.17*abs(b-a), lambda t: (S.home(a+(b-a)*S.ease(t), look.rtl), look), .18, still, area); self.ahead(look, sheets=range(min(a, b), max(a, b)+1))
-    def _go(self, kind, secs, where, melt, still, area):
+        self.moved.emit(view, case); self.update()
+        if self.painted: return self._move('along', .60+.17*abs(b-a), .18, still, area, look, a, b=b)
+        self._go('along', .55+.17*abs(b-a), lambda t: (S.home(a+(b-a)*S.ease(t), look.rtl), look), .18, still, area); self.ahead(look, sheets=range(min(a, b), max(a, b)+1))
+    def _move(self, kind, secs, melt, still, area, look, a, **k):
+        """The same, of the paintings."""
+        m = Move(self, kind, look, a, **k); self._go(kind, secs, lambda t: (m.at(t), look), melt, still, area, m)
+    def _go(self, kind, secs, where, melt, still, area, painted=None):
         """Play it over whatever page is up now."""
         if still is None: return
         top = self.window()
         if self.glide is None or self.glide.parentWidget() is not top: self.glide = Glide(top)
-        self.glide.start(dict(kind=kind, secs=secs, where=where, melt=melt, still=still, area=area, ready=lambda: self.isVisible() and self.prepare()))
+        self.glide.start(dict(kind=kind, secs=secs, where=where, melt=melt, still=still, area=area, ready=lambda: self.isVisible() and self.prepare(), drop=painted and painted.drop))
+        st = Stage.get() if painted and self.glide.running else None
+        if st:                                                                        # paint what it is made of before it sets off: by now the old page is covering the new one
+            try: st.current(); painted.hold(st); self.glide.asked = time.monotonic()
+            except Exception as why: self.glide.stop(); painted.drop(); Painted.give_up(why); self.stills = {}; self.update()
     def ahead(self, look, page=None, sheets=(), gone=None):
         """Have the words ready before anything moves, so that there is no hitch on the way. By now the old page is covering the new one, so the wait cannot be seen.
         sheets: the bookcases that will be seen; gone: (bookcase, book), the one that comes out."""
@@ -109,10 +124,12 @@ class QuranRoom(QtWidgets.QWidget):
         """Juz n comes off its shelf and opens."""
         if self.view != 'juz': self.view = 'juz'; self.moved.emit(self.view, self.case)
         self.dress(); look = copy.copy(self.look); look.out = None; still, area = self._before(); self.juz = n; self.looked.emit(n); self.update(); page = self.page_key(n), lambda: self.leaves(n)
+        if self.painted: return self._move('volume', 1.8, .2, still, area, look, S.JUZ, n=n, page=page)
         def where(t): look.out = (S.JUZ, n-1, t); look.page = (*page, S.ease((t-.84)/.16)); return S.home(S.JUZ, look.rtl), look
         self._go('volume', 1.7, where, .2, still, area); self.ahead(look, page, gone=(S.JUZ, n-1))
     def shelve(self):
         n = self.juz; self.dress(); look = copy.copy(self.look); still, area = self._before(); self.juz = None; self.looked.emit(None); self.update(); page = self.page_key(n), lambda: self.leaves(n)
+        if self.painted: return self._move('volume', 1.3, .2, still, area, look, S.JUZ, n=n, page=page, back=True)
         def where(t): look.out = (S.JUZ, n-1, 1-t); look.page = (*page, 1-S.ease(t/.12)); return S.home(S.JUZ, look.rtl), look
         self._go('volume', 1.2, where, .2, still, area); self.ahead(look, page, gone=(S.JUZ, n-1))
     def turn_to(self, n):
@@ -126,6 +143,12 @@ class QuranRoom(QtWidgets.QWidget):
         if self.view == 'surah' and self.case != case: self.case = case; self.moved.emit(self.view, case)
         self.opened.emit(surah, verse)
         if still is None: return
+        if self.painted:
+            if inside is not None: self._move('near', .45, .35, still, area, look, a, n=inside, page=(self.page_key(inside), lambda: self.leaves(inside)))
+            elif there: self._move('stand', 1.3, .45, still, area, look, a)
+            elif a == S.JUZ: self._move('near', .35, .35, still, area, look, a)
+            else: self._move('book', 2.5+.35*abs(case-a), .45, still, area, look, a, b=case, i=i, surah=surah)
+            return
         if inside is not None: page = self.page_key(inside), lambda: self.leaves(inside); look.page = (*page, 1.); self._go('near', .45, lambda t: (S.closer(t, a, rtl), look), .35, still, area); self.ahead(look, page, gone=(S.JUZ, inside-1))
         elif there: self._go('stand', 1.4, lambda t: (S.lean_in(t, a, rtl), look), .45, still, area); self.ahead(look, sheets=(a,))
         elif a == S.JUZ: self._go('near', .35, lambda t: (S.closer(t, a, rtl), look), .35, still, area)
@@ -136,7 +159,7 @@ class QuranRoom(QtWidgets.QWidget):
     # ---- the still picture ----
     def dress(self):
         l = self.look; l.theme = self.theme; l.rtl = self.rtl; p = self.places.place; l.place = (p[0], J.juz_of(*p, self.division)) if p else None; l.out = (S.JUZ, self.juz-1, 1.) if self.juz else None; l.page = l.title = None; l.sheets = {n: (self.sheet_key(n), lambda n=n: self.spines(n)) for n in range(4)}
-    def what(self, at): l = self.look; return self.width(), self.height(), self.devicePixelRatioF(), l.theme, round(l.up*2), l.morning, l.place, l.rtl, l.out if at == S.JUZ else None, l.sheets[at][0]
+    def what(self, at): l = self.look; return self.width(), self.height(), self.devicePixelRatioF(), l.theme, round(l.up*2), l.morning, l.place, l.rtl, l.out if at == S.JUZ and not self.painted else None, l.sheets[at][0], self.painted is not None
     @property
     def still(self): return self.stills.get(self.at, (None, None))[1]
     @still.setter
@@ -148,11 +171,24 @@ class QuranRoom(QtWidgets.QWidget):
         self.dress(); k = self.what(at)
         if self.stills.get(at, (None,))[0] != k:
             r = self.devicePixelRatioF(); l = self.look
+            if self.painted:
+                try: im = self.painted.wall(l, at, round(self.width()*r), round(self.height()*r), self.pen, self.surahs); im.setDevicePixelRatio(r); self.stills[at] = k, QtGui.QPixmap.fromImage(im); self.made += 1; return True
+                except Exception as why: Painted.give_up(why); return self._draw(at)
             if at != S.JUZ: l = copy.copy(l); l.out = None
             im = Stage.get().picture(S.home(at, self.rtl), l, self.width()*r, self.height()*r, 4)
             if im is None: return self.still is not None
             im.setDevicePixelRatio(r); self.stills[at] = k, QtGui.QPixmap.fromImage(im); self.made += 1
         return True
+    def pen(self, q): return Pen(q, self.face, self.arabic, False)
+    def wall_picture(self, at):
+        """A bookcase as it is painted, without the stand: for Move."""
+        self._draw(at); k = self.stills.get(at); im = k[1].toImage() if k else None
+        if im is None or not self.painted: raise RuntimeError('no painting of the bookcase')
+        return im if im.width() <= WIDE*1.05 else im.scaled(int(WIDE), int(HIGH), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    def painted_spread(self):
+        """The two open pages of a juz, in dots of the painting."""
+        return OPEN.adjusted(EDGE, EDGE, -EDGE, -EDGE)
+    def on_screen(self, r): kx, ky = self.width()/WIDE, self.height()/HIGH; return QRectF(r.x()*kx, r.y()*ky, r.width()*kx, r.height()*ky)
     def _idle(self):
         """Nothing is going on: draw the bookcase beside this one, so that it is there when it is wanted. One at a time."""
         if self.finger or self.glide and self.glide.running or not self.isVisible() or self.juz is not None or not self.ready: return
@@ -163,24 +199,28 @@ class QuranRoom(QtWidgets.QWidget):
     def box(self, x0, y0, x1, y1, z): a, b = self.spot(x0, y1, z), self.spot(x1, y0, z); return QRectF(a[0], a[1], b[0]-a[0], b[1]-a[1])
     def book_box(self, i, at=None):
         """Book i of the bookcase you are at. They touch, so that there is no gap to miss in."""
-        at = self.at if at is None else at; x, y, g = S.spot_of(at, i, self.rtl); x -= S.along(at, self.rtl); return self.box(x-g/2, y-S.TALL/2-.03, x+g/2, y+S.TALL/2+.03, S.FRONT)
+        at = self.at if at is None else at
+        if self.painted: return self.on_screen(slot(at, i, self.rtl).adjusted(0, -8, 0, 6))
+        x, y, g = S.spot_of(at, i, self.rtl); x -= S.along(at, self.rtl); return self.box(x-g/2, y-S.TALL/2-.03, x+g/2, y+S.TALL/2+.03, S.FRONT)
     def on_stand(self, p):
         """On the open book, its stand or the plinth. Its top is a wide V, and what shows above the V is the shelf behind it."""
+        if self.painted: return any(self.on_screen(r).contains(p) for r in (QRectF(BOOK.left(), 742, BOOK.width(), 200), QRectF(STAND.left()+40, 870, STAND.width()-80, 210)))
         X, Y, Z = S.REST; m, a, foot = self.spot(0, Y+.09, Z-.35), self.spot(.72, Y+.35, Z-.35), self.spot(1.05, .47, Z+.55); x = abs(p.x()-m[0])
         return x < a[0]-m[0] and p.y() > max(m[1]+(a[1]-m[1])*x/(a[0]-m[0]), self.spot(0, S.BOARD[1]-.02, S.FRONT)[1]) or x < foot[0]-m[0] and p.y() > foot[1]
     def arrows(self):
         """{which way: (its board, the bookcase it leads to)}. A way with nothing at its end is left out."""
         if self.view == 'juz': return {}
-        w, h = self.width(), self.height(); edge = self.spot(-S.WIDE/2-.03, 0, .72)[0]; bw, bh = edge-w*.009, h*.235; y = h*.255; out = {}
+        w, h = self.width(), self.height(); edge = w*(LEFT-16)/WIDE if self.painted else self.spot(-S.WIDE/2-.03, 0, .72)[0]; bw, bh = edge-w*.009, h*.235; y = h*.255; out = {}
         for way, n in ((-1, self.case-1), (1, self.case+1)):
             if 0 <= n <= 2: right = (way > 0) != self.rtl; out['right' if right else 'left'] = QRectF(w-w*.0045-bw if right else w*.0045, y, bw, bh), n
         return out
     def low_boards(self):
         """Only when there is no 7": carry on, and the other shelf."""
         if self.side: return {}
-        w, h = self.width(), self.height(); bw = self.spot(-1.16, 0, S.REST[2]+.57)[0]-w*.03; l, r = QRectF(w*.013, h*.885, bw, h*.095), QRectF(w*.987-bw, h*.885, bw, h*.095); return dict(carry=r if self.rtl else l, other=l if self.rtl else r)
+        w, h = self.width(), self.height(); bw = w*(STAND.left()/WIDE-.03) if self.painted else self.spot(-1.16, 0, S.REST[2]+.57)[0]-w*.03; l, r = QRectF(w*.013, h*.885, bw, h*.095), QRectF(w*.987-bw, h*.885, bw, h*.095); return dict(carry=r if self.rtl else l, other=l if self.rtl else r)
     def spread(self):
         """The two open pages, on the widget."""
+        if self.painted: return self.on_screen(self.painted_spread())
         X, Y, Z = S.held(S.HOME); w, h = S.PAGE; return self.box(-w, Y-h/2, w, Y+h/2, Z+S.LID+.004)
     def cells(self, n, box=None):
         """[(where, surah, first, last)] on the two pages; the left page first, or the right one in Arabic and Urdu."""
@@ -257,8 +297,16 @@ class QuranRoom(QtWidgets.QWidget):
         q = QtGui.QPainter(self)
         if not self.prepare(): q.fillRect(self.rect(), QColor({'colour': '#fdf8ec', 'light': '#ffffff'}.get(self.theme, '#000000'))); q.end(); return
         q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still)
+        if self.painted: self.before(q)
         if self.juz is not None: self.write(q, self.juz, self.spread()); q.end(); return
         self.shelf_words(q); q.end()
+    def before(self, q):
+        """What stands in front of the painted bookcase: the stand, or the open juz, with the room dimmed behind it."""
+        P = self.painted; r = self.devicePixelRatioF(); w, h = self.width(), self.height(); im = P.stand(self.look, round(w*r), round(h*r)); q.drawImage(QRectF(0, 0, w, h), im)
+        if self.juz is None: return
+        q.fillRect(QRectF(0, 0, w, h), QColor(0, 0, 0, 107)); k = (S.kind_of(S.JUZ, self.juz-1), w, h, r)
+        if self.open_book is None or self.open_book[0] != k: b = self.on_screen(OPEN); im = P.small(P.image('spread-'+('green' if k[0] == 'a' else 'red')), b.width()*r, b.height()*r); P.rest(); self.open_book = k, im
+        q.drawImage(self.on_screen(OPEN), self.open_book[1])
     def hit(self, point):
         """What is under a finger: ('juz', n), ('carry',), ('surah', s, verse), ('case', n), ('shelf', which), ('back',) or None."""
         p = QPointF(point)

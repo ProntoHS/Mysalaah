@@ -203,6 +203,23 @@ mosque picture at 683 x 1000 and had a ragged edge, which is what showed as fuzz
 `--height` what the masks are saved at. The base is deliberately left open, so the arch stands
 on the ground rather than being closed along the bottom.
 
+## The painted mosque and hall (3.50)
+
+The salaah pages show Harry's paintings in place of the 3D mosque and hall. Everything else about those pages is as it was: the
+words, the green name, the lamps for the parts already prayed, the taps, the 7".
+
+He painted three pictures: the mosque by day, an empty hall, and one arch. The night, the Fardh and Witr arches and the lit lamps
+were made from those. They are in `assets/salaah-doors/painted/`, and `salaah/salaah_doors/painted.py` puts them together:
+
+- **The time** is on a small sign on the band of tiles over the middle arch. The dome is left as he painted it.
+- **Outside**, the sky, sun, moon and stars are drawn for the hour behind the mosque, which goes from its day picture to its night one.
+- **Inside**, there are as many arches along the wall as the prayer has parts, one to eight. Fardh is gold and Witr is green, and both
+  stand taller than the rest.
+- **The way in** (`Glide`) brings the wall towards you until the arch goes by. It is drawn on the graphics chip, by the same `Walk`.
+
+The 3D pages are still here. They are used in the old light and dark line themes, and wherever a painting is missing or cannot be
+read. `Arches.paintings = False` brings them back everywhere.
+
 ## Translation beside the Arabic
 
 Settings → **Translation beside the Arabic** is a dropdown, so the page stays the same size
@@ -1002,6 +1019,19 @@ until they give permission in writing.
 - A new version is announced by a box, **Yes** or **Dismiss**: a minute after starting, then daily, only at the front door or
   the five arches. Yes asks for the PIN if one is set. Dismiss hides it until a newer version still.
 
+## The painted Qur'an room (3.50)
+
+Harry's five paintings in place of the 3D room, in the colour and night looks: the empty bookcase, the stand, an open book, a cover and a
+back. `salaah/quran_room/painted.py` puts them together; the pictures are in `assets/quran-room/painted/`. `Painted.wall` is a bookcase with its
+books, their numbers and names and the ribbon, and the sky for the hour in its windows. `Painted.stand` is the stand with the book you are
+reading. `Move` is every movement, and stands where the eye stood in `Glide`: it lays flat pictures between four corners each.
+
+The red books, the flat pages and the evening light are made from his paintings. A bookcase is as wide as the screen, and the half window at its
+edge joins the half beside the next. What is touched, sent and kept is `QuranRoom`'s own and has not changed; `slot`, `STAND` and `BOOK` say
+where things are when the room is painted. The light and dark line themes keep the 3D room, and so does a mat where a painting is missing or
+cannot be read. `QuranRoom.paintings = False` brings it back everywhere. Tests: `tests/test_painted_quran.py`, which also runs the room's own
+tests of touching and moving on the paintings.
+
 ## Harry's pictures for Ramadan, Dhul Hijjah and Eid, and what moves in them (3.49)
 
 The home page in Ramadan, in the first ten days of Dhul Hijjah and at Eid shows Harry's own paintings. They are in `assets/special-days/`, 1920 x 1080, and the foot of
@@ -1018,6 +1048,20 @@ places are painted again. A machine that finds it hard is asked half as often. I
 when the mat sleeps. Take the `life` folder away and the pictures are still and whole, apart from the balloons and clouds.
 
 A new picture needs a calm sky behind the words, no writing in it and no people.
+
+## The painted hadith study (3.50)
+
+Harry's paintings in place of the 3D study, in the colour and night looks: the empty cabinet, the desk with its lamp, and the eighteen things.
+`salaah/hadith_study/painted.py` puts them together; the pictures are in `assets/hadith-study/painted/`, each thing under the name of its heading.
+`Painted.scene` is the still picture: the whole cabinet, or, close up, the desk. `FIT` says how big each thing is in its arch. The sun is not
+seen in here, so it is drawn again only at dusk, when the light comes to be from the lamp. `Move` is every movement, and stands where the eye
+stood in `Glide`: it lays flat pictures over each other.
+
+The sheets, the words, the taps and the 7" are `HadithStudy`'s own and have not changed. The light and dark line themes keep the 3D study, and so
+does a mat where a painting is missing or cannot be read. `HadithStudy.paintings = False` brings it back everywhere.
+
+`Pen.text` also makes a title smaller when one word in it is wider than its card. 43 of them used to lose both ends, most of them in Russian.
+Tests: `tests/test_painted_study.py`, which also runs the study's own tests of touching and moving on the paintings.
 
 ## 3.49: three edits (28 December 2026)
 

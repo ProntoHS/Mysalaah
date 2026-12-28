@@ -21,7 +21,8 @@ def tap(w, p):
     p = QPointF(p); e = lambda k: QMouseEvent(k, p, p, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier); w.mousePressEvent(e(QEvent.Type.MouseButtonPress)); isinstance(w, Panel) and w.mouseReleaseEvent(e(QEvent.Type.MouseButtonRelease))
 def grid(im, n=24): im = im.convertToFormat(QImage.Format.Format_RGB32).scaled(n, n, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation); return [(c.red(), c.green(), c.blue()) for y in range(n) for x in range(n) for c in [im.pixelColor(x, y)]]
 def apart(a, b): return sum(abs(p-q) for u, v in zip(a, b) for p, q in zip(u, v))/len(a)/3
-def room(size=(W, H), **k): r = HadithStudy(Sayings(ITEMS), **k); r.resize(*size); return r
+PAINTED = False       # these are of the 3D study, which the line themes still have; tests/test_painted_study.py runs them again on the paintings (3.50)
+def room(size=(W, H), **k): r = HadithStudy(Sayings(ITEMS), **k); r.resize(*size); r.paintings = PAINTED; return r
 
 class Words(unittest.TestCase):
     def test_today(self):

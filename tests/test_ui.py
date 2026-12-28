@@ -12954,7 +12954,8 @@ class MapPinTest(unittest.TestCase):
 
     def test_it_is_drawn_rather_than_carried_as_a_picture(self):
         self.assertFalse((ASSETS / "pin.png").exists())
-        self.assertFalse(list(ASSETS.glob("**/*pin*")), "a pin picture crept into the assets")
+        self.assertFalse([f for f in ASSETS.rglob("*") if "pin" in f.stem.lower().replace("_", "-").split("-")],
+                         "a pin picture crept into the assets")      # the word, not "spine" (3.50)
 
     # Harry's shape, since 1.64. The outline is a table of numbers traced off the drawing he
     # sent, so what these watch for is a table that has been mangled -- a row out of order, a

@@ -10,6 +10,7 @@ from . import stage as S
 from .stage import Stage, Look
 from .glide import Glide
 from .sayings import HEADINGS, THINGS
+from .painted import Painted, Move, cell, dusk, W as WIDE, H as HIGH
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter
 RTL = ('ar', 'ur')
@@ -49,8 +50,9 @@ class Pen:
         rtl = (arabic or self.rtl) if rtl is None else rtl; W = Qt.TextFlag.TextWordWrap.value; big = QRectF(0, 0, box.width(), 99999); px = int(px)
         while True:
             f = self.font(px, arabic, bold); m = QtGui.QFontMetricsF(f); h = m.boundingRect(big, W, text).height()*spare
-            if h <= box.height() or px <= least: break
-            px = max(least, int(px*max(.72, min(.97, math.sqrt(box.height()/h)))))
+            w = max((m.horizontalAdvance(v) for v in text.split() if max(v) < '\u2e80'), default=0.)      # the longest word: one that is too wide would be cut off at both ends. (Chinese may be broken anywhere)
+            if h <= box.height() and w <= box.width() or px <= least: break
+            px = max(least, int(px*max(.72, min(.97, math.sqrt(box.height()/h) if h > box.height() else 1., box.width()/w if w > box.width() else 1.))))
         while h > box.height()+1 and ' ' in text:
             text = text[:max(1, int(len(text)*min(.96, box.height()/h)))].rsplit(' ', 1)[0].rstrip(' ,.;:')+'…'; h = m.boundingRect(big, W, text).height()*spare
         if (arabic or rtl) and align & AL.AlignLeft: align = (align & ~AL.AlignLeft) | AL.AlignLeft
@@ -62,11 +64,12 @@ class HadithStudy(QtWidgets.QWidget):
     changed = Signal()                  # another one is kept, or was opened: save what dump() gives
     left = Signal()                     # Back was tapped in the room itself
     own_sky = True
+    paintings = True                    # False: the 3D study, as it was before 3.50
 
     def __init__(self, sayings, saved=None, lang='en', theme='colour', font='', arabic_font='', names=None, side=True, parent=None):
         """sayings: see sayings.py. saved: what dump() gave last time. names: the app's own names for the headings, in the user's language: {'faith': 'Faith', ...}.
         side: whether there is a 7" with the Panel on it. If not, two boards on the desk open today's hadith and the last one kept."""
-        super().__init__(parent); self.sayings = sayings; self.side = side; saved = saved if isinstance(saved, dict) else {}; real = lambda k: isinstance(k, str) and k in sayings.items; l = saved.get('kept'); self.kept = [k for k in dict.fromkeys(filter(real, l if isinstance(l, list) else ()))][:MOST]; self.last = saved.get('last') if real(saved.get('last')) else None; self._theme = theme; self.arabic = arabic_font; self.names = names or {}; self.look = Look(); self.cat = self.key = None; self.still = None; self.seen = None; self.made = 0; self.glide = None; self.day = None; self.set_language(lang, font)
+        super().__init__(parent); self.sayings = sayings; self.side = side; saved = saved if isinstance(saved, dict) else {}; real = lambda k: isinstance(k, str) and k in sayings.items; l = saved.get('kept'); self.kept = [k for k in dict.fromkeys(filter(real, l if isinstance(l, list) else ()))][:MOST]; self.last = saved.get('last') if real(saved.get('last')) else None; self._theme = theme; self.arabic = arabic_font; self.names = names or {}; self.look = Look(); self.cat = self.key = None; self.still = None; self.seen = None; self.made = 0; self.glide = None; self.day = None; self.down = None; self.set_language(lang, font)
         self.flutter = QtCore.QTimer(self); self.flutter.setInterval(1000); self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent); self.set_sky(True, .5)
     # ---- what the app calls ----
     @property
@@ -95,6 +98,10 @@ class HadithStudy(QtWidgets.QWidget):
     # ---- getting about ----
     @property
     def theme(self): t = self._theme() if callable(self._theme) else self._theme; return t if t in INK else 'colour'
+    @property
+    def painted(self):
+        """Harry's paintings, where they are there and the theme has colours; None: the 3D study."""
+        return Painted.get() if self.paintings and self.theme in ('colour', 'night') else None
     def name(self, cat): return self.names.get(cat) or self.words['names'][cat]
     @property
     def today(self): return self.sayings.today(self.day)
@@ -102,12 +109,19 @@ class HadithStudy(QtWidgets.QWidget):
     def row(self):
         """The sheets that lie beside the one you are reading."""
         l = self.sayings.under(self.cat) if self.cat else (); return l if self.key in l else [self.key]
-    def _go(self, kind, secs, where, melt, still, area):
+    def _move(self, kind, secs, melt, still, area, look, **k):
+        """The same, of the paintings."""
+        m = Move(self, kind, look, **k); self._go(kind, secs, lambda t: (m.at(t), look), melt, still, area, m)
+    def _go(self, kind, secs, where, melt, still, area, painted=None):
         """Play it over whatever page is up now."""
         if still is None: return
         top = self.window()
         if self.glide is None or self.glide.parentWidget() is not top: self.glide = Glide(top)
-        self.glide.start(dict(kind=kind, secs=secs, where=where, melt=melt, still=still, area=area, ready=lambda: self.isVisible() and self.prepare()))
+        self.glide.start(dict(kind=kind, secs=secs, where=where, melt=melt, still=still, area=area, ready=lambda: self.isVisible() and self.prepare(), drop=painted and painted.drop))
+        st = Stage.get() if painted and self.glide.running else None
+        if st:                                                                        # paint what it is made of before it sets off: by now the old page is covering the new one
+            try: st.current(); painted.hold(st); self.glide.asked = time.monotonic()
+            except Exception as why: self.glide.stop(); painted.drop(); Painted.give_up(why); self.seen = None; self.update()
     def ahead(self, look, sheets=()):
         """Have the words ready before anything moves, so that there is no hitch on the way. By now the old page is covering the new one, so the wait cannot be seen."""
         st = Stage.get()
@@ -135,9 +149,16 @@ class HadithStudy(QtWidgets.QWidget):
     def open_heading(self, cat):
         """A niche was touched."""
         if not self.sayings.under(cat): return
-        look, still, area = self._from(); self.cat = cat; self.key = None; self.tell(); where, sheets = self.spread(look, cat); self._go('desk', 1.7, where, .2, still, area); self.ahead(look, sheets)
+        look, still, area = self._from(); self.cat = cat; self.key = None; self.tell()
+        if self.painted: return self._move('desk', 1.7, .2, still, area, look, taken=HEADINGS.index(cat), cards=self.lying(cat))
+        where, sheets = self.spread(look, cat); self._go('desk', 1.7, where, .2, still, area); self.ahead(look, sheets)
     def put_away(self):
-        cat = self.cat; look, still, area = self._from(); self.cat = self.key = None; self.tell(); where, sheets = self.spread(look, cat, True); self._go('desk', 1.1, where, .2, still, area); self.ahead(look, sheets)
+        cat = self.cat; look, still, area = self._from(); lying = self.lying(cat); self.cat = self.key = None; self.tell()
+        if self.painted: return self._move('desk', 1.1, .2, still, area, look, taken=HEADINGS.index(cat), cards=lying, back_=True)
+        where, sheets = self.spread(look, cat, True); self._go('desk', 1.1, where, .2, still, area); self.ahead(look, sheets)
+    def lying(self, cat, but=None):
+        """The sheets of a heading as they lie on the desk, for Move. Painted now, for they are sized by the heading that is open."""
+        l = [(k, r) for k, r in zip(self.sayings.under(cat), self.cards()) if k != but] if cat else []; ims = [self.card_picture(k) for k, _ in l] if self.painted else [None]*len(l); return [(self.card_key(k), lambda im=im: im, r) for (k, r), im in zip(l, ims)]
     def grow(self, look, key, box, eye, closing=False):
         """A sheet comes from its box to where it can be read; or goes back."""
         a, sa = self.hover(eye, box, 2.5); b, sb = self.hover(eye, self.leaf_box(), 2.0); small = self.card_key(key), lambda: self.card_picture(key); large = self.leaf_key(key), lambda: self.leaf_picture(key); rest = list(look.sheets); dim = look.dim
@@ -152,18 +173,26 @@ class HadithStudy(QtWidgets.QWidget):
     def open(self, key):
         """Read this one. One you keep can be opened over the sheets of any heading, and Back brings you to those again."""
         if key not in self.sayings.items: return
-        look, still, area = self._from(); eye = S.DESK if self.cat else S.HOME; box = self.place_of(key); look.sheets = self.laid(key); self.key = key; self.remember(key); self.tell(); where, sheets = self.grow(look, key, box, eye); self._go('sheet', .60, where, .15, still, area); self.ahead(look, sheets)
+        look, still, area = self._from(); eye = S.DESK if self.cat else S.HOME; box = self.place_of(key); lying = self.lying(self.cat, key); look.sheets = self.laid(key); dim = .55 if self.cat else 0.; self.key = key; self.remember(key); self.tell()
+        if self.painted: return self._sheet(key, .60, still, area, look, box, lying, dim)
+        where, sheets = self.grow(look, key, box, eye); self._go('sheet', .60, where, .15, still, area); self.ahead(look, sheets)
+    def _sheet(self, key, secs, still, area, look, box, lying, dim, closing=False, leaf=None):
+        self._move('sheet', secs, .15, still, area, look, taken=HEADINGS.index(self.cat) if self.cat else None, cards=lying, one=(self.card_key(key), lambda: self.card_picture(key), box), leafs=[(self.leaf_key(key), lambda: leaf or self.leaf_picture(key))], back_=closing, dim=dim)
     def remember(self, key):
         if key != self.last: self.last = key; self.changed.emit()
     def lay_down(self):
         """The sheet goes back to where it came from."""
-        key = self.key; look, still, area = self._from(); eye = S.DESK if self.cat else S.HOME; look.sheets = self.laid(key); look.dim = .55 if self.cat else 0.; self.key = None; self.tell(); where, sheets = self.grow(look, key, self.place_of(key), eye, True); self._go('sheet', .50, where, .15, still, area); self.ahead(look, sheets)
+        key = self.key; look, still, area = self._from(); eye = S.DESK if self.cat else S.HOME; look.sheets = self.laid(key); look.dim = .55 if self.cat else 0.; lying = self.lying(self.cat, key); leaf = self.leaf_picture(key) if self.painted else None; self.key = None; self.tell()
+        if self.painted: return self._sheet(key, .50, still, area, look, self.place_of(key), lying, look.dim, True, leaf)
+        where, sheets = self.grow(look, key, self.place_of(key), eye, True); self._go('sheet', .50, where, .15, still, area); self.ahead(look, sheets)
     def turn(self, by):
         """The sheet beside this one. False if there is none."""
         if self.key is None: return False
         row = self.row; i = row.index(self.key)+by
         if not 0 <= i < len(row): return False
-        old, new = self.key, row[i]; look, still, area = self._from(); eye = S.DESK if self.cat else S.HOME; look.sheets = (); self.key = new; self.remember(new); self.tell(); (x, y, z), size = self.hover(eye, self.leaf_box(), 2.0); s = by*(-1 if self.rtl else 1); far = size[0]*1.12; A, B = ((self.leaf_key(k), lambda k=k: self.leaf_picture(k)) for k in (old, new))
+        old, new = self.key, row[i]; look, still, area = self._from(); eye = S.DESK if self.cat else S.HOME; look.sheets = (); self.key = new; self.remember(new); self.tell()
+        if self.painted: self._move('turn', .45, .10, still, area, look, taken=HEADINGS.index(self.cat) if self.cat else None, leafs=[(self.leaf_key(k), lambda k=k: self.leaf_picture(k)) for k in (old, new)], way=by*(-1 if self.rtl else 1)); return True
+        (x, y, z), size = self.hover(eye, self.leaf_box(), 2.0); s = by*(-1 if self.rtl else 1); far = size[0]*1.12; A, B = ((self.leaf_key(k), lambda k=k: self.leaf_picture(k)) for k in (old, new))
         def where(t): u = S.ease(t); look.sheets = [(*B, (x+s*far*(1-u), y, z-.01), size, 1., True), (*A, (x-s*far*u, y, z), size, 1., True)]; return eye, look
         self._go('turn', .45, where, .10, still, area); self.ahead(look, [(*A, None, None, 1., True), (*B, None, None, 1., True)]); return True
     # ---- the still picture ----
@@ -172,20 +201,31 @@ class HadithStudy(QtWidgets.QWidget):
     def dress(self):
         l = self.look; t = l.theme = self.theme; l.rtl = self.rtl; l.things = {i: THINGS.get(c, 'doors') for i, c in enumerate(HEADINGS)}; l.thing = (HEADINGS.index(self.cat), 1.) if self.cat else None; l.dim = 1. if self.key else .55 if self.cat else 0.; l.sheets = ()
         l.labels = {i: (('label', c, t, self.face, self.name(c)), lambda c=c: self.label(c)) for i, c in enumerate(HEADINGS)}
-    def what(self): l = self.look; return self.width(), self.height(), self.devicePixelRatioF(), l.theme, round(l.up*2), l.morning, l.rtl, l.thing, l.dim, tuple(k for k, _ in l.labels.values())
+    def what(self):
+        l = self.look
+        if self.painted: return self.width(), self.height(), self.devicePixelRatioF(), 'painted', dusk(l), l.rtl, l.thing, tuple(k for k, _ in l.labels.values())      # how dark it is behind the sheets is laid on afterwards
+        return self.width(), self.height(), self.devicePixelRatioF(), l.theme, round(l.up*2), l.morning, l.rtl, l.thing, l.dim, tuple(k for k, _ in l.labels.values())
     def prepare(self):
         """Draw the still picture if anything in it has changed. True if there is one to show."""
         if not self.ready or self.width() < 16 or self.height() < 16: return self.still is not None
         self.dress(); k = self.what()
         if k != self.seen:
-            r = self.devicePixelRatioF(); im = Stage.get().picture(self.eye, self.look, self.width()*r, self.height()*r, 4)
+            r = self.devicePixelRatioF()
+            if self.painted:
+                try:
+                    w, h = round(self.width()*r), round(self.height()*r); i = self.look.thing[0] if self.look.thing else None; im = self.painted.scene(self.look, w, h, i); im.setDevicePixelRatio(r); down = self.painted.set_down(self.look, self.cat, w, h) if self.cat else None
+                    self.painted.rest(); self.down = down; self.still = QtGui.QPixmap.fromImage(im); self.seen = k; self.made += 1; return True
+                except Exception as why: Painted.give_up(why); return self.prepare()
+            im = Stage.get().picture(self.eye, self.look, self.width()*r, self.height()*r, 4)
             if im is None: return self.still is not None
             im.setDevicePixelRatio(r); self.still = QtGui.QPixmap.fromImage(im); self.seen = k; self.made += 1
         return True
     # ---- where things are ----
     def spot(self, x, y, z, eye=None): return Stage.spot(eye or self.eye, x, y, z, self.width(), self.height())
     def box(self, x0, y0, x1, y1, z, eye=None): a, b = self.spot(x0, y1, z, eye), self.spot(x1, y0, z, eye); return QRectF(a[0], a[1], b[0]-a[0], b[1]-a[1])
-    def niche_box(self, i): x, y = S.niche(i, self.rtl); return self.box(x-S.PX/2, y-S.FLOOR, x+S.PX/2, y+S.PY-S.FLOOR, .60, S.HOME)
+    def niche_box(self, i):
+        if self.painted: kx, ky = self.width()/WIDE, self.height()/HIGH; r = cell(i, self.rtl); return QRectF(r.x()*kx, r.y()*ky, r.width()*kx, r.height()*ky)
+        x, y = S.niche(i, self.rtl); return self.box(x-S.PX/2, y-S.FLOOR, x+S.PX/2, y+S.PY-S.FLOOR, .60, S.HOME)
     def desk_box(self): w, h = self.width(), self.height(); return QRectF(w*.40, h*.90, w*.20, h*.12)
     def low_boards(self):
         """Only when there is no 7": today's hadith, and the last one that was kept."""
@@ -247,7 +287,11 @@ class HadithStudy(QtWidgets.QWidget):
     def paintEvent(self, e):
         q = QtGui.QPainter(self)
         if not self.prepare(): q.fillRect(self.rect(), QColor({'colour': '#fdf8ec', 'light': '#ffffff'}.get(self.theme, '#000000'))); q.end(); return
-        q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still); q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing)
+        q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still)
+        if self.painted:                                                              # the room grows dark behind the paper; what was taken does not
+            if self.look.dim: q.fillRect(QRectF(self.rect()), QColor(0, 0, 0, round(255*.52*self.look.dim)))
+            if self.cat and self.down: im, r = self.down; kx, ky = self.width()/WIDE, self.height()/HIGH; q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform); q.drawImage(QRectF(r.x()*kx, r.y()*ky, r.width()*kx, r.height()*ky), im)
+        q.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing)
         if self.key: self.leaf(q, self.leaf_box(), self.key); q.end(); return
         if self.cat:
             p = Pen(q, self.face, self.arabic, self.rtl); W = self.words; ink = INK[self.theme][2]; b = self.desk_boards(); r = b['head']; h = r.height(); n = len(self.sayings.under(self.cat)); self.board(q, r); p.line(QRectF(r.x()+14, r.y()+h*.10, r.width()-28, h*.48), self.name(self.cat), h*.34, ink); p.line(QRectF(r.x()+14, r.y()+h*.56, r.width()-28, h*.34), W['one'] if n == 1 else W['sheets'].format(n=n), h*.20, '#f0cf7a' if self.theme in ('colour', 'night') else ink); self.board(q, b['back']); p.line(b['back'].adjusted(12, 0, -12, 0), W['cabinet'], b['back'].height()*.40, ink)

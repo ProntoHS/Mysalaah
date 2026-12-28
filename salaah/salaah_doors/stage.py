@@ -229,7 +229,7 @@ class Stage:
         try:
             s.current(); f = s.frame(w, h); J = ((0, 0),) if smooth < 2 else ((-.375, -.125), (.125, -.375), (.375, .125), (-.125, .375))
             for n, j in enumerate(J):
-                t0 = time.perf_counter(); s.g.BindFramebuffer(FB, f[0]); s.g.Viewport(0, 0, w, h); s.draw(eye, look, w, h, j); s.g.PixelStorei(0x0D05, 4); im = QtGui.QImage(w, h, QtGui.QImage.Format.Format_RGB32); p = im.bits(); at = int(p) if hasattr(p, 'setsize') else addressof(c_char.from_buffer(p)); t1 = time.perf_counter(); s.g.ReadPixels(0, 0, w, h, 0x1908, 0x1401, at); s.spent = [t1-t0, time.perf_counter()-t1]
+                t0 = time.perf_counter(); s.g.BindFramebuffer(FB, f[0]); s.g.Viewport(0, 0, w, h); (eye.draw(s, look, w, h, j) if hasattr(eye, 'draw') else s.draw(eye, look, w, h, j)); s.g.PixelStorei(0x0D05, 4); im = QtGui.QImage(w, h, QtGui.QImage.Format.Format_RGB32); p = im.bits(); at = int(p) if hasattr(p, 'setsize') else addressof(c_char.from_buffer(p)); t1 = time.perf_counter(); s.g.ReadPixels(0, 0, w, h, 0x1908, 0x1401, at); s.spent = [t1-t0, time.perf_counter()-t1]
                 if out is None: out = im
                 else: q = QtGui.QPainter(out); q.setOpacity(1/(n+1)); q.drawImage(0, 0, im); q.end()
             if s.g.GetError(): raise RuntimeError('OpenGL error')
@@ -242,7 +242,7 @@ class Stage:
         try:
             if not s.context.makeCurrent(window): return False
             g = s.g
-            if eye is not None: a, b = max(16, int(w*k)), max(16, int(h*k)); s.last = f = s.frame(a, b); g.BindFramebuffer(FB, f[0]); g.Viewport(0, 0, a, b); s.draw(eye, look, a, b)
+            if eye is not None: a, b = max(16, int(w*k)), max(16, int(h*k)); s.last = f = s.frame(a, b); g.BindFramebuffer(FB, f[0]); g.Viewport(0, 0, a, b); (eye.draw(s, look, a, b) if hasattr(eye, 'draw') else s.draw(eye, look, a, b))
             s.forget and eye is not None and s.forget(FB, 1, byref(c_uint(0x8D00))); g.BindFramebuffer(FB, s.context.defaultFramebufferObject()); g.Viewport(0, 0, int(w), int(h)); [g.Disable(c) for c in (0x0B71, 0x0B44, 0x0BE2)]; g.DepthMask(0); p, q = s.lay; g.UseProgram(p); g.Uniform1i(q['s'], 0); [g.DisableVertexAttribArray(i) for i in (1, 2, 3)]; g.EnableVertexAttribArray(0); g.BindBuffer(ARR, s.qb); g.VertexAttribPointer(0, 2, 0x1406, 0, 8, None)
             g.Uniform4f(q['r'], -1, -1, 1, 1); g.Uniform1f(q['z'], 1); g.BindTexture(TEX2D, s.last[1]); g.DrawArrays(5, 0, 4); g.Enable(0x0BE2); g.BlendFunc(0x0302, 0x0303); g.ColorMask(1, 1, 1, 0); g.Uniform1f(q['z'], 0)      # the window stays solid whatever is laid on it
             for t, part, solid in over: g.Uniform4f(q['r'], -1, 1-2*part, 1, 1); g.Uniform1f(q['k'], solid); g.BindTexture(TEX2D, t); g.DrawArrays(5, 0, 4)

@@ -302,6 +302,7 @@ class Stage:
 
     # ---- drawing ----
     def draw(s, eye, look, w, h, jog=(0, 0)):
+        if hasattr(eye, 'draw'): return eye.draw(s, look, w, h, jog)                  # painted: see Move in painted.py
         g = s.g; asp = w/h; a, b = halves(eye, asp); n, r = .25, 420.; cy, sy, cp, sp = math.cos(eye.yaw), math.sin(eye.yaw), math.cos(eye.pit), math.sin(eye.pit); R, T, F_ = (cy, 0., -sy), (sy*sp, cp, cy*sp), (-sy*cp, sp, -cy*cp); s.right, s.top, s.fwd, s.at = R, T, F_, (eye.x, eye.y, eye.z)
         P = [1/a, 0, 0, 0, 0, -1/b, 0, 0, 2*jog[0]/w, -eye.shift/b*-1*-1+2*jog[1]/h, (r+n)/(n-r), -1, 0, 0, 2*r*n/(n-r), 0]; P[9] = -eye.shift/b+2*jog[1]/h      # upside down on purpose: the first row of a Qt picture is the top one
         V = []

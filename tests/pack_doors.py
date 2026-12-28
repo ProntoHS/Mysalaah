@@ -102,10 +102,10 @@ class NeverStuck(unittest.TestCase):
         got = []; a.chosen.connect(got.append); tap(a, a.arch_centre('asr')); self.assertEqual(got, ['asr'])
     @gl
     def test_graphics_that_fail_in_the_middle_of_a_walk(self):
-        par = QWidget(); par.resize(W, H); a = home(); a.setParent(par); par.show(); APP.processEvents(); w = Walk(par); w.start(a.walk('asr', par)); self.assertTrue(until(lambda: w.t > 0)); w.timer.stop(); self.assertTrue(w.running); real = Stage.draw; done = []; w.finished.connect(lambda: done.append(1)); err, sys.stderr = sys.stderr, open(os.devnull, 'w')
+        par = QWidget(); par.resize(W, H); a = home(); a.setParent(par); par.show(); APP.processEvents(); w = Walk(par); w.start(a.walk('asr', par)); self.assertTrue(until(lambda: w.t > 0)); w.timer.stop(); self.assertTrue(w.running); real = Stage.draw; done = []; w.finished.connect(lambda: done.append(1)); err, sys.stderr = sys.stderr, open(os.devnull, 'w'); from salaah.salaah_doors.painted import Glide; glide = Glide.draw
         def bad(*_, **__): raise RuntimeError('no graphics')
-        try: Stage.draw = bad; until(lambda: w.tick() or not w.running, 3)
-        finally: Stage.draw = real; sys.stderr.close(); sys.stderr = err
+        try: Stage.draw = Glide.draw = bad; until(lambda: w.tick() or not w.running, 3)
+        finally: Stage.draw = real; Glide.draw = glide; sys.stderr.close(); sys.stderr = err
         self.assertFalse(w.running); self.assertEqual(done, [1]); self.assertFalse(a.ready); a.grab(); par.close()
     def test_a_prayer_with_no_parts_or_far_too_many(self): self.assertFalse(Arches([]).ready); self.assertFalse(Arches(['nafl']*9).ready)
     def test_names_it_does_not_know(self): a = home(); a.set_lit('sunrise'); a.set_labels({}); a.grab(); self.assertIsNone(a.arch_centre('x')); self.assertIsNone(a.walk('x', a)); a.came_through(9)

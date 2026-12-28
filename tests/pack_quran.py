@@ -26,7 +26,8 @@ def tap(w, p, to=None):
     w.mousePressEvent(QMouseEvent(QEvent.Type.MouseButtonPress, a, a, left, left, no)); w.mouseReleaseEvent(QMouseEvent(QEvent.Type.MouseButtonRelease, b, b, left, Qt.MouseButton.NoButton, no))
 def grid(im, n=24): im = im.convertToFormat(QImage.Format.Format_RGB32).scaled(n, n, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation); return [(c.red(), c.green(), c.blue()) for y in range(n) for x in range(n) for c in [im.pixelColor(x, y)]]
 def apart(a, b): return sum(abs(p-q) for u, v in zip(a, b) for p, q in zip(u, v))/len(a)/3
-def room(size=(W, H), juz=None, place=None, case=0, view=None, **k): p = Places(); p.place = place; r = QuranRoom(SURAHS, p, **k); r.resize(*size); r.case = case; r.view = view or ('juz' if juz else 'surah'); r.juz = juz; return r
+PAINTED = False       # these are of the 3D room, which the line themes still have; tests/test_painted_quran.py runs them again on the paintings (3.50)
+def room(size=(W, H), juz=None, place=None, case=0, view=None, **k): p = Places(); p.place = place; r = QuranRoom(SURAHS, p, **k); r.resize(*size); r.case = case; r.view = view or ('juz' if juz else 'surah'); r.juz = juz; r.paintings = PAINTED; return r
 
 class Divisions(unittest.TestCase):
     def test_every_verse_is_in_one_volume_and_in_order(self):
