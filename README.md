@@ -1002,6 +1002,31 @@ until they give permission in writing.
 - A new version is announced by a box, **Yes** or **Dismiss**: a minute after starting, then daily, only at the front door or
   the five arches. Yes asks for the PIN if one is set. Dismiss hides it until a newer version still.
 
+## Harry's pictures for Ramadan, Dhul Hijjah and Eid, and what moves in them (3.49)
+
+The home page in Ramadan, in the first ten days of Dhul Hijjah and at Eid shows Harry's own paintings. They are in `assets/special-days/`, 1920 x 1080, and the foot of
+the picture is the foot of the screen. **Which one is shown when** is `scene_for` in `homeday.py`: `ramadan-suhoor` from three
+hours before Fajr, `ramadan-dawn`, `ramadan-day`, `ramadan-dusk` from an hour before Maghrib until Isha, `ramadan-night`; `eid`, and
+`eid-night` before Fajr and after Maghrib. A mat in its night colours has `ramadan-dusk-night` for the 45 minutes of Iftar.
+`eid-night` and `ramadan-dawn` were painted
+from the morning and day pictures. `hijjah` and `hijjah-night` are the first nine days, the Day of Arafah with them; nothing hangs from
+the top there, so the words sit higher, clear of the hills.
+
+**What moves** (`homelife.py`): steam, lamp flames, stars, clouds, birds, light on the river, balloons. It was lifted off the paintings
+into `assets/special-days/life/`; `life.json` says what is where, in the picture's own points. Eleven times a second only those
+places are painted again. A machine that finds it hard is asked half as often. It stops when the page is not on the screen and
+when the mat sleeps. Take the `life` folder away and the pictures are still and whole, apart from the balloons and clouds.
+
+A new picture needs a calm sky behind the words, no writing in it and no people.
+
+## 3.49: three edits (28 December 2026)
+
+- The line at the top of the home page is **Islamic date - time - western date**, `19 Rajab 1448 - 13:05 - 28/12/2026`, on an
+  ordinary day and on the Ramadan, Dhul Hijjah and Eid pages (`say_day` in `homeday.py`). It moves on within ten seconds of the minute.
+- In Settings, **About** and **Manage PIN** changed places with **Where the words come from**.
+- Night and colour both count as colour to the palette but have different home page films, so `FrontDoor.follow_theme` compares
+  the film's file. Before this a change between them left the old film up.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

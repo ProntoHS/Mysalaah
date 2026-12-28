@@ -6,7 +6,8 @@ mark, still turning over in the corner. FrontDoor owns one of these and draws it
 THE LANTERNS ARE THE DAYS OF THE MONTH, one more alight each evening, whether or not anybody opened the mat. They are not a
 score: nothing here knows or asks what a family did. The moon is the shape it really is that night.
 
-Drawn once into a picture and kept until something in it changes; the mark is the only part drawn on every frame.
+Drawn once into a picture and kept until something in it changes. The mark, and the few small things that move in Harry's
+own pictures (3.49, homelife.py), are the only parts drawn again and again.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import math
 from datetime import datetime
 from pathlib import Path
 
+from .homelife import Life
 from .qt import QtCore, QtGui, Qt
 from .render import Fonts
 from .special import Now
@@ -22,7 +24,7 @@ from .theme import palette
 
 RTL = ("ar", "ur")
 CREAM, INK, GOLD = "#fdf8ec", "#20463f", "#ffe9ae"
-WIDE, TALL, GROUND = 1920.0, 1200.0, 1030.0            # the pictures, and where the ground begins in them
+WIDE, GROUND = 1920.0, 170.0                            # the pictures' width, and how much ground is at the foot of them
 MARK = QtCore.QRectF(303, 258, 1314, 688)               # Harry's mark in its film, every name, the Ka'bah in the middle
 TOPIC = {"eid_fitr": "eidfitr", "eid_adha": "eidadha", "hijjah": "hajj", "arafah": "hajj"}
 MONTHS_ON = 30
@@ -46,6 +48,13 @@ def rightly(text: str) -> str:
 def say_date(words: dict, hijri: tuple[int, int, int]) -> str:
     year, month, day = hijri
     return rightly(words["hdate"].format(d=day, month=words["months"][month - 1], y=year))
+
+
+def say_day(words: dict, hijri: tuple[int, int, int], when: datetime) -> str:
+    """The home page's line (3.49): the Islamic date - the time - the western date."""
+    year, month, day = hijri
+    said = words["hdate"].format(d=day, month=words["months"][month - 1], y=year)
+    return rightly(f"{said} - {when:%H:%M} - {when:%d/%m/%Y}")
 
 
 def say_span(words: dict, minutes: int) -> str:
@@ -76,6 +85,10 @@ def scene_for(now: Now, when: datetime, times: dict, night: bool) -> str:
     isha = isha if isha > maghrib else 1440
     dark = night or minute < fajr or minute >= maghrib
     if now.kind == "ramadan" or now.count == "breaking":
+        if now.count == "suhoor":                           # the last three hours of the night: a lamp lit, and food out
+            return "ramadan-suhoor"
+        if now.count == "breaking":                         # the moment the day is for, so it has its picture in the dark too
+            return "ramadan-dusk-night" if night else "ramadan-dusk"
         if night:
             return "ramadan-night"
         if minute < fajr or minute >= isha:
@@ -148,6 +161,8 @@ class HomeDay:
         self.boxes: dict[str, QtCore.QRectF] = {}
         self.card = QtCore.QRectF()
         self._kept, self._key, self._art = None, None, {}
+        self.life = Life(self.assets / "special-days" / "life")
+        self.when: datetime | None = None            # the minute the line at the top says
 
     @property
     def on(self) -> bool:
@@ -169,9 +184,11 @@ class HomeDay:
     def set(self, now: Now | None, when: datetime, times: dict, night: bool, south: bool = False) -> bool:
         """True if there is something new to draw."""
         scene = scene_for(now, when, times, night) if now is not None and (now.kind or now.count) else ""
-        if (now, scene, south) == (self.now, self.scene, self.south):
+        minute = when.replace(second=0, microsecond=0)      # the line at the top says the time
+        if (now, scene, south, minute) == (self.now, self.scene, self.south, self.when):
             return False
-        self.now, self.scene, self.south = now, scene, south
+        self.now, self.scene, self.south, self.when = now, scene, south, minute
+        self.life.show(scene)
         return True
 
     @property
@@ -193,10 +210,36 @@ class HomeDay:
 
     # ---- drawing ----
     def paint(self, p: QtGui.QPainter, field: QtCore.QRect, ratio: float) -> None:
-        key = (self.now, self.scene, self.south, self.lang, field.size().width(), field.size().height(), ratio, self.thanks)
+        key = (self.now, self.scene, self.south, self.when, self.lang, field.size().width(), field.size().height(), ratio, self.thanks)
         if key != self._key:
             self._key, self._kept = key, self._draw(field.size(), ratio)
         p.drawPixmap(field.topLeft(), self._kept)
+
+    def laid(self, field: QtCore.QRect) -> tuple[float, float, float]:
+        """(scale, left, top) of the picture on the screen. The foot of the picture is the foot of the screen: a shorter
+        screen loses sky, never the ground."""
+        art, w, h = self.art(), float(field.width()), float(field.height())
+        k = max(w / art.width(), h / art.height())
+        return k, field.left() + (w - art.width() * k) / 2, field.top() + h - art.height() * k
+
+    def moving(self, field: QtCore.QRect, t: float) -> QtGui.QRegion:
+        """The places on the screen that have to be painted again for what moves in the picture."""
+        k, x, y = self.laid(field)
+        out = QtGui.QRegion()
+        for box in self.life.places(t):
+            out += QtCore.QRectF(x + box.x() * k, y + box.y() * k, box.width() * k, box.height() * k).toAlignedRect()
+        return out & QtGui.QRegion(field)
+
+    def paint_life(self, p: QtGui.QPainter, field: QtCore.QRect, t: float) -> None:
+        if not self.life.things:
+            return
+        k, x, y = self.laid(field)
+        p.save()
+        p.setClipRect(field, Qt.ClipOperation.IntersectClip)
+        p.translate(x, y)
+        p.scale(k, k)
+        self.life.paint(p, t)
+        p.restore()
 
     def paint_mark(self, p: QtGui.QPainter, field: QtCore.QRect, frame: QtGui.QPixmap) -> None:
         """Harry's mark, on its own card, turning over as it always does. The night film is drawn on black."""
@@ -233,14 +276,13 @@ class HomeDay:
         out = QtGui.QPixmap(round(size.width() * ratio), round(size.height() * ratio))
         out.setDevicePixelRatio(ratio)
         w, h = float(size.width()), float(size.height())
-        k = max(w / WIDE, h / TALL)
+        art = self.art()
+        k, left, top = self.laid(QtCore.QRect(QtCore.QPoint(0, 0), size))
         p = QtGui.QPainter(out)
         for hint in (QtGui.QPainter.RenderHint.Antialiasing, QtGui.QPainter.RenderHint.TextAntialiasing,
                      QtGui.QPainter.RenderHint.SmoothPixmapTransform):
             p.setRenderHint(hint)
-        # The foot of the picture is the foot of the screen: a shorter screen loses sky, never the mosque.
-        p.drawPixmap(QtCore.QRectF((w - WIDE * k) / 2, h - TALL * k, WIDE * k, TALL * k), self.art(),
-                     QtCore.QRectF(self.art().rect()))
+        p.drawPixmap(QtCore.QRectF(left, top, art.width() * k, art.height() * k), art, QtCore.QRectF(art.rect()))
         s = min(w / WIDE, h / 962.0)                        # the size of everything written or hung
         now, light = self.now, not self.pale
         ink, shade = (("#ffffff", QtGui.QColor(0, 0, 0, 90)) if light else (INK, None))
@@ -251,12 +293,15 @@ class HomeDay:
             self._flags(p, w, s)
         if light:
             x = w * (.065 if self.lang in RTL else .935)
+            if self.scene == "eid-night":                   # there are balloons at both sides: beside the words instead
+                x = w * (.25 if self.lang in RTL else .785)
             moon(p, QtCore.QPointF(x, 226 * s), 44 * s, now.hijri[2], self.south)
-        self._line(p, QtCore.QRectF(w * .2, 146 * s, w * .6, 46 * s), say_date(self.words, now.hijri),
+        up = 78 * s if self.scene.startswith("hijjah") else 0.0   # nothing hangs above them there, and there are hills below
+        self._line(p, QtCore.QRectF(w * .2, 146 * s - up, w * .6, 46 * s), say_day(self.words, now.hijri, self.when),
                    37 * s, GOLD if light else INK, shade=shade)
-        self._line(p, QtCore.QRectF(w * .11, 196 * s, w * .78, 128 * s), big_words(self.words, now), 96 * s, ink, shade=shade)
+        self._line(p, QtCore.QRectF(w * .11, 196 * s - up, w * .78, 128 * s), big_words(self.words, now), 96 * s, ink, shade=shade)
         # The foot: what can be opened, in the middle; the mark, on the side the page ends.
-        ground = (TALL - GROUND) * k
+        ground = GROUND * k
         tall = 158 * s
         side = tall * MARK.width() / MARK.height()
         gap = 20 * s
@@ -280,6 +325,13 @@ class HomeDay:
             font = QtGui.QFont(Fonts.for_text(self.thanks))
             font.setPixelSize(max(11, int(21 * s)))
             p.setFont(font)
+            if not light:                                   # a pale sky can have dark trees at its foot
+                wide = QtGui.QFontMetricsF(font).horizontalAdvance(self.thanks) + 20 * s
+                plate = QtCore.QRectF(box.right() - wide + 10 * s if self.lang in RTL else box.left() - 10 * s, box.top(),
+                                      wide, box.height())
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QtGui.QColor(253, 248, 236, 205))
+                p.drawRoundedRect(plate, plate.height() * .3, plate.height() * .3)
             p.setPen(QtGui.QColor(CREAM if light else INK))
             p.drawText(box, int(Qt.AlignmentFlag.AlignVCenter | (Qt.AlignmentFlag.AlignRight if self.lang in RTL
                                                                  else Qt.AlignmentFlag.AlignLeft)), self.thanks)

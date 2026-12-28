@@ -1739,8 +1739,8 @@ class TheEditsOf326Test(unittest.TestCase):
                     "reset_scores_button", "online_button", "sources_button", "about_button"))
                 self.assertTrue(reset.isVisible())
                 self.assertEqual(reset.y(), online.y())
-                self.assertLess(reset.y(), sources.y())
-                self.assertLess(sources.y(), about.y())
+                self.assertLess(reset.y(), about.y())
+                self.assertLess(about.y(), sources.y())      # they changed places at 3.49
                 self.assertGreater(sources.width(), reset.width() * 1.8)
                 self.assertGreaterEqual(reset.width(), reset.sizeHint().width())
 
@@ -18012,23 +18012,22 @@ class TheLayoutEditsOf274Test(unittest.TestCase):
     def test_about_is_the_rectangle_under_reset_and_opens_a_holding_page(self):
         """"an about page ... a rectangle box like reset high scores, place it directly
         underneath it ... this link should point to a new information page - holding page" """
-        # 3.26 swapped Reset with "Where the words come from", so About is under that now.
+        # 3.49: About and Manage PIN changed places with "Where the words come from", so they are under Reset.
         w = self.window()
         w.open_settings()
         settle()
-        about, reset = w.about_button, w.sources_button
+        about, reset = w.about_button, w.reset_scores_button
         self.assertEqual(reset.objectName(), about.objectName(), "not the same kind of box")
-        column = reset.parentWidget().layout()
         lay = None
         for candidate in w.settings_screen.findChildren(QtWidgets.QVBoxLayout):
-            if candidate.indexOf(reset) >= 0:
+            if candidate.indexOf(w.sources_button) >= 0:
                 lay = candidate
         self.assertIsNotNone(lay)
         # 3.29: the sound switch has left this row, so About is a box of its own again.
         # 27 December 2026: and Manage PIN beside it, in a row of the two.
-        row = lay.itemAt(lay.indexOf(reset) + 1).layout()
+        row = lay.itemAt(lay.indexOf(w.sources_button) - 1).layout()
         self.assertEqual([about, w.pin_button], [row.itemAt(n).widget() for n in range(row.count())], "not directly under")
-        self.assertEqual(reset.height(), about.height())
+        self.assertEqual(w.sources_button.height(), about.height())      # reset is hidden with no scores, so not laid out
         about.click()
         settle()
         self.assertIs(w.about_page, w.stack.currentWidget(), "About did not open its page")

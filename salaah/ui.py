@@ -26,7 +26,8 @@ from .rooms import DIVISIONS, Rooms
 from .salaah_doors import Arches
 from .prayer_times import Place, current_prayer, day_fraction, next_prayer, times_for
 from .hijri import RAMADAN
-from .homeday import TOPIC, HomeDay, load_words as day_words, say_date
+from .homelife import EVERY
+from .homeday import TOPIC, HomeDay, load_words as day_words, say_day
 from .special import Special
 from .timetable import Mawaqit, Timetable, look_for_a_sheet
 from .pages import TextPage, build_pages
@@ -1441,9 +1442,16 @@ class FrontDoor(QtWidgets.QWidget):
         # else in the middle of a screen that means "go in", on the screen that gets touched
         # without being looked at to wake the mat. The full list is a tap away in Settings.
         self.thanks = ""
-        #: Ramadan and the Eids (3.47), when they have a page; and the Islamic date, every day.
+        #: Ramadan and the Eids (3.47), when they have a page; and the date and time, every day (3.49).
         self.day = None
         self.date_said = ""
+        #: What moves in a special day's picture (3.49): a clock of its own, only while there is such a picture to be seen.
+        self.living = QtCore.QTimer(self)
+        self.living.setInterval(EVERY)
+        self.living.timeout.connect(self.live)
+        self.lived = QtCore.QElapsedTimer()
+        self.lived.start()
+        self.resting, self.effort = False, 0.0
         self.sheet = QtGui.QPixmap(str(picture)) if picture.is_file() else QtGui.QPixmap()
         self.reel = film
         self.film: QtGui.QMovie | None = None
@@ -1452,7 +1460,7 @@ class FrontDoor(QtWidgets.QWidget):
         #: the answer belongs to the drawing: the black-and-white mark is stamped, and Harry's
         #: coloured Kaaba is left exactly as he drew it.
         self.turns = STAMP
-        self.showing_colour = False
+        self.playing_file: Path | None = None     # which drawing the film was opened from
         self.open_film()
         self.setObjectName("frontDoor")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1538,13 +1546,14 @@ class FrontDoor(QtWidgets.QWidget):
             was.deleteLater()
         movie.jumpToFrame(0)
         self.turns = how_it_turns(movie.currentPixmap())
-        self.showing_colour = theme.palette().colour
+        self.playing_file = wanted
         if self.isVisible():
             movie.start()
 
     def follow_theme(self) -> None:
-        """The colour theme opens a different film; light and dark share one, so they repaint."""
-        if self.showing_colour != theme.palette().colour:
+        """Colour and night each have a film of their own, and both count as colour to the palette, so it is the
+        file that is compared: until 3.49 a change between the two kept the old one on the home page."""
+        if self.reel is not None and film_now(self.reel) != self.playing_file:
             self.open_film()
         # The parchment is the window's, so the colour theme must not fill over it.
         self.setAutoFillBackground(not theme.palette().colour)
@@ -1562,8 +1571,33 @@ class FrontDoor(QtWidgets.QWidget):
         """Whether today's page is up in place of the mark. Only with the coloured artwork."""
         return self.day is not None and theme.palette().colour and self.day.on
 
+    def see_to_the_living(self) -> None:
+        """Run the picture's own clock while there is something in it that moves and somebody to see it."""
+        wanted = self.isVisible() and not self.resting and self.special and bool(self.day.life.things)
+        if wanted != self.living.isActive():
+            self.living.start() if wanted else self.living.stop()
+
+    def not_too_much(self, took: int) -> None:
+        """[took]: nanoseconds. A machine that finds this hard is asked for it half as often: everything here goes by the
+        clock, so it moves at the same speed either way."""
+        self.effort = .85 * self.effort + .15 * took / 1e6
+        wanted = EVERY * 2 if self.effort > EVERY * .4 else EVERY if self.effort < EVERY * .2 else self.living.interval()
+        if wanted != self.living.interval():
+            self.living.setInterval(wanted)
+
+    def live(self) -> None:
+        self.see_to_the_living()
+        if self.living.isActive():
+            self.update(self.day.moving(self.field(), self.lived.elapsed() / 1000))
+
+    def rest(self, resting: bool) -> None:
+        """The mat has gone to sleep, or woken: nothing moves on a dark screen."""
+        self.resting = resting
+        self.see_to_the_living()
+        self.update()
+
     def tell(self, date_said: str) -> None:
-        """The Islamic date, under the banner. The day's own page has it already."""
+        """The Islamic date, the time and the western date, under the banner. The day's own page has them already."""
         self.date_said = date_said
         self.update()
 
@@ -1584,7 +1618,11 @@ class FrontDoor(QtWidgets.QWidget):
             parchment.fill(p, self.rect(), theme.palette().paper)       # behind the banner
             self.day.thanks = self.thanks
             self.day.paint(p, self.field(), self.devicePixelRatioF())
+            began = self.lived.nsecsElapsed()
+            self.day.paint_life(p, self.field(), self.lived.elapsed() / 1000)
+            self.not_too_much(self.lived.nsecsElapsed() - began)
             self.day.paint_mark(p, self.field(), shown)
+            self.see_to_the_living()
             return
         # The field first, in the colour it was drawn on, so a screen that is not the film's
         # shape has no bar down the side of it -- and so the inversion below takes the whole
@@ -1669,6 +1707,7 @@ class FrontDoor(QtWidgets.QWidget):
         # running is a timer waking the Pi ten times a second to repaint something nobody is
         # looking at -- and this screen is the one the mat goes to sleep on.
         self.stop()
+        self.living.stop()
         super().hideEvent(ev)
 
     def mousePressEvent(self, ev):
@@ -2808,6 +2847,7 @@ class MainWindow(QtWidgets.QWidget):
         if self.side is not None:
             self.side.show_idle()
         # After go_home, because showing the mosque is what starts the sky animating.
+        self.let_the_picture_rest(True)
         if hasattr(self, "clock"):
             self.clock.stop()
         for sky in self.every_sky():
@@ -2823,6 +2863,7 @@ class MainWindow(QtWidgets.QWidget):
         if not self.asleep:
             return
         self.asleep = False
+        self.let_the_picture_rest(False)
         # THE LIGHT COMES ON AT THE START OF THE WAKE, NOT AT THE END OF IT, and this is a
         # deliberate departure from the brief, which asks for the displays to be restored first.
         #
@@ -5716,7 +5757,7 @@ class MainWindow(QtWidgets.QWidget):
             night = bool(theme.palette().dark)
             if door.day.set(here, now, self.prayer_times(now), night, self.settings.latitude < 0):
                 door.update()
-            said = say_date(self.day_words, here.hijri) if here is not None else ""
+            said = say_day(self.day_words, here.hijri, now) if here is not None else ""
             if said != door.date_said:
                 door.tell(said)
         if self.side is None or sip_deleted(self.side):
@@ -5747,6 +5788,11 @@ class MainWindow(QtWidgets.QWidget):
         if self.special.answer(datetime.now(), yes):
             self.persist()
         self.tick()
+
+    def let_the_picture_rest(self, resting: bool) -> None:
+        """What moves in the home page's picture stops with the screens."""
+        if isinstance(self.welcome, FrontDoor) and not sip_deleted(self.welcome):
+            self.welcome.rest(resting)
 
     def pressed_on_the_day(self, what: str) -> None:
         """A button on a special day's home page."""
@@ -8674,12 +8720,6 @@ class MainWindow(QtWidgets.QWidget):
         pair.addWidget(self.online_button, 1)
         left.addLayout(pair)
         self.refresh_reset()
-        # SWAPPED WITH RESET AT 3.26, Harry: "swap 'reset high scores' & 'where the words come
-        # from' text around". Reset now sits beside Online play, and this has its own row.
-        self.sources_button = no_focus(QtWidgets.QPushButton(self.t("sources.title")))
-        self.sources_button.setObjectName("pill")
-        self.sources_button.clicked.connect(self.open_sources)
-        left.addWidget(self.sources_button)
         # ABOUT, under those and the same rectangle. Harry, 9 December
         # 2026: "there isn't ... an information page, we should have one, an about page, the
         # link for this could be a rectangle box like reset high scores, place it directly
@@ -8699,6 +8739,13 @@ class MainWindow(QtWidgets.QWidget):
             each.setProperty("paired", True)
             second.addWidget(each, 1)
         left.addLayout(second)
+        # SWAPPED WITH RESET AT 3.26, Harry: "swap 'reset high scores' & 'where the words come
+        # from' text around". Reset now sits beside Online play, and this has its own row.
+        # UNDER ABOUT AND THE PIN SINCE 3.49, which changed places with it at Harry's asking.
+        self.sources_button = no_focus(QtWidgets.QPushButton(self.t("sources.title")))
+        self.sources_button.setObjectName("pill")
+        self.sources_button.clicked.connect(self.open_sources)
+        left.addWidget(self.sources_button)
         left.addStretch(1)
 
         # Right column

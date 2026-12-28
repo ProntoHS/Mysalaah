@@ -86,7 +86,7 @@ class OnTheMat(unittest.TestCase):
         if side: w.side.resize(600, 1024); w.side.show()
         w.go_home(); w.tick(); settle(); w.grab(); return w
     def press(self, w, what): box = w.welcome.day.boxes[what]; p = box.center()+QtCore.QPointF(w.welcome.field().topLeft()); w.welcome.mousePressEvent(QtGui.QMouseEvent(QtCore.QEvent.Type.MouseButtonPress, p, p, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)); settle()
-    def test_an_ordinary_day_is_harrys_mark_and_the_date(self): w = self.mat(on(2026, 12, 27, 14)); self.assertFalse(w.welcome.special); self.assertEqual('18 Rajab 1448', w.welcome.date_said); self.assertFalse(w.side.ask.isVisible() or w.side.check.isVisible())
+    def test_an_ordinary_day_is_harrys_mark_and_the_date(self): w = self.mat(on(2026, 12, 27, 14)); self.assertFalse(w.welcome.special); self.assertEqual('18 Rajab 1448 - 14:00 - 27/12/2026', w.welcome.date_said); self.assertFalse(w.side.ask.isVisible() or w.side.check.isVisible())
     def test_ramadan_comes_by_itself(self):
         w = self.mat(on(2027, 2, 19, 16, 40)); d = w.welcome.day; self.assertTrue(w.welcome.special); self.assertEqual(('ramadan-dusk', 'iftar'), (d.scene, d.now.count)); self.assertIn('min', HD.big_words(d.words, d.now)); Clock.at = on(2027, 2, 19, 20); w.tick(); self.assertEqual('ramadan-night', d.scene)
     def test_a_touch_anywhere_else_goes_in_as_ever(self): w = self.mat(on(2027, 2, 19, 11)); p = QtCore.QPointF(300, 600); w.welcome.mousePressEvent(QtGui.QMouseEvent(QtCore.QEvent.Type.MouseButtonPress, p, p, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)); self.assertIs(w.home, w.stack.currentWidget())
@@ -174,6 +174,7 @@ class TheWords(unittest.TestCase):
             for k in P.METHODS: self.assertIn('way_'+k, d)
     def test_arabic_is_given_english(self): self.assertEqual('Prayer times', HD.load_words(ASSETS, 'ar')['title'])
     def test_every_picture(self):
-        for n in ('ramadan-night', 'ramadan-dawn', 'ramadan-day', 'ramadan-dusk', 'eid', 'eid-night', 'hijjah', 'hijjah-night'): p = QtGui.QPixmap(str(ASSETS/'special-days'/f'{n}.webp')); self.assertEqual((1920, 1200), (p.width(), p.height()), n)
+        for n in ('ramadan-night', 'ramadan-suhoor', 'ramadan-dawn', 'ramadan-day', 'ramadan-dusk', 'ramadan-dusk-night', 'eid', 'eid-night', 'hijjah', 'hijjah-night'):
+            p = QtGui.QPixmap(str(ASSETS/'special-days'/f'{n}.webp')); self.assertEqual((1920, 1080), (p.width(), p.height()), n)
 
 if __name__ == '__main__': unittest.main()
