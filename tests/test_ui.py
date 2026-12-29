@@ -1669,7 +1669,7 @@ class TheChallengeScreensOf325Test(unittest.TestCase):
         from salaah.render import Fonts
         self.assertEqual(Fonts.arabic("noto"), Fonts.for_panel("باہر جائیں"))
         self.assertNotEqual(Fonts.arabic("noto"), Fonts.for_panel("Exit"))
-        for name in ("light_letters",):
+        for name in ("light_letters", "light_letters_side"):
             code = (Path(__file__).parent.parent / "salaah" / f"{name}.py").read_text()
             self.assertNotIn("Fonts.for_text(", code, name)
         for lang, there in (("ur", True), ("en", False)):
@@ -1832,18 +1832,6 @@ class TheEditsOf326Test(unittest.TestCase):
         self.assertEqual(1, len(big))
         self.assertTrue(big[0] & int(Qt.TextFlag.TextDontClip))
 
-    def test_the_level_button_sits_higher_on_the_side_screen(self):
-        w = self.mat()
-        w.open_the_children_menu()
-        next(t for t in w.children_menu.tiles if t.name == "lightletters").click()
-        settle(5)
-        g = w.games["lightletters"]
-        g._timer.stop()
-        level, new = g.level_button, g.new_button
-        above = level.mapTo(g.companion, level.rect().bottomLeft()).y()
-        below = new.mapTo(g.companion, new.rect().topLeft()).y()
-        self.assertGreater(below - above, level.height())
-
 class TheGameSoundsOf327Test(unittest.TestCase):
     """3.27: the games make their noises, and Settings can stop them."""
 
@@ -1879,38 +1867,9 @@ class TheGameSoundsOf327Test(unittest.TestCase):
             g.advance(0.01)
             self.assertEqual(expected, self.heard, events)
 
-    def test_light_the_letters_has_a_shot_a_right_and_a_wrong(self):
-        w = self.mat()
-        g = self.game(w, "lightletters")
-        g._fire()
-        self.assertEqual(["laser"], self.heard)
-        del self.heard[:]
-        g._fire()                                     # still reloading: no shot, no noise
-        self.assertEqual([], self.heard)
-        for event, expected in ((("right", "x", 1.0, 1.0), "right"), (("boss-right", "x", 1.0, 1.0), "right"),
-                                (("wrong", "x", 1.0, 1.0), "wrong")):
-            del self.heard[:]
-            g.game.step = lambda dt, event=event: [event]
-            g.advance(0.01)
-            self.assertEqual([expected], self.heard, event)
-
-    def test_light_the_letters_ends_with_the_finish_once(self):
-        w = self.mat()
-        g = self.game(w, "lightletters")
-
-        def last(dt):
-            g.game.flames, g.game.lost = 0, True
-            return [("flame",)]
-
-        g.game.step = last
-        g.advance(0.01)
-        g.game.step = lambda dt: []
-        g.advance(0.01)
-        self.assertTrue(g.game.finished)
-        self.assertEqual(["finish"], self.heard)
-
     def test_the_praise_waits_for_the_end_sound(self):
         w = self.mat()
+        w.WELL_DONE = True                            # 3.53: off on the mat, kept
         g = self.game(w, "starrally")
         said = []
         w.praise.play = lambda sound: said.append(sound)
@@ -8700,7 +8659,10 @@ class CallToPrayerTest(unittest.TestCase):
     def test_sleep_can_be_turned_off_altogether(self):
         w = self.window(sleep_after=0)
         w.stir()
-        self.assertFalse(w.idle.isActive(), "0 means never")
+        # 3.53: never to sleep still counts a quarter of an hour, for going back to the home page (test_edits_353).
+        w.maybe_sleep()
+        self.assertFalse(w.asleep, "0 means never")
+        self.assertIsNone(w.notice)
 
 
 class NoQiblaTest(unittest.TestCase):
@@ -24377,8 +24339,8 @@ class EveryGameStringIsInEveryPackTest(unittest.TestCase):
     The 3D games read their own strings folders and are checked in their own classes. Arabic is
     skipped, as everywhere else."""
 
-    GAMES = ("light_letters", "star_rally")
-    BUILT = ("lightletters.level.", "starrally.level.", "starrally.picture.", "starrally.tap.",
+    GAMES = ("light_letters", "light_letters_side", "star_rally")
+    BUILT = ("starrally.level.", "starrally.picture.", "starrally.tap.",
              "starrally.lantern.")
     #: Where Star Rally asks for words from, besides its own file (3.40).
     ALSO = ("star_rally_side", "challenge_ui")
@@ -24992,7 +24954,7 @@ class TheSevenInchStaysOnItsOwnScreenTest(unittest.TestCase):
         w = self.window()
         screen = self.open_it(w, "lightletters")
         screen.new_button.setText("New game: " + "Name the Prayer " * 6)
-        screen.level_button.setText("Difficulty: " + "Beginner " * 6)
+        screen.title.setMinimumWidth(2100)
         for _ in range(6):
             APP.processEvents()
         w.side.resize(*self.SCREEN)
@@ -33468,6 +33430,7 @@ class TheStarRallyAndTheRingOf324Test(unittest.TestCase):
 
     def test_a_win_puts_up_well_done_and_says_which_side(self):
         w, g = self.game()
+        w.WELL_DONE = True                            # 3.53: off on the mat, kept
         g.game.score = [6, 2]
         g.game.serve()
         g.game.x, g.game.y, g.game.vx, g.game.vy = 1700.0, 100.0, 900.0, 0.0
@@ -33503,25 +33466,6 @@ class TheStarRallyAndTheRingOf324Test(unittest.TestCase):
         self.assertEqual(at, g.game.paddles[sr.LEFT])
         self.assertEqual(loud, w.settings.volume)
 
-    def test_up_and_down_move_the_lamp_a_column_and_the_middle_fires(self):
-        from salaah.buttons import LOUDER, QUIETER, NEXT
-        w, g = self.game("lightletters")
-        loud = w.settings.volume
-        g.game.move(g.game.x + 75)                        # under the first column
-        w.on_button(LOUDER)
-        self.assertEqual(1, g.game.locked)
-        w.on_button(LOUDER)
-        self.assertEqual(2, g.game.locked)
-        w.on_button(QUIETER)
-        self.assertEqual(1, g.game.locked)
-        self.assertAlmostEqual(g.game.x + 75 + 170, g.game.lamp)
-        for _ in range(9):
-            w.on_button(QUIETER)
-        self.assertEqual(0, g.game.locked)                 # it stops at the end, not round
-        w.on_button(NEXT)
-        self.assertEqual(1, len(g.game.beams))
-        self.assertEqual(loud, w.settings.volume)
-
     def test_left_right_left_right_in_a_game_does_not_ask_to_shut_down(self):
         from salaah.buttons import LOUDER, QUIETER
         w, g = self.game("lightletters")
@@ -33532,7 +33476,7 @@ class TheStarRallyAndTheRingOf324Test(unittest.TestCase):
     def test_a_finished_game_gives_the_volume_back(self):
         from salaah.buttons import QUIETER
         w, g = self.game("lightletters")
-        g.game.lost = True
+        g.game.catches = 3                                  # the big lantern of 3.53
         loud = w.settings.volume
         w.on_button(QUIETER)
         self.assertNotEqual(loud, w.settings.volume)
@@ -33562,17 +33506,6 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
         g._timer.stop()                      # the test moves time itself
         return w, g
 
-    @staticmethod
-    def aim(g):
-        plate = next(p for p in g.game.lowest() if p.letter == g.game.target)
-        g.game.move(g.game.centre(plate)[0])
-        g.game.reload = 0.0
-        return plate
-
-    def fly(self, g, frames=20):
-        for _ in range(frames):
-            g.advance(0.033)
-
     def test_the_tile_opens_the_game_with_its_panel_on_the_small_screen(self):
         w, g = self.game()
         self.assertIs(w.game_in_front, g)
@@ -33589,100 +33522,6 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
         settle(2)
         self.assertFalse(g._timer.isActive())
 
-    def test_letting_go_on_the_board_moves_the_lamp_there_and_sends_light(self):
-        _, g = self.game()
-        s, ox, _oy = g.layout_of()
-        where = QtCore.QPointF(ox + 700 * s, g.height() - 40)
-        for kind in (QtCore.QEvent.Type.MouseButtonPress, QtCore.QEvent.Type.MouseButtonRelease):
-            QtWidgets.QApplication.sendEvent(g, QtGui.QMouseEvent(
-                kind, where, g.mapToGlobal(where), Qt.MouseButton.LeftButton,
-                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
-        self.assertAlmostEqual(700, g.game.lamp, delta=2)
-        self.assertEqual(1, len(g.game.beams))
-
-    def test_the_right_letter_scores_and_the_panel_says_so(self):
-        _, g = self.game()
-        before = len(g.game.plates)
-        self.aim(g)
-        g._fire()
-        self.fly(g)
-        self.assertEqual(before - 1, len(g.game.plates))
-        self.assertEqual("1", g.score_shown.text())
-        self.assertEqual(g.win.t("lightletters.right"), g.status.text())
-
-    def test_the_ring_sends_light_and_steps_along_and_never_throws_a_child_out(self):
-        w, g = self.game()
-        g.press(BACK)
-        first = g.game.lamp
-        g.press(BACK)
-        self.assertGreater(g.game.lamp, first)
-        g.press(NEXT)
-        self.assertEqual(1, len(g.game.beams))
-        self.assertIs(w.game_in_front, g)
-
-    def test_winning_says_well_done_once(self):
-        w, g = self.game()
-        g.game._bring_the_boss([])
-        g.game.boss_hits = 2
-        g.game.boss_clock = g.game.boss_letters.index(g.game.target) * 1.8 + 0.1
-        g.game.move(g.game.boss_x)
-        g._fire()
-        self.fly(g, 14)
-        self.assertTrue(g.game.won)
-        self.assertEqual("", g.name_shown.text())
-        said = []
-        g.won.connect(lambda: said.append(1))
-        self.assertIsNone(w.praise_box, "the box came before the lantern was seen to go out")
-        until = time.monotonic() + 3
-        while not said and time.monotonic() < until:        # by itself, a moment later
-            APP.processEvents()
-            time.sleep(0.02)
-        self.assertEqual([1], said, "nothing said it was won")
-        g._announce()                                       # and a second look says nothing more
-        self.assertEqual([1], said)
-        self.assertIsNotNone(w.praise_box)
-        w.play_a_game_again(g)
-        self.assertFalse(g.game.finished)
-        self.assertEqual(0, g.game.score)
-
-    def test_the_level_button_goes_round_the_three_and_starts_again(self):
-        _, g = self.game()
-        self.aim(g)
-        g._fire()
-        self.fly(g)
-        for level, plates, word in ((1, 7, "Medium"), (2, 8, "Expert"), (0, 6, "Beginner")):
-            g.level_button.click()
-            g._timer.stop()
-            self.assertEqual(level, g.game.level)
-            self.assertEqual(plates, len(g.game.plates))
-            self.assertEqual(word, g.level_button.text())
-            self.assertEqual(0, g.game.score)
-
-    def test_the_sky_and_the_plates_are_drawn_in_every_theme(self):
-        for theme, ground in (("colour", None), ("light", 255), ("dark", 0)):
-            with self.subTest(theme):
-                _, g = self.game(theme)
-                image = QtGui.QImage(g.size(), QtGui.QImage.Format.Format_RGB32)
-                g.render(image)
-                s, ox, oy = g.layout_of()
-                if ground is not None:
-                    self.assertEqual(ground, image.pixelColor(20, 500).lightness())
-                cx, cy = g.game.centre(g.game.plates[0])
-                seen = {image.pixelColor(int(ox + (cx + dx) * s), int(oy + (cy + dy) * s)).lightness()
-                        for dx in range(-40, 41, 2) for dy in range(-40, 41, 2)}
-                self.assertGreater(max(seen) - min(seen), 150, "no letter on the plate")
-
-    def test_a_letter_sits_in_the_middle_of_its_plate(self):
-        _, g = self.game()
-        for letter in ("ب", "ا", "ي", "ل"):
-            with self.subTest(letter):
-                picture = g.glyph(letter, 108).toImage()
-                lit = [(x, y) for y in range(picture.height()) for x in range(picture.width())
-                       if picture.pixelColor(x, y).alpha() > 100]
-                xs, ys = [p[0] for p in lit], [p[1] for p in lit]
-                self.assertAlmostEqual((picture.width() - 1) / 2, (min(xs) + max(xs)) / 2, delta=1.5)
-                self.assertAlmostEqual((picture.height() - 1) / 2, (min(ys) + max(ys)) / 2, delta=1.5)
-
     def test_the_arabic_mat_plays_it_in_english_words(self):
         _, g = self.game(lang="ar")
         self.assertEqual("Light the Letters", g.title.text())
@@ -33690,7 +33529,7 @@ class TheLettersAndTheAngelsOf323Test(unittest.TestCase):
 
     def test_urdu_is_written_in_a_face_that_joins_its_letters(self):
         _, g = self.game(lang="ur")
-        for name in ("title", "question", "new_button", "level_button"):
+        for name in ("title", "question"):
             with self.subTest(name):
                 self.assertEqual(Fonts.arabic("noto"), getattr(g, name).font().family())
         self.assertIn(g.name_shown.text(), NAMES_IN_LATIN)

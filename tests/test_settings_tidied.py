@@ -64,7 +64,7 @@ class SettingsTidiedTest(unittest.TestCase):
             self.assertGreater(len(lit), 5); self.assertGreater(lit[0], 3 * lit[-1])
 
     def test_sleep_after(self):
-        w = self.window(); self.assertEqual(3, w.sleep_picker.currentData()); w.set_sleep_after(10); self.assertEqual(10, w.settings.sleep_after); self.assertEqual(600000, w.idle.interval()); w.set_sleep_after(0); self.assertFalse(w.idle.isActive())
+        w = self.window(); self.assertEqual(3, w.sleep_picker.currentData()); w.set_sleep_after(10); self.assertEqual(10, w.settings.sleep_after); self.assertEqual(600000, w.idle.interval()); w.set_sleep_after(0); self.assertEqual(900000, w.idle.interval())
         w = self.window(sleep_after=7); self.assertEqual(7, w.sleep_picker.currentData()); self.assertIn("7", w.sleep_picker.currentText())
 
     # -- the PIN --

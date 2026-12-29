@@ -53,6 +53,13 @@ TIMEOUT = 20            # seconds for any one request
 TRIES = 3               # attempts at a download before giving up: home wifi drops things
 PAUSE = 1.0             # seconds between attempts
 CHUNK = 64 * 1024
+# 3.53. Harry's mat stuck at 40% of 3.52: under half a megabyte in three minutes, never quiet for the 20 seconds that
+# TIMEOUT counts, so nothing gave up. A download slower than SLOWEST over SLOW_AFTER seconds is dropped, and the next
+# attempt asks for what is missing. An attempt that brought at least WORTH does not count against TRIES.
+SLOW_AFTER = 60.0
+SLOWEST = 10 * 1024     # bytes a second
+WORTH = 1024 * 1024
+ROUNDS = 200            # an end to it, however it goes
 
 # The largest release this version will pull down. A runaway file is a full disk on a Pi, and
 # a full disk is a mat that will not start, so there has to be a number -- but the number has
@@ -189,8 +196,8 @@ def headers() -> dict:
             "Accept": "*/*"}
 
 
-def open_url(url: str, timeout: float | None = None):
-    return urllib.request.urlopen(urllib.request.Request(url, headers=headers()),
+def open_url(url: str, timeout: float | None = None, extra: dict | None = None):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={**headers(), **(extra or {})}),
                                   timeout=timeout)
 
 
@@ -201,14 +208,18 @@ def fetch(url: str, into: Path | None = None, most: int = MOST, opener=None,
 
     A download cut off part way is not a fault worth showing anyone: home wifi does this, and
     the answer is to ask again rather than to put an error on a prayer mat. So a connection
-    that drops is retried. A refusal that would come back the same every time -- a missing
+    that drops is retried, and into a file it carries on from where it got to. A refusal that would come back the same every time -- a missing
     file, a file that is too big -- is not.
     """
     opener = opener or open_url
     last = None
-    for attempt in range(1, max(1, tries) + 1):
+    fruitless = 0
+    have = 0                        # of the file, from the attempts before. Never from an older download
+    if into is not None:
+        Path(into).unlink(missing_ok=True)
+    for _round in range(ROUNDS):
         try:
-            return fetch_once(url, into, most, opener, tick)
+            return fetch_once(url, into, most, opener, tick, have)
         except Refused:
             raise                       # our own refusals are decisions, not accidents
         except urllib.error.HTTPError as problem:
@@ -218,37 +229,51 @@ def fetch(url: str, into: Path | None = None, most: int = MOST, opener=None,
             # with different fixes, and calling them the same thing cost an evening.
             if problem.code == 404:
                 raise Refused(missing or "nothing has been published to update to yet")
-            if problem.code < 500:
+            if problem.code == 416 and have:
+                Path(into).unlink(missing_ok=True)      # it will not give that part: from the top
+            elif problem.code < 500:
                 raise Refused(f"could not reach the update: {problem}")
             last = problem              # the far end is having a bad day; it may pass
         except ValueError as problem:
             raise Refused(f"could not reach the update: {problem}")
         except (urllib.error.URLError, OSError) as problem:
             last = problem              # dropped, reset, timed out: worth another go
-        if attempt < max(1, tries):
-            time.sleep(PAUSE)
+        before, have = have, (Path(into).stat().st_size if into is not None and Path(into).exists() else 0)
+        fruitless = 0 if have - before >= WORTH else fruitless + 1
+        if fruitless >= max(1, tries):
+            break
+        time.sleep(PAUSE)
     raise Refused(f"could not reach the update: {last}")
 
 
-def fetch_once(url: str, into: Path | None, most: int, opener, tick=None) -> bytes | Path:
+def fetch_once(url: str, into: Path | None, most: int, opener, tick=None, have: int = 0) -> bytes | Path:
     """One attempt. Raises the underlying network error so fetch() can decide about trying
     again; raises Refused only for things that would happen again anyway."""
-    with opener(url, timeout=TIMEOUT) as answer:
+    asking = {"extra": {"Range": f"bytes={have}-"}} if have else {}
+    with opener(url, timeout=TIMEOUT, **asking) as answer:
         if into is None:
             data = answer.read(most + 1)
             if len(data) > most:
                 raise Refused("the update file is far larger than it should be")
             return data
-        got = 0
+        if have and getattr(answer, "status", 200) == 206:
+            if not str(answer.headers.get("Content-Range", "")).startswith(f"bytes {have}-"):
+                Path(into).unlink(missing_ok=True)
+                raise OSError("the server sent the wrong part of the file")
+        else:
+            have = 0                                    # the whole file again
+        got = have
         try:
-            expected = int(answer.headers.get("Content-Length") or 0)
+            length = int(answer.headers.get("Content-Length") or 0)
+            expected = have + length if length else 0
         except (AttributeError, TypeError, ValueError):
             expected = 0
-        # "wb" truncates, so a retry starts the file again rather than appending to the
-        # wreckage of the attempt before it.
-        with open(into, "wb") as out:
+        # What has arrived, if it arrives: read() waits for a full CHUNK, which on a crawl is a long time.
+        some = getattr(answer, "read1", None) or answer.read
+        since, at = time.monotonic(), got
+        with open(into, "ab" if have else "wb") as out:
             while True:
-                lump = answer.read(CHUNK)
+                lump = some(CHUNK)
                 if not lump:
                     break
                 got += len(lump)
@@ -272,6 +297,13 @@ def fetch_once(url: str, into: Path | None, most: int, opener, tick=None) -> byt
                         tick(got, expected)
                     except Exception:           # noqa: BLE001 - see above
                         tick = None             # it broke once; do not call it again
+                now = time.monotonic()
+                if now - since >= SLOW_AFTER:
+                    if got - at < SLOWEST * (now - since):
+                        raise OSError("the download has slowed to a crawl")
+                    since, at = now, got
+        if expected and got < expected:
+            raise OSError("the download was cut off")
         return into
 
 

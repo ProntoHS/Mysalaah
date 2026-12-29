@@ -70,6 +70,9 @@ class Tile(QtWidgets.QAbstractButton):
     rather than a rectangle somewhere inside it.
     """
 
+    #: 3.53. A touched tile shows the pressed colour alone, as the films' menus do. Harry asked it of the prophets.
+    blank_when_pressed = False
+
     def __init__(self, pictures, path: Path, name: str, quiet: bool = False):
         super().__init__()
         self.pictures = pictures
@@ -93,6 +96,8 @@ class Tile(QtWidgets.QAbstractButton):
         colours = palette()
         if self.isDown():
             p.fillRect(self.rect(), QtGui.QColor(colours.pressed))
+            if self.blank_when_pressed:
+                return
         if self.quiet:
             return
         # The cache inverts for the dark screen and scales to the box, so the tile is drawn the

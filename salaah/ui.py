@@ -726,6 +726,7 @@ SET_KNOB_EDGE = 3       # and the line round it, which Qt draws OUTSIDE that 35
 SET_DOT = SET_KNOB + 2 * SET_KNOB_EDGE
 SWITCH_AIR = 8           # above each switch on the Settings page, now that each is one line
 SLEEP_CHOICES = (3, 5, 10, 30, 0)    # minutes before the screens go off; 0 is never
+NEVER_HOME = 15          # on a mat set never to sleep, minutes untouched before it goes back to the home page (3.53)
 SLEEP_PICKER_WIDTH = 250
 GROWN_UP_STAYS = 120.0   # after the right PIN, how long before it is asked for again, in seconds
 SET_PILL = 31           # the four boxes in the two-column block, on this page only
@@ -4713,6 +4714,8 @@ class MainWindow(QtWidgets.QWidget):
         self.prophets_menu = DuaMenu(self, names=PROPHETS, folder="prophets-menu", across=5,
                                      title=banner_title(self.assets, "prophets", self.settings.lang, ""))
         if self.prophets_menu.ready:
+            for tile in self.prophets_menu.tiles:
+                tile.blank_when_pressed = True
             self.prophets_menu.banner.without_arrows()
             self.prophets_menu.back.connect(self.open_the_knowledge_menu)
             self.prophets_menu.chose.connect(self.chose_a_prophet)
@@ -5274,6 +5277,10 @@ class MainWindow(QtWidgets.QWidget):
         self.corner_screen.setCurrentWidget(screen)
         self.stack.setCurrentWidget(self.corner_page)
 
+    #: 3.53. Harry: "I had a popup that played after a game saying well done & audio clip. disable, don't remove."
+    #: True brings the box and its phrases back.
+    WELL_DONE = False
+
     #: The praise phrases, played in turn. Found on disk rather than listed here, so that
     #: adding a fourth recording to the folder is all it takes -- and so a mat that never
     #: received them shows the box in silence instead of failing to show it.
@@ -5314,6 +5321,8 @@ class MainWindow(QtWidgets.QWidget):
         message and leaves the box as a heading and the things to press, which is what the
         shutdown box does. The score stays where it already is, on the 7in panel behind.
         """
+        if not self.WELL_DONE:
+            return
         if screen is not self.game_in_front or self.asleep:
             # Won off-screen, which a test can do and a reshuffle might: no box for a screen
             # nobody is looking at, and nothing that makes a noise on a sleeping mat.
@@ -5652,10 +5661,8 @@ class MainWindow(QtWidgets.QWidget):
         minutes = getattr(self.settings, "sleep_after", 0)
         if minutes and (self.playing or self.recitation_is_held()):
             minutes = max(minutes, PRAYER_QUIET_MINUTES)
-        if minutes and hasattr(self, "idle"):
-            self.idle.start(int(minutes * 60_000))
-        elif hasattr(self, "idle"):
-            self.idle.stop()
+        if hasattr(self, "idle"):
+            self.idle.start(int((minutes or NEVER_HOME) * 60_000))
 
     def maybe_sleep(self) -> None:
         """Nothing has been pressed for a while. Sleep -- unless that would be rude."""
@@ -5680,7 +5687,22 @@ class MainWindow(QtWidgets.QWidget):
             return self.stir()
         if self.playing and self.something_is_sounding():
             return self.stir()
+        if not getattr(self.settings, "sleep_after", 0):
+            return self.go_back_to_the_front_door()
         self.warn_before_sleep()
+
+    def go_back_to_the_front_door(self) -> None:
+        """3.53. Harry: "if a mat is set to sleep never and after 15 minutes of no activity (unless radio is on)
+        defaults to home page, rather than staying on its current page." Nothing that can be heard is cut off, and
+        an update is left alone."""
+        radio = getattr(self, "radio_screen", None)
+        station = radio is not None and not sip_deleted(radio) and radio.playing is not None
+        front = self.welcome if self.welcome is not None else self.home
+        if station or self.updating or self.something_is_sounding():
+            return self.stir()
+        if self.stack.currentWidget() is not front:
+            self.go_home()
+        self.stir()
 
     #: How long the "Entering sleep mode" box waits for a press before the mat sleeps (3.01).
     SLEEP_WARNING_FOR = 10_000       # milliseconds

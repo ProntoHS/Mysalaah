@@ -133,6 +133,38 @@ so the Kaaba itself never changes. `FrontDoor.HALO` is how slow it is, `HALO_LEA
 Only the part the light reaches is painted again, and nothing while the mat sleeps. The special days' pages have the new Kaaba on their
 card, without the light. The light and dark line themes are as they were. Tests: `tests/test_home_kaaba.py`.
 
+## Light the Letters, made again (3.53)
+
+Lanterns drift over a sleeping town and a voice asks for a letter. The child slides the lamp along the ground and lets go, and a beam of
+light goes straight up from it. The lantern with that letter is lit, and one more light comes on in the town. A wrong one sways and says its
+own name, and the question comes again; after two wrong ones the right one begins to glow. A beam that meets nothing leaves a star. The row
+comes a little lower at each turn and floats up again when it is low (`PACE`, `LOWEST`). After the twenty-eighth letter one big lantern comes,
+whose letter keeps changing: caught on the right one three times, it opens the door of the mosque. No clock, no score, nothing to lose.
+
+* **Find the letter:** 3, 5 or 7 lanterns at a time, each quicker than the last. With 3 none looks or sounds like another; with 7 many do.
+* **Learn the letters:** the alphabet, seven at a time from the right, hanging still. A touch sends the light up and says the name.
+* The 7" has the letter's name, "Say it again", the whole alphabet with the lit ones in gold (touch one to hear it) and the two ways to play.
+* The letter asked for is never shown on the big screen. The ring: up and down put the lamp under a
+  lantern, where it stays, and the middle sends the light, or asks again when it is under none.
+
+`salaah/light_letters.py` has `Rules` (no Qt) and `Screen`; the 7" is `light_letters_side.py`. The pictures and the voice are in
+`assets/light-letters`: the town is `special-days/ramadan-night` with its lamps out and with them lit, and `sounds/01-alif.wav` to
+`28-ya.wav` are Harry's recording cut into twenty-eight. To change one, put a file of the same name in its place (WAV, 44100, one channel).
+`Effects.say` plays a word and stops the one before it, and is as quiet as the other game sounds in a call to prayer, in sleep and when
+sounds are off. The game of 3.23, with its waves and flames, is gone, and so is `assets/children/lightletters`.
+Tests: `tests/test_light_letters.py`.
+
+## Five small changes, and a download that carries on (3.53)
+
+* The "Well done" popup and its recording after Light the Letters and Star Rally are off, not removed: `WELL_DONE = True`
+  on the window brings them back.
+* With sleep set to Never, the mat returns to the home page after 15 minutes untouched. It stays where it is while the
+  radio is on, a passage is being recited, the call to prayer is sounding or an update is running.
+* The enlarged globe on the World page is 5% smaller, the radio page arrows sit where they do on Knowledge and
+  Children, and a touched Prophets tile goes blank as those tiles do.
+* A download that is cut off, or runs below 10 KB a second for a minute, is dropped and carries on from where it got
+  to. It gives up after three attempts that each bring less than 1 MB. This works only for updates made from 3.53 on.
+
 ## Tidying the two screens (3.52)
 
 **Nothing on the big screen that the 7" has already.** `OurWorld` and `LocalMosques` take `side=True` when there is a 7", as the Qur'an room

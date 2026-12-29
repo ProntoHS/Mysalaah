@@ -252,7 +252,7 @@ class OurWorld(QtWidgets.QWidget):
     @property
     def ball_at(self):
         """The middle of the earth, and how large it is. Beside a 7" it is larger than the page is high: its top and its foot are over the edge, and a finger brings them in."""
-        b = self.globe_box; return b.center(), min(b.width()/2/1.07, b.height()*.56) if self.beside else min((b.width()-56)/2, (b.height()-52)/2, 505.)
+        b = self.globe_box; return b.center(), min(b.width()/2/1.07, b.height()*.56)*.95 if self.beside else min((b.width()-56)/2, (b.height()-52)/2, 505.)
     def _out(self, r): f = self.fit[0]; return QRectF(r.x()*f, r.y()*f, r.width()*f, r.height()*f).toAlignedRect()
     def spot(self, v):
         """Where a place on the earth is on the page, and how near it is to us: below 0, it is round the back."""

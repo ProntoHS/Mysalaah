@@ -43,6 +43,7 @@ class Effects:
         self.folder = Path(assets) / "sfx"
         self.player = player or find_player()
         self.running: list = []
+        self.voice = None
         self.finish_over = 0.0
 
     def arm(self) -> None:
@@ -59,12 +60,31 @@ class Effects:
                     and not getattr(self.win, "asleep", False))
 
     def play(self, name: str) -> bool:
-        path = self.folder / f"{name}.wav"
+        if not self.sound(self.folder / f"{name}.wav", name in ENDINGS):
+            return False
+        if name in ENDINGS:
+            self.finish_over = time.monotonic() + ENDINGS[name]
+        return True
+
+    def say(self, path: Path) -> bool:
+        """A recorded word (3.53). It takes the place of the one before it: two are never heard at once."""
+        self.hush()
+        if not self.sound(path, True):
+            return False
+        self.voice = self.running[-1]
+        return True
+
+    def hush(self) -> None:
+        if self.voice is not None and self.voice.poll() is None:
+            self.voice.terminate()
+        self.voice = None
+
+    def sound(self, path: Path, always: bool = False) -> bool:
         if not self.allowed or self.player is None or not path.is_file():
             return False
         self.running = [p for p in self.running if p.poll() is None]
         # The end of a game is always heard; anything else gives way when there are too many.
-        if len(self.running) >= AT_ONCE and name not in ENDINGS:
+        if len(self.running) >= AT_ONCE and not always:
             return False
         out = audio.THE_OUTPUT
         level = audio.MAX_VOLUME if out is not None and out.carrying else self.win.settings.volume
@@ -74,8 +94,6 @@ class Effects:
                 stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL))
         except OSError:
             return False
-        if name in ENDINGS:
-            self.finish_over = time.monotonic() + ENDINGS[name]
         return True
 
     def stop(self) -> None:
