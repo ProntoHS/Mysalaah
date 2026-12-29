@@ -18,6 +18,7 @@ from datetime import datetime, timedelta
 
 from . import theme
 from .buttons import BACK, NEXT
+from .looking import LOOK
 from .qt import API, QtCore, QtWidgets
 from .render import Fonts
 
@@ -70,6 +71,7 @@ class Explorer(QtCore.QObject):
         self.watch = QtCore.QTimer(self)
         self.watch.setSingleShot(True)
         self.watch.timeout.connect(self._nothing_drawn)
+        LOOK.changed.connect(self._look_kept)
 
     # ---- what it is told ----
     def words_language(self) -> str:
@@ -141,6 +143,18 @@ class Explorer(QtCore.QObject):
     def _loudness(self) -> None:
         self.game.sound.set_volume(self.level())
 
+    # ---- which way a sliding finger turns you: one choice for the five walking games (3.55) ----
+    def _look_told(self) -> None:
+        win = self.win
+        words = win.packs.get(self.words_language(), win.english)
+        LOOK.swapped = win.settings.swap_look
+        LOOK.words = (words.t("look.picture", win.english), words.t("look.point", win.english))
+
+    def _look_kept(self) -> None:
+        if self.is_open:
+            self.win.settings.swap_look = LOOK.swapped
+            self.win.persist()
+
     # ---- open and shut ----
     def open(self) -> None:
         if self.is_open:
@@ -159,6 +173,7 @@ class Explorer(QtCore.QObject):
             self.game.set_look(lang, theme.mode(), font)
             self._again(self.game)
         self._loudness()
+        self._look_told()
         self.is_open = True
         # Nothing else is heard or animated while it is up.
         win.quieten()

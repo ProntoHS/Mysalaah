@@ -481,6 +481,8 @@
   "starrally.left": "বাঁ",
   "starrally.right": "ডান",
   "starrally.side": "তোমার দিক",
+  "look.picture": "তোমার আঙুল ছবিটা সরায়।",
+  "look.point": "তোমার আঙুল দেখায় কোন দিকে তাকাতে হবে।",
   "settings.theme_night": "রাত",
   "settings.theme_auto": "অটো"
  },

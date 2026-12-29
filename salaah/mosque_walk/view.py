@@ -10,6 +10,7 @@ from array import array
 from ctypes import CFUNCTYPE, c_void_p, c_int, c_uint, c_float, c_ubyte, c_char_p, c_ssize_t, byref, create_string_buffer, cast
 from importlib import import_module
 from .qt import API, ASSETS, Qt, QtCore, QtGui, Signal
+from ..looking import LOOK
 from .game import Game, READY
 from .town import S, SIZE, Town
 from .build import Shapes, place, places
@@ -299,7 +300,7 @@ class WalkView(QOpenGLWindow):
         s = self
         if not s.press: return
         dx, dy = e.position().x()-s.press[0], e.position().y()-s.press[1]; s.far = max(s.far, math.hypot(dx, dy))
-        if s.far > TAP_SLOP and s._free_to_go(): k = 3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.press[2]+dx*k; s.pit = max(-1.0, min(1.2, s.press[3]+dy*k))
+        if s.far > TAP_SLOP and s._free_to_go(): k = LOOK.way*3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.press[2]+dx*k; s.pit = max(-1.0, min(1.2, s.press[3]+dy*k))
     def mouseReleaseEvent(self, e):
         s = self
         if not s.press: return

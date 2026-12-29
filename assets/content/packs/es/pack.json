@@ -481,6 +481,8 @@
   "starrally.left": "Izquierda",
   "starrally.right": "Derecha",
   "starrally.side": "Tu lado",
+  "look.picture": "Tu dedo mueve la imagen.",
+  "look.point": "Tu dedo señala adónde mirar.",
   "settings.theme_night": "Noche",
   "settings.theme_auto": "Auto"
  },

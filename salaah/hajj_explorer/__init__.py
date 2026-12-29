@@ -9,6 +9,7 @@ See BRIEF-hajj-explorer.md.
 """
 import json, os
 from ..qt import Qt, QtCore, QtWidgets, Signal as pyqtSignal
+from ..looking import LOOK
 from .view import HajjView, COUNTED, ASSETS
 from .side import SidePanel
 from .sound import Sound
@@ -33,7 +34,7 @@ class HajjExplorer(QObject):
         super().__init__(parent); w = load_words(lang); self.view = HajjView(w, font); self.side = SidePanel(w, theme, lang in RTL, lang, font); self.box = None; v, s = self.view, self.side; n = self.sound = Sound(v, self); n.azaan, n.azaan_ends = azaan and str(azaan), azaan_ends
         v.itemOpened.connect(lambda i: i == 'khayf' and n.begin_azaan())
         v.itemOpened.connect(s.show_card); v.itemLeft.connect(s.show_map); v.moved.connect(s.set_you); v.closed.connect(self.close)
-        v.changed.connect(self._changed); v.moved.connect(lambda *_: s.set_lap(v.lap)); v.chimed.connect(n.play); s.soundTapped.connect(self._sound)
+        v.changed.connect(self._changed); v.moved.connect(lambda *_: s.set_lap(v.lap)); v.chimed.connect(n.play); s.soundTapped.connect(self._sound); s.lookTapped.connect(self._look)
         s.nextTapped.connect(v.go_next); s.skipTapped.connect(v.skip); s.againTapped.connect(v.restart)
         s.roomTapped.connect(v.go_room); s.backTapped.connect(v.close_card)
         if progress: v.restore(progress); n.on = progress.get('sound_on', True); s.set_sound(n.on)
@@ -41,6 +42,9 @@ class HajjExplorer(QObject):
     def progress(self): return dict(self.view.progress(), sound_on=self.sound.on)
     def _changed(self): v = self.view; self.side.set_state(v.found, v.at, v.on, v.lap); self._save()
     def _save(self): self.progressChanged.emit(self.progress())
+    def _look(self):
+        """The finger turns you the other way. One that is on the big screen now has to start again, or the view would jump."""
+        LOOK.swap(); self.view.drag = None; self.side.update(); self.view.tell(LOOK.say(), 4)
     def _sound(self): self.sound.set_on(self.side.sound); self._save()
 
     def open(self, main, side=None, lend=None):

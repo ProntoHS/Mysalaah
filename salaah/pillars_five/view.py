@@ -12,6 +12,7 @@ from ctypes import CFUNCTYPE, c_void_p, c_int, c_uint, c_float, c_ubyte, c_char_
 import sys
 from importlib import import_module
 from ..qt import API, Qt, QtCore, QtGui, Signal as pyqtSignal
+from ..looking import LOOK
 QRect = QtCore.QRect
 QOpenGLWindow = import_module(API + '.QtOpenGL').QOpenGLWindow
 QSurfaceFormat, QImage, QPainter, QColor, QFont = QtGui.QSurfaceFormat, QtGui.QImage, QtGui.QPainter, QtGui.QColor, QtGui.QFont
@@ -424,7 +425,7 @@ class PillarsView(QOpenGLWindow):
         if s.far <= TAP_SLOP: return
         if s.held_slot is not None:
             if not s.carry: s.carry = s.game.basket[s.held_slot]; s.halt()
-        elif not s.on_tray and s.final is None and s.playing: k = 3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.press[2]+dx*k; s.pit = max(-1.1, min(1.3, s.press[3]+dy*k))
+        elif not s.on_tray and s.final is None and s.playing: k = LOOK.way*3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.press[2]+dx*k; s.pit = max(-1.1, min(1.3, s.press[3]+dy*k))
     def mouseReleaseEvent(self, e):
         s = self
         if not s.press: return

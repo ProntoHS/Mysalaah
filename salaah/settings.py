@@ -158,6 +158,7 @@ class Settings:
     challenge_url: str = ""    # empty uses the one built in; for testing
     pin_forgotten: float = 0.0 # which salaah-forget-pin.txt has been obeyed: see challenge_ui
     game_sounds: bool = True   # the noises the games make (3.27)
+    swap_look: bool = False    # in the walking games, a sliding finger points where to look (3.55, looking.py)
     #: Mosque Explorer (3.34): the things found, whether shoes are still on, and its sound switch.
     explorer: dict = field(default_factory=dict)
     #: What has been done in Umrah Explorer, Hajj Explorer and Build upon Five (3.35).

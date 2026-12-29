@@ -778,6 +778,11 @@ DOUBLE_CLICK = 0.55
 
 # After the salam of a fardh prayer, before the beads: astaghfirullah (X3), then Ayat al-Kursi.
 ISTIGHFAR = "istighfar"
+#: (space between the lines, share of the box they may fill) for the Arabic, set across the whole screen (3.55). The two
+#: pages named need more room than the rest: marks under the last line of A'udhu and Bismillah ran off the screen, and
+#: on Ayat al-Kursi the lines met. Their letters come out a little smaller for it.
+ARABIC_ROOM = (0.18, 0.98)
+ROOMIER = {"taawwudh_basmala": (0.18, 0.88), "ayat_kursi": (0.36, 0.93)}
 AFTER_FARDH = (ISTIGHFAR, "ayat_kursi")
 
 
@@ -1892,7 +1897,7 @@ class PrayerPage(QtWidgets.QWidget):
         text_col = QtWidgets.QVBoxLayout()
         text_col.setSpacing(px(18))
         self.arabic = TextBox(Fonts.arabic(window.settings.arabic_font), MIN_ARABIC_PX, MAX_ARABIC_PX,
-                              rtl=True, weight=700, slack=0.98, by_word=True, gap=0.18)
+                              rtl=True, weight=700, slack=ARABIC_ROOM[1], by_word=True, gap=ARABIC_ROOM[0])
         self.arabic.scale = window.s
         # The word being said is bigger with the translation off as well (3.30); with it on,
         # ParallelText has always done that.
@@ -1980,6 +1985,7 @@ class PrayerPage(QtWidgets.QWidget):
         meaning_face = arabic_face if meaning_rtl else Fonts.for_text("".join(shown))
         self.arabic.set_family(meaning_face if page.latin else arabic_face)
         self.arabic.rtl = meaning_rtl if page.latin else True
+        self.arabic.gap, self.arabic.SLACK = ROOMIER.get(page.recitation, ARABIC_ROOM)
         self.arabic.set_lines(page.arabic)
         # The switch in the bar decides whether the meaning is drawn; the pages are built with
         # it either way, which is why flipping it mid-prayer takes effect on the page in front

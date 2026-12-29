@@ -9,6 +9,7 @@ See BRIEF-walk-three-towns.md.
 """
 import json, os
 from .qt import ASSETS, Qt, QtCore, QtWidgets, Signal
+from ..looking import LOOK
 from .view import WalkView
 from .side import SidePanel
 from .sound import Sound
@@ -33,7 +34,7 @@ class MosqueWalk(QtCore.QObject):
         """can_enter: True if you connect enterMosque to the app's Mosque Explorer. It adds a button to the last page."""
         super().__init__(parent); w = load_words(lang); v = self.view = WalkView(w, font); s = self.side = SidePanel(w, v, theme, lang in RTL, lang, font); s.can_enter = can_enter; self.box = None; n = self.sound = Sound(v, self); n.azaan, n.azaan_ends = azaan and str(azaan), azaan_ends
         v.closed.connect(self.close); v.changed.connect(self._changed); v.moved.connect(self._moved); v.chimed.connect(n.play); v.cardOpened.connect(s.show_card); v.called.connect(n.begin_azaan); n.azaanOver.connect(v.azaan_over); v.ended.connect(s.show_end); v.ended.connect(self.finished)
-        s.startTapped.connect(self.play); s.placeTapped.connect(lambda z: QtCore.QTimer.singleShot(60, lambda: v.playing or v.show_place(s.place))); s.onTapped.connect(lambda: self.play('on')); s.menuTapped.connect(self.menu); s.helpTapped.connect(v.help); s.mapTapped.connect(v.walk_to); s.signed.connect(self._signed); s.enterTapped.connect(self._enter); s.soundTapped.connect(self._sound)
+        s.startTapped.connect(self.play); s.placeTapped.connect(lambda z: QtCore.QTimer.singleShot(60, lambda: v.playing or v.show_place(s.place))); s.onTapped.connect(lambda: self.play('on')); s.menuTapped.connect(self.menu); s.helpTapped.connect(v.help); s.mapTapped.connect(v.walk_to); s.signed.connect(self._signed); s.enterTapped.connect(self._enter); s.soundTapped.connect(self._sound); s.lookTapped.connect(self._look)
         self.clock = QtCore.QTimer(self); self.clock.setInterval(5000); self.clock.timeout.connect(self._save); self.said = None; self.hinted = ''      # a walk is saved every five seconds, and at everything that happens
         if progress: v.restore(progress.get('game')); n.on = progress.get('sound_on', True); s.set_sound(n.on); s.place = v.place
 
@@ -46,6 +47,9 @@ class MosqueWalk(QtCore.QObject):
     def _save(self):
         p = self.progress()
         if p != self.said: self.said = p; self.progressChanged.emit(p)
+    def _look(self):
+        """The finger turns you the other way. One that is on the big screen now has to start again, or the view would jump."""
+        LOOK.swap(); self.view.press = None; self.side.update(); self.view.tell(LOOK.say(), 4)
     def _sound(self):
         self.sound.set_on(self.side.sound); v = self.view
         if self.sound.on and v.misty and v.game.out: self.sound.begin_azaan(True)

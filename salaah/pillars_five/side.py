@@ -3,6 +3,7 @@ A plain QWidget, painted by hand. Laid out for 600 x 1024 and scaled to whatever
 """
 import json, math, os
 from ..qt import Qt, QtCore, QtGui, QtWidgets, Signal as pyqtSignal
+from ..looking import LOOK
 QRectF, QPointF = QtCore.QRectF, QtCore.QPointF
 QWidget = QtWidgets.QWidget
 QColor, QFont, QPainter, QPen, QPixmap, QPolygonF, QTextOption, QPainterPath = QtGui.QColor, QtGui.QFont, QtGui.QPainter, QtGui.QPen, QtGui.QPixmap, QtGui.QPolygonF, QtGui.QTextOption, QtGui.QPainterPath
@@ -28,6 +29,7 @@ class SidePanel(QWidget):
     otherTapped = pyqtSignal()         # another riddle
     backTapped = pyqtSignal()
     soundTapped = pyqtSignal()
+    lookTapped = pyqtSignal()       # which way a sliding finger turns you: looking.py
 
     def __init__(self, words, game, theme='colour', rtl=False, lang='en', font=None, parent=None):
         super().__init__(parent); self.words, self.game, self.theme, self.rtl, self.lang, self.font_name = words, game, theme, rtl, lang, font or FONT
@@ -77,7 +79,7 @@ class SidePanel(QWidget):
         else: self._map(q, c)
         q.end()
     def _bar(self, q, c, t, high=104):
-        q.fillRect(QRectF(0, 0, W, high), QColor(c['bar'])); self._text(q, QRectF(120 if self.rtl else 36, 14, W-156, 72), t, 42, c['barink'], AL.AlignLeft | AL.AlignVCenter); self._speaker(q, c)
+        q.fillRect(QRectF(0, 0, W, high), QColor(c['bar'])); self._text(q, QRectF(212 if self.rtl else 36, 14, W-248, 72), t, 42, c['barink'], AL.AlignLeft | AL.AlignVCenter); self._speaker(q, c); LOOK.draw(q, self.rtl, 50, c['barink'], c['bar'])
         if self._plain(): q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, high, W, high)
     def _pillar(self, q, c, x, foot, wide, high, p, done, name=True):
         """One pillar with its three parts, filled in as far as they are built."""
@@ -170,7 +172,8 @@ class SidePanel(QWidget):
         for box, do in self.buttons:
             if box.adjusted(-6, -6, 6, 6).contains(QPointF(x, y)): do(); return
         if self.card and self.card[0] != 'end' and self.playing: return
-        if y < 100 and abs(x-(64 if self.rtl else W-64)) < 56: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
+        if LOOK.under(x, y, self.rtl): self.lookTapped.emit(); return
+        if y < 100 and abs(x-(64 if self.rtl else W-64)) < 46: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
         if self.playing and not self.card:
             s, ox, top = self.at; name = room_at((x-ox)/s, (y-top)/s)
             if name: self.roomTapped.emit(name)

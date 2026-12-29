@@ -4,6 +4,7 @@ Laid out for 600 x 1024 and scaled to whatever size it is given.
 """
 import json, math, os
 from ..qt import Qt, QtCore, QtGui, QtWidgets, Signal as pyqtSignal
+from ..looking import LOOK
 from .view import ROOMS, ITEMS, COUNTED, FONT, ARABIC_FONT, ASSETS
 QRectF, QPointF, QWidget = QtCore.QRectF, QtCore.QPointF, QtWidgets.QWidget
 QColor, QFont, QPainter, QPen, QPixmap, QPolygonF, QTextOption = (QtGui.QColor, QtGui.QFont, QtGui.QPainter, QtGui.QPen, QtGui.QPixmap, QtGui.QPolygonF, QtGui.QTextOption)
@@ -25,6 +26,7 @@ class SidePanel(QWidget):
     roomTapped = pyqtSignal(str)
     backTapped = pyqtSignal()
     soundTapped = pyqtSignal()
+    lookTapped = pyqtSignal()       # which way a sliding finger turns you: looking.py
 
     def __init__(self, words, theme='colour', rtl=False, lang='en', font=None, parent=None):
         super().__init__(parent); self.words, self.theme, self.rtl, self.lang, self.font_name = words, theme, rtl, lang, font or FONT
@@ -65,7 +67,7 @@ class SidePanel(QWidget):
         k, x, y = self._scale(); q.translate(x, y); q.scale(k, k); (self._card if self.item else self._map)(q, c); q.end()
     def _to_plan(self): return 17.0, 300-1.3*17.0, 208+14.9*17.0           # metres to pixels, and where (0, 0) falls
     def _map(self, q, c):
-        q.fillRect(QRectF(0, 0, W, 176), QColor(c['bar'])); self._text(q, QRectF(120 if self.rtl else 36, 26, W-156, 58), self.words['title'], 46, c['barink']); self._speaker(q, c)
+        q.fillRect(QRectF(0, 0, W, 176), QColor(c['bar'])); self._text(q, QRectF(212 if self.rtl else 36, 26, W-248, 58), self.words['title'], 46, c['barink']); self._speaker(q, c); LOOK.draw(q, self.rtl, 50, c['barink'], c['bar'])
         n, t = len(self.found), len(COUNTED); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor(0, 0, 0, 50) if self.theme in ('colour', 'night') else QColor(128, 128, 128, 90)); q.drawRoundedRect(QRectF(36, 92, W-72, 16), 8, 8)
         if n: w = max(16, (W-72)*n/t); q.setBrush(QColor(c['new'])); q.drawRoundedRect(QRectF(W-36-w if self.rtl else 36, 92, w, 16), 8, 8)
         self._text(q, QRectF(36, 118, W-72, 44), self.words['all_found'] if n == t else self.words['found'].format(n=n, total=t), 28, c['barink'])
@@ -115,7 +117,8 @@ class SidePanel(QWidget):
         if self.item:
             if y > 900: self.show_map(); self.backTapped.emit()
             return
-        if y < 100 and abs(x-(64 if self.rtl else W-64)) < 56: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
+        if LOOK.under(x, y, self.rtl): self.lookTapped.emit(); return
+        if y < 100 and abs(x-(64 if self.rtl else W-64)) < 46: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
         s, ax, ay = self._to_plan(); a, b = (x-ax)/s, (y-ay)/s
         for name, r in ROOMS.items():
             r = r['r']

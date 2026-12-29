@@ -1170,6 +1170,17 @@ sky now takes what the words and buttons leave (`_draw_the_sky` in `star_rally.p
 - On the prayer page no letter is cut off at the edge of its word's box (`NO_CLIP` and `ParallelText.BREATH` in `render.py`).
 - In Light the Letters the lamp stays under a sliding finger: `_run` no longer starts the timer over at every move.
 
+## 3.55: which way a sliding finger turns you
+
+Harry's children found the looking around the other way round from the games they know. A button with two curved arrows in the green bar of the
+7" screen, beside the loudspeaker, swaps it in all five walking games at once: Mosque, Umrah and Hajj Explorer, The Walk to the Mosque and Build
+upon Five. It starts as it always was. One choice, `settings.swap_look`; the button and the direction are in `looking.py`, and
+`explorer.py` keeps the choice, so it stays as it was last left until the button is pressed again. The arrows at the sides of the big
+screen are not changed by it. Touching the button in Build upon Five while a thing is being dragged puts it back in the basket.
+
+On the Arabic-only prayer pages, A'udhu and Bismillah and Ayat al-Kursi are given more room than the rest (`ROOMIER` in `ui.py`), so their
+letters are a little smaller: marks no longer run off the foot of the screen, and lines no longer meet.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

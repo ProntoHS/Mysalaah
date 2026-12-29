@@ -4,6 +4,7 @@ Laid out for 600 x 1024 and scaled to whatever size it is given.
 """
 import json, math, os
 from ..qt import Qt, QtCore, QtGui, QtWidgets, Signal as pyqtSignal
+from ..looking import LOOK
 QRectF, QPointF = QtCore.QRectF, QtCore.QPointF
 QWidget = QtWidgets.QWidget
 QColor, QFont, QPainter, QPen, QPixmap, QPolygonF, QTextOption = QtGui.QColor, QtGui.QFont, QtGui.QPainter, QtGui.QPen, QtGui.QPixmap, QtGui.QPolygonF, QtGui.QTextOption
@@ -28,6 +29,7 @@ class SidePanel(QWidget):
     roomTapped = pyqtSignal(str)
     backTapped = pyqtSignal()
     soundTapped = pyqtSignal()
+    lookTapped = pyqtSignal()       # which way a sliding finger turns you: looking.py
     nextTapped = pyqtSignal()      # the box with the next step in it
     skipTapped = pyqtSignal()
     againTapped = pyqtSignal()     # Start again was tapped, and then again when asked
@@ -73,7 +75,7 @@ class SidePanel(QWidget):
         k, x, y = self._scale(); q.translate(x, y); q.scale(k, k); (self._card if self.item else self._map)(q, c); self.asking and self._ask(q, c); q.end()
     def _map(self, q, c):
         colour = self.theme in ('colour', 'night'); w = self.words; NP = Qt.PenStyle.NoPen
-        q.fillRect(QRectF(0, 0, W, 170), QColor(c['bar'])); self._text(q, QRectF(120 if self.rtl else 36, 24, W-156, 58), w['title'], 46, c['barink']); self._speaker(q, c)
+        q.fillRect(QRectF(0, 0, W, 170), QColor(c['bar'])); self._text(q, QRectF(212 if self.rtl else 36, 24, W-248, 58), w['title'], 46, c['barink']); self._speaker(q, c); LOOK.draw(q, self.rtl, 50, c['barink'], c['bar'])
         q.setPen(NP); q.setBrush(QColor(0, 0, 0, 50) if colour else QColor(128, 128, 128, 90)); q.drawRoundedRect(QRectF(36, 90, W-72, 16), 8, 8)
         part = min(1, (self.at+(self.lap/MOST[self.on] if self.on else 0))/LAST)
         if part > 0: b = max(16, (W-72)*part); q.setBrush(QColor(c['new'])); q.drawRoundedRect(QRectF(W-36-b if self.rtl else 36, 90, b, 16), 8, 8)
@@ -165,7 +167,8 @@ class SidePanel(QWidget):
         if self.item:
             if y > 900: self.show_map(); self.backTapped.emit()
             return
-        if y < 100 and abs(x-(64 if self.rtl else W-64)) < 56: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
+        if LOOK.under(x, y, self.rtl): self.lookTapped.emit(); return
+        if y < 100 and abs(x-(64 if self.rtl else W-64)) < 46: self.sound = not self.sound; self.update(); self.soundTapped.emit(); return
         if 180 < y < 270: self.nextTapped.emit(); return
         a, b = self._bottom()
         if y > 928:

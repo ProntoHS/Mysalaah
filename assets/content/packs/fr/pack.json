@@ -481,6 +481,8 @@
   "starrally.left": "Gauche",
   "starrally.right": "Droite",
   "starrally.side": "Ton côté",
+  "look.picture": "Ton doigt déplace l’image.",
+  "look.point": "Ton doigt montre où regarder.",
   "settings.theme_night": "Nuit",
   "settings.theme_auto": "Auto"
  },

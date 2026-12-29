@@ -9,6 +9,7 @@ See BRIEF-pillars-five.md.
 """
 import json, os
 from ..qt import Qt, QtCore, QtWidgets, Signal as pyqtSignal
+from ..looking import LOOK
 from .view import PillarsView, ASSETS
 from .side import SidePanel
 from .sound import Sound
@@ -33,7 +34,7 @@ class PillarsFive(QObject):
     def __init__(self, lang='en', theme='colour', font=None, progress=None, azaan=None, azaan_ends=16.2, parent=None):
         super().__init__(parent); w = load_words(lang); v = self.view = PillarsView(w, font); s = self.side = SidePanel(w, v.game, theme, lang in RTL, lang, font); self.box = None; n = self.sound = Sound(v, self); n.azaan, n.azaan_ends = azaan and str(azaan), azaan_ends
         v.cardOpened.connect(s.show_card); v.cardClosed.connect(s.show_map); v.moved.connect(s.set_you); v.closed.connect(self.close); v.changed.connect(self._changed); v.chimed.connect(n.play); v.domeLanded.connect(lambda: self.may_call() and n.begin_azaan()); v.domeLanded.connect(self.finished)
-        s.modeTapped.connect(self.play); s.menuTapped.connect(self.menu); s.roomTapped.connect(v.go_room); s.backTapped.connect(v.close_card); s.hintTapped.connect(v.hint); s.otherTapped.connect(v.another); s.soundTapped.connect(self._sound)
+        s.modeTapped.connect(self.play); s.menuTapped.connect(self.menu); s.roomTapped.connect(v.go_room); s.backTapped.connect(v.close_card); s.hintTapped.connect(v.hint); s.otherTapped.connect(v.another); s.soundTapped.connect(self._sound); s.lookTapped.connect(self._look)
         if progress: v.restore(progress.get('game')); n.on = progress.get('sound_on', True); s.set_sound(n.on)
 
     #: The app says no here when a prayer is close, so the two calls cannot be confused.
@@ -42,6 +43,9 @@ class PillarsFive(QObject):
     def progress(self): return dict(game=self.view.progress(), sound_on=self.sound.on)
     def _changed(self): self.side.update(); self._save()
     def _save(self): self.progressChanged.emit(self.progress())
+    def _look(self):
+        """The finger turns you the other way. One that is on the big screen now has to start again, or the view would jump."""
+        LOOK.swap(); self.view.press = self.view.carry = None; self.side.update(); self.view.tell(LOOK.say(), 4)
     def _sound(self): self.sound.set_on(self.side.sound); self._save()
     def _can_go_on(self): g = self.view.game; return bool(g.mode) and not g.done
     def play(self, mode):

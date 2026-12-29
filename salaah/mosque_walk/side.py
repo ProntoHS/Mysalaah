@@ -3,6 +3,7 @@ A plain QWidget, painted by hand. Laid out for 600 x 1024 and scaled to whatever
 """
 import math, os
 from .qt import ASSETS, Qt, QtCore, QtGui, QtWidgets, Signal
+from ..looking import LOOK
 from .game import MODES, READY
 from .town import WAYS
 from .build import places
@@ -56,6 +57,7 @@ class SidePanel(QtWidgets.QWidget):
     signed = Signal(str)               # three letters for the board
     enterTapped = Signal()             # Go inside the mosque
     soundTapped = Signal()
+    lookTapped = Signal()       # which way a sliding finger turns you: looking.py
 
     def __init__(self, words, view, theme='colour', rtl=False, lang='en', font=None, parent=None):
         super().__init__(parent); self.words, self.view, self.theme, self.rtl, self.lang, self.font_name = words, view, theme, rtl, lang, font or FONT
@@ -99,7 +101,7 @@ class SidePanel(QtWidgets.QWidget):
         q = QPainter(self); q.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing | QPainter.RenderHint.SmoothPixmapTransform); c = THEMES[self.theme]; q.fillRect(self.rect(), QColor(c['bg'])); k, x, y = self._scale(); q.translate(x, y); q.scale(k, k); self.buttons = []
         dict(menu=self._menu, choose=self._choose, game=self._game, card=self._card, end=self._end)[self.page](q, c); q.end()
     def _bar(self, q, c, t, high=104):
-        q.fillRect(QRectF(0, 0, W, high), QColor(c['bar'])); self._text(q, QRectF(120 if self.rtl else 36, 14, W-156, 76), t, 42, c['barink'], AL.AlignLeft | AL.AlignVCenter); self._speaker(q, c)
+        q.fillRect(QRectF(0, 0, W, high), QColor(c['bar'])); self._text(q, QRectF(212 if self.rtl else 36, 14, W-248, 76), t, 42, c['barink'], AL.AlignLeft | AL.AlignVCenter); self._speaker(q, c); LOOK.draw(q, self.rtl, 52, c['barink'], c['bar'])
         if self._plain(): q.setPen(QPen(QColor(c['line']), 3)); q.drawLine(0, high, W, high)
     def _speaker(self, q, c):
         q.save(); q.translate(64 if self.rtl else W-64, 52); q.setPen(NP); q.setBrush(QColor(c['barink'])); q.drawPolygon(QtGui.QPolygonF([QPointF(*p) for p in ((-22, -9), (-11, -9), (3, -21), (3, 21), (-11, 9), (-22, 9))])); q.setPen(QPen(QColor(c['barink']), 4.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)); q.setBrush(Qt.BrushStyle.NoBrush)
@@ -192,4 +194,5 @@ class SidePanel(QtWidgets.QWidget):
         self.at = QPointF(x, y)
         for box, do in self.buttons:
             if box.adjusted(-5, -5, 5, 5).contains(QPointF(x, y)): do(); return
-        if y < 104 and abs(x-(64 if self.rtl else W-64)) < 56: self.sound = not self.sound; self.update(); self.soundTapped.emit()
+        if LOOK.under(x, y, self.rtl): self.lookTapped.emit(); return
+        if y < 104 and abs(x-(64 if self.rtl else W-64)) < 46: self.sound = not self.sound; self.update(); self.soundTapped.emit()

@@ -12,6 +12,7 @@ from ctypes import CFUNCTYPE, c_void_p, c_int, c_uint, c_float, c_ubyte, c_char_
 import sys
 from importlib import import_module
 from ..qt import API, Qt, QtCore, QtGui, Signal as pyqtSignal
+from ..looking import LOOK
 QRect = QtCore.QRect
 QOpenGLWindow = import_module(API + '.QtOpenGL').QOpenGLWindow
 QSurfaceFormat, QImage, QPainter, QColor, QFont = QtGui.QSurfaceFormat, QtGui.QImage, QtGui.QPainter, QtGui.QColor, QtGui.QFont
@@ -337,7 +338,7 @@ class UmrahView(QOpenGLWindow):
         s = self
         if not s.drag: return
         dx, dy = e.position().x()-s.drag[0], e.position().y()-s.drag[1]; s.far = max(s.far, math.hypot(dx, dy))
-        if s.far > TAP_SLOP: k = 3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.drag[2]+dx*k; s.pit = max(-1.1, min(1.3, s.drag[3]+dy*k))
+        if s.far > TAP_SLOP: k = LOOK.way*3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.drag[2]+dx*k; s.pit = max(-1.1, min(1.3, s.drag[3]+dy*k))
     def mouseReleaseEvent(self, e):
         s = self
         if not s.drag: return

@@ -9,6 +9,7 @@ See BRIEF-mosque-explorer.md.
 """
 import json, os
 from ..qt import Qt, QtCore, QtWidgets, Signal as pyqtSignal
+from ..looking import LOOK
 from .view import MosqueView, COUNTED, ASSETS
 from .side import SidePanel
 from .sound import Sound
@@ -34,13 +35,16 @@ class MosqueExplorer(QObject):
         v.itemOpened.connect(lambda i: i == 'minaret' and n.begin_azaan())
         v.itemOpened.connect(s.show_card); v.itemLeft.connect(s.show_map); v.moved.connect(s.set_you); v.closed.connect(self.close)
         v.foundChanged.connect(lambda *_: (s.set_found(v.found), self._save()))
-        v.foundChanged.connect(lambda a, b: a and self.view.running and n.play('finished' if a == b else 'found')); v.shoesOff.connect(lambda: n.play('shoes', .8)); s.soundTapped.connect(self._sound)
+        v.foundChanged.connect(lambda a, b: a and self.view.running and n.play('finished' if a == b else 'found')); v.shoesOff.connect(lambda: n.play('shoes', .8)); s.soundTapped.connect(self._sound); s.lookTapped.connect(self._look)
         s.roomTapped.connect(v.go_room); s.backTapped.connect(v.close_card)
         if times: v.set_times(times)
         if progress: v.restore(progress); n.on = progress.get('sound_on', True); s.set_sound(n.on)
 
     def progress(self): return dict(self.view.progress(), sound_on=self.sound.on)
     def _save(self): self.progressChanged.emit(self.progress())
+    def _look(self):
+        """The finger turns you the other way. One that is on the big screen now has to start again, or the view would jump."""
+        LOOK.swap(); self.view.drag = None; self.side.update(); self.view.tell(LOOK.say(), 4)
     def _sound(self): self.sound.set_on(self.side.sound); self._save()
 
     def open(self, main, side=None, lend=None):

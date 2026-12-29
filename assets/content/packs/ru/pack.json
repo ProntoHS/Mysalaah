@@ -481,6 +481,8 @@
   "starrally.left": "Слева",
   "starrally.right": "Справа",
   "starrally.side": "Твоя сторона",
+  "look.picture": "Палец двигает картинку.",
+  "look.point": "Палец показывает, куда смотреть.",
   "settings.theme_night": "Ночь",
   "settings.theme_auto": "Авто"
  },

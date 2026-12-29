@@ -4304,11 +4304,10 @@ class LineSpacingTest(unittest.TestCase):
                          and upper.pixelColor(x, y).value() < 140 and lower.pixelColor(x, y).value() < 140)
             self.assertLessEqual(2 * shared, self.TOUCH, f"{where}: lines have run into each other")
 
-    @unittest.expectedFailure
-    def test_no_mark_is_cut_at_the_foot_of_the_page(self):
-        """KNOWN FAULT, older than 3.54: on the taawwudh page the letters are so large that the vowel marks
-        under the last line reach past the bottom of the screen. Take the decorator off when it is fixed."""
-        w = MainWindow(load(ASSETS), available_packs(ASSETS), Settings(theme="light", recitation=False, lang="ar"),
+    def arabic_page(self, key, recitation):
+        """An Arabic-only fardh of Dhuhr, stood at [recitation], in the lettering [key]."""
+        w = MainWindow(load(ASSETS), available_packs(ASSETS),
+                       Settings(theme="light", recitation=False, lang="ar", arabic_font=key),
                        scale=1.0, save_settings=False, aspect=None, side=True)
         w.resize(1920, 1200)
         w.show()
@@ -4317,15 +4316,35 @@ class LineSpacingTest(unittest.TestCase):
         entry = [e for e in w.school.prayers["dhuhr"] if e.kind == "farz"][0]
         w.open_prayer("dhuhr")
         w.start("dhuhr", entry)
-        for _ in range(45):
-            if w.current_page.recitation == "taawwudh_basmala":
+        for _ in range(120):
+            if w.current_page.recitation == recitation:
                 break
             w.session.next()
+        self.assertEqual(recitation, w.current_page.recitation)
         w.refresh()
         APP.processEvents()
-        picture = w.slide.arabic.grab().toImage()
-        foot = picture.height() - 1
-        self.assertFalse(any(picture.pixelColor(x, foot).value() < 140 for x in range(picture.width())))
+        return w.slide.arabic
+
+    def assert_clear_of_the_edges(self, box, where):
+        picture = box.grab().toImage()
+        for edge, y in (("top", 0), ("foot", picture.height() - 1)):
+            self.assertFalse(any(picture.pixelColor(x, y).value() < 140 for x in range(picture.width())),
+                             f"{where}: ink at the {edge} of the box")
+
+    def test_no_mark_is_cut_at_the_edge_of_the_taawwudh_page(self):
+        for key in ("scheherazade", "noto", "amiri"):
+            self.assert_clear_of_the_edges(self.arabic_page(key, "taawwudh_basmala"), key)
+
+    def test_no_line_of_ayat_al_kursi_meets_the_next(self):
+        for key in ("scheherazade", "noto", "amiri"):
+            box = self.arabic_page(key, "ayat_kursi")
+            self.assert_clear_of_the_edges(box, key)
+            self.TOUCH = 0
+            self.check(box, False, f"{key} ayat_kursi")
+
+    def test_only_those_two_pages_are_given_more_room(self):
+        box = self.arabic_page("amiri", "fatiha")
+        self.assertEqual((0.18, 0.98), (box.gap, box.SLACK))
 
 
 class FullHeightRuleTest(unittest.TestCase):

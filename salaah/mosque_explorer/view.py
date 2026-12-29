@@ -12,6 +12,7 @@ from ctypes import CFUNCTYPE, c_void_p, c_int, c_uint, c_float, c_ubyte, c_char_
 import sys
 from importlib import import_module
 from ..qt import API, Qt, QtCore, QtGui, Signal as pyqtSignal
+from ..looking import LOOK
 QRect = QtCore.QRect
 QOpenGLWindow = import_module(API + '.QtOpenGL').QOpenGLWindow
 QSurfaceFormat, QImage, QPainter, QColor, QFont, QPen = (QtGui.QSurfaceFormat, QtGui.QImage, QtGui.QPainter, QtGui.QColor, QtGui.QFont, QtGui.QPen)
@@ -297,7 +298,7 @@ class MosqueView(QOpenGLWindow):
         s = self
         if not s.drag: return
         dx, dy = e.position().x()-s.drag[0], e.position().y()-s.drag[1]; s.far = max(s.far, math.hypot(dx, dy))
-        if s.far > TAP_SLOP: k = 3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.drag[2]+dx*k; s.pit = max(-1.1, min(1.3, s.drag[3]+dy*k))
+        if s.far > TAP_SLOP: k = LOOK.way*3.4/s.width(); s.turn = None; s.manual = True; s.yaw = s.drag[2]+dx*k; s.pit = max(-1.1, min(1.3, s.drag[3]+dy*k))
     def mouseReleaseEvent(self, e):
         s = self
         if not s.drag: return
@@ -371,6 +372,6 @@ class MosqueView(QOpenGLWindow):
         top = 1-36/s.ph*2; put(s.text(s.words['close'], px), 1, top)
         if s.room: put(s.text(s.words['rooms'][s.room], px), -1, top)
         g.Uniform4f(u['k'], 1, 1, 1, .8); put(s.text('\u2039', px*2), -1, .08); put(s.text('\u203a', px*2), 1, .08); g.Uniform4f(u['k'], 1, 1, 1, 1)
-        if w < s.toast[1]: t = s.text(s.words[s.toast[0]], int(px*1.15)); put(t, 0, -.93+2*t[2]/s.ph)
+        if w < s.toast[1]: t = s.text(s.words.get(s.toast[0], s.toast[0]), int(px*1.15)); put(t, 0, -.93+2*t[2]/s.ph)
         if s.fade > 0: g.BindTexture(TEX2D, s.tex['']); g.Uniform4f(u['k'], .99, .97, .92, min(1, 2-2*s.fade if s.jump else 2*s.fade)); g.Uniform4f(u['q'], -1, -1, 2, 2); g.DrawArrays(5, 0, 4)
         g.DisableVertexAttribArray(0)
