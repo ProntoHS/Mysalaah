@@ -390,6 +390,34 @@ class Screen(QtWidgets.QWidget):
         self.changed.connect(self.retell)
         self.follow_theme()
 
+    # ---------------------------------------------------------------- which side to sit on (3.54)
+    @property
+    def turned(self) -> bool:
+        """Whether the pitch is shown the other way round, for somebody who would rather have the right.
+
+        To the rules, and to the other mat, whoever is here is always LEFT: only what is drawn, and where a finger
+        is, are turned. So each of two mats chooses for itself, and a mat from before this knows no different.
+        Two children at one mat have a side each, so for them there is nothing to turn."""
+        return self.right and (self.match is not None or self.game.players == 1)
+
+    def over(self, x: float) -> float:
+        """From the rules' place across the pitch to the one that is seen, and back again."""
+        return WIDE - x if self.turned else x
+
+    def seen(self, side: int) -> int:
+        """The side of the big screen where [side] is seen, and back again."""
+        return 1 - side if self.turned else side
+
+    def sit(self, right: bool) -> None:
+        """Left or Right, touched on the small screen. The lantern that is theirs lights up for a moment."""
+        self.right = right
+        self.remember()
+        self.fingers.clear()
+        self.trail = []
+        self.glows = [1.2, 0.0]
+        self.changed.emit()
+        self.update()
+
     # ---------------------------------------------------------------- what is remembered
     def kept(self) -> dict:
         """``settings.star_rally`` where the app has one; otherwise only until the app is closed."""
@@ -408,11 +436,12 @@ class Screen(QtWidgets.QWidget):
         if isinstance(reach, list) and len(reach) == 2:
             game.reach = [whole(n, len(REACH) - 1) for n in reach]
         game.picture = whole(kept.get("picture"), 10 ** 6)
+        self.right = kept.get("right") is True
 
     def remember(self) -> None:
         game = self.alone
         self.kept().update(skills=[round(n, 3) for n in game.skills], reach=list(game.reach),
-                           picture=game.picture)
+                           picture=game.picture, right=self.right)
         persist = getattr(self.win, "persist", None)
         if persist is not None and self.kept() is not self._kept:
             persist()
@@ -505,6 +534,9 @@ class Screen(QtWidgets.QWidget):
         self.players_button = Tile(win, "box", 66, 28, self.change_players)
         self.level_button = Tile(win, "box", 66, 28, self.cycle_level)
         self.choices_row = row(self.players_button, self.level_button)
+        self.side_words = label("gameStatus", False, layout)
+        self.side_buttons = [Tile(win, "box", 66, 28, lambda right=right: self.sit(right)) for right in (False, True)]
+        self.side_row = row(*self.side_buttons, straight=True)
         self.lantern_words = label("gameStatus", False, layout)
         self.lantern_buttons = [Tile(win, "box", 84, 27, lambda which=which: self.longer(which)) for which in (LEFT, RIGHT)]
         self.lantern_row = row(*self.lantern_buttons, straight=True)
@@ -564,18 +596,17 @@ class Screen(QtWidgets.QWidget):
         self.challenge_button.say(t("challenge.button"), t("challenge.title"))
         for w in (self.together_button, self.match_button):
             w.setVisible(starting or choosing)
+            w.setMinimumHeight(side(98 if starting else 82))       # between two games there is more to fit
         self.challenge_button.setVisible(starting and bool(self.win.settings.online_play))
         self.poster_shown.setVisible(starting)
-        if starting:
-            self.poster_shown.setPixmap(self.poster(side(540), side(176)))
         self.instruction.setText(t("starrally.together_how" if together else "starrally.instruction"))
         self.instruction.setVisible(starting)
         self.board.setVisible(not starting and not together)
-        self.left_score.setText(str(game.score[LEFT]))
-        self.right_score.setText(str(game.score[RIGHT]))
+        self.left_score.setText(str(game.score[self.seen(LEFT)]))
+        self.right_score.setText(str(game.score[self.seen(RIGHT)]))
         other = "starrally.friend" if match else "starrally.computer" if game.players == 1 else "starrally.right"
-        self.names[LEFT].setText(t("starrally.left" if other == "starrally.right" else "starrally.you"))
-        self.names[RIGHT].setText(t(other))
+        self.names[self.seen(LEFT)].setText(t("starrally.left" if other == "starrally.right" else "starrally.you"))
+        self.names[self.seen(RIGHT)].setText(t(other))
         self.sky_shown.setVisible(not starting and (together or not choosing))
         self.status.setText(self.said())
         self.rally_shown.setText(t("starrally.rally", n=str(game.rally)))
@@ -587,12 +618,23 @@ class Screen(QtWidgets.QWidget):
         self.level_button.say(t("starrally.level." + LEVELS[game.level][0]))
         for w in (self.choices_row, self.players_button, self.level_button):
             w.setVisible(starting)
+        # Which side: before a game, while waiting for a friend, and between two games with one. Never in the
+        # middle of a game.
+        sitting = starting and game.players == 1 or match is not None and (match.state != "playing" or game.finished)
+        self.side_words.setText(t("starrally.side"))
+        for right, w in enumerate(self.side_buttons):
+            w.choose(bool(right) == self.right)
+            w.say(t("starrally.right" if right else "starrally.left"))
+        for w in (self.side_words, self.side_row):
+            w.setVisible(sitting)
         self.lantern_words.setText(t("starrally.lantern"))
-        for which, w in enumerate(self.lantern_buttons):
-            w.say(t("starrally.lantern.%d" % self.alone.reach[which]), "", self.small_lantern(self.alone.reach[which]))
+        alone = match is None and game.players == 1
+        for which, w in enumerate(self.lantern_buttons):     # one lantern has room for its name inside it
+            w.say(t("starrally.lantern.%d" % self.alone.reach[which]), t("starrally.lantern") if alone else "",
+                  self.small_lantern(self.alone.reach[which]))
         self.lantern_buttons[RIGHT].setVisible(game.players == 2)
-        for w in (self.lantern_words, self.lantern_row):
-            w.setVisible(match is None)
+        self.lantern_words.setVisible(match is None and not alone)
+        self.lantern_row.setVisible(match is None)
         for w in self.wave_rows:
             w.setVisible(waving)
         if waving:
@@ -607,27 +649,35 @@ class Screen(QtWidgets.QWidget):
         self.exit_button.say(t("starrally.back"))
         self.dress(self.title, 40, True, "barink")      # the size of the other games' titles
         for w, size, bold, tone in ((self.instruction, 26, False, "ink"), (self.names[LEFT], 27, True, "accent"),
-                                    (self.names[RIGHT], 27, True, "accent"), (self.left_score, 130, True, "ink"),
-                                    (self.dash, 90, True, "accent"), (self.right_score, 130, True, "ink"),
-                                    (self.status, 40, True, "ink"), (self.rally_shown, 30, False, "ink"),
-                                    (self.longest_shown, 28, False, "accent"), (self.lantern_words, 25, True, "accent")):
+                                    (self.names[RIGHT], 27, True, "accent"), (self.left_score, 66 if choosing else 130, True, "ink"),
+                                    (self.dash, 46 if choosing else 90, True, "accent"), (self.right_score, 66 if choosing else 130, True, "ink"),
+                                    (self.status, 29 if choosing else 40, True, "ink"), (self.rally_shown, 30, False, "ink"),
+                                    (self.longest_shown, 28, False, "accent"), (self.lantern_words, 25, True, "accent"),
+                                    (self.side_words, 25, True, "accent")):
             self.dress(w, size, bold, tone)
-        if not starting:
+        if starting:
+            self.poster_shown.setPixmap(self.poster(side(540), self.left_for(self.poster_shown, side(176), side(96))))
+        else:
             self._draw_the_sky(together, side(250 if choosing or waving and not together
                                               else 330 if waving or not together else 440))
         if self._told != self.heading():
             self._told = self.heading()
             self.update(0, 0, self.width(), math.ceil(self.header()[1]) + 2)
 
+    def left_for(self, picture, high: int, least: int) -> int:
+        """[high], or as much of it as the words and buttons on the page leave for [picture]."""
+        if not picture.isVisibleTo(self.companion):
+            return high
+        for layout in self.companion.findChildren(QtWidgets.QLayout):
+            layout.invalidate()
+        others = self.companion.minimumSizeHint().height() - picture.minimumSizeHint().height()
+        return max(least, min(high, self.win.side_px(1024) - others))
+
     def _draw_the_sky(self, together: bool, high: int) -> None:
         """The little sky takes the height it likes, or what the words and buttons leave of the small screen. The mat's
         own faces stand taller than others (Urdu most), and the foot of the page went off the bottom."""
         side = self.win.side_px
-        if self.sky_shown.isVisibleTo(self.companion):
-            for layout in self.companion.findChildren(QtWidgets.QLayout):
-                layout.invalidate()
-            others = self.companion.minimumSizeHint().height() - self.sky_shown.minimumSizeHint().height()
-            high = max(side(120), min(high, side(1024) - others))
+        high = self.left_for(self.sky_shown, high, side(120))
         self.sky_shown.setPixmap(self.small_sky(side(540), high) if together else self.rally_sky(side(540), high))
 
     def follow_theme(self) -> None:
@@ -709,7 +759,7 @@ class Screen(QtWidgets.QWidget):
 
     def takes_the_arrows(self) -> bool:
         """Whether the ring's up and down belong to the game just now rather than to the volume:
-        only with one player, who has the left paddle. Two children have two fingers."""
+        only with one player, whose paddle is LEFT to the rules on whichever side it is seen. Two children have two fingers."""
         if self._menu_up():
             return False
         if self.match is not None:
@@ -969,7 +1019,7 @@ class Screen(QtWidgets.QWidget):
                 self.win.effects.play("paddle")
                 self.glows[event[1]] = 0.18
                 self.missed = False
-                self.light_the_sky(event[2], event[3])
+                self.light_the_sky(self.over(event[2]), event[3])
                 if self.fingers:          # fingers held still are still somebody playing
                     self.win.stir()
             elif event[0] in ("point", "oops"):
@@ -1052,9 +1102,9 @@ class Screen(QtWidgets.QWidget):
         game, out = self.game, []
         for side in (LEFT, RIGHT):
             half = game.span(side) / 2 + 46
-            out.append((FACE[side] - 70, game.paddles[side] - half, 140, 2 * half))
+            out.append((self.over(FACE[side]) - 70, game.paddles[side] - half, 140, 2 * half))
         if not game.finished:
-            xs, ys = [game.x, *(x for x, _ in self.trail)], [game.y, *(y for _, y in self.trail)]
+            xs, ys = [self.over(x) for x in (game.x, *(x for x, _ in self.trail))], [game.y, *(y for _, y in self.trail)]
             r = BALL * 1.6
             out.append((min(xs) - r, min(ys) - r, max(xs) - min(xs) + 2 * r, max(ys) - min(ys) + 2 * r))
         for one in self.flying:
@@ -1068,7 +1118,7 @@ class Screen(QtWidgets.QWidget):
             out.append((x - 30, y - 170, 330, 200))
         for side in (LEFT, RIGHT):
             if self.bubbles[side]:
-                out.append(self.bubble_box(side))
+                out.append(self.bubble_box(self.seen(side)))
         if game.complete and self.shone and self.glowing():
             out.append((WIDE / 2 - 53 * SCALE, 510 - 53 * SCALE, 106 * SCALE, 106 * SCALE))
         return out
@@ -1124,7 +1174,7 @@ class Screen(QtWidgets.QWidget):
     def side_of(self, x: float) -> int:
         if self.match is not None:         # one child here, and the whole pitch is theirs
             return LEFT
-        return LEFT if x < WIDE / 2 else RIGHT
+        return self.seen(LEFT if x < WIDE / 2 else RIGHT)
 
     def finger(self, side: int, y: float) -> None:
         """A finger at height [y] in one half of the pitch. The computer's half is not to be had."""
@@ -1525,7 +1575,7 @@ class Screen(QtWidgets.QWidget):
             p.drawPixmap(QtCore.QPointF(self.width() * 0.02, (high - picture.height()) / 2), picture)
         block = 22.0
         for side, middle in () if game.together else ((LEFT, WIDE / 2 - 200), (RIGHT, WIDE / 2 + 200)):
-            text = str(game.score[side])
+            text = str(game.score[self.seen(side)])
             left = middle - (len(text) * 4 - 1) * block / 2
             for n, digit in enumerate(text):
                 for i, on in enumerate(DIGITS[digit]):
@@ -1555,7 +1605,7 @@ class Screen(QtWidgets.QWidget):
 
         for side in (LEFT, RIGHT):
             lantern = self.lantern(side, s)
-            x = FACE[side] + (-PADDLE_WIDE / 2 if side == LEFT else PADDLE_WIDE / 2)
+            x = self.over(FACE[side] + (-PADDLE_WIDE / 2 if side == LEFT else PADDLE_WIDE / 2))
             where = at(x, game.paddles[side])
             if self.glows[side] > 0:
                 high = game.span(side)
@@ -1582,16 +1632,16 @@ class Screen(QtWidgets.QWidget):
         # Under the star, so that a friendly tap never hides it.
         for side in (LEFT, RIGHT):
             if self.bubbles[side]:
-                x, y, _, _ = self.bubble_box(side)
+                x, y, _, _ = self.bubble_box(self.seen(side))
                 p.drawPixmap(at(x, y), self.bubble(side, self.bubbles[side][1], s))
         if not game.finished:
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QtGui.QColor(faint))
             for i, (x, y) in enumerate(self.trail[:-1]):
                 r = (3 + i * 1.6) * s
-                p.drawEllipse(at(x, y), r, r)
+                p.drawEllipse(at(self.over(x), y), r, r)
             picture = self.star(s)
-            where = at(game.x, game.y)
+            where = at(self.over(game.x), game.y)
             p.drawPixmap(QtCore.QPointF(where.x() - picture.width() / 2,
                                         where.y() - picture.height() / 2), picture)
         p.end()

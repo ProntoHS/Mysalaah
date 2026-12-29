@@ -26,7 +26,8 @@ def colours() -> dict:
 
 def face(win, words: str, px: int, bold: bool = True):
     """A font that can write [words] in the mat's language."""
-    font = QtGui.QFont(Fonts.arabic("noto") if win.pack.lang == "ur" else Fonts.for_text(words))
+    urdu = win.pack.lang == "ur" and bool(words.strip(" 0123456789:"))     # a score is only figures
+    font = QtGui.QFont(Fonts.arabic("noto") if urdu else Fonts.for_text(words))
     font.setPixelSize(max(1, int(px)))
     font.setWeight(QtGui.QFont.Weight.DemiBold if bold else QtGui.QFont.Weight.Medium)
     return font
@@ -49,6 +50,7 @@ class Tile(QtWidgets.QPushButton):
         self.win, self.kind, self.size_ = win, kind, size
         self.help = ""
         self.picture = None
+        self.chosen = False                    # one of a pair, and this is the one
         self.setObjectName("gameButton")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -67,14 +69,19 @@ class Tile(QtWidgets.QPushButton):
             self.setText(words)
             self.update()
 
+    def choose(self, chosen: bool) -> None:
+        if chosen != self.chosen:
+            self.chosen = chosen
+            self.update()
+
     def paintEvent(self, _):
         c, plain, px = colours(), theme_mode() not in ("colour", "night"), self.win.side_px
-        box = self.kind == "box"
+        box = self.kind == "box" and (plain or not self.chosen)
         p = QtGui.QPainter(self)
         p.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing | QtGui.QPainter.RenderHint.TextAntialiasing)
-        back = QtGui.QColor(c["box"] if box else c["button"] if plain else HUES[self.kind])
+        back = QtGui.QColor(c["box"] if box else c["button"] if plain else HUES.get(self.kind, HUES["go"]))
         ink = QtGui.QColor(c["ink"] if box else c["buttonink"])
-        if self.isDown():
+        if self.isDown() or plain and self.chosen:
             back, ink = (ink, back) if plain else (back.darker(118), ink)
         edge = px(3)
         p.setPen(QtGui.QPen(QtGui.QColor(c["line"]), edge) if plain or box else Qt.PenStyle.NoPen)
@@ -87,6 +94,10 @@ class Tile(QtWidgets.QPushButton):
         font = fit(self.win, words, px(self.size_), inside.width() - (self.picture.width() + px(12) if self.picture else 0))
         if self.picture is not None:
             wide = QtGui.QFontMetricsF(font).horizontalAdvance(words)
+            if self.help:                      # the small line may be the longer of the two
+                small = face(self.win, self.help, px(23), False)
+                wide = max(wide, min(QtGui.QFontMetricsF(small).horizontalAdvance(self.help) + px(4),
+                                     inside.width() - self.picture.width() - px(12)))
             left = inside.center().x() - (self.picture.width() + px(12) + wide) / 2
             rtl = self.win.pack.rtl
             at = left + wide + px(12) if rtl else left

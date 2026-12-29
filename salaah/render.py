@@ -1021,18 +1021,18 @@ class TextBox(QtWidgets.QWidget):
                     wide = QtGui.QFontMetrics(big).horizontalAdvance(word.text) + 4
                     box = QtCore.QRect(box.center().x() - wide // 2, box.y(), wide, box.height())
                     p.setFont(big)
-                    p.drawText(box, int(Qt.AlignmentFlag.AlignHCenter)
+                    p.drawText(box, NO_CLIP | int(Qt.AlignmentFlag.AlignHCenter)
                                | int(Qt.AlignmentFlag.AlignVCenter)
                                | int(Qt.TextFlag.TextDontClip), word.text)
                     p.setFont(font)
                 else:
-                    p.drawText(box, int(Qt.AlignmentFlag.AlignLeft)
+                    p.drawText(box, NO_CLIP | int(Qt.AlignmentFlag.AlignLeft)
                                | int(Qt.AlignmentFlag.AlignVCenter), word.text)
             return
         if self.one_line:               # a line on its own reads best in the middle of the box
-            flags = int(Qt.AlignmentFlag.AlignHCenter)
+            flags = NO_CLIP | int(Qt.AlignmentFlag.AlignHCenter)
         else:
-            flags = int(Qt.TextFlag.TextWordWrap) | int(
+            flags = NO_CLIP | int(Qt.TextFlag.TextWordWrap) | int(
                 Qt.AlignmentFlag.AlignRight if self.rtl else Qt.AlignmentFlag.AlignLeft)
 
         heights = line_heights(self.lines, self.width(), self.family, px, self.weight)
@@ -1042,6 +1042,11 @@ class TextBox(QtWidgets.QWidget):
         for line, h in zip(self.lines, heights):
             p.drawText(QtCore.QRect(0, y, self.width(), h), flags, line)
             y += h + gap
+
+
+#: A word is drawn in a box as wide and as tall as the font SAYS it is, and some letters reach outside it: the
+#: tail of a raa, a mark above an alif, the foot of a g. Without this Qt cuts them off at the edge of the box.
+NO_CLIP = int(Qt.TextFlag.TextDontClip)
 
 
 class ParallelText(QtWidgets.QWidget):
@@ -1066,6 +1071,7 @@ class ParallelText(QtWidgets.QWidget):
     ROW_GAP = 0.22          # between verses, as a share of the Arabic size
     SLACK = 0.98
     RULE = 2                # the thin line down the middle, at 1080p
+    BREATH = 20             # kept clear at each side of the Arabic, for tails and marks that reach outside their word
     #: How big a TRANSLITERATION may grow, as a share of the Arabic size, where the screen
     #: has room -- see layout(). 2.74: Harry, 9 December 2026, "during pages where there are
     #: only a few words like AA-meen could be bigger to mimic the Arabic size visually".
@@ -1161,6 +1167,7 @@ class ParallelText(QtWidgets.QWidget):
         usual share of [px]): (arabic words, translation words, row height) per verse, and
         the total height."""
         wa, wt, _ = self.columns()
+        wa -= 2 * int(self.BREATH * self.scale)
         lpx = self.latin_px(px) if lpx is None else lpx
         rows, total = [], 0
         for i, line in enumerate(self.arabic):
@@ -1294,13 +1301,15 @@ class ParallelText(QtWidgets.QWidget):
         p.setPen(rule)
         middle = arabic_x - gap / 2
         p.drawLine(QtCore.QPointF(middle, 0), QtCore.QPointF(middle, self.height()))
+        breath = int(self.BREATH * self.scale)
+        arabic_x, wa = arabic_x + breath, wa - 2 * breath
         arabic_font = QtGui.QFont(self.arabic_family)
         arabic_font.setPixelSize(px)
         arabic_font.setWeight(QtGui.QFont.Weight(self.weight))
         latin_font = QtGui.QFont(self.meaning_family)
         latin_font.setPixelSize(self.drawn_latin_px())
         latin_font.setWeight(QtGui.QFont.Weight(400))
-        flags = int(Qt.AlignmentFlag.AlignLeft) | int(Qt.AlignmentFlag.AlignVCenter)
+        flags = NO_CLIP | int(Qt.AlignmentFlag.AlignLeft) | int(Qt.AlignmentFlag.AlignVCenter)
         y = max(0, (self.height() - total) // 2)
         for n, (arabic, meaning, height) in enumerate(rows):
             arabic_dy = meaning_dy = 0
@@ -1326,7 +1335,7 @@ class ParallelText(QtWidgets.QWidget):
                     p.setFont(big_font)
                     wide = QtGui.QFontMetrics(big_font).horizontalAdvance(word.text) + 4
                     box = QtCore.QRect(box.center().x() - wide // 2, box.y(), wide, box.height())
-                    p.drawText(box, int(Qt.AlignmentFlag.AlignHCenter)
+                    p.drawText(box, NO_CLIP | int(Qt.AlignmentFlag.AlignHCenter)
                                | int(Qt.AlignmentFlag.AlignVCenter), word.text)
                     p.setFont(arabic_font)
                 else:

@@ -68,6 +68,22 @@ def look_inside(path: Path) -> list:
     return licensed
 
 
+def progress(promised: int, out=None):
+    """The download's sign of life: one line, written over as it grows. 916 MB in silence looks like a hang."""
+    said = [None]
+
+    def tick(got: int, expected: int = 0) -> None:
+        total = expected or promised
+        step = got * 100 // total if total else got // (10 * 10**6)
+        if step == said[0]:
+            return
+        said[0] = step
+        words = f"{got // 10**6} of {total // 10**6} MB ({step}%)" if total else f"{got // 10**6} MB"
+        print(f"\rdownloading  {words}", end="", file=out or sys.stdout, flush=True)
+
+    return tick
+
+
 def check(manifest_at: str, key: str) -> int:
     if manifest_at.startswith(("http://", "https://")):
         print(f"manifest   {manifest_at}")
@@ -95,7 +111,8 @@ def check(manifest_at: str, key: str) -> int:
     hold = Path(tempfile.mkdtemp(prefix="salaah-check-"))
     try:
         zip_path = Path(fetch(release.url, into=hold / "release.zip",
-                              missing="the zip is not at that address"))
+                              missing="the zip is not at that address", tick=progress(release.bytes)))
+        print()
         got = zip_path.stat().st_size
         print(f"downloaded {got:,} bytes")
         if got > FIELD_CAP:

@@ -527,9 +527,15 @@ class Screen(QtWidgets.QWidget):
             self.lamp = max(REACH, min(WIDE - REACH, (self.lantern_box(self.picked).center().x() - ox) / s))
 
     def _run(self) -> None:
-        if self.isVisible():
+        """Wake the picture. Never by starting the timer over: a sliding finger is told of more often than the timer
+        rings, so it never rang, and the lamp stood still until the finger did."""
+        if not self.isVisible():
+            return
+        if not self._timer.isActive():
             self._elapsed.restart()
-            self._timer.start()
+            self._timer.start(BUSY)
+        elif self._timer.interval() != BUSY:
+            self._timer.setInterval(BUSY)
 
     def _tick(self) -> None:
         dt = min(.12, self._elapsed.restart() / 1000)

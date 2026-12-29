@@ -154,6 +154,11 @@ whose letter keeps changing: caught on the right one three times, it opens the d
 sounds are off. The game of 3.23, with its waves and flames, is gone, and so is `assets/children/lightletters`.
 Tests: `tests/test_light_letters.py`.
 
+## The release check counts (3.54)
+
+`tools/check_release.py` shows how far the download has got, on one line, so a long one no longer looks stuck.
+Tests: `tests/test_check_progress.py`.
+
 ## Five small changes, and a download that carries on (3.53)
 
 * The "Well done" popup and its recording after Light the Letters and Star Rally are off, not removed: `WELL_DONE = True`
@@ -1155,6 +1160,15 @@ The letters are a fifth bigger and the time alone is the buttons' red, on the ho
 
 With the mat's own faces the page could ask for more height than the 7" has (Urdu most, by 124 points at the end of a match). The little
 sky now takes what the words and buttons leave (`_draw_the_sky` in `star_rally.py`, `tests/test_rally_fits.py`).
+
+## 3.54: a side to choose in Star Rally, and two fixes
+
+- **Your side**, Left or Right, is on Star Rally's small screen: before a game with 1 player, while waiting for a friend, and between two
+  games with one. It is kept in `settings.star_rally["right"]`. To the rules and to the other mat whoever is here is still `LEFT`; only
+  the drawing and the fingers are turned (`turned`, `over` and `seen` in `star_rally.py`). So each of two mats chooses for itself,
+  nothing new goes over the line, and an older mat knows no different. Two children at one mat have a side each and nothing to choose.
+- On the prayer page no letter is cut off at the edge of its word's box (`NO_CLIP` and `ParallelText.BREATH` in `render.py`).
+- In Light the Letters the lamp stays under a sliding finger: `_run` no longer starts the timer over at every move.
 
 ## Known limits (prototype)
 

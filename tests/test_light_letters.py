@@ -157,4 +157,22 @@ class TheVoice(unittest.TestCase):
             self.assertTrue(fx.say(f)); self.assertTrue(fx.say(f)); made[0].terminate.assert_called_once(); made[1].terminate.assert_not_called(); fx.hush(); made[1].terminate.assert_called_once()
             for k, v in (('call_box', 1), ('asleep', True)): setattr(win, k, v); self.assertFalse(fx.say(f)); setattr(win, k, None)
             s.game_sounds = False; self.assertFalse(fx.say(f)); self.assertEqual(2, len(made))
+
+
+class TheLampFollowsTheFinger(unittest.TestCase):
+    """3.53: the lamp stood still while a finger slid, because each move started the timer over."""
+
+    def test_the_picture_keeps_moving_while_a_finger_slides(self):
+        import time
+        app = APP
+        w = MainWindow(load(ASSETS), available_packs(ASSETS), Settings(**{'theme': 'colour', 'place': 'Bury'}), scale=1200/1080,
+                       save_settings=False, aspect=None, side=True)
+        self.addCleanup(w.close)
+        w.resize(1920, 1200); w.show(); w.open_a_game('lightletters'); app.processEvents()
+        g = w.games['lightletters']; ticks = []; real = g.advance; g.advance = lambda dt: (ticks.append(dt), real(dt))
+        at = g.lamp_box().center(); g.finger(at, 'down'); began = time.monotonic(); ticks.clear()
+        while time.monotonic()-began < .6:                  # a move every few thousandths of a second
+            g.finger(QtCore.QPointF(at.x()+300*(time.monotonic()-began), at.y()), 'moved'); app.processEvents(); time.sleep(.004)
+        self.assertGreater(len(ticks), 6)
+
 if __name__ == '__main__': unittest.main()

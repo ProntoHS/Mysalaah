@@ -13202,7 +13202,7 @@ class TheStarRallyOf324Test(unittest.TestCase):
         packs = Path(__file__).resolve().parent.parent / "assets" / "content" / "packs"
         keys = {k for k in json.loads((packs / "en" / "pack.json").read_text(encoding="utf-8"))["ui"]
                 if k.startswith("starrally.")}
-        self.assertEqual(46, len(keys))          # 14 of 3.24, and 32 more with "Together" (3.40)
+        self.assertEqual(47, len(keys))          # 14 of 3.24, 32 more with "Together" (3.40), and "Your side" (3.54)
         for lang in ("fr", "es", "pt", "ru", "ur", "hi", "bn", "zh"):
             ui = json.loads((packs / lang / "pack.json").read_text(encoding="utf-8"))["ui"]
             self.assertEqual(keys, {k for k in ui if k.startswith("starrally.")}, lang)
