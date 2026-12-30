@@ -1189,6 +1189,29 @@ screen are not changed by it. Touching the button in Build upon Five while a thi
 On the Arabic-only prayer pages, A'udhu and Bismillah and Ayat al-Kursi are given more room than the rest (`ROOMIER` in `ui.py`), so their
 letters are a little smaller: marks no longer run off the foot of the screen, and lines no longer meet.
 
+## 3.57: the battery
+
+For a Waveshare UPS HAT (E). A mat without one shows nothing and is as it was.
+
+- **The level** is in the top strip beside the red key: red at 20% and under, green with a bolt on the
+  charger. A finger on it says how long is left.
+- **20%** a box, once, when nothing is open and nobody is in the middle of anything. **10%** another, which closes a game.
+  **5%** a minute's notice and then the mat turns itself off. A prayer and the call are let finish unless
+  the battery cannot last them (2%). Plugging in the charger stops it, up to the last second. All of it is silent.
+- **The power button on GPIO 3** is shared with the board on a Pi 3 or 4. On a Pi 5 it is not watched; use
+  GPIO 17.
+- **No update starts** under 30% on the battery, and one being installed is not cut short.
+- **After a low-battery shutdown** the board takes the power away thirty seconds later and gives it back when
+  the charger is plugged in, which starts the mat. Turning it off by hand does not do that, so the button
+  still starts it.
+
+`python3 -m salaah.battery` prints what the board says. The levels are at the top of `salaah/battery.py`.
+
+**GPIO 3 is both the button and the battery's bus.** On a mat with the board the button there is watched by
+looking at the pin, never by claiming it, or the battery could not be read. Never give GPIO 2 or 3 to gpiozero.
+The percentage takes a few full charges to learn new cells; until then the voltage of the weakest cell is
+the backstop.
+
 ## Known limits (prototype)
 
 - **Fajr and Isha in high summer.** At Bury's latitude the sun only reaches about 13 degrees

@@ -7,9 +7,9 @@ import sys
 import time
 from pathlib import Path
 
-from . import layout
+from . import battery, layout
 from .buttons import BluetoothButtons
-from .power import (HEADER, PIN, PINS, ShutdownIntent, SleepSwitch,
+from .power import (HEADER, PIN, PINS, WAKE_PIN, ShutdownIntent, SleepSwitch,
                     load_carrier_profile)
 from .content import available_packs, load
 from .qibla import NoCompass, find_compass
@@ -175,10 +175,18 @@ def main(argv: list[str] | None = None) -> int:
             print("shutdown intent: BCM22 is low and ready", file=sys.stderr)
         else:
             print(f"shutdown intent: {win.intent.why}", file=sys.stderr)
+    # THE BATTERY BEFORE THE BUTTON (3.57). They share GPIO 3, and a button watched the usual way
+    # takes the pin off the bus the battery is read over. See battery.py.
     power = None
+    board = battery.find(may_touch_the_pins=profile.watch_pin_3)
+    if board is None:
+        print("battery: none found", file=sys.stderr)
+    else:
+        print("battery: Waveshare UPS HAT (E) found", file=sys.stderr)
     if not args.no_sleep:
         power = SleepSwitch(win.bridge.power.emit, win.bridge.hold.emit,
-                            pins=PINS if profile.watch_pin_3 else (PIN,))
+                            pins=PINS if profile.watch_pin_3 else (PIN,),
+                            button=battery.buttons_beside(WAKE_PIN) if board is not None else None)
         if power.start():
             print(f"sleep switch: watching {power.where}", file=sys.stderr)
             if power.why:                 # one pin took, the other did not; say which and why
@@ -213,6 +221,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"fan: running on GPIO {win.fan.pin} ({where}){how}", file=sys.stderr)
     else:
         print(f"fan: {win.fan.why}", file=sys.stderr)
+
+    if board is not None:
+        win.battery.start(board)
 
     win.apply_cursor()
     if args.windowed:

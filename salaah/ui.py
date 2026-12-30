@@ -55,6 +55,7 @@ from .reading import (COLUMN_TEXT, NUMBER_LINE, READING_TEXT_SIZE_PX, Reader,
                       SurahList)
 from .qibla import MOVED, Facing, NoCompass, bearing_to_kaaba, turn_needed
 from .power import Fan, Halt, Layout, Outputs, StatusLed
+from .battery_shown import Keeper
 from .settings import Settings
 from . import parchment
 from . import pin as pins
@@ -2172,6 +2173,8 @@ class MainWindow(QtWidgets.QWidget):
         self.bridge.power.connect(self.toggle_sleep)
         self.bridge.hold.connect(self.ask_to_shut_down)
         self.asleep = False
+        #: Does nothing at all until main() finds a battery and starts it.
+        self.battery = Keeper(self)
         self.outputs = Outputs()
         self.layout = Layout()
         self.halt = Halt()
@@ -2723,8 +2726,9 @@ class MainWindow(QtWidgets.QWidget):
             box.finished.connect(sheet.hide)
             box.finished.connect(sheet.deleteLater)
 
-    def shut_the_mat_down(self) -> None:
-        """Halt, having first put back anything that would make the next boot look broken."""
+    def shut_the_mat_down(self) -> bool:
+        """Halt, having first put back anything that would make the next boot look broken.
+        True if the Pi has agreed to."""
         # THE BRIGHTNESS GOES BACK BEFORE THE POWER GOES OFF. Sleep drives the monitor to zero
         # over DDC/CI, and a monitor keeps what it was last told through a power cycle -- so a
         # mat halted while dimmed comes back to a black desktop, and stays black until the app
@@ -2747,6 +2751,8 @@ class MainWindow(QtWidgets.QWidget):
             print(f"shutdown: {self.halt.why}", file=sys.stderr)
             self.say("", title="shutdown.title")
             self.notice.finish(self.halt.why, self.t("update.close"))
+            return False
+        return True
 
     def send_the_shutdown_intent(self) -> None:
         """Tell the carrier's supervisor the mat is about to halt, since 2.79.
@@ -2975,6 +2981,7 @@ class MainWindow(QtWidgets.QWidget):
         # exception, and not on a kill, an OOM or a pulled plug. run.sh carries a trap on
         # TERM, INT and EXIT for those, and lights it again before each start -- so a crash the
         # guard restarts comes back lit even though nothing here ran.
+        self.battery.stop()
         self.show_whether_the_mat_is_awake(False)
         # Never leave the screens dark for the next thing that runs: the app owns their power
         # while it is up, so it has to hand them back before it goes.
@@ -4458,6 +4465,7 @@ class MainWindow(QtWidgets.QWidget):
         # and "the lighter end" is still whichever end this arithmetic says it is: the
         # arithmetic is in layout order and the mirroring flips the whole row together.
         self.balance_the_strip(row, around=(pin, label))
+        self.battery.mark(banner, label)
         # Filled in now rather than at the next tick: see write_the_times. A strip built
         # between ticks -- which is every strip but the mosque's -- would otherwise come up
         # blank, and on a prayer's units that is a new one every time an arch is touched.
@@ -7718,6 +7726,7 @@ class MainWindow(QtWidgets.QWidget):
         never over a prayer, the call, a game, sleep or anything somebody has opened."""
         other = getattr(self, "online_box", None)
         return not (self.asleep or self.updating or self.calling or self.notice is not None
+                    or self.battery.too_low_to_update()
                     or not self.at_rest() or self.something_is_sounding()
                     or (other is not None and not sip_deleted(other) and other.isVisible()))
 
@@ -9148,6 +9157,8 @@ class MainWindow(QtWidgets.QWidget):
         from . import update as updater
         if self.playing:
             return self.done_saying(self.t("update.not_now"))
+        if self.battery.too_low_to_update():
+            return self.done_saying(self.t("battery.low", percent=self.battery.now.percent))
         if self.ask_a_grown_up(self.check_for_update):
             return
         self.update_button.setEnabled(False)

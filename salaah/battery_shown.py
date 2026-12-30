@@ -1,0 +1,288 @@
+"""What the mat shows, says and does about its battery. The reading of it is battery.py.
+
+The level is in the strip at the top of every page, beside the red key. Three boxes, all silent:
+
+    20%   once. It waits until nothing is open: not over a prayer, the call, a recitation or a game.
+    10%   once. It closes a game, and still waits for a prayer or the call.
+     5%   a minute's notice, counted down, and then the mat turns itself off. A prayer or the call is
+          let finish, unless the battery cannot last it (2%). Plugging in the charger stops it at once:
+          in that minute the board is asked every second, and once more before anything that cannot
+          be taken back.
+
+Asleep there is nobody to tell, so at 5% it simply turns off. An update being installed is never cut
+short. Closing the last box does not stop the mat turning off: nothing but the charger can.
+"""
+from __future__ import annotations
+
+import sys
+
+from . import battery, theme
+from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
+
+BRICK = "#B4443A"
+
+
+class Mark(QtWidgets.QWidget):
+    """The battery on one strip: a drawing of it, and how full it is in figures.
+
+    Placed by hand and not in the strip's row, so that the place and the times stay exactly where they
+    are. Where there is no room for the figures it is the drawing alone.
+    """
+
+    def __init__(self, banner, label, keeper):
+        super().__init__(banner)
+        self.setObjectName("batteryMark")
+        self.banner, self.label, self.keeper = banner, label, keeper
+        self.figures = True
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAccessibleName(keeper.win.t("battery.title"))
+        self.hide()
+        for w in (banner, label):
+            w.installEventFilter(self)
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() in (QtCore.QEvent.Type.Resize, QtCore.QEvent.Type.Move, QtCore.QEvent.Type.Show):
+            QtCore.QTimer.singleShot(0, self.place)
+        return False
+
+    def said(self) -> str:
+        return f"{self.keeper.now.percent}%" if self.keeper.now else ""
+
+    def lettering(self) -> QtGui.QFont:
+        font = QtGui.QFont(self.label.font())
+        font.setPixelSize(max(9, self.keeper.win.px(25)))
+        font.setBold(True)
+        return font
+
+    def place(self) -> None:
+        """Between the times and the keys at the end of the strip, whichever end that is."""
+        if self.keeper.now is None or not self.label.width():
+            return self.hide()
+        px, words = self.keeper.win.px, self.label.geometry()
+        row = self.banner.layout()
+        rest = [row.itemAt(i).widget() for i in range(row.count()) if row.itemAt(i).widget() is not None]
+        rest = [w for w in rest[rest.index(self.label) + 1:] if not w.isHidden()] if self.label in rest else []
+        if not rest:
+            return self.hide()
+        mirrored = rest[0].x() < words.x()
+        edge = max(w.geometry().right() for w in rest) + 1 if mirrored else min(w.x() for w in rest)
+        room = (words.left() - edge if mirrored else edge - words.right() - 1) - px(20) - px(16)
+        wide = px(50) + px(8) + QtGui.QFontMetrics(self.lettering()).horizontalAdvance("100%") + px(2)
+        self.figures = room >= wide
+        if not self.figures:
+            wide = px(50)
+        self.setGeometry(edge + px(20) if mirrored else edge - px(20) - wide, 0, wide, rest[0].height())
+        self.show()
+        self.update()
+
+    def paintEvent(self, _event) -> None:
+        r = self.keeper.now
+        if r is None:
+            return
+        px, band = self.keeper.win.px, theme.palette()
+        colour = QtGui.QColor(band.green if not r.draining else BRICK if r.percent <= battery.LOW else band.ink)
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        # The drawing stands next to the key and the figures on the side the times are.
+        mirrored = self.label.x() > self.x()
+        left = 0 if mirrored else self.width() - px(50)
+        body = QtCore.QRectF(left + 1.5, self.height() / 2 - px(12), px(43), px(24))
+        q.setPen(QtGui.QPen(colour, max(1.5, px(3))))
+        q.setBrush(Qt.BrushStyle.NoBrush)
+        q.drawRoundedRect(body, px(5), px(5))
+        q.setPen(Qt.PenStyle.NoPen)
+        q.setBrush(colour)
+        q.drawRoundedRect(QtCore.QRectF(body.right() + px(2), body.center().y() - px(5), px(4), px(10)), px(1), px(1))
+        inside = body.adjusted(px(4), px(4), -px(4), -px(4))
+        full = inside.width() * max(r.percent, 4) / 100
+        if r.draining:
+            q.drawRoundedRect(QtCore.QRectF(inside.x(), inside.y(), full, inside.height()), px(2), px(2))
+        else:
+            pale = QtGui.QColor(colour)
+            pale.setAlphaF(.4)
+            q.setBrush(pale)
+            q.drawRoundedRect(QtCore.QRectF(inside.x(), inside.y(), full, inside.height()), px(2), px(2))
+            c, k = body.center(), body.height() * .62
+            q.setBrush(colour)
+            q.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(c.x() + dx * k, c.y() + dy * k) for dx, dy in
+                                           ((.14, -.72), (-.42, .12), (-.04, .12), (-.14, .72), (.42, -.12), (.04, -.12))]))
+        if self.figures:
+            q.setFont(self.lettering())
+            q.setPen(colour)
+            box = QtCore.QRectF(px(58) if mirrored else 0, 0, self.width() - px(58), self.height())
+            side = Qt.AlignmentFlag.AlignLeft if mirrored else Qt.AlignmentFlag.AlignRight
+            q.drawText(box, int(side | Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignAbsolute), self.said())
+        q.end()
+
+    def mousePressEvent(self, event) -> None:
+        event.accept()
+
+    def mouseReleaseEvent(self, event) -> None:
+        event.accept()
+        if self.rect().contains(event.position().toPoint()):
+            self.keeper.tell()
+
+
+class Keeper(QtCore.QObject):
+    """The one place that knows what the battery is doing. It does nothing until it is told."""
+    heard = Signal(object)          # from the thread that asks the board
+    NOTICE = 60                     # seconds between the last box and the mat turning off
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.win = window
+        self.now = None             # the last battery.Reading, or None on a mat without a battery
+        self.board = self.watch = None
+        self.judge = battery.Judge()
+        self.level = battery.FINE
+        self.told = battery.FINE    # the furthest box this run down the battery has shown
+        self.box = None
+        self.left = 0
+        self.refused = False        # the Pi would not halt; it is not asked again until it is charged
+        self.marks: list[Mark] = []
+        self.tick = QtCore.QTimer(self)
+        self.tick.setInterval(1000)
+        self.tick.timeout.connect(self.count)
+        self.heard.connect(self.hear)
+
+    def start(self, board) -> None:
+        self.board = board
+        self.watch = battery.Watch(board, self.heard.emit)
+        self.watch.start()
+
+    def stop(self) -> None:
+        self.tick.stop()
+        if self.watch is not None:
+            self.watch.stop()
+
+    # ---- the strip ----
+
+    def mark(self, banner, label) -> None:
+        from .ui import sip_deleted
+        self.marks = [m for m in self.marks if not sip_deleted(m)] + [Mark(banner, label, self)]
+        self.marks[-1].place()
+
+    def redraw(self) -> None:
+        from .ui import sip_deleted
+        self.marks = [m for m in self.marks if not sip_deleted(m)]
+        for m in self.marks:
+            m.place()
+
+    # ---- the boxes ----
+
+    def too_low_to_update(self) -> bool:
+        return self.now is not None and self.now.draining and self.now.percent < battery.ENOUGH_TO_UPDATE
+
+    def words(self) -> str:
+        """How it is, for a finger on the battery."""
+        r, t = self.now, self.win.t
+        if not r.draining:
+            return t("battery.charging", percent=r.percent)
+        if not r.minutes:
+            return t("battery.left", percent=r.percent)
+        return t("battery.time", percent=r.percent, hours=r.minutes // 60, minutes=r.minutes % 60)
+
+    def tell(self) -> None:
+        win = self.win
+        if self.now is None or win.asleep or win.updating or win.notice is not None:
+            return
+        win.stir()
+        self.show_box(self.words())
+
+    def show_box(self, message: str) -> None:
+        win = self.win
+        win.say(message, title="battery.title", times=1.5, modal=False)
+        self.box = win.notice
+        self.box.finish(message, win.t("update.close"))
+        win.let_a_press_elsewhere_close(self.box)
+
+    def showing(self) -> bool:
+        from .ui import sip_deleted
+        return (self.box is not None and not sip_deleted(self.box) and self.box is self.win.notice)
+
+    def put_away(self) -> None:
+        self.tick.stop()
+        self.left = 0
+        if self.showing():
+            self.box.reject()
+        self.box = None
+
+    def hear(self, reading) -> None:
+        self.now, before = reading, self.level
+        self.redraw()
+        self.level = self.judge.hear(reading)
+        if not reading.draining:
+            if self.told != battery.FINE or self.tick.isActive():
+                self.put_away()
+            self.told, self.refused = battery.FINE, False
+            return
+        if self.level >= battery.IS_EMPTY:
+            return self.turn_off_soon()
+        if self.level > self.told and self.may_say(self.level):
+            self.told = self.level
+            if self.showing():
+                self.put_away()
+            self.show_box(self.win.t("battery.low" if self.level == battery.IS_LOW else "battery.very_low",
+                                     percent=reading.percent))
+
+    def may_say(self, level: int) -> bool:
+        win = self.win
+        if win.asleep or win.updating or win.playing or win.calling:
+            return False
+        if win.notice is not None and not self.showing():
+            return False                 # one question at a time; the next reading asks again
+        if level >= battery.IS_VERY_LOW:
+            return True
+        # NOTHING OPEN, which is every game and page and not only the 3D walks.
+        return win.at_rest() and not win.something_is_sounding()
+
+    def turn_off_soon(self) -> None:
+        win = self.win
+        if self.refused or self.tick.isActive() or win.updating:
+            return
+        if (win.playing or win.calling) and self.level < battery.AT_THE_FLOOR:
+            return
+        if win.asleep:
+            return self.turn_off()
+        if win.notice is not None:
+            win.notice.reject()
+        self.told, self.left = battery.IS_EMPTY, self.NOTICE
+        self.show_box(win.t("battery.off", seconds=self.left))
+        self.tick.start()
+
+    def count(self) -> None:
+        """Every second of the last minute. The box can be closed; the clock goes on, and the box comes
+        back for the last ten seconds so that nobody is surprised."""
+        self.left -= 1
+        if self.win.updating:
+            return self.put_away()
+        if self.charger_has_come():
+            return
+        if self.left <= 0:
+            self.put_away()
+            return self.turn_off()
+        said = self.win.t("battery.off", seconds=self.left)
+        if self.showing():
+            self.box.text.setText(said)
+        elif self.left <= 10 and self.win.notice is None and not self.win.asleep:
+            self.show_box(said)
+
+    def charger_has_come(self) -> bool:
+        """Asks the board now, rather than waiting for the next reading. True, with everything put
+        away, if the battery is no longer going down. A board that does not answer changes nothing."""
+        reading = self.board.look() if self.board is not None else None
+        if reading is None or reading.draining:
+            return False
+        self.hear(reading)
+        return True
+
+    def turn_off(self) -> None:
+        if self.charger_has_come():
+            return
+        r = self.now
+        print(f"battery: {r.percent}%, cells {'/'.join(map(str, r.cells))} mV; turning the mat off", file=sys.stderr)
+        self.refused = True              # asked once; charging is what clears it
+        # Asked again after the Pi has agreed, which can take some seconds. With the charger in, the
+        # board is left alone: the Pi still halts, and the button starts it.
+        if self.win.shut_the_mat_down() and self.board is not None and not self.charger_has_come():
+            self.board.cut_the_power_soon()
