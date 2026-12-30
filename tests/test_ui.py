@@ -2205,8 +2205,9 @@ class ThePillarsAndRamadanFilmsOf332Test(unittest.TestCase):
         from PIL import Image
         for topic, names in self.FILMS.items():
             folder = ASSETS / "content" / "topics" / topic / "films"
+            # films/girl holds the same pages drawn for her: tests/test_who_is_shown.py has those
             self.assertEqual(sorted(f"{n}.webp" for n in names),
-                             sorted(f.name for f in folder.iterdir()))
+                             sorted(f.name for f in folder.iterdir() if f.name != "girl"))
             for name in names:
                 with self.subTest(f"{topic}/{name}"):
                     with Image.open(folder / f"{name}.webp") as im:
@@ -33620,7 +33621,7 @@ class TheArticlesAndWuduFilmsOf333Test(unittest.TestCase):
         for topic, count in (("iman", 7), ("wudu", 9)):
             folder = ASSETS / "content" / "topics" / topic / "films"
             names = ["01-rtl.webp"] + [f"{n:02d}.webp" for n in range(1, count + 1)]
-            self.assertEqual(sorted(names), sorted(p.name for p in folder.iterdir()), topic)
+            self.assertEqual(sorted(names), sorted(p.name for p in folder.iterdir() if p.name != "girl"), topic)   # hers: test_who_is_shown
             for name in names:
                 with self.subTest(f"{topic}/{name}"):
                     with Image.open(folder / name) as im:

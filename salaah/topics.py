@@ -532,7 +532,15 @@ def can_play_webp() -> bool:
     return _WEBP
 
 
-def story_film(assets: Path, topic: str, index: int) -> Path | None:
+def film_folders(assets: Path, topic: str, figure: str) -> list[Path]:
+    """Where a topic's films are looked for, first one first. films/girl holds the pages drawn again
+    for "Who is shown" in Settings, under the same names. It need not hold them all: hands and feet
+    are anybody's, so a page that is not there is the one everybody has."""
+    films = assets / "content" / "topics" / topic / "films"
+    return [films / figure, films] if figure and figure != "boy" else [films]
+
+
+def story_film(assets: Path, topic: str, index: int, figure: str = "boy") -> Path | None:
     """The little film for page [index] (from 0) of a topic, or None.
 
     assets/content/topics/<topic>/films/NN.webp or NN.gif, numbered from 01, one set for every
@@ -541,16 +549,17 @@ def story_film(assets: Path, topic: str, index: int) -> Path | None:
     cannot read WebP. A page without one keeps its words across the whole screen, so a topic can
     be given its films a few at a time.
     """
-    folder = assets / "content" / "topics" / topic / "films"
-    webp = folder / f"{index + 1:02d}.webp"
-    gif = folder / f"{index + 1:02d}.gif"
     # The plugin check only chooses between the two files. A page with no GIF is tried as WebP
     # whatever the check says (it was wrong on 3.03), and StoryFilm.show_path, which refuses a
     # film whose first frame will not draw, has the last word.
-    if webp.is_file() and (can_play_webp() or not gif.is_file()):
-        return webp
-    path = folder / f"{index + 1:02d}.gif"
-    return path if path.is_file() else None
+    for folder in film_folders(assets, topic, figure):
+        webp = folder / f"{index + 1:02d}.webp"
+        gif = folder / f"{index + 1:02d}.gif"
+        if webp.is_file() and (can_play_webp() or not gif.is_file()):
+            return webp
+        if gif.is_file():
+            return gif
+    return None
 
 
 class StoryFilm(QtWidgets.QWidget):
@@ -766,18 +775,19 @@ class TapFilm(StoryFilm):
 MENU_RTL = ("ar", "ur")
 
 
-def menu_film(assets: Path, topic: str, lang: str) -> Path | None:
+def menu_film(assets: Path, topic: str, lang: str, figure: str = "boy") -> Path | None:
     """The animated picture that is page 1 of a topic with a "menu": films/01.webp or 01.gif,
     and 01-rtl (the same picture mirrored, Shahada on the right) for Arabic and Urdu.
 
     WebP first since 3.32, when the five pillars came as WebP; the kalima and the articles of
     faith are still GIFs.
     """
-    folder = assets / "content" / "topics" / topic / "films"
+    # The right way round comes before the right child: the taps are laid out for the language.
     for stem in ((["01-rtl"] if lang in MENU_RTL else []) + ["01"]):
-        for suffix in (".webp", ".gif"):
-            if (folder / (stem + suffix)).is_file():
-                return folder / (stem + suffix)
+        for folder in film_folders(assets, topic, figure):
+            for suffix in (".webp", ".gif"):
+                if (folder / (stem + suffix)).is_file():
+                    return folder / (stem + suffix)
     return None
 
 
@@ -1508,12 +1518,13 @@ class TopicScreen(QtWidgets.QWidget):
             index = self.data["items"].index(item)
         except (KeyError, ValueError):
             index = -1
-        path = story_film(self.win.assets, self.topic, index) if index >= 0 else None
+        path = story_film(self.win.assets, self.topic, index,
+                          self.win.settings.figure) if index >= 0 else None
         self.film_panel.set_menu(None)
         if index == 0 and self.data.get("menu"):
             # The first page is a picture to touch (2.96): the film, its labels and its taps
             lang = self.lang()
-            path = menu_film(self.win.assets, self.topic, lang)
+            path = menu_film(self.win.assets, self.topic, lang, self.win.settings.figure)
             taps, labels, canvas = menu_taps(self.win.assets, self.topic, lang)
             self.film_panel.set_menu(taps, labels, canvas)
         # show_page has hidden the film already, so a page with none, or one that will not play,

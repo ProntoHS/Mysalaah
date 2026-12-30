@@ -11911,7 +11911,8 @@ class TheFilmsOf288Test(unittest.TestCase):
 
     def test_every_page_has_its_film_and_nothing_else_is_in_the_folder(self):
         for topic, pages in self.TOPICS.items():
-            files = sorted(p.name for p in (self.FILMS / topic / "films").iterdir())
+            # films/girl holds pages drawn again for "Who is shown": tests/test_who_is_shown.py
+            files = sorted(p.name for p in (self.FILMS / topic / "films").iterdir() if p.name != "girl")
             data = json.loads((self.FILMS / f"{topic}.json").read_text(encoding="utf-8"))
             want = [f"{i:02d}.{self.ext(topic)}" for i in range(1, pages + 1)]
             if data.get("menu"):            # 2.96: the first page's picture, mirrored for ar and ur

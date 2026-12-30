@@ -17,7 +17,6 @@ NP = Qt.PenStyle.NoPen; AL = Qt.AlignmentFlag; MID = AL.AlignCenter; TOP = AL.Al
 
 class SidePanel(QtWidgets.QWidget):
     modeTapped = Signal(str, int)  # 'build', 'find' or 'memory', and how many rakaat; or 'on' (carry on)
-    whoTapped = Signal(str)        # 'boy' or 'girl'
     menuTapped = Signal()          # New game
     hintTapped = Signal()
     nextTapped = Signal()          # on to the next bridge
@@ -135,16 +134,14 @@ class SidePanel(QtWidgets.QWidget):
         y = 392; y += self._text(q, QRectF(36, y, W-72, 130), w[kind].format(step=w['steps'][a]['name'], other=w['steps'][b]['name']), 31, c['ink'], TOP)+14; row = min(78, (890-y)/g.n); self._map(q, c, y, len(g.good), on=self.view.mend and self.view.mend[1], row=row); self._button(q, QRectF(36, 916, W-72, 84), w['next'], 34, self._next)
     def _next(self): self.nextTapped.emit()
     def _menu(self, q, c):
-        w = self.words; v = self.view; g = v.game; plain = self._plain(); self._bar(q, c, w['title']); y = 116; y += self._text(q, QRectF(36, y, W-72, 100), w['start_text'], 24, c['ink'], TOP, bold=False)+10
+        w = self.words; v = self.view; g = v.game; plain = self._plain(); self._bar(q, c, w['title']); y = 116; y += self._text(q, QRectF(36, y, W-72, 100), w['start_text'], 24, c['ink'], TOP, bold=False)+22
         def pick(box, on): q.setPen(QPen(QColor(c['line'] if plain or not on else c['gold']), 5 if on else 2)); q.setBrush(QColor(c['box'] if on else c['paper'])); q.drawRoundedRect(box, 16, 16)
-        y += self._text(q, QRectF(36, y, W-72, 36), w['rakaat'], 25, c['accent'], TOP)+4
+        y += self._text(q, QRectF(36, y, W-72, 40), w['rakaat'], 28, c['accent'], TOP)+10
         for i, n in enumerate(COUNTS): box = QRectF(self._x(36+i*180, 168), y, 168, 74); pick(box, n == self.n); self._text(q, box, str(n), 44, c['ink'], MID); self.buttons.append((box, lambda n=n: self._choose(n)))
-        y += 84; y += self._text(q, QRectF(36, y, W-72, 36), w['who'], 25, c['accent'], TOP)+4
-        for i, k in enumerate(('boy', 'girl')): box = QRectF(self._x(36+i*270, 258), y, 258, 96); pick(box, k == v.who); self._pic(q, QRectF(self._x(36+i*270+12, 96), y+5, 96, 86), 'qiyam', k); self._text(q, QRectF(self._x(36+i*270+110, 136), y, 136, 96), w[k], 30, c['ink'], AL.AlignLeft | AL.AlignVCenter); self.buttons.append((box, lambda k=k: self.whoTapped.emit(k)))
-        y += 110; rows = ([('on', w['go_on'], w['modes'][g.mode]['name']+'  ·  '+w['count'].format(n=g.n)+'  ·  '+w['progress'].format(n=g.at, total=g.total))] if self.can_go_on else [])+[(m, w['modes'][m]['name'], w['modes'][m]['text']) for m in MODES]; h = min(124, (H-20-y)/len(rows)-10)
+        y += 94; rows = ([('on', w['go_on'], w['modes'][g.mode]['name']+'  ·  '+w['count'].format(n=g.n)+'  ·  '+w['progress'].format(n=g.at, total=g.total))] if self.can_go_on else [])+[(m, w['modes'][m]['name'], w['modes'][m]['text']) for m in MODES]; h = min(170, (H-20-y)/len(rows)-10)
         for m, t, d in rows:
             box = QRectF(36, y, W-72, h); q.setPen(QPen(QColor(c['line']), 3) if plain else NP); q.setBrush(QColor(c['button'] if plain else {'on': '#a4563e', 'build': '#266864', 'find': '#4a6fa0', 'memory': '#4a4380'}[m])); q.drawRoundedRect(box, 22, 22)
-            self._text(q, QRectF(52, y+h*.07, W-104, h*.46), t, 34, c['buttonink'], MID); self._text(q, QRectF(54, y+h*.52, W-108, h*.42), d, 22, c['buttonink'], MID, bold=False, least=12); self.buttons.append((box, lambda m=m: self.modeTapped.emit(m, self.n))); y += h+10
+            self._text(q, QRectF(52, y+h*.07, W-104, h*.46), t, 36, c['buttonink'], MID); self._text(q, QRectF(54, y+h*.52, W-108, h*.42), d, 24, c['buttonink'], MID, bold=False, least=12); self.buttons.append((box, lambda m=m: self.modeTapped.emit(m, self.n))); y += h+10
     def _choose(self, n): self.n = n; self.update()
     def _end(self, q, c):
         w = self.words; g = self.view.game; self._bar(q, c, w['title']); row = 78 if g.n < 4 else 72; y = self._map(q, c, 122, len(g.good), row=row)+14; y += self._text(q, QRectF(36, y, W-72, 100), w['end'][g.mode], 42, c['ink'], TOP, least=26)+8; y += self._text(q, QRectF(40, y, W-80, 76), w['end_text'].format(n=g.n), 27, c['ink'], TOP, bold=False)+20; n = g.total if g.total <= 8 else 5; full = g.stars if g.total <= 8 else 5*g.stars//g.total; gap = min(66, 500/n)

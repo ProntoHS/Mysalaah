@@ -221,6 +221,14 @@ A set does not have to be complete. Any picture it is missing falls back to the 
 same name, so a half-finished set still works and can be filled in a few at a time.
 `assets/postures/girl/README.md` lists the file names and what each posture is.
 
+**Nothing else asks.** The Bridge of Salaah shows the same child on its stones, and no longer has a
+"Whose pictures?" of its own. The Knowledge pages follow the setting too: a page drawn again for the
+girl goes in `assets/content/topics/<topic>/films/girl/` under the same name (`03.webp`), and any page
+that is not there is the one everybody has. Hands, arms and feet are anybody's and need no second
+picture. Wu'du has hers for the mouth, nose, face, head and ears, and the five pillars for the Shahadah;
+the sujood there is the boy's for both until a scholar has said how hers should be drawn.
+The picture menu is `01.webp`, with `01-rtl.webp` for Arabic and Urdu; send both.
+
 The girl's set is complete. Her qunut picture is her standing folded one, because that is the
 same pose — the boy's `qunut.png` is likewise a second drawing of the folded stance.
 

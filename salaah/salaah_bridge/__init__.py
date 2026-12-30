@@ -29,10 +29,10 @@ class SalaahBridge(QtCore.QObject):
     finished = Signal()                  # a whole game is done
 
     def __init__(self, lang='en', theme='colour', font=None, progress=None, who='boy', parent=None):
-        """who: whose pictures to start with, 'boy' or 'girl'. The user can change it on the menu, and progress remembers it."""
+        """who: whose pictures, 'boy' or 'girl'. The app's Settings choose, with view.set_who; the menu does not ask."""
         super().__init__(parent); w = load_words(lang); v = self.view = BridgeView(w, font); v.set_who(who); s = self.side = SidePanel(w, v, theme, lang in RTL, lang, font); self.box = None; n = self.sound = Sound(v, self)
         v.closed.connect(self.close); v.changed.connect(self._changed); v.chimed.connect(n.play); v.found.connect(s.show_found); v.ended.connect(s.show_end); v.ended.connect(self.finished)
-        s.modeTapped.connect(self.play); s.menuTapped.connect(self.menu); s.nextTapped.connect(v.carry_on); s.hintTapped.connect(v.hint); s.whoTapped.connect(v.set_who); s.soundTapped.connect(self._sound)
+        s.modeTapped.connect(self.play); s.menuTapped.connect(self.menu); s.nextTapped.connect(v.carry_on); s.hintTapped.connect(v.hint); s.soundTapped.connect(self._sound)
         if progress: v.restore(progress.get('game')); n.on = progress.get('sound_on', True); s.set_sound(n.on); s.n = v.game.n
     def progress(self): return dict(game=self.view.progress(), sound_on=self.sound.on)
     def _changed(self):

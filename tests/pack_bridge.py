@@ -88,12 +88,12 @@ class Playing(unittest.TestCase):
         v = view('find', 4, 2)
         for i in range(len(v.seq)): v.walk = float(i); run(v, 4); v.matrix(); w, h = V.SIZES[v.who][v.seq[i][0]]; x, y, _ = v.screen((0, h*V.TALL/2, -i*V.STONE)); self.assertLess(max(abs(x), abs(y)), .9, i); self.assertEqual(v.under(x, y), i)
     def test_the_two_screens_together(self):
-        g = SalaahBridge(); saved = []; g.progressChanged.connect(saved.append); g.side.whoTapped.emit('girl'); g.play('build', 4); g.view.lay('takbir'); h = SalaahBridge(progress=json.loads(json.dumps(saved[-1]))); self.assertTrue(h._can_go_on()); self.assertEqual(h.view.who, 'girl'); h.play('on'); self.assertEqual((h.view.game.at, h.view.game.n, h.view.count), (1, 4, 1)); self.assertFalse(SalaahBridge(progress={'game': {'mode': 'broken'}})._can_go_on())
+        g = SalaahBridge(); saved = []; g.progressChanged.connect(saved.append); g.view.set_who('girl'); g.play('build', 4); g.view.lay('takbir'); h = SalaahBridge(progress=json.loads(json.dumps(saved[-1]))); self.assertTrue(h._can_go_on()); self.assertEqual(h.view.who, 'girl'); h.play('on'); self.assertEqual((h.view.game.at, h.view.game.n, h.view.count), (1, 4, 1)); self.assertFalse(SalaahBridge(progress={'game': {'mode': 'broken'}})._can_go_on())
         g.play('find', 2); g.view.point(g.view.game.fault[2][0]); self.assertEqual(g.side.page, 'found'); g.side._next(); self.assertEqual((g.side.page, g.view.waiting), ('game', False))
     def test_every_page_of_the_small_screen(self):
         for lang in ('en', 'ar'):
             for theme in P.THEMES:
-                g = SalaahBridge(lang, theme); s = g.side; s.resize(600, 1024); s.show_menu(False); s.grab(); self.assertEqual(len(s.buttons), 8)
+                g = SalaahBridge(lang, theme); s = g.side; s.resize(600, 1024); s.show_menu(False); s.grab(); self.assertEqual(len(s.buttons), 6)
                 for n in G.COUNTS:
                     g.play('build', n); v = g.view
                     while not v.game.done: self.assertEqual(len(s.hints()), 2); s.grab(); self.assertEqual(len(s.buttons), 2); v.hint(); s.grab(); v.lay(v.game.target)
