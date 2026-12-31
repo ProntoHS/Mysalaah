@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/'tests')]
+from salaah import theme
 from salaah import battery
 from salaah.battery import AT_THE_FLOOR, FINE, IS_EMPTY, IS_LOW, IS_VERY_LOW, Judge, Reading, SharedButton, understand
 from salaah.content import available_packs, load
@@ -134,6 +135,10 @@ class WhichPiCanShareThePin(unittest.TestCase):
 
 
 class OnTheMat(unittest.TestCase):
+    def setUp(self):
+        # A mat left on "auto" goes dark after sunset, and the look is shared by every test that follows.
+        self.addCleanup(theme.set_mode, theme.mode())
+
     def mat(self, **s):
         w = MainWindow(C, K, Settings(**{'theme': 'colour', 'place': 'Bury', **s}), scale=1200/1080, save_settings=False, aspect=None, side=True)
         w.resize(1920, 1200); w.side.resize(600, 1024); w.show(); w.side.show(); self.addCleanup(lambda: shut(w)); self.addCleanup(w.battery.stop)
@@ -156,6 +161,19 @@ class OnTheMat(unittest.TestCase):
                 with self.subTest(lang=lang, place=place):
                     w = self.mat(lang=lang, place=place); w.battery.hear(going(100)); self.wait(); m = [m for m in w.battery.marks if m.isVisible()]; self.assertEqual(1, len(m)); m = m[0]
                     self.assertFalse(m.geometry().intersects(m.label.geometry())); self.assertFalse(any(m.geometry().intersects(k.geometry()) for k in w.banner_powers if k.parentWidget() is m.banner)); m.grab()
+
+    def test_the_bolt_is_there_on_the_mains_and_only_then_and_nothing_moves(self):
+        w = self.mat(); weak = Reading(30, True, -420, 300, (3700,) * 4); where = []
+        for r, bolt in ((going(45), False), (charging(45), True), (charging(100), True), (weak, True), (going(45), False)):
+            w.battery.hear(r); self.wait(); m = next(m for m in w.battery.marks if m.isVisible()); where.append(m.geometry().getRect()); self.assertEqual(bolt, m.bolted)
+            self.assertTrue(m.beside); i = m.grab().toImage(); k = i.width() / m.width(); x, y = round(m.width() * k * .15), i.height() // 2; far = i.pixelColor(1, 2)
+            self.assertEqual(bolt, abs(i.pixelColor(x, y).lightness() - far.lightness()) > 40)
+        self.assertEqual(1, len(set(where)))
+
+    def test_where_a_long_town_leaves_no_room_the_bolt_goes_inside(self):
+        w = self.mat(); w.battery.hear(charging(100)); self.wait(); m = next(m for m in w.battery.marks if m.isVisible())
+        g = m.label.geometry(); m.label.setGeometry(g.x(), g.y(), m.x() + m.width() - w.px(m.WIDE) - 4 - g.x(), g.height()); m.place()
+        self.assertFalse(m.beside); self.assertEqual(w.px(m.WIDE), m.width()); self.assertFalse(m.geometry().intersects(m.label.geometry())); m.grab()
 
     def test_twenty_and_ten_once_each_and_again_after_charging(self):
         w = self.mat(); self.low(w, 20); self.assertIn('20%', self.says(w)); w.notice.reject(); self.wait(); self.low(w, 19); self.assertIsNone(w.notice)
@@ -250,6 +268,74 @@ class OnTheMat(unittest.TestCase):
         for lang, ui in packs.items():
             for k in ('title', 'left', 'time', 'charging', 'low', 'very_low', 'off'):
                 self.assertEqual(set(re.findall(r'\{\w+\}', packs['en'][f'battery.{k}'])), set(re.findall(r'\{\w+\}', ui[f'battery.{k}'])), (lang, k))
+
+
+class ThePageInSettings(OnTheMat):
+    """Settings, Battery (3.58). It inherits mat() and nothing else: see load_tests below."""
+    R = Reading(45, False, -2090, 95, (3729, 3741, 3733, 3738), 14941, 2250, 0, 0)
+
+    def said(self, r, since=None, now=0.): from salaah import battery_page as p; return dict(p.lines(r, since, 'Good', now))
+
+    def test_the_new_registers(self):
+        r = understand(b'\xe2', struct.pack('<HhHHHH', 15888, 1450, 78, 3900, 65535, 48), struct.pack('<4H', 3990, 3982, 3921, 3995), struct.pack('<3H', 15040, 1950, 29300))
+        self.assertEqual((15888, 3900, 48, 2, (15040, 1950, 29300)), (r.volts, r.held, r.to_full, r.stage, r.charger))
+
+    def test_what_it_works_out(self):
+        from salaah import battery_page as p
+        t = self.said(self.R, (0., 71), 4800.); self.assertEqual(('31.2 W', 'About 5000 mAh', 'Not plugged in', '1 h 20 min, from 71% to 45%'), (t['The mat is using'], t['A full charge holds'], t['Charger'], t['Off the charger for']))
+        self.assertEqual('Not known at this level', self.said(going(12))['A full charge holds'])
+        full = lambda *c, pc=80: p.matched(Reading(pc, False, -1, 0, c))[1]
+        self.assertEqual(['green', 'amber', 'brick', 'soft'], [full(3900, 3950, 3920, 3910), full(3900, 3960, 3920, 3910), full(3800, 3960, 3920, 3910), full(3300, 3500, 3400, 3400, pc=9)])
+        self.assertIn('Cell 3', p.matched(Reading(80, False, -1, 0, (3900, 3900, 3700, 3900)))[0])
+        for word, want in (('throttled=0x0', 'Good'), ('throttled=0x50005', 'Too low now'), ('throttled=0x50000', 'Has dipped since it started'), ('', 'Not known')):
+            self.assertEqual(want, p.supply(lambda *a, **k: SimpleNamespace(stdout=word)))
+
+    def test_the_row_is_there_only_with_a_battery_and_only_while_it_is_wanted(self):
+        w = self.mat(); w.open_settings(); self.wait(); self.assertFalse(w.battery_button.isVisible()); w.open_battery(); self.assertIsNone(getattr(w, 'battery_page', None))
+        w.battery.hear(self.R); self.wait(); self.assertTrue(w.battery_button.isVisible()); self.assertEqual('45%', w.battery_value.text())
+        with mock.patch('salaah.battery_page.SHOWN', False): w.battery.hear(self.R); self.wait(); self.assertFalse(w.battery_button.isVisible())
+
+    def test_the_row_is_clear_of_update_in_every_language(self):
+        for lang in ('en', 'ar', 'bn', 'es', 'fr', 'hi', 'pt', 'ru', 'ur', 'zh'):
+            with self.subTest(lang=lang):
+                w = self.mat(lang=lang); w.battery.hear(self.R); w.open_settings(); self.wait(); b = w.battery_button; foot = b.mapTo(w, b.rect().bottomLeft()).y()
+                self.assertLess(foot, w.update_button.mapTo(w, w.update_button.rect().topLeft()).y())
+
+    def test_the_page_opens_draws_and_goes_back(self):
+        w = self.mat()
+        with mock.patch('salaah.battery_page.supply', return_value='Good'):
+            for r in (self.R, charging(100), going(3, cell=3300)):
+                w.battery.hear(r); w.open_battery(); self.wait(); w.battery_page.grab(); self.assertGreaterEqual(w.battery_page.drawn.lowest_text, 24)
+                w.battery.put_away()
+            w.battery_page.leave.click(); self.wait()
+        self.assertTrue(w.battery_button.isVisible())
+
+    def test_a_charger_that_is_not_read_does_not_cost_the_reading(self):
+        board = battery.Board('/nowhere'); good = {0x02: b'\0', 0x20: struct.pack('<HhHHHH', 14941, -2090, 45, 2250, 95, 65535), 0x30: struct.pack('<4H', 3729, 3741, 3733, 3738)}
+        def read(register, _n):
+            if register not in good: raise OSError
+            return good[register]
+        board.read = read; self.assertEqual((45, (0, 0, 0)), (board.look().percent, board.look().charger))
+        del good[0x30]; self.assertIsNone(board.look())
+
+    def test_reading_more_often_does_not_turn_the_mat_off_sooner(self):
+        w = self.mat(); k = w.battery; flat = going(4, cell=3300); k.watch = SimpleNamespace(stop=lambda: None); seen = []
+        with mock.patch('salaah.battery_shown.time.monotonic', side_effect=lambda: clock[0]):
+            for at in range(100, 119, 3): clock = [float(at)]; k.hear(flat); seen.append(k.judge.empty)
+            self.assertEqual([1, 1, 1, 2, 2, 2, 3], seen); k.hear(charging(5)); self.assertEqual(0, k.judge.empty)
+
+    def test_the_watch_stops_at_once(self):
+        seen = []; watch = battery.Watch(SimpleNamespace(look=lambda: self.R), seen.append, every=60); watch.start(); time.sleep(.1); watch.stop(); watch.join(2)
+        self.assertEqual(1, len(seen)); self.assertFalse(watch.is_alive())
+
+
+def load_tests(loader, _tests, _pattern):
+    """The page's tests borrow the mat from OnTheMat, and must not run all of its tests a second time."""
+    all_of_it = unittest.TestSuite()
+    for case in (WhatTheBoardSays, TheJudge, TheButtonOnTheSamePin, OnTheMat, ThePageInSettings):
+        names = [n for n in loader.getTestCaseNames(case) if case is not ThePageInSettings or n in ThePageInSettings.__dict__]
+        all_of_it.addTests(case(n) for n in names)
+    return all_of_it
 
 
 if __name__ == '__main__':

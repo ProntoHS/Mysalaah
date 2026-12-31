@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import battery, layout
+from . import battery, layout, pulse
 from .buttons import BluetoothButtons
 from .power import (HEADER, PIN, PINS, WAKE_PIN, ShutdownIntent, SleepSwitch,
                     load_carrier_profile)
@@ -72,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     no_system_keyboard()
     app = QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("Salaah")
+    heart = pulse.Pulse(pulse.where() if not args.windowed else None)
+    heart.beat("starting")          # for the watcher: see pulse.py and mat_watch.py
     content = load(ASSETS)
     packs = available_packs(ASSETS)
     settings = Settings.load()
@@ -301,7 +303,10 @@ def main(argv: list[str] | None = None) -> int:
         from .profiling import profile_for
         profile_for(seconds)
 
+    win.pulse = heart
+    heart.start(win)
     code = app.exec()
+    heart.leave()
     if buttons:
         buttons.stop()
     if power:
@@ -309,6 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     win.shutdown()
     win.deleteLater()
     app.processEvents()
+    heart.gone()
     return code
 
 

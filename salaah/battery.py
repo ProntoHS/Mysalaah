@@ -54,7 +54,8 @@ SURE = 3
 #: Below this many per cent, on the battery, an update is not started.
 ENOUGH_TO_UPDATE = 30
 
-EVERY = 10.0        # seconds between readings
+EVERY = 3.0         # seconds between readings, so that the bolt comes soon after the charger does
+COUNTED = 10.0      # seconds between the readings that count towards turning off: SURE of them in a row
 
 FINE, IS_LOW, IS_VERY_LOW, IS_EMPTY, AT_THE_FLOOR = range(5)
 
@@ -66,6 +67,16 @@ class Reading:
     current: int                # milliamps; less than nothing is coming out of the cells
     minutes: int                # left at this rate, or 0 when the board does not say
     cells: tuple[int, ...]      # millivolts
+    # The rest is for the page in Settings, and nothing is decided on it.
+    volts: int = 0              # millivolts, all four together
+    held: int = 0               # milliamp-hours in it now
+    to_full: int = 0            # minutes, or 0
+    status: int = 0             # register 0x02 as it stands
+    charger: tuple[int, int, int] = (0, 0, 0)      # millivolts, milliamps and milliwatts coming in
+
+    @property
+    def stage(self) -> int:
+        return self.status & 7
 
     @property
     def draining(self) -> bool:
@@ -77,14 +88,15 @@ class Reading:
         return min(self.cells)
 
 
-def understand(status: bytes, pack: bytes, cells: bytes) -> Reading | None:
-    """Registers 0x02, 0x20-0x2B and 0x30-0x37. None for numbers no battery could have."""
-    _volts, current, percent, _mah, empty_in, _full_in = struct.unpack("<HhHHHH", pack)
+def understand(status: bytes, pack: bytes, cells: bytes, charger: bytes = bytes(6)) -> Reading | None:
+    """Registers 0x02, 0x20-0x2B, 0x30-0x37 and 0x10-0x15. None for numbers no battery could have."""
+    volts, current, percent, held, empty_in, full_in = struct.unpack("<HhHHHH", pack)
     each = struct.unpack("<HHHH", cells)
     if percent > 100 or not all(2000 <= mv <= 4500 for mv in each):
         return None
     return Reading(percent, bool(status[0] & 0x20), current,
-                   empty_in if current < 0 and 0 < empty_in < 24 * 60 else 0, each)
+                   empty_in if current < 0 and 0 < empty_in < 24 * 60 else 0, each, volts, held,
+                   full_in if current > 0 and 0 < full_in < 24 * 60 else 0, status[0], struct.unpack("<HHH", charger))
 
 
 class _Message(ctypes.Structure):
@@ -131,8 +143,16 @@ class Board:
     def look(self) -> Reading | None:
         """What the battery is doing, or None if the board did not answer sensibly."""
         try:
-            return understand(self.read(0x02, 1), self.read(0x20, 12), self.read(0x30, 8))
+            needed = self.read(0x02, 1), self.read(0x20, 12), self.read(0x30, 8)
         except (OSError, ValueError, struct.error):
+            return None
+        try:
+            charger = self.read(0x10, 6)
+        except OSError:
+            charger = bytes(6)      # only the page in Settings wants it, so it never costs a reading
+        try:
+            return understand(*needed, charger)
+        except (ValueError, struct.error):
             return None
 
     def cut_the_power_soon(self) -> bool:

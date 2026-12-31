@@ -55,7 +55,9 @@ from .reading import (COLUMN_TEXT, NUMBER_LINE, READING_TEXT_SIZE_PX, Reader,
                       SurahList)
 from .qibla import MOVED, Facing, NoCompass, bearing_to_kaaba, turn_needed
 from .power import Fan, Halt, Layout, Outputs, StatusLed
+from . import battery_page
 from .battery_shown import Keeper
+from .pulse import Pulse
 from .settings import Settings
 from . import parchment
 from . import pin as pins
@@ -2175,6 +2177,8 @@ class MainWindow(QtWidgets.QWidget):
         self.asleep = False
         #: Does nothing at all until main() finds a battery and starts it.
         self.battery = Keeper(self)
+        #: Says nothing to anybody until main() gives it somewhere to say it. See pulse.py.
+        self.pulse = Pulse()
         self.outputs = Outputs()
         self.layout = Layout()
         self.halt = Halt()
@@ -8166,6 +8170,51 @@ class MainWindow(QtWidgets.QWidget):
         self.match_the_update_button(self.bt_screen.leave)   # after the polish; see open_wifi
         self.bt_screen.match_feet()
 
+    def show_the_battery_row(self) -> None:
+        """Battery, in Settings: only on a mat that has one, and only while battery_page.SHOWN says so."""
+        button = getattr(self, "battery_button", None)
+        if button is None or sip_deleted(button):
+            return
+        now, there = self.battery.now, battery_page.SHOWN and self.battery.now is not None
+        for each in (self.battery_dot, button, self.battery_value):
+            each.setVisible(there)
+        self.attached.setRowMinimumHeight(5, button.sizeHint().height() if there else 0)
+        if there:
+            self.battery_dot.set_color(battery_page.BRICK if now.draining and now.percent <= 20 else MINT)
+            self.battery_value.setText(f"{now.percent}%")
+        page = getattr(self, "battery_page", None)
+        if page is not None and not sip_deleted(page) and self.stack.currentWidget() is page:
+            page.drawn.update()
+
+    def open_battery(self) -> None:
+        """What the battery is doing, in full. See battery_page.py."""
+        if self.playing or self.asleep or self.battery.now is None:
+            return
+        self.stir()
+        old = getattr(self, "battery_page", None)
+        page = QtWidgets.QWidget()
+        page.setObjectName("settingsRoot")
+        lay = QtWidgets.QVBoxLayout(page)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        lay.addWidget(self.make_banner(gear=False, home=True))
+        page.drawn = battery_page.Page(self.battery)
+        lay.addWidget(page.drawn, 1)
+        page.leave = no_focus(QtWidgets.QPushButton(self.t("corner.back").upper()))
+        page.leave.setObjectName("wayOut")
+        page.leave.clicked.connect(self.open_settings)
+        feet = QtWidgets.QHBoxLayout()
+        feet.addStretch(1)
+        feet.addWidget(page.leave)
+        lay.addLayout(feet)
+        self.battery_page = page
+        self.stack.addWidget(page)
+        self.stack.setCurrentWidget(page)
+        self.match_the_update_button(page.leave)
+        if old is not None and not sip_deleted(old):
+            self.stack.removeWidget(old)
+            old.deleteLater()
+
     def open_sources(self) -> None:
         """Who the words on this mat belong to, in full.
 
@@ -9062,6 +9111,18 @@ class MainWindow(QtWidgets.QWidget):
         self.attached.setRowMinimumHeight(4, self.times_button.sizeHint().height())
         self.say_whose_times()
 
+        # THE BATTERY, last (3.58). Not there at all until one has been found: see show_the_battery_row.
+        self.battery_dot = Dot(self.px(SET_DOT))
+        self.battery_button = no_focus(QtWidgets.QPushButton(self.t("battery.title").capitalize()))
+        self.battery_button.setObjectName("pill")
+        self.battery_button.clicked.connect(self.open_battery)
+        self.battery_value = QtWidgets.QLabel("")
+        self.battery_value.setObjectName("settingValue")
+        for column, each in enumerate((self.battery_dot, self.battery_button, self.battery_value)):
+            self.attached.addWidget(each, 5, column, Qt.AlignmentFlag.AlignVCenter)
+        self.battery_button.setProperty("five", True)
+        self.show_the_battery_row()
+
         for row, each in enumerate((self.ring_button, self.bt_button, self.wifi_button, self.place_button,
                                     self.times_button)):
             each.setProperty("five", True)
@@ -9210,6 +9271,7 @@ class MainWindow(QtWidgets.QWidget):
         # 3.18: no call to prayer from here until the update has failed or the app has restarted;
         # and one already sounding is stopped, so nothing talks over the install.
         self.updating = True
+        self.pulse.beat("updating")     # before the work: nothing else can be said until it is done
         if self.call_box is not None or self.call.playing:
             self.end_the_call()
         self.say(self.t("update.downloading", number=release.version))
@@ -9229,9 +9291,12 @@ class MainWindow(QtWidgets.QWidget):
             glass.show()
         try:
             size = int(getattr(release, "bytes", 0) or 0)
-            install(release, self.root, stage=self.update_stage,
-                    tick=((lambda got, whole=0: glass.showing(got, whole or size))
-                          if glass is not None else None))
+            def tick(got, whole=0):
+                self.pulse.beat("updating")
+                if glass is not None:
+                    glass.showing(got, whole or size)
+
+            install(release, self.root, stage=self.update_stage, tick=tick)
         except Refused as why:
             # Nothing has been changed: install() only swaps once everything has checked out.
             self.put_the_glass_away()

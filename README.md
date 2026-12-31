@@ -1193,8 +1193,9 @@ letters are a little smaller: marks no longer run off the foot of the screen, an
 
 For a Waveshare UPS HAT (E). A mat without one shows nothing and is as it was.
 
-- **The level** is in the top strip beside the red key: red at 20% and under, green with a bolt on the
-  charger. A finger on it says how long is left.
+- **The level** is in the top strip beside the red key, inside a battery standing up: red at 20% and under,
+  green on the charger. **A bolt beside it means the charger is in**; a dark bolt means the mat is using more
+  than the charger gives. A finger on it says how long is left.
 - **20%** a box, once, when nothing is open and nobody is in the middle of anything. **10%** another, which closes a game.
   **5%** a minute's notice and then the mat turns itself off. A prayer and the call are let finish unless
   the battery cannot last them (2%). Plugging in the charger stops it, up to the last second. All of it is silent.
@@ -1211,6 +1212,34 @@ For a Waveshare UPS HAT (E). A mat without one shows nothing and is as it was.
 looking at the pin, never by claiming it, or the battery could not be read. Never give GPIO 2 or 3 to gpiozero.
 The percentage takes a few full charges to learn new cells; until then the voltage of the weakest cell is
 the backstop.
+
+## 3.58: a frozen mat comes back by itself
+
+| What happens | What the mat does |
+|---|---|
+| Quick press | Sleep or wake, as before |
+| Held for 2 seconds | Asks about shutting down, as before |
+| Held for 10 seconds | Restarts the app |
+| Still held at 20 seconds | Restarts the Pi |
+| The app stops answering | Restarts it after about a minute (ten minutes while an update goes in) |
+| The whole Pi stops | The Pi's own watchdog restarts it. Raspberry Pi OS has that on already |
+
+**Once on each mat**, from the app's folder, with the password: `sudo python3 salaah/mat_watch.py --install`.
+Until then the app is exactly as it was. `--status` says what it is doing and has done, `--remove` takes it
+all away, and an update does not replace the installed copy: run `--install` again when mat_watch.py changes.
+
+After closing a frozen app three times in ten minutes the watcher leaves it alone, so that a fault cannot turn
+into a loop. Once the app has answered for ten minutes without a break, it watches again.
+
+`salaah/pulse.py` is the app saying it is alive, from the screen's own thread. `salaah/mat_watch.py` is the
+service that listens. **Anything new that keeps the screen's thread for more than a minute has to say so
+first** (`self.pulse.beat("updating")`), or the watcher will take it for a freeze.
+
+**Settings, Battery** is a page of everything the battery board says: the four cells, the power being used,
+the charger and how long since it came out. It is there only on a mat with the board. To take the row away, make
+`SHOWN` False at the top of `salaah/battery_page.py`. It is in English only while it may not stay.
+
+The settings file is now written whole or not at all, so the power going cannot empty it.
 
 ## Known limits (prototype)
 

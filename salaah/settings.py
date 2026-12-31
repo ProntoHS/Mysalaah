@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -207,6 +208,15 @@ class Settings:
     def save(self, path: Path = PATH) -> None:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(asdict(self), indent=2))
+            said = json.dumps(asdict(self), indent=2)
+            # WHOLE OR NOT AT ALL (3.58). Written straight over itself, a file the power goes in the
+            # middle of is an empty one, and load() answers that with a mat as new: no place, no PIN
+            # and nobody's games. So it is written beside, put on the card, and only then swapped in.
+            spare = path.with_name(path.name + ".new")
+            with open(spare, "w", encoding="utf-8") as f:
+                f.write(said)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(spare, path)
         except OSError:
             pass

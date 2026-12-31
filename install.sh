@@ -53,4 +53,7 @@ mkdir -p ~/.config/autostart ~/.local/share/applications
 sed "s#@DIR@#$DIR#g" salaah.desktop > ~/.config/autostart/salaah.desktop
 cp ~/.config/autostart/salaah.desktop ~/.local/share/applications/salaah.desktop
 
+# Restarts the app, or the Pi, when the mat has frozen. See salaah/mat_watch.py.
+sudo python3 "$DIR/salaah/mat_watch.py" --install || echo "!! The freeze watcher is not on; run: sudo python3 salaah/mat_watch.py --install"
+
 echo "== Done. Start it now with ./run.sh, or reboot and it starts by itself."
