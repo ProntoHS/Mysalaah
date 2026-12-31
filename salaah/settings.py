@@ -42,6 +42,7 @@ class Settings:
     #: 3.41. The World: the places the family keeps. It says where relatives live, so it stays
     #: on this mat and is never sent anywhere.
     our_world: dict = field(default_factory=dict)
+    battery_board: bool = False  # a battery board has answered on this mat (3.59): keep looking for it
     figure: str = "boy"  # whose posture pictures to show: a set in assets/postures
     #: "colour", "night" or "auto" (night from Maghrib until sunrise): see theme.py. A mat out of
     #: the box is on auto: the first thing it is used for in a day is Fajr, in a dark room.

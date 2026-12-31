@@ -94,7 +94,14 @@ class Page(QtWidgets.QWidget):
 
     def showEvent(self, event) -> None:
         self.pi = supply()
+        if self.keeper.watch is not None:
+            self.keeper.watch.closely = True
         super().showEvent(event)
+
+    def hideEvent(self, event) -> None:
+        if self.keeper.watch is not None:
+            self.keeper.watch.closely = False
+        super().hideEvent(event)
 
     def text(self, q, box, words, size, colour, bold=False, align=Qt.AlignmentFlag.AlignLeft) -> None:
         font = QtGui.QFont(self.font())
@@ -109,8 +116,31 @@ class Page(QtWidgets.QWidget):
         q.setPen(QtGui.QColor(colour))
         q.drawText(box, int(align | Qt.AlignmentFlag.AlignVCenter), words)
 
+    LOST = ("The battery cannot be read",
+            "The battery board has stopped answering, so there is no low-battery warning and the mat will not "
+            "turn itself off when it runs low. Keep the charger in.",
+            "To bring it back: turn the mat off from the red button on the screen, unplug the charger, and turn the "
+            "battery board off at its own switch for 30 seconds. Then turn it on and plug the charger in.")
+
+    def say_it_is_lost(self, p) -> None:
+        u = self.u = min(self.width() / 1920, self.height() / 900)
+        q = QtGui.QPainter(self)
+        y, wrap = 40 * u, int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap)
+        for words, size, colour in zip(self.LOST, (46, 36, 36), (p.highlight if p.dark else BRICK, p.ink, p.ink)):
+            font = QtGui.QFont(self.font())
+            font.setPixelSize(round(size * u))
+            font.setBold(size == 46)
+            q.setFont(font)
+            q.setPen(QtGui.QColor(colour))
+            box = QtCore.QRectF((self.width() - 1920 * u) / 2 + 54 * u, y, 1500 * u, 600 * u)
+            q.drawText(box, wrap, words)
+            y += q.boundingRect(box, wrap, words).height() + 44 * u
+        q.end()
+
     def paintEvent(self, _event) -> None:
         r, p = self.keeper.now, theme.palette()
+        if self.keeper.lost:
+            return self.say_it_is_lost(p)
         if r is None:
             return
         u = self.u = min(self.width() / 1920, self.height() / 900)

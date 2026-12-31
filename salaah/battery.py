@@ -54,7 +54,10 @@ SURE = 3
 #: Below this many per cent, on the battery, an update is not started.
 ENOUGH_TO_UPDATE = 30
 
-EVERY = 3.0         # seconds between readings, so that the bolt comes soon after the charger does
+EVERY = 3.0         # seconds between looks at whether the charger is in, so that the bolt follows it
+FULL = 10.0         # seconds between whole readings. The less said to the board, the less a press can cut across
+AFTER_A_PRESS = .3  # seconds of quiet after the button has come up
+SILENT = 60.0       # seconds without an answer before the mat says that it cannot read the battery
 COUNTED = 10.0      # seconds between the readings that count towards turning off: SURE of them in a row
 
 FINE, IS_LOW, IS_VERY_LOW, IS_EMPTY, AT_THE_FLOOR = range(5)
@@ -112,16 +115,36 @@ I2C_RDWR = 0x0707
 I2C_M_RD = 0x0001
 
 
-class Board:
-    """The board itself. Needs no library: /dev/i2c-1 is asked directly."""
+class ButtonDown(OSError):
+    """Nothing was said to the board, because the button is down."""
 
-    def __init__(self, path: str = BUS_FILE):
+
+class Board:
+    """The board itself. Needs no library: /dev/i2c-1 is asked directly.
+
+    IT IS NEVER SPOKEN TO WHILE THE BUTTON IS DOWN. The button pulls the bus's own clock low. On Harry's
+    mat, 31 December 2026, long presses with readings going on under them froze the board: it held the
+    clock down itself, no restart of the Pi could free it, and only its own power switch did.
+    """
+
+    def __init__(self, path: str = BUS_FILE, line="find"):
         self.path = path
+        self.line = _clock_line() if line == "find" else line       # whether the clock is up, or None
+
+    def is_free(self) -> bool:
+        """Whether the button is up, and has been for a moment. True where the pin cannot be looked at."""
+        if self.line is None:
+            return True
+        if not self.line():
+            PRESSED["at"] = time.monotonic()
+        return time.monotonic() - PRESSED["at"] >= AFTER_A_PRESS
 
     def _talk(self, *parts) -> None:
         import fcntl
         messages = (_Message * len(parts))(*parts)
         with BUS:
+            if not self.is_free():
+                raise ButtonDown("the button is down")
             line = os.open(self.path, os.O_RDWR)
             try:
                 fcntl.ioctl(line, I2C_RDWR, _Messages(messages, len(parts)))
@@ -139,6 +162,13 @@ class Board:
     def write(self, register: int, value: int) -> None:
         said = ctypes.create_string_buffer(bytes([register, value]), 2)
         self._talk(_Message(ADDRESS, 0, 2, ctypes.cast(said, ctypes.POINTER(ctypes.c_char))))
+
+    def status(self) -> int | None:
+        """Register 0x02 alone, which says whether the charger is in: a tenth of a whole reading."""
+        try:
+            return self.read(0x02, 1)[0]
+        except OSError:
+            return None
 
     def look(self) -> Reading | None:
         """What the battery is doing, or None if the board did not answer sensibly."""
@@ -159,6 +189,10 @@ class Board:
         """Thirty seconds from now the board takes the power away, and gives it back when the charger
         is plugged in, which starts the mat. IT CANNOT BE TAKEN BACK, so it is only ever asked for once
         the Pi has agreed to halt. Without it a halted mat goes on draining cells that are already empty."""
+        for _ in range(10):
+            if self.is_free():
+                break
+            time.sleep(.3)
         try:
             self.write(0x01, 0x55)
             return True
@@ -208,6 +242,17 @@ def find(board: Board | None = None, may_touch_the_pins: bool = True, give_back=
     return None
 
 
+def still_there(known: bool, board: Board | None = None, button_is_here: bool = True) -> Board | None:
+    """The board although it has not answered, for a mat that is [known] to have one, or that was started
+    with its button down so that nobody can tell. It goes on being asked, and the button goes on being
+    watched the way that leaves the bus alone."""
+    board = board or Board()
+    if not os.path.exists(board.path):
+        return None
+    held = button_is_here and board.line is not None and not board.line()
+    return board if known or held else None
+
+
 class Judge:
     """What a run of readings amounts to: FINE, IS_LOW, IS_VERY_LOW, IS_EMPTY or AT_THE_FLOOR."""
 
@@ -229,21 +274,42 @@ class Judge:
 
 
 class Watch(threading.Thread):
-    """Asks the board every few seconds, off the screen's thread, and passes on each answer."""
+    """Asks the board every few seconds, off the screen's thread, and passes on each answer. None is
+    passed on once, when there has been no answer for SILENT seconds."""
 
     def __init__(self, board: Board, tell, every: float = EVERY):
         super().__init__(daemon=True, name="battery")
         self.board, self.tell, self.every = board, tell, every
         self.over = threading.Event()
+        self.closely = False        # a whole reading every time, while the page in Settings is open
+        self.last = None            # the last reading passed on
+        self.read_at = 0.           # when that was
+        self.answered = time.monotonic()
+        self.lost = False
+
+    def ask(self, now: float) -> None:
+        whole = self.last is None or self.closely or self.lost or now - self.read_at >= FULL - self.every / 2
+        if not whole:
+            status = self.board.status()
+            if status is not None:
+                self.answered = now
+                whole = bool(status & 0x20) != self.last.plugged
+        if whole:
+            reading = self.board.look()
+            if reading is not None:
+                self.last, self.read_at, self.answered, self.lost = reading, now, now, False
+                self.tell(reading)
+        if not self.lost and now - self.answered >= SILENT:
+            self.lost = True
+            print("battery: no answer from the board for a minute", file=sys.stderr)
+            self.tell(None)
 
     def run(self) -> None:
         while not self.over.is_set():
-            reading = self.board.look()
-            if reading is not None:
-                try:
-                    self.tell(reading)
-                except RuntimeError:        # the window has gone
-                    return
+            try:
+                self.ask(time.monotonic())
+            except RuntimeError:            # the window has gone
+                return
             self.over.wait(self.every)
 
     def stop(self) -> None:
@@ -251,6 +317,10 @@ class Watch(threading.Thread):
 
 
 # ---- the button on the pin the bus uses ----
+
+#: When the button was last seen down, by whoever saw it.
+PRESSED = {"at": float("-inf")}
+
 
 def _pin_levels():
     """A function giving the pins' levels as the board has them now. Pi 3 and 4: GPLEV0 at 0x34."""
@@ -260,6 +330,15 @@ def _pin_levels():
     finally:
         os.close(line)
     return lambda: struct.unpack_from("<I", page, 0x34)[0]
+
+
+def _clock_line():
+    """A function giving whether GPIO 3 is up, or None on a board where it cannot be looked at."""
+    try:
+        levels = _pin_levels() if can_share_the_pin() else None
+    except (OSError, ValueError):
+        return None
+    return None if levels is None else lambda: bool(levels() & 1 << 3)
 
 
 class SharedButton:
@@ -284,7 +363,10 @@ class SharedButton:
 
     def _down(self) -> bool:
         with BUS:
-            return not self.levels() & self.bit
+            down = not self.levels() & self.bit
+            if down:
+                PRESSED["at"] = time.monotonic()
+            return down
 
     def _first_look(self) -> bool:
         for _ in range(self.need):

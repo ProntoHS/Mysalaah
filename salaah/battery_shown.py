@@ -17,7 +17,7 @@ from __future__ import annotations
 import sys
 import time
 
-from . import battery, theme
+from . import battery, battery_page, theme
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 
 BRICK = "#B4443A"
@@ -57,13 +57,13 @@ class Mark(QtWidgets.QWidget):
     @property
     def bolted(self) -> bool:
         """The bolt is for the charger being in, whether or not it is keeping up."""
-        return self.keeper.now is not None and self.keeper.now.plugged
+        return self.keeper.now is not None and self.keeper.now.plugged and not self.keeper.lost
 
     def place(self) -> None:
         """Between the times and the keys at the end of the strip, whichever end that is. The bolt's
         place is kept when there is no bolt, so that nothing moves when the charger goes in. Where a long
         town leaves no room for it, the bolt goes inside, where the % would be."""
-        if self.keeper.now is None or not self.label.width():
+        if (self.keeper.now is None and not self.keeper.lost) or not self.label.width():
             return self.hide()
         px, words = self.keeper.win.px, self.label.geometry()
         row = self.banner.layout()
@@ -83,10 +83,12 @@ class Mark(QtWidgets.QWidget):
         self.update()
 
     def paintEvent(self, _event) -> None:
-        r = self.keeper.now
-        if r is None:
+        r, lost = self.keeper.now, self.keeper.lost
+        if r is None and not lost:
             return
         px, band = self.keeper.win.px, theme.palette()
+        if lost:                    # an old level would be worse than none
+            r = battery.Reading(0, False, 0, 0, (0,) * 4)
         low = r.draining and r.percent <= battery.LOW
         colour = QtGui.QColor(band.green if not r.draining else (band.highlight if band.dark else BRICK) if low else band.ink)
         q = QtGui.QPainter(self)
@@ -103,7 +105,7 @@ class Mark(QtWidgets.QWidget):
         q.drawRoundedRect(R(body.center().x() - px(13), top, px(26), px(self.CAP) + 1), px(3), px(3))
         # How full: pale, so the figures can be read over it at any level.
         inside = body.adjusted(px(4), px(4), -px(4), -px(4))
-        full = inside.height() * max(r.percent, 4) / 100
+        full = 0 if lost else inside.height() * max(r.percent, 4) / 100
         pale = QtGui.QColor(colour)
         pale.setAlphaF(.34)
         shape = QtGui.QPainterPath()
@@ -115,7 +117,7 @@ class Mark(QtWidgets.QWidget):
         q.setPen(QtGui.QPen(colour, pen))
         q.setBrush(Qt.BrushStyle.NoBrush)
         q.drawRoundedRect(body, px(9), px(9))
-        self.write(q, inside, r.percent, colour if low else QtGui.QColor(band.ink))
+        self.write(q, inside, None if lost else r.percent, colour if low else QtGui.QColor(band.ink))
         if self.bolted:
             wide = px(self.BOLT) if self.beside else px(16)
             c = QtCore.QPointF(self.width() - wide / 2 if mirrored else wide / 2, body.center().y()) if self.beside else \
@@ -126,22 +128,22 @@ class Mark(QtWidgets.QWidget):
                                            ((.16, -.86), (-.42, .12), (-.03, .12), (-.16, .86), (.42, -.12), (.03, -.12))]))
         q.end()
 
-    def write(self, q, inside, percent: int, colour) -> None:
+    def write(self, q, inside, percent: int | None, colour) -> None:
         """The figures, as large as they go, with a small % under them, unless the bolt is there."""
         px = self.keeper.win.px
         font = QtGui.QFont(self.label.font())
         font.setBold(True)
-        size = px(38)
+        size, words = px(38), "?" if percent is None else str(percent)
         while size > 9:
             font.setPixelSize(size)
-            if QtGui.QFontMetricsF(font).horizontalAdvance(str(percent)) <= inside.width() - px(2):
+            if QtGui.QFontMetricsF(font).horizontalAdvance(words) <= inside.width() - px(2):
                 break
             size -= 1
         q.setPen(colour)
         q.setFont(font)
         middle = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
-        q.drawText(QtCore.QRectF(inside.x(), inside.y() + px(2), inside.width(), inside.height() * .62), middle, str(percent))
-        if self.bolted and not self.beside:
+        q.drawText(QtCore.QRectF(inside.x(), inside.y() + px(2), inside.width(), inside.height() * (1 if percent is None else .62)), middle, words)
+        if percent is None or (self.bolted and not self.beside):
             return
         font.setPixelSize(max(9, px(22)))
         q.setFont(font)
@@ -164,6 +166,7 @@ class Keeper(QtCore.QObject):
     def __init__(self, window):
         super().__init__(window)
         self.win = window
+        self.lost = False           # it has a battery, and there is no reading it
         self.now = None             # the last battery.Reading, or None on a mat without a battery
         self.board = self.watch = None
         self.judged = None          # when a reading last counted towards turning off
@@ -220,6 +223,8 @@ class Keeper(QtCore.QObject):
 
     def tell(self) -> None:
         win = self.win
+        if self.lost:
+            return win.open_battery() if battery_page.SHOWN else None
         if self.now is None or win.asleep or win.updating or win.notice is not None:
             return
         win.stir()
@@ -244,6 +249,14 @@ class Keeper(QtCore.QObject):
         self.box = None
 
     def hear(self, reading) -> None:
+        """A reading; or None, when the board has stopped answering."""
+        if reading is None:
+            self.lost = self.now is not None or self.win.settings.battery_board
+            return self.redraw()
+        self.lost = False
+        if not self.win.settings.battery_board:
+            self.win.settings.battery_board = True
+            self.win.persist()
         if reading.plugged:
             self.since = None
         elif self.since is None:

@@ -182,7 +182,8 @@ def main(argv: list[str] | None = None) -> int:
     power = None
     board = battery.find(may_touch_the_pins=profile.watch_pin_3)
     if board is None:
-        print("battery: none found", file=sys.stderr)
+        board = battery.still_there(win.settings.battery_board, button_is_here=profile.watch_pin_3)
+        print("battery: " + ("not answering yet; it goes on being asked" if board else "none found"), file=sys.stderr)
     else:
         print("battery: Waveshare UPS HAT (E) found", file=sys.stderr)
     if not args.no_sleep:

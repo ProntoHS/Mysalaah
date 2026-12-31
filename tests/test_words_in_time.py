@@ -52,7 +52,7 @@ class TheWordsWaitForTheVoiceTest(unittest.TestCase):
             w = NS(dhikr_now=("x", lines), recitation=self.player, timings={"x": timings}); self.assertEqual(want, self.at(lambda: ui.MainWindow.follow_dhikr(w), .4, .6, 1.6))
 
     def test_nothing_else_lights_a_word_by_the_players_own_clock(self):
-        root = Path(audio.__file__).parent; found = {p.name for p in root.glob("*.py") if ".recitation.position()" in p.read_text(encoding="utf-8")}; self.assertEqual({"ui.py", "reading.py", "passages.py", "duaboard.py", "timing.py"}, found)
+        root = Path(audio.__file__).parent; found = {p.name for p in root.glob("*.py") if ".recitation.position()" in p.read_text(encoding="utf-8")}; self.assertEqual({"ui.py", "reading.py", "passages.py", "duaboard.py", "timing.py", "story.py"}, found)     # story.py lights by its own heard()
 
 
 if __name__ == "__main__":

@@ -1210,6 +1210,11 @@ For a Waveshare UPS HAT (E). A mat without one shows nothing and is as it was.
 
 **GPIO 3 is both the button and the battery's bus.** On a mat with the board the button there is watched by
 looking at the pin, never by claiming it, or the battery could not be read. Never give GPIO 2 or 3 to gpiozero.
+**The board is never spoken to while the button is down** (3.59). Long presses with readings going on under them froze
+it: it held GPIO 3 low by itself, restarting the Pi changed nothing, and only the board's own switch freed it
+(`pinctrl get 3` says `lo` with nobody pressing). If it stops answering for a minute the mat shows a battery with
+a question mark, and Settings, Battery says what to do. Do not add anything else that reads the bus without
+`battery.Board`, or that polls it from outside the app.
 The percentage takes a few full charges to learn new cells; until then the voltage of the weakest cell is
 the backstop.
 
@@ -1240,6 +1245,21 @@ the charger and how long since it came out. It is there only on a mat with the b
 `SHOWN` False at the top of `salaah/battery_page.py`. It is in English only while it may not stay.
 
 The settings file is now written whole or not at all, so the power going cannot empty it.
+
+## 3.59: Story mode
+
+A Knowledge topic told aloud: a button on the picture, then the pages turn by themselves, the pictures move
+slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan, in English, is the
+only one so far.** The code is `salaah/story.py`.
+
+- **It is played by the mat's own player** (`win.recitation`), so the ring holds it, the volume moves it, and the
+  call to prayer, Home, Back and the 7" stop it. The arrows take it to another page. With the sound off it is
+  told in silence.
+- **A topic has it when** `assets/content/topics/<topic>/story/<lang>.json` and its recording are there, and only
+  in the language that is showing.
+- **To add one:** record each page, time the words, write a plan like `tools/story/fasting-en-plan.json`, and run
+  `tools/story/build_story.py`. If a page's words are ever changed, its recording must be made again:
+  `tests/test_story.py` fails when the two do not match.
 
 ## Known limits (prototype)
 

@@ -5003,6 +5003,8 @@ class MainWindow(QtWidgets.QWidget):
         for board in self.boards():
             if board.saying:
                 board.stop_saying()
+        if getattr(self, "topic_screen", None) is not None and not sip_deleted(self.topic_screen):
+            self.topic_screen.story.stop()
         rooms = getattr(self, "rooms", None)
         if rooms is not None:
             rooms.hush_the_house()
@@ -5024,6 +5026,7 @@ class MainWindow(QtWidgets.QWidget):
         radio = getattr(self, "radio_screen", None)
         return (any(r.saying for r in getattr(self, "section_readers", {}).values())
                 or any(b.saying for b in self.boards())
+                or (getattr(self, "topic_screen", None) is not None and self.topic_screen.story.telling)
                 or self.rooms.saying_a_dua
                 or (radio is not None and radio.saying))
 
@@ -5788,7 +5791,13 @@ class MainWindow(QtWidgets.QWidget):
 
     def recitation_is_held(self) -> bool:
         """Is the voice paused -- held by the ring or the button, not playing and not stopped?"""
-        return bool(getattr(getattr(self, "recitation", None), "held", False))
+        story = self.topic_story()      # a story told with the sound off holds without the player
+        return bool(getattr(getattr(self, "recitation", None), "held", False) or (story and story.held))
+
+    def topic_story(self):
+        """The Knowledge topic's Story mode, or None before there is a topic screen."""
+        screen = getattr(self, "topic_screen", None)
+        return None if screen is None or sip_deleted(screen) else screen.story
 
     def something_is_sounding(self) -> bool:
         """Whether a noise is coming out of the mat right now.
@@ -8175,20 +8184,21 @@ class MainWindow(QtWidgets.QWidget):
         button = getattr(self, "battery_button", None)
         if button is None or sip_deleted(button):
             return
-        now, there = self.battery.now, battery_page.SHOWN and self.battery.now is not None
+        now, lost = self.battery.now, self.battery.lost
+        there = battery_page.SHOWN and (now is not None or lost)
         for each in (self.battery_dot, button, self.battery_value):
             each.setVisible(there)
         self.attached.setRowMinimumHeight(5, button.sizeHint().height() if there else 0)
         if there:
-            self.battery_dot.set_color(battery_page.BRICK if now.draining and now.percent <= 20 else MINT)
-            self.battery_value.setText(f"{now.percent}%")
+            self.battery_dot.set_color(battery_page.BRICK if lost or (now.draining and now.percent <= 20) else MINT)
+            self.battery_value.setText("?" if lost else f"{now.percent}%")
         page = getattr(self, "battery_page", None)
         if page is not None and not sip_deleted(page) and self.stack.currentWidget() is page:
             page.drawn.update()
 
     def open_battery(self) -> None:
         """What the battery is doing, in full. See battery_page.py."""
-        if self.playing or self.asleep or self.battery.now is None:
+        if self.playing or self.asleep or (self.battery.now is None and not self.battery.lost):
             return
         self.stir()
         old = getattr(self, "battery_page", None)

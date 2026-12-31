@@ -328,6 +328,53 @@ class ThePageInSettings(OnTheMat):
         seen = []; watch = battery.Watch(SimpleNamespace(look=lambda: self.R), seen.append, every=60); watch.start(); time.sleep(.1); watch.stop(); watch.join(2)
         self.assertEqual(1, len(seen)); self.assertFalse(watch.is_alive())
 
+    def test_nothing_is_said_to_the_board_while_the_button_is_down_or_has_just_come_up(self):
+        up = [False]; said = []; board = battery.Board('/nowhere', line=lambda: up[0]); battery.PRESSED['at'] = float('-inf'); self.addCleanup(battery.PRESSED.update, at=float('-inf'))
+        with mock.patch('salaah.battery.os.open', side_effect=lambda *a: said.append(1) or (_ for _ in ()).throw(OSError('no bus'))):
+            self.assertIsNone(board.look()); self.assertIsNone(board.status()); self.assertEqual([], said)
+            up[0] = True; self.assertIsNone(board.look()); self.assertEqual([], said); time.sleep(.32); board.look(); self.assertEqual([1], said)
+            button = battery.SharedButton(3, levels=lambda: 0, start=False); self.assertTrue(button._down()); board.look(); self.assertEqual([1], said)
+        self.assertTrue(battery.Board('/nowhere', line=None).is_free())
+
+    def test_a_whole_reading_now_and_then_and_at_once_when_the_charger_moves(self):
+        did, heard = [], []; state = [self.R]
+        board = SimpleNamespace(look=lambda: did.append('all') or state[0], status=lambda: did.append('s') or (0x20 if state[0].plugged else 0)); w = battery.Watch(board, heard.append)
+        for at in range(1000, 1010, 3): w.ask(float(at))
+        self.assertEqual(['all', 's', 's', 'all'], did); state[0] = charging(45); w.ask(1012.); self.assertEqual(['s', 'all'], did[-2:]); self.assertTrue(heard[-1].plugged)
+        w.closely = True; w.ask(1013.); self.assertEqual('all', did[-1])
+
+    def test_a_minute_without_an_answer_is_said_once_and_an_answer_ends_it(self):
+        heard, answer = [], [self.R]; w = battery.Watch(SimpleNamespace(look=lambda: answer[0], status=lambda: 0 if answer[0] else None), heard.append); w.ask(1000.); answer[0] = None
+        with mock.patch('sys.stderr'): [w.ask(float(t)) for t in range(1003, 1200, 3)]
+        self.assertEqual([self.R, None], heard); answer[0] = self.R; w.ask(1203.); self.assertEqual([self.R, None, self.R], heard)
+
+    def test_a_mat_known_to_have_one_goes_on_looking(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile() as f:
+            low, high = battery.Board(f.name, line=lambda: False), battery.Board(f.name, line=lambda: True)
+            self.assertIs(high, battery.still_there(True, high)); self.assertIsNone(battery.still_there(False, high)); self.assertIs(low, battery.still_there(False, low))
+        self.assertIsNone(battery.still_there(True, battery.Board('/nowhere', line=None)))
+
+    def test_at_start_up_a_board_that_is_not_answering_still_gets_the_shared_button(self):
+        from salaah import main as start
+        class Stop(Exception): pass
+        switch, asked, board = mock.Mock(side_effect=Stop), mock.Mock(return_value=SimpleNamespace()), mock.Mock(return_value='shared')
+        with mock.patch.object(start.QtWidgets, 'QApplication', lambda *a: APP), mock.patch.object(start, 'MainWindow', return_value=mock.Mock(settings=Settings(battery_board=True))), \
+                mock.patch.object(start.Settings, 'load', Settings), mock.patch.object(start, 'remember'), \
+                mock.patch('salaah.network.join_from_the_card', return_value=''), mock.patch('salaah.challenge_ui.forget_from_the_card', return_value=''), \
+                mock.patch.object(start.battery, 'find', return_value=None), mock.patch.object(start.battery, 'still_there', asked), \
+                mock.patch.object(start.battery, 'buttons_beside', board), mock.patch.object(start, 'SleepSwitch', switch), mock.patch('sys.stderr'):
+            self.assertRaises(Stop, start.main, ['--windowed', '--no-buttons'])
+        self.assertIs(True, asked.call_args.args[0]); self.assertEqual('shared', switch.call_args.kwargs['button'])
+
+    def test_what_is_shown_when_it_cannot_be_read(self):
+        for look in ('colour', 'dark'):
+            w = self.mat(theme=look); w.battery.hear(None); self.wait(); self.assertFalse([m for m in w.battery.marks if m.isVisible()])     # never had one: nothing to say
+            w.battery.hear(charging(45)); self.assertTrue(w.settings.battery_board); w.battery.hear(None); self.wait(); m = next(m for m in w.battery.marks if m.isVisible()); self.assertFalse(m.bolted); m.grab()
+            self.assertEqual('?', w.battery_value.text()); w.battery.tell(); self.wait(); self.assertTrue(w.battery_page.drawn.isVisible()); w.battery_page.grab()
+            w.battery.hear(self.R); self.wait(); self.assertEqual('45%', w.battery_value.text()); self.assertFalse(w.battery.lost)
+        w = self.mat(battery_board=True); w.battery.hear(None); self.wait(); self.assertTrue([m for m in w.battery.marks if m.isVisible()]); w.open_battery(); self.wait(); w.battery_page.grab()
+
 
 def load_tests(loader, _tests, _pattern):
     """The page's tests borrow the mat from OnTheMat, and must not run all of its tests a second time."""

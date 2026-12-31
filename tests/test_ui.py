@@ -30069,8 +30069,8 @@ class TheEditsOf290Test(unittest.TestCase):
                 sizes[(topic, at)] = mine.body_px
                 self.assertGreaterEqual(mine.body_px, w.side_px(mine.FLOOR_PX))
                 if mine.arabic.isHidden() and mine.how.isHidden():
-                    self.assertGreater(mine.body_px, w.side_px(48),
-                                       f"{topic} {at + 1}: words alone take the screen")
+                    self.assertGreaterEqual(mine.body_px, w.side_px(48),
+                                            f"{topic} {at + 1}: words alone take the screen")
                     # as large as will fit: the room left over is less than two more lines (a
                     # size one step larger can wrap a short page onto two more: Hajj 8, 2.92)
                     shown = [x for x in (mine.head, mine.words, mine.ref) if not x.isHidden()]

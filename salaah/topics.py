@@ -25,6 +25,7 @@ from pathlib import Path
 from . import parchment
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .theme import mode as the_look, palette, picture_now
+from .story import Story
 from .try_it import OFFERS, TryIt
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
                      back_to_the_edge, balance, both_edges, lay_out_words, pads)
@@ -580,6 +581,32 @@ class StoryFilm(QtWidgets.QWidget):
                            QtWidgets.QSizePolicy.Policy.Expanding)
         self.film: QtGui.QMovie | None = None
         self.path: Path | None = None
+        self.drift = None           # story.Drift while a story is told (3.59), else None
+
+    def put(self, p: QtGui.QPainter, where: QtCore.QRect, frame: QtGui.QPixmap) -> None:
+        """The film's picture, moving slowly while Story mode is telling the page."""
+        if self.drift is None:
+            p.drawPixmap(where, frame)
+        else:
+            self.drift.draw(p, QtCore.QRectF(where), frame)
+
+    def as_it_is(self) -> QtGui.QPixmap | None:
+        """The picture inside its frame exactly as it is on the screen, to melt from."""
+        try:
+            frame = self.film.currentPixmap() if self.film is not None else QtGui.QPixmap()
+        except RuntimeError:
+            return None
+        if frame.isNull():
+            return None
+        room = self.contentsRect()
+        scale = self.film_box(room, frame.width(), frame.height())[2] if self.framed(frame.width(), frame.height()) \
+            else min(room.width() / frame.width(), room.height() / frame.height())
+        still = QtGui.QPixmap(max(1, round(frame.width() * scale)), max(1, round(frame.height() * scale)))
+        p = QtGui.QPainter(still)
+        p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+        self.put(p, still.rect(), frame)
+        p.end()
+        return still
 
     # The box decides how big the picture is drawn, not the picture: see wudu.py's films.
     def sizeHint(self):
@@ -682,8 +709,8 @@ class StoryFilm(QtWidgets.QWidget):
             left, top, scale = self.film_box(room, frame.width(), frame.height())
             p = QtGui.QPainter(self)
             p.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
-            p.drawPixmap(QtCore.QRect(round(left), round(top), round(frame.width() * scale),
-                                      round(frame.height() * scale)), frame)
+            self.put(p, QtCore.QRect(round(left), round(top), round(frame.width() * scale),
+                                     round(frame.height() * scale)), frame)
             edge = parchment.frame_for(round(frame.width() * scale))
             if edge is not None:
                 p.drawPixmap(round(left - parchment.FILM_AT[0] * scale),
@@ -699,7 +726,7 @@ class StoryFilm(QtWidgets.QWidget):
         clip = QtGui.QPainterPath()
         clip.addRoundedRect(QtCore.QRectF(where), self.RADIUS, self.RADIUS)
         p.setClipPath(clip)
-        p.drawPixmap(where, frame)
+        self.put(p, where, frame)
 
 
 class TapFilm(StoryFilm):
@@ -1136,6 +1163,8 @@ class TopicScreen(QtWidgets.QWidget):
         self.companion: SideWords | None = None
         self.aside = False
         self.current: tuple | None = None
+        #: The topic told aloud, for one that has a recording (3.59: salaah/story.py)
+        self.story = Story(self)
 
     # Language
 
@@ -1240,7 +1269,9 @@ class TopicScreen(QtWidgets.QWidget):
         if 0 <= self.at + step < len(self.pages):
             self.at += step
             self.show_page()
-            self.arrived()
+            self.story.turned()
+            if not self.story.telling:      # a story offers the game itself, when it is over
+                self.arrived()
 
     # The tour of the 99 names, on the small screen (3.00)
 
@@ -1338,6 +1369,7 @@ class TopicScreen(QtWidgets.QWidget):
         if layout == "scroll":
             self.give_back_the_side()
             self.show_the_scroll(lang)
+            self.story.look()
             return
         self.scroller.hide()
         self.outer.setStretchFactor(self.split, 1)
@@ -1360,6 +1392,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.place_the_words(lang)
         self.outer.activate()
         self.fit_the_words()
+        self.story.look()
 
     def place_the_words(self, lang: str) -> None:
         """Where this page's words go: beside the film, or on the 7in with the film alone.
@@ -1383,7 +1416,7 @@ class TopicScreen(QtWidgets.QWidget):
             if self.companion is None:
                 self.companion = SideWords(self.win)
             head, arabic, how, body, ref = self.current
-            self.companion.show_page(head, arabic, how, body, ref, self.rtl_text())
+            self.companion.show_page(self.story.dress(head), arabic, how, self.story.dress(body), ref, self.rtl_text())
             side.show_topic(self.companion)
             self.aside = True
             return
@@ -1627,6 +1660,7 @@ class TopicScreen(QtWidgets.QWidget):
     def hideEvent(self, ev):
         # Leaving the topic by any way out gives the small screen back, and ends the tour.
         self.stop_the_tour()
+        self.story.stop()
         self.titled = False
         self.give_back_the_side()
         super().hideEvent(ev)
@@ -1635,3 +1669,4 @@ class TopicScreen(QtWidgets.QWidget):
         super().resizeEvent(ev)
         self.match_buttons()
         self.fit_the_words()
+        QtCore.QTimer.singleShot(0, self.story.place)
