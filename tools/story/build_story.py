@@ -42,6 +42,27 @@ def at(x, lufs):
     return x * 10 ** ((lufs - loudness(x)) / 20)
 
 
+def rain(seconds=24, seed=4):
+    """Soft rain, made here: a hush of many small drops, and single ones close by."""
+    rng = np.random.default_rng(seed)
+    n = int(seconds * RATE)
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    shape = np.where(f > 0, 1 / np.sqrt(np.maximum(f, 1)), 0) * (f / (f + 700)) * 1 / (1 + (f / 7500) ** 4)
+    x = np.fft.irfft(np.fft.rfft(rng.normal(size=n)) * shape, n)
+    x /= x.std()
+    t = np.arange(n) / RATE
+    x *= 1 + .16 * np.sin(2 * np.pi * t * 3 / seconds) + .09 * np.sin(2 * np.pi * t * 7 / seconds + 1)
+    m = int(.03 * RATE)
+    k = np.arange(m) / RATE
+    for at in rng.integers(0, n - m, int(seconds * 60)):
+        pitch, strength = rng.uniform(1100, 4600), rng.uniform(.5, 3.4) ** 1.7
+        x[at:at + m] += strength * np.sin(2 * np.pi * pitch * k * (1 + 4 * k)) * np.exp(-k * rng.uniform(170, 420))
+    return (x / np.abs(x).max() * .5).astype(np.float32)
+
+
+MADE = {"rain": rain}
+
+
 def edge(n):
     return np.sin(np.linspace(0, np.pi / 2, n))
 
@@ -85,7 +106,7 @@ def spoken(page, voices):
 def main(timed, voices, plan, target):
     pages, plan, target = json.load(open(timed)), json.load(open(plan)), Path(target)
     root = Path(__file__).resolve().parents[2]
-    sounds = {k: read(root / v) for k, v in plan["sounds"].items()}
+    sounds = {k: MADE[v[5:]]() if v.startswith("made:") else read(root / v) for k, v in plan["sounds"].items()}
     clips, marks, t = [], [], 0.
     for p in pages:
         x, words = spoken(p, Path(voices))

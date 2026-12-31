@@ -88,8 +88,8 @@ class FilmsForWhoeverIsShown(unittest.TestCase):
 
 class HerOwnPictures(unittest.TestCase):
     """The pages Harry made for the girl. The rest of wu'du is hands, arms and feet, and the rest of
-    the pillars has nobody in it but the sujood, which waits for his scholar and is the boy's for now."""
-    HERS = {"wudu": ["01-rtl", "01", "03", "04", "05", "07", "08"], "pillars": ["01-rtl", "01", "02"]}
+    the pillars has nobody in it. Her sujood came on 31 December 2026 and waits for his scholar."""
+    HERS = {"wudu": ["01-rtl", "01", "03", "04", "05", "07", "08"], "pillars": ["01-rtl", "01", "02", "03"]}
 
     def test_these_and_no_others(self):
         for topic, names in self.HERS.items():
@@ -109,8 +109,10 @@ class HerOwnPictures(unittest.TestCase):
                     self.assertEqual(his.nextImageDelay(), hers.nextImageDelay())
                     self.assertLess((films / "girl" / f"{name}.webp").stat().st_size, 3_000_000)
 
-    def test_the_sujood_is_the_same_for_both(self):
-        self.assertEqual(story_film(ASSETS, "pillars", 2), story_film(ASSETS, "pillars", 2, "girl"))
+    def test_the_sujood_is_her_own(self):
+        films = ASSETS / "content" / "topics" / "pillars" / "films"
+        self.assertEqual(films / "girl" / "03.webp", story_film(ASSETS, "pillars", 2, "girl"))
+        self.assertEqual(films / "03.webp", story_film(ASSETS, "pillars", 2))
 
 
 class TheBridgeDoesNotAsk(unittest.TestCase):

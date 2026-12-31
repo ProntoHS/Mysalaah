@@ -37,6 +37,9 @@ class Mark(QtWidgets.QWidget):
 
     # In the strip's own units. The strip and the red key beside it are 118 tall.
     WIDE, TALL, CAP, BOLT, GAP = 60, 92, 8, 30, 6
+    #: Between it and the key beside it. 16 until 3.60: Harry, "give some space between battery icon and the
+    #: red button to its right".
+    CLEAR = 36
 
     def __init__(self, banner, label, keeper):
         super().__init__(banner)
@@ -73,12 +76,12 @@ class Mark(QtWidgets.QWidget):
             return self.hide()
         mirrored = rest[0].x() < words.x()
         edge = max(w.geometry().right() for w in rest) + 1 if mirrored else min(w.x() for w in rest)
-        room = (words.left() - edge if mirrored else edge - words.right() - 1) - px(16)
+        room = (words.left() - edge if mirrored else edge - words.right() - 1) - px(self.CLEAR)
         wide = px(self.WIDE) + px(self.GAP) + px(self.BOLT)
         self.beside = room >= wide
         if not self.beside:
             wide = px(self.WIDE)
-        self.setGeometry(edge + px(16) if mirrored else edge - px(16) - wide, 0, wide, rest[0].height())
+        self.setGeometry(edge + px(self.CLEAR) if mirrored else edge - px(self.CLEAR) - wide, 0, wide, rest[0].height())
         self.show()
         self.update()
 
@@ -205,7 +208,7 @@ class Keeper(QtCore.QObject):
         self.marks = [m for m in self.marks if not sip_deleted(m)]
         for m in self.marks:
             m.place()
-        self.win.show_the_battery_row()
+        self.win.redraw_the_battery_page()
 
     # ---- the boxes ----
 
@@ -222,11 +225,16 @@ class Keeper(QtCore.QObject):
         return t("battery.time", percent=r.percent, hours=r.minutes // 60, minutes=r.minutes % 60)
 
     def tell(self) -> None:
+        """A finger on the battery: the Battery page (3.60), or the small box where leaving would cost
+        something -- a prayer, a game, or a story being told."""
         win = self.win
         if self.lost:
             return win.open_battery() if battery_page.SHOWN else None
         if self.now is None or win.asleep or win.updating or win.notice is not None:
             return
+        busy = win.playing or any(walk.is_open for walk in win.walks.values()) or win.telling_a_story()
+        if battery_page.SHOWN and not busy:
+            return win.open_battery()
         win.stir()
         self.show_box(self.words())
 

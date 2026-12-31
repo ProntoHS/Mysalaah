@@ -77,7 +77,7 @@
    "what": "The voice that reads the du'as, the words of the prayer, the six kalima and the praise phrases aloud",
    "publisher": "An AI voice generated with ElevenLabs. Not yet reviewed by a scholar",
    "where": "elevenlabs.io",
-   "note": "Voice Fahad, on a paid ElevenLabs plan, for the du'as, the kalima and the praise phrases. The same voice tells the Ramadan topic in Story mode (30 December 2026; plan to be confirmed). The 26 prayer recordings are ElevenLabs too (Harry, 26 December 2026); which voice and which plan is still to be written down. Some of the 26 are passages of the Qur'an. Pronunciation has not been reviewed by anyone qualified. See assets/audio/README.md."
+   "note": "Voice Fahad, on a paid ElevenLabs plan, for the du'as, the kalima and the praise phrases. The same voice tells the Ramadan and Angels topics in Story mode (30 and 31 December 2026; plan to be confirmed). The 26 prayer recordings are ElevenLabs too (Harry, 26 December 2026); which voice and which plan is still to be written down. Some of the 26 are passages of the Qur'an. Pronunciation has not been reviewed by anyone qualified. See assets/audio/README.md."
   },
   {
    "what": "The two recordings of the call to prayer (azaan)",

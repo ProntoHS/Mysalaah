@@ -2142,7 +2142,7 @@ class TheEditsOf330Test(unittest.TestCase):
 
     def test_the_countdown_is_fifteen_percent_bigger(self):
         from salaah import ui
-        self.assertEqual(round(69 * 1.15), ui.COUNTDOWN_SIZE)
+        self.assertEqual(round(69 * 1.15 * 1.1), ui.COUNTDOWN_SIZE)     # 10% again, 3.60
 
     def test_the_word_grows_on_a_dua_card_and_not_on_a_saying(self):
         w = self.mat()
@@ -27095,8 +27095,10 @@ class TheCountdownOnTheUpdateBoxTest(unittest.TestCase):
                              "the hourglass made the box wider")
         head = [l for l in w.notice.findChildren(QtWidgets.QLabel)
                 if l.objectName() == "noticeTitle"][0]
-        self.assertLessEqual(head.height(), head.fontMetrics().height() * 1.6,
-                             "the title has wrapped onto a second line")
+        # By its width, not its height: the row is as tall as the ring (3.60 made it taller).
+        self.assertGreaterEqual(head.width(), head.fontMetrics().horizontalAdvance(head.text()),
+                                "the title no longer fits beside the ring")
+        self.assertNotIn("\n", head.text())
 
     def test_the_sand_follows_the_download_rather_than_a_clock(self):
         """The whole design. The update owns the UI thread -- apply_update says so -- so a

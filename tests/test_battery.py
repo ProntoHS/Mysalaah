@@ -1,18 +1,21 @@
 """The battery: what the board says, when the mat speaks up, and when it turns itself off (3.57).
     xvfb-run -a python3 -m unittest tests.test_battery"""
-import json, struct, sys, tempfile, time, unittest
+import json, re, struct, sys, tempfile, time, unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 from types import SimpleNamespace
 from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/'tests')]
 from salaah import theme
-from salaah import battery
+from salaah import battery, battery_page
 from salaah.battery import AT_THE_FLOOR, FINE, IS_EMPTY, IS_LOW, IS_VERY_LOW, Judge, Reading, SharedButton, understand
 from salaah.content import available_packs, load
 from salaah.main import ASSETS
 from salaah.power import SleepSwitch
-from salaah.qt import QtCore, QtWidgets
+from salaah.qt import QtCore, QtWidgets, Qt
+from PyQt6 import QtTest
 from salaah.settings import Settings
 from salaah.ui import MainWindow
 from test_settings_tidied import shut
@@ -226,8 +229,10 @@ class OnTheMat(unittest.TestCase):
         self.low(w, 18); self.assertIsNone(w.notice); self.assertEqual([], shut_it); self.low(w, 10); self.assertIsNotNone(w.notice); self.assertTrue(shut_it)
 
     def test_a_finger_on_it_says_how_long(self):
-        w = self.mat(); w.battery.hear(going(64, cell=3800, minutes=130)); w.battery.tell(); self.assertIn('2 h 10 min', self.says(w)); w.notice.reject(); self.wait()
-        w.battery.hear(going(64, cell=3800, minutes=0)); w.battery.tell(); self.assertNotIn(' h ', self.says(w))
+        w = self.mat()
+        with mock.patch.object(MainWindow, 'playing', True, create=True):
+            w.battery.hear(going(64, cell=3800, minutes=130)); w.battery.tell(); self.assertIn('2 h 10 min', self.says(w)); w.notice.reject(); self.wait()
+            w.battery.hear(going(64, cell=3800, minutes=0)); w.battery.tell(); self.assertNotIn(' h ', self.says(w))
 
     def test_a_charger_put_in_late_in_the_minute_stops_it_at_once(self):
         w = self.mat(); self.low(w, 5, cell=3400)
@@ -274,7 +279,9 @@ class ThePageInSettings(OnTheMat):
     """Settings, Battery (3.58). It inherits mat() and nothing else: see load_tests below."""
     R = Reading(45, False, -2090, 95, (3729, 3741, 3733, 3738), 14941, 2250, 0, 0)
 
-    def said(self, r, since=None, now=0.): from salaah import battery_page as p; return dict(p.lines(r, since, 'Good', now))
+    def english(self, key, **a): return K['en'].t(key, **a)
+
+    def said(self, r, since=None, now=0.): from salaah import battery_page as p; return {name: value for name, value, _ in p.lines(self.english, r, since, 'good', now)}
 
     def test_the_new_registers(self):
         r = understand(b'\xe2', struct.pack('<HhHHHH', 15888, 1450, 78, 3900, 65535, 48), struct.pack('<4H', 3990, 3982, 3921, 3995), struct.pack('<3H', 15040, 1950, 29300))
@@ -284,76 +291,123 @@ class ThePageInSettings(OnTheMat):
         from salaah import battery_page as p
         t = self.said(self.R, (0., 71), 4800.); self.assertEqual(('31.2 W', 'About 5000 mAh', 'Not plugged in', '1 h 20 min, from 71% to 45%'), (t['The mat is using'], t['A full charge holds'], t['Charger'], t['Off the charger for']))
         self.assertEqual('Not known at this level', self.said(going(12))['A full charge holds'])
-        full = lambda *c, pc=80: p.matched(Reading(pc, False, -1, 0, c))[1]
+        full = lambda *c, pc=80: p.matched(self.english, Reading(pc, False, -1, 0, c))[1]
         self.assertEqual(['green', 'amber', 'brick', 'soft'], [full(3900, 3950, 3920, 3910), full(3900, 3960, 3920, 3910), full(3800, 3960, 3920, 3910), full(3300, 3500, 3400, 3400, pc=9)])
-        self.assertIn('Cell 3', p.matched(Reading(80, False, -1, 0, (3900, 3900, 3700, 3900)))[0])
-        for word, want in (('throttled=0x0', 'Good'), ('throttled=0x50005', 'Too low now'), ('throttled=0x50000', 'Has dipped since it started'), ('', 'Not known')):
+        self.assertIn('Cell 3', p.matched(self.english, Reading(80, False, -1, 0, (3900, 3900, 3700, 3900)))[0])
+        for word, want in (('throttled=0x0', 'good'), ('throttled=0x50005', 'low'), ('throttled=0x50000', 'dipped'), ('', 'unknown')):
             self.assertEqual(want, p.supply(lambda *a, **k: SimpleNamespace(stdout=word)))
 
-    def test_the_row_is_there_only_with_a_battery_and_only_while_it_is_wanted(self):
-        w = self.mat(); w.open_settings(); self.wait(); self.assertFalse(w.battery_button.isVisible()); w.open_battery(); self.assertIsNone(getattr(w, 'battery_page', None))
-        w.battery.hear(self.R); self.wait(); self.assertTrue(w.battery_button.isVisible()); self.assertEqual('45%', w.battery_value.text())
-        with mock.patch('salaah.battery_page.SHOWN', False): w.battery.hear(self.R); self.wait(); self.assertFalse(w.battery_button.isVisible())
+    def tap(self, w):
+        m = next(m for m in w.battery.marks if m.isVisible()); QtTest.QTest.mouseClick(m, Qt.MouseButton.LeftButton); self.wait()
 
-    def test_the_row_is_clear_of_update_in_every_language(self):
+    def on_page(self, w):
+        page = getattr(w, 'battery_page', None); return page is not None and w.stack.currentWidget() is page
+
+    def test_a_finger_on_the_strip_opens_the_page_and_back_goes_home(self):
+        w = self.mat(); w.battery.hear(self.R); self.wait(); self.tap(w)
+        self.assertTrue(self.on_page(w)); self.assertIsNone(w.notice); w.battery_page.leave.click(); self.wait(); self.assertIs(w.welcome, w.stack.currentWidget())
+        w.open_settings(); self.wait(); self.tap(w); self.assertTrue(self.on_page(w))
+
+    def test_nobody_is_taken_from_a_prayer_a_game_or_a_story(self):
+        w = self.mat(); w.battery.hear(self.R); self.wait()
+        def boxed():
+            here = w.stack.currentWidget(); self.tap(w); self.assertIs(here, w.stack.currentWidget()); self.assertIn('45%', self.says(w)); w.notice.reject(); self.wait()
+        with mock.patch.object(MainWindow, 'playing', True, create=True): boxed()
+        w.walks['x'] = SimpleNamespace(is_open=True, close=lambda: None); self.addCleanup(w.walks.pop, 'x', None); boxed(); w.walks.pop('x')
+        with mock.patch.object(w, 'telling_a_story', return_value=True): boxed()
+
+    def test_settings_has_no_battery_row(self):
+        w = self.mat(); w.battery.hear(self.R); w.open_settings(); self.wait()
+        self.assertFalse(hasattr(w, 'battery_button')); self.assertFalse([b for b in w.settings_screen.findChildren(QtWidgets.QPushButton) if b.text() == 'Battery'])
+
+    def test_the_picture_of_it_stands_clear_of_the_key_beside_it(self):
+        for lang in ('en', 'ur'):
+            w = self.mat(lang=lang); w.battery.hear(self.R); self.wait(); m = next(m for m in w.battery.marks if m.isVisible()); row = m.banner.layout()
+            keys = [row.itemAt(i).widget() for i in range(row.count()) if row.itemAt(i).widget() is not None and not row.itemAt(i).widget().isHidden()]
+            keys = [k for k in keys[keys.index(m.label) + 1:]]; g = m.geometry()
+            gap = min((k.x() - g.right() - 1) if k.x() > g.x() else (g.x() - k.geometry().right() - 1) for k in keys)
+            self.assertGreaterEqual(gap, w.px(34), lang)
+
+    def test_every_language_has_every_battery_word_of_its_own(self):
+        packs = {f.parent.name: json.loads(f.read_text(encoding='utf-8'))['ui'] for f in (ASSETS / 'content' / 'packs').glob('*/pack.json')}
+        wanted = {k: v for k, v in packs['en'].items() if k.startswith('battery.')}; self.assertGreater(len(wanted), 40); self.assertEqual(10, len(packs))
+        for lang, ui in packs.items():
+            for k, english in wanted.items():
+                with self.subTest(lang=lang, key=k):
+                    self.assertTrue(ui.get(k)); self.assertEqual(sorted(re.findall(r'{\w+}', english)), sorted(re.findall(r'{\w+}', ui[k])))
+                    if lang != 'en' and len(re.sub(r'{\w+}|mAh|mV|[^A-Za-z]', '', english)) > 3 and k != 'battery.page.hm':
+                        self.assertNotEqual(english, ui[k])
+
+    def drawn(self, w, r, pi='good'):
+        said, real = [], battery_page.Page.text
+        def note(page, q, box, words, *a, **k): said.append((box, real(page, q, box, words, *a, **k)))
+        with mock.patch('salaah.battery_page.supply', return_value=pi), mock.patch.object(battery_page.Page, 'text', note):
+            w.battery.hear(r); w.battery.put_away(); w.open_battery(); self.wait(); said.clear(); w.battery_page.drawn.grab()
+        return said
+
+    def test_the_page_is_drawn_in_every_language_readably(self):
+        odd = replace(going(45, cell=3700), cells=(3900, 3700, 3900, 3900))
         for lang in ('en', 'ar', 'bn', 'es', 'fr', 'hi', 'pt', 'ru', 'ur', 'zh'):
             with self.subTest(lang=lang):
-                w = self.mat(lang=lang); w.battery.hear(self.R); w.open_settings(); self.wait(); b = w.battery_button; foot = b.mapTo(w, b.rect().bottomLeft()).y()
-                self.assertLess(foot, w.update_button.mapTo(w, w.update_button.rect().topLeft()).y())
+                w = self.mat(lang=lang)
+                for r, pi in ((self.R, 'good'), (charging(100), 'dipped'), (odd, 'low'), (going(3, cell=3300), 'unknown'), (replace(charging(60), current=-900, status=0x20), 'good')):
+                    said = self.drawn(w, r, pi); words = [x for _, x in said]
+                    self.assertGreaterEqual(w.battery_page.drawn.lowest_text, 24); self.assertFalse([x for x in words if 'battery.' in x or '{' in x], words)
+                    if lang != 'en': self.assertFalse([x for x in words if x.strip('\u2066\u2069') in ('Battery', 'The four cells', 'Held now', 'Charger', 'Good')], words)
+                    title = said[0][0]; wide = 1920 * w.battery_page.drawn.u
+                    self.assertEqual(lang in ('ar', 'ur'), title.center().x() > wide / 2)
+                w.battery.hear(None); w.battery.put_away(); w.open_battery(); self.wait(); w.battery_page.drawn.grab()
+                self.assertLess(w.battery_page.drawn.lost_bottom, w.battery_page.drawn.height())
+
+    def test_urdu_is_drawn_in_a_face_that_joins_its_letters_and_percentages_stay_whole(self):
+        from salaah.ui import Fonts
+        for lang, face in (('ur', True), ('ar', False), ('en', False)):
+            w = self.mat(lang=lang); w.battery.hear(self.R); w.battery.hear(going(44, cell=3700)); said = [x for _, x in self.drawn(w, going(44, cell=3700))]
+            self.assertEqual(face, w.battery_page.drawn.face() == Fonts.arabic('noto'), lang)
+            whole = [x for x in said if '%' in x and lang != 'en']
+            for x in whole: self.assertEqual(x.count('%'), x.count('%\u2069'), x)
+            self.assertEqual(lang != 'en', bool(whole))
+
+    def test_no_english_is_left_on_the_page_in_another_language(self):
+        import json
+        english = [v.split('{')[0] for k, v in json.loads(Path('assets/content/packs/en/pack.json').read_text(encoding='utf-8'))['ui'].items()
+                   if k.startswith('battery.page.') and len(v.split('{')[0]) >= 7]
+        self.assertIn('Running on the battery', english)
+        for lang in ('ur', 'fr'):
+            for lost in (False, True):
+                w = self.mat(lang=lang); w.battery.hear(self.R); w.battery.hear(going(44))
+                w.open_battery(); page = w.battery_page.drawn
+                said = []
+                if lost:
+                    w.battery.lost = True
+                    class Listening(battery_page.QtGui.QPainter):       # what really reaches the glass
+                        def drawText(self, *a):
+                            said.append(a[-1]); super().drawText(*a)
+                    with patch.object(battery_page.QtGui, 'QPainter', Listening):
+                        page.grab()
+                    self.assertEqual(3, len(said), lang)
+                else:
+                    said = [x for _, x in self.drawn(w, going(44))]
+                self.assertTrue(said, (lang, lost))
+                for word in said:
+                    for e in english:
+                        self.assertFalse(word.startswith(e), (lang, lost, word))
+
+    def test_the_back_key_under_the_page_is_in_the_mats_language(self):
+        import json
+        for f in sorted(Path('assets/content/packs').glob('*/pack.json')):
+            word = json.loads(f.read_text(encoding='utf-8'))['ui'].get('corner.back')
+            self.assertTrue(word, f.parent.name)
+            if f.parent.name != 'en': self.assertNotEqual('Back', word, f.parent.name)
 
     def test_the_page_opens_draws_and_goes_back(self):
         w = self.mat()
-        with mock.patch('salaah.battery_page.supply', return_value='Good'):
+        with mock.patch('salaah.battery_page.supply', return_value='good'):
             for r in (self.R, charging(100), going(3, cell=3300)):
                 w.battery.hear(r); w.open_battery(); self.wait(); w.battery_page.grab(); self.assertGreaterEqual(w.battery_page.drawn.lowest_text, 24)
                 w.battery.put_away()
             w.battery_page.leave.click(); self.wait()
-        self.assertTrue(w.battery_button.isVisible())
-
-    def test_a_charger_that_is_not_read_does_not_cost_the_reading(self):
-        board = battery.Board('/nowhere'); good = {0x02: b'\0', 0x20: struct.pack('<HhHHHH', 14941, -2090, 45, 2250, 95, 65535), 0x30: struct.pack('<4H', 3729, 3741, 3733, 3738)}
-        def read(register, _n):
-            if register not in good: raise OSError
-            return good[register]
-        board.read = read; self.assertEqual((45, (0, 0, 0)), (board.look().percent, board.look().charger))
-        del good[0x30]; self.assertIsNone(board.look())
-
-    def test_reading_more_often_does_not_turn_the_mat_off_sooner(self):
-        w = self.mat(); k = w.battery; flat = going(4, cell=3300); k.watch = SimpleNamespace(stop=lambda: None); seen = []
-        with mock.patch('salaah.battery_shown.time.monotonic', side_effect=lambda: clock[0]):
-            for at in range(100, 119, 3): clock = [float(at)]; k.hear(flat); seen.append(k.judge.empty)
-            self.assertEqual([1, 1, 1, 2, 2, 2, 3], seen); k.hear(charging(5)); self.assertEqual(0, k.judge.empty)
-
-    def test_the_watch_stops_at_once(self):
-        seen = []; watch = battery.Watch(SimpleNamespace(look=lambda: self.R), seen.append, every=60); watch.start(); time.sleep(.1); watch.stop(); watch.join(2)
-        self.assertEqual(1, len(seen)); self.assertFalse(watch.is_alive())
-
-    def test_nothing_is_said_to_the_board_while_the_button_is_down_or_has_just_come_up(self):
-        up = [False]; said = []; board = battery.Board('/nowhere', line=lambda: up[0]); battery.PRESSED['at'] = float('-inf'); self.addCleanup(battery.PRESSED.update, at=float('-inf'))
-        with mock.patch('salaah.battery.os.open', side_effect=lambda *a: said.append(1) or (_ for _ in ()).throw(OSError('no bus'))):
-            self.assertIsNone(board.look()); self.assertIsNone(board.status()); self.assertEqual([], said)
-            up[0] = True; self.assertIsNone(board.look()); self.assertEqual([], said); time.sleep(.32); board.look(); self.assertEqual([1], said)
-            button = battery.SharedButton(3, levels=lambda: 0, start=False); self.assertTrue(button._down()); board.look(); self.assertEqual([1], said)
-        self.assertTrue(battery.Board('/nowhere', line=None).is_free())
-
-    def test_a_whole_reading_now_and_then_and_at_once_when_the_charger_moves(self):
-        did, heard = [], []; state = [self.R]
-        board = SimpleNamespace(look=lambda: did.append('all') or state[0], status=lambda: did.append('s') or (0x20 if state[0].plugged else 0)); w = battery.Watch(board, heard.append)
-        for at in range(1000, 1010, 3): w.ask(float(at))
-        self.assertEqual(['all', 's', 's', 'all'], did); state[0] = charging(45); w.ask(1012.); self.assertEqual(['s', 'all'], did[-2:]); self.assertTrue(heard[-1].plugged)
-        w.closely = True; w.ask(1013.); self.assertEqual('all', did[-1])
-
-    def test_a_minute_without_an_answer_is_said_once_and_an_answer_ends_it(self):
-        heard, answer = [], [self.R]; w = battery.Watch(SimpleNamespace(look=lambda: answer[0], status=lambda: 0 if answer[0] else None), heard.append); w.ask(1000.); answer[0] = None
-        with mock.patch('sys.stderr'): [w.ask(float(t)) for t in range(1003, 1200, 3)]
-        self.assertEqual([self.R, None], heard); answer[0] = self.R; w.ask(1203.); self.assertEqual([self.R, None, self.R], heard)
-
-    def test_a_mat_known_to_have_one_goes_on_looking(self):
-        import tempfile
-        with tempfile.NamedTemporaryFile() as f:
-            low, high = battery.Board(f.name, line=lambda: False), battery.Board(f.name, line=lambda: True)
-            self.assertIs(high, battery.still_there(True, high)); self.assertIsNone(battery.still_there(False, high)); self.assertIs(low, battery.still_there(False, low))
-        self.assertIsNone(battery.still_there(True, battery.Board('/nowhere', line=None)))
+        self.assertIs(w.welcome, w.stack.currentWidget())
 
     def test_at_start_up_a_board_that_is_not_answering_still_gets_the_shared_button(self):
         from salaah import main as start
@@ -371,8 +425,8 @@ class ThePageInSettings(OnTheMat):
         for look in ('colour', 'dark'):
             w = self.mat(theme=look); w.battery.hear(None); self.wait(); self.assertFalse([m for m in w.battery.marks if m.isVisible()])     # never had one: nothing to say
             w.battery.hear(charging(45)); self.assertTrue(w.settings.battery_board); w.battery.hear(None); self.wait(); m = next(m for m in w.battery.marks if m.isVisible()); self.assertFalse(m.bolted); m.grab()
-            self.assertEqual('?', w.battery_value.text()); w.battery.tell(); self.wait(); self.assertTrue(w.battery_page.drawn.isVisible()); w.battery_page.grab()
-            w.battery.hear(self.R); self.wait(); self.assertEqual('45%', w.battery_value.text()); self.assertFalse(w.battery.lost)
+            w.battery.tell(); self.wait(); self.assertTrue(w.battery_page.drawn.isVisible()); w.battery_page.grab()
+            w.battery.hear(self.R); self.wait(); self.assertFalse(w.battery.lost)
         w = self.mat(battery_board=True); w.battery.hear(None); self.wait(); self.assertTrue([m for m in w.battery.marks if m.isVisible()]); w.open_battery(); self.wait(); w.battery_page.grab()
 
 

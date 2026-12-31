@@ -248,7 +248,8 @@ class ClosesWhenNobodyTouchesIt(QtCore.QObject):
 #: How big the countdown on the Downloading box is drawn, before px() scales it for the
 #: screen. (It was an hourglass until 2.97, drawn at 46 * 1.5; the size is kept.)
 #: A further 15% since 3.30: Harry, "in the update box, the countdown timer, make it 15% bigger".
-COUNTDOWN_SIZE = round(46 * 1.5 * 1.15)
+#: And 10% again in 3.60: "the update download timer, make 10% bigger".
+COUNTDOWN_SIZE = round(46 * 1.5 * 1.15 * 1.1)
 
 #: How much of an update has to be done, and for how long it has been going, before the
 #: countdown dares to say a time. Before that a guess from a few bytes swings wildly.
@@ -8179,22 +8180,14 @@ class MainWindow(QtWidgets.QWidget):
         self.match_the_update_button(self.bt_screen.leave)   # after the polish; see open_wifi
         self.bt_screen.match_feet()
 
-    def show_the_battery_row(self) -> None:
-        """Battery, in Settings: only on a mat that has one, and only while battery_page.SHOWN says so."""
-        button = getattr(self, "battery_button", None)
-        if button is None or sip_deleted(button):
-            return
-        now, lost = self.battery.now, self.battery.lost
-        there = battery_page.SHOWN and (now is not None or lost)
-        for each in (self.battery_dot, button, self.battery_value):
-            each.setVisible(there)
-        self.attached.setRowMinimumHeight(5, button.sizeHint().height() if there else 0)
-        if there:
-            self.battery_dot.set_color(battery_page.BRICK if lost or (now.draining and now.percent <= 20) else MINT)
-            self.battery_value.setText("?" if lost else f"{now.percent}%")
+    def redraw_the_battery_page(self) -> None:
         page = getattr(self, "battery_page", None)
         if page is not None and not sip_deleted(page) and self.stack.currentWidget() is page:
             page.drawn.update()
+
+    def telling_a_story(self) -> bool:
+        screen = getattr(self, "topic_screen", None)
+        return screen is not None and not sip_deleted(screen) and screen.story.telling
 
     def open_battery(self) -> None:
         """What the battery is doing, in full. See battery_page.py."""
@@ -8212,7 +8205,7 @@ class MainWindow(QtWidgets.QWidget):
         lay.addWidget(page.drawn, 1)
         page.leave = no_focus(QtWidgets.QPushButton(self.t("corner.back").upper()))
         page.leave.setObjectName("wayOut")
-        page.leave.clicked.connect(self.open_settings)
+        page.leave.clicked.connect(self.go_home)
         feet = QtWidgets.QHBoxLayout()
         feet.addStretch(1)
         feet.addWidget(page.leave)
@@ -9120,18 +9113,6 @@ class MainWindow(QtWidgets.QWidget):
         self.attached.addWidget(self.whose_times_label, 4, 2, Qt.AlignmentFlag.AlignVCenter)
         self.attached.setRowMinimumHeight(4, self.times_button.sizeHint().height())
         self.say_whose_times()
-
-        # THE BATTERY, last (3.58). Not there at all until one has been found: see show_the_battery_row.
-        self.battery_dot = Dot(self.px(SET_DOT))
-        self.battery_button = no_focus(QtWidgets.QPushButton(self.t("battery.title").capitalize()))
-        self.battery_button.setObjectName("pill")
-        self.battery_button.clicked.connect(self.open_battery)
-        self.battery_value = QtWidgets.QLabel("")
-        self.battery_value.setObjectName("settingValue")
-        for column, each in enumerate((self.battery_dot, self.battery_button, self.battery_value)):
-            self.attached.addWidget(each, 5, column, Qt.AlignmentFlag.AlignVCenter)
-        self.battery_button.setProperty("five", True)
-        self.show_the_battery_row()
 
         for row, each in enumerate((self.ring_button, self.bt_button, self.wifi_button, self.place_button,
                                     self.times_button)):

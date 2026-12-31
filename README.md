@@ -225,8 +225,9 @@ same name, so a half-finished set still works and can be filled in a few at a ti
 "Whose pictures?" of its own. The Knowledge pages follow the setting too: a page drawn again for the
 girl goes in `assets/content/topics/<topic>/films/girl/` under the same name (`03.webp`), and any page
 that is not there is the one everybody has. Hands, arms and feet are anybody's and need no second
-picture. Wu'du has hers for the mouth, nose, face, head and ears, and the five pillars for the Shahadah;
-the sujood there is the boy's for both until a scholar has said how hers should be drawn.
+picture. Wu'du has hers for the mouth, nose, face, head and ears, and the five pillars for the Shahadah
+and, since 31 December 2026, the sujood. **Her sujood is drawn the way the boy's is, and no scholar has checked it yet**:
+in the Hanafi school a woman's is closer to the ground.
 The picture menu is `01.webp`, with `01-rtl.webp` for Arabic and Urdu; send both.
 
 The girl's set is complete. Her qunut picture is her standing folded one, because that is the
@@ -1195,7 +1196,8 @@ For a Waveshare UPS HAT (E). A mat without one shows nothing and is as it was.
 
 - **The level** is in the top strip beside the red key, inside a battery standing up: red at 20% and under,
   green on the charger. **A bolt beside it means the charger is in**; a dark bolt means the mat is using more
-  than the charger gives. A finger on it says how long is left.
+  than the charger gives. A finger on it opens the battery page (3.60);
+  in a prayer, a game or a story it says how long is left instead.
 - **20%** a box, once, when nothing is open and nobody is in the middle of anything. **10%** another, which closes a game.
   **5%** a minute's notice and then the mat turns itself off. A prayer and the call are let finish unless
   the battery cannot last them (2%). Plugging in the charger stops it, up to the last second. All of it is silent.
@@ -1240,17 +1242,17 @@ into a loop. Once the app has answered for ten minutes without a break, it watch
 service that listens. **Anything new that keeps the screen's thread for more than a minute has to say so
 first** (`self.pulse.beat("updating")`), or the watcher will take it for a freeze.
 
-**Settings, Battery** is a page of everything the battery board says: the four cells, the power being used,
-the charger and how long since it came out. It is there only on a mat with the board. To take the row away, make
-`SHOWN` False at the top of `salaah/battery_page.py`. It is in English only while it may not stay.
+**The battery page** (a finger on the battery in the top strip) is a page of everything the battery board says: the four cells, the power being used,
+the charger and how long since it came out. It is there only on a mat with the board, and in all ten languages (3.60), mirrored for Arabic and Urdu. To put the box
+back instead of the page, make `SHOWN` False at the top of `salaah/battery_page.py`.
 
 The settings file is now written whole or not at all, so the power going cannot empty it.
 
 ## 3.59: Story mode
 
 A Knowledge topic told aloud: a button on the picture, then the pages turn by themselves, the pictures move
-slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan, in English, is the
-only one so far.** The code is `salaah/story.py`.
+slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan and Angels
+have it so far, in English.** The code is `salaah/story.py`.
 
 - **It is played by the mat's own player** (`win.recitation`), so the ring holds it, the volume moves it, and the
   call to prayer, Home, Back and the 7" stop it. The arrows take it to another page. With the sound off it is
@@ -1260,6 +1262,15 @@ only one so far.** The code is `salaah/story.py`.
 - **To add one:** record each page, time the words, write a plan like `tools/story/fasting-en-plan.json`, and run
   `tools/story/build_story.py`. If a page's words are ever changed, its recording must be made again:
   `tests/test_story.py` fails when the two do not match.
+
+## 3.60
+
+- **The battery in the top strip opens the battery page**, and Back goes Home. The Battery row has left Settings,
+  and there is more room between the battery and the red key.
+- **The battery page is in all ten languages.** A new line on it is a `battery.page.*` key in every `pack.json`
+  (`tests/test_battery.py` fails on one that is missing). The translations have not been checked by a native speaker.
+- **The update countdown is 10% bigger.**
+- **Angels is told aloud** in English, as Ramadan is, and the girls have their own picture for sujood.
 
 ## Known limits (prototype)
 

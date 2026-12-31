@@ -55,6 +55,9 @@ class TheFiles(unittest.TestCase):
                     self.assertLess(at, p["to"] - 1)
             self.assertGreater((TOPICS / topic / "story" / d["audio"]).stat().st_size, 100_000)
 
+    def test_which_topics_have_one(self):
+        self.assertEqual({("angels", "en"), ("fasting", "en")}, {(t, l) for t, l, _ in self.stories()}); self.assertIsNotNone(story.load(ASSETS, "angels", "en", 10))
+
     def test_a_story_for_other_pages_or_with_no_recording_is_not_offered(self):
         self.assertIsNotNone(story.load(ASSETS, "fasting", "en", 11)); self.assertIsNone(story.load(ASSETS, "fasting", "en", 10)); self.assertIsNone(story.load(ASSETS, "fasting", "ur", 11)); self.assertIsNone(story.load(ASSETS, "hajj", "en", 13))
         with mock.patch.object(Path, "is_file", return_value=False): self.assertIsNone(story.load(ASSETS, "fasting", "en", 11))
