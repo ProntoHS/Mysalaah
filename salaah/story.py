@@ -35,6 +35,16 @@ NEAR = .07              # how far into the picture the slow movement goes
 SETTLE = 1.2            # seconds for the movement to begin, and to come to rest
 QUIET_AFTER = 4.0       # seconds before the button steps back
 
+#: HOW LONG THE VOICE OF A STORY TAKES TO BE HEARD, in seconds. Everywhere else on the mat that is audio.LATE, half a
+#: second. Harry, by ear on the mat, 1 January 2027: in the stories the red ran half a second ahead all the same, and on the
+#: Qur'an's page and in the prayer it did not. The mat is at its busiest as a story begins, with the picture growing over the
+#: whole screen, which is the likely reason; it has not been measured. Words, pages, glows and the glide all go by this.
+LATE = audio.LATE + .5
+
+
+def heard(position: float) -> float:
+    return position - LATE
+
 
 def load(assets: Path, topic: str, lang: str, pages: int) -> dict | None:
     """The story for a topic in this language, or None. It must be for these very pages."""
@@ -350,7 +360,7 @@ class Story(QtCore.QObject):
         """What is coming out of the speaker, which is a little behind where the player says it is: the
         pictures and the words go by this. Never earlier than where it was begun, or a story begun at
         page five would open on the end of page four."""
-        return self.last if self.silent else max(self.from_, audio.heard(self.last))
+        return self.last if self.silent else max(self.from_, heard(self.last))
 
     def tick(self) -> None:
         self.ease()
@@ -361,7 +371,7 @@ class Story(QtCore.QObject):
             if self.last >= end - 1.5:
                 now = end
             elif not self.win.settings.recitation:
-                return self.start_at(self.last)         # the sound was turned off: go on without it
+                return self.start_at(self.heard())      # the sound was turned off: go on without it, from what was heard last
             else:
                 return self.stop()                      # something else has stopped the voice
         self.last = now
@@ -382,12 +392,13 @@ class Story(QtCore.QObject):
 
     def along(self) -> float:
         """How far through this page, 0 to 1, as of this moment and not of the last tick: the glide over the
-        whole screen moves twice between ticks."""
+        whole screen moves twice between ticks. "there" is a page's own moment to have got across by, when the last
+        thing to be named stands at the far side and there is more to read after it."""
         now = self.where() if self.telling else None
         if now is not None:
             p = self.data["pages"][self.screen.at]
-            now = now if self.silent else max(self.from_, audio.heard(now))
-            self.drift.along = min(1., max(0., (now - p["from"]) / (p["to"] - p["from"])))
+            now = now if self.silent else max(self.from_, heard(now))
+            self.drift.along = min(1., max(0., (now - p["from"]) / (p.get("there", p["to"]) - p["from"])))
         return self.drift.along
 
     def the_end(self) -> None:

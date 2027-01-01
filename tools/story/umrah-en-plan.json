@@ -1,0 +1,142 @@
+{
+ "start": "Story mode",
+ "pause": "Pause",
+ "go_on": "Carry on",
+ "sounds": {
+  "birds": "assets/hajj-explorer/sounds/birds.mp3",
+  "night": "assets/hajj-explorer/sounds/night.mp3",
+  "wind": "assets/kaaba-light/sounds/wind.mp3",
+  "haram": "assets/hajj-explorer/sounds/haram.mp3",
+  "steps": "assets/mosque-explorer/sounds/steps_stone.mp3",
+  "water": "assets/walk-to-the-mosque/sounds/fountain.mp3"
+ },
+ "stages": {
+  "10": {
+   "dark": 4,
+   "lit": [
+    [
+     4,
+     8,
+     13
+    ],
+    [
+     6,
+     17,
+     22
+    ],
+    [
+     7,
+     26,
+     31
+    ],
+    [
+     8,
+     35,
+     40
+    ],
+    [
+     10,
+     44,
+     49
+    ],
+    [
+     12,
+     53,
+     58
+    ]
+   ],
+   "last": 66
+  }
+ },
+ "glide": {
+  "10": "right"
+ },
+ "after": {
+  "3": "assets/content/topics/umrah/story/talbiyah.mp3"
+ },
+ "pages": [
+  [
+   [
+    "birds",
+    -38
+   ],
+   [
+    "wind",
+    -45
+   ]
+  ],
+  [
+   [
+    "birds",
+    -37
+   ]
+  ],
+  [
+   [
+    "wind",
+    -38
+   ]
+  ],
+  [
+   [
+    "water",
+    -40
+   ],
+   [
+    "birds",
+    -40
+   ]
+  ],
+  [
+   [
+    "haram",
+    -41
+   ]
+  ],
+  [
+   [
+    "haram",
+    -39
+   ],
+   [
+    "steps",
+    -45
+   ]
+  ],
+  [
+   [
+    "haram",
+    -43
+   ],
+   [
+    "water",
+    -43
+   ]
+  ],
+  [
+   [
+    "wind",
+    -40
+   ],
+   [
+    "water",
+    -41
+   ]
+  ],
+  [
+   [
+    "birds",
+    -41
+   ]
+  ],
+  [
+   [
+    "night",
+    -38
+   ]
+  ]
+ ],
+ "there": {
+  "10": 12
+ }
+}

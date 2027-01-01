@@ -2,144 +2,144 @@
   "schema": 1,
   "file": "nas.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.0,
-      "end": 2.15,
+      "start": 0.16,
+      "end": 3.15,
       "words": [
         {
-          "start": 0.0,
-          "end": 0.403
+          "start": 0.16,
+          "end": 0.74
         },
         {
-          "start": 0.403,
-          "end": 0.806
+          "start": 0.74,
+          "end": 1.36
         },
         {
-          "start": 0.806,
-          "end": 1.478
+          "start": 1.36,
+          "end": 2.28
         },
         {
-          "start": 1.478,
-          "end": 2.15
+          "start": 2.28,
+          "end": 3.15
         }
       ]
     },
     {
-      "start": 2.75,
-      "end": 4.55,
+      "start": 3.7,
+      "end": 6.2,
       "words": [
         {
-          "start": 2.75,
-          "end": 3.027
+          "start": 3.7,
+          "end": 4.13
         },
         {
-          "start": 3.027,
-          "end": 3.581
+          "start": 4.13,
+          "end": 4.75
         },
         {
-          "start": 3.581,
-          "end": 3.996
+          "start": 4.75,
+          "end": 5.41
         },
         {
-          "start": 3.996,
-          "end": 4.55
+          "start": 5.41,
+          "end": 6.2
         }
       ]
     },
     {
-      "start": 4.95,
-      "end": 6.0,
+      "start": 6.75,
+      "end": 8.1,
       "words": [
         {
-          "start": 4.95,
-          "end": 5.4
-        },
-        {
-          "start": 5.4,
-          "end": 6.0
-        }
-      ]
-    },
-    {
-      "start": 6.35,
-      "end": 7.4,
-      "words": [
-        {
-          "start": 6.35,
-          "end": 6.8
-        },
-        {
-          "start": 6.8,
+          "start": 6.75,
           "end": 7.4
+        },
+        {
+          "start": 7.4,
+          "end": 8.1
         }
       ]
     },
     {
-      "start": 8.05,
-      "end": 11.02,
+      "start": 8.65,
+      "end": 10.05,
       "words": [
         {
-          "start": 8.05,
-          "end": 8.446
+          "start": 8.65,
+          "end": 9.34
         },
         {
-          "start": 8.446,
-          "end": 8.842
-        },
-        {
-          "start": 8.842,
-          "end": 10.03
-        },
-        {
-          "start": 10.03,
-          "end": 11.02
+          "start": 9.34,
+          "end": 10.05
         }
       ]
     },
     {
-      "start": 11.02,
-      "end": 13.85,
+      "start": 10.6,
+      "end": 13.63,
       "words": [
         {
-          "start": 11.02,
-          "end": 11.492
+          "start": 10.6,
+          "end": 11.15
         },
         {
-          "start": 11.492,
-          "end": 12.278
+          "start": 11.15,
+          "end": 11.65
         },
         {
-          "start": 12.278,
-          "end": 12.592
+          "start": 11.65,
+          "end": 12.61
         },
         {
-          "start": 12.592,
-          "end": 13.221
-        },
-        {
-          "start": 13.221,
-          "end": 13.85
+          "start": 12.61,
+          "end": 13.63
         }
       ]
     },
     {
-      "start": 14.15,
-      "end": 16.5,
+      "start": 14.18,
+      "end": 17.29,
       "words": [
         {
-          "start": 14.15,
-          "end": 14.833
+          "start": 14.18,
+          "end": 14.89
         },
         {
-          "start": 14.833,
-          "end": 16.2
+          "start": 14.89,
+          "end": 15.73
         },
         {
-          "start": 16.4,
-          "end": 16.5
+          "start": 15.73,
+          "end": 16.03
+        },
+        {
+          "start": 16.03,
+          "end": 16.65
+        },
+        {
+          "start": 16.65,
+          "end": 17.29
+        }
+      ]
+    },
+    {
+      "start": 17.84,
+      "end": 20.23,
+      "words": [
+        {
+          "start": 17.84,
+          "end": 18.21
+        },
+        {
+          "start": 18.21,
+          "end": 19.11
+        },
+        {
+          "start": 19.11,
+          "end": 20.23
         }
       ]
     }

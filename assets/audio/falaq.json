@@ -2,150 +2,150 @@
   "schema": 1,
   "file": "falaq.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.0,
-      "end": 2.25,
+      "start": 0.17,
+      "end": 3.06,
       "words": [
         {
-          "start": 0.0,
-          "end": 0.422
+          "start": 0.17,
+          "end": 0.72
         },
         {
-          "start": 0.422,
-          "end": 0.844
+          "start": 0.72,
+          "end": 1.32
         },
         {
-          "start": 0.844,
-          "end": 1.547
+          "start": 1.32,
+          "end": 2.2
         },
         {
-          "start": 1.547,
-          "end": 2.25
+          "start": 2.2,
+          "end": 3.06
         }
       ]
     },
     {
-      "start": 2.55,
-      "end": 4.45,
+      "start": 3.61,
+      "end": 6.13,
       "words": [
         {
-          "start": 2.55,
-          "end": 2.842
+          "start": 3.61,
+          "end": 4.08
         },
         {
-          "start": 2.842,
-          "end": 3.427
+          "start": 4.08,
+          "end": 4.76
         },
         {
-          "start": 3.427,
-          "end": 3.865
+          "start": 4.76,
+          "end": 5.42
         },
         {
-          "start": 3.865,
-          "end": 4.45
+          "start": 5.42,
+          "end": 6.13
         }
       ]
     },
     {
-      "start": 5.0,
-      "end": 6.45,
+      "start": 6.68,
+      "end": 8.97,
       "words": [
         {
-          "start": 5.0,
-          "end": 5.322
+          "start": 6.68,
+          "end": 7.51
         },
         {
-          "start": 5.322,
-          "end": 5.644
+          "start": 7.51,
+          "end": 8.05
         },
         {
-          "start": 5.644,
-          "end": 5.967
+          "start": 8.05,
+          "end": 8.35
         },
         {
-          "start": 5.967,
-          "end": 6.45
+          "start": 8.35,
+          "end": 8.97
         }
       ]
     },
     {
-      "start": 6.8,
-      "end": 9.15,
+      "start": 9.52,
+      "end": 12.7,
       "words": [
         {
-          "start": 6.8,
-          "end": 7.27
+          "start": 9.52,
+          "end": 10.33
         },
         {
-          "start": 7.27,
-          "end": 7.583
+          "start": 10.33,
+          "end": 10.85
         },
         {
-          "start": 7.583,
-          "end": 8.21
+          "start": 10.85,
+          "end": 11.77
         },
         {
-          "start": 8.21,
-          "end": 8.68
+          "start": 11.77,
+          "end": 12.19
         },
         {
-          "start": 8.68,
-          "end": 9.15
+          "start": 12.19,
+          "end": 12.7
         }
       ]
     },
     {
-      "start": 9.5,
-      "end": 11.7,
+      "start": 13.25,
+      "end": 16.69,
       "words": [
         {
-          "start": 9.5,
-          "end": 9.888
+          "start": 13.25,
+          "end": 14.02
         },
         {
-          "start": 9.888,
-          "end": 10.147
+          "start": 14.02,
+          "end": 14.54
         },
         {
-          "start": 10.147,
-          "end": 10.924
+          "start": 14.54,
+          "end": 15.86
         },
         {
-          "start": 10.924,
-          "end": 11.182
+          "start": 15.86,
+          "end": 16.04
         },
         {
-          "start": 11.182,
-          "end": 11.7
+          "start": 16.04,
+          "end": 16.69
         }
       ]
     },
     {
-      "start": 12.1,
-      "end": 14.4,
+      "start": 17.24,
+      "end": 20.4,
       "words": [
         {
-          "start": 12.1,
-          "end": 12.56
+          "start": 17.24,
+          "end": 17.93
         },
         {
-          "start": 12.56,
-          "end": 12.867
+          "start": 17.93,
+          "end": 18.43
         },
         {
-          "start": 12.867,
-          "end": 13.48
+          "start": 18.43,
+          "end": 19.33
         },
         {
-          "start": 13.48,
-          "end": 13.94
+          "start": 19.33,
+          "end": 19.73
         },
         {
-          "start": 13.94,
-          "end": 14.4
+          "start": 19.73,
+          "end": 20.4
         }
       ]
     }

@@ -45,6 +45,7 @@ class Backlight:
         self.which = None          # which display to talk to, when there is more than one
         self.wanted = None
         self.worker = None
+        self.looking = None       # the second look, when there is one: look_again
         self.applied = []          # every value actually sent, for tests and for looking at
 
     @property
@@ -58,6 +59,25 @@ class Backlight:
         with self.lock:
             self.looked, self.answers = True, answer
             return self.answers
+
+    def look_again(self) -> None:
+        """Ask a monitor that did not answer once more, without holding the screen up for it.
+
+        The first answer is kept for the whole run, and an app started again while the main
+        screen was off can ask before the monitor has woken enough to hear. Nothing happens to
+        one that has already answered.
+        """
+        with self.lock:
+            if self.answers or (self.looking is not None and self.looking.is_alive()):
+                return
+
+            def find():
+                answer = self.look()
+                with self.lock:
+                    self.looked, self.answers = True, self.answers or answer
+
+            self.looking = threading.Thread(target=find, daemon=True)
+            self.looking.start()
 
     def look(self) -> bool:
         """Find a display that will actually talk, and remember which one it is.

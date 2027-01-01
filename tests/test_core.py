@@ -462,22 +462,20 @@ class AudioTest(unittest.TestCase):
         for a, b in zip(t.segments, t.segments[1:]):
             self.assertLess(a.end, b.start, "a real pause between every line")
 
-    def test_fatiha_waits_through_the_breath_in_the_last_verse(self):
-        """This reciter breathes after 'an'amta 'alayhim'. No word is lit in the silence."""
-        t = self.all["fatiha"]
-        last = t.words[6]
-        self.assertLess(last[3].end, last[4].start - 0.3, "a gap between the 4th and 5th word")
-        self.assertGreater(t.segments[3].start, t.segments[2].start + 1.0,
-                           "verses 3 and 4 run together but each gets its own time")
+    def test_no_word_is_lit_in_the_quiet_between_two_lines(self):
+        """There is a pause after every line of the recordings of January 2027, the verses of Al-Fatiha
+        among them, and every line has a time of its own."""
+        for key, t in self.all.items():
+            for here, after in zip(t.segments, t.segments[1:]):
+                with self.subTest(key=key):
+                    self.assertGreater(after.start, here.end + 0.2)
+                    self.assertEqual(None, t.word_at(t.segments.index(here), here.end + 0.1))
 
-    def test_the_qunut_is_one_recording_cut_between_its_two_screens(self):
-        """Both halves come from witr_qunut.mp3, cut in the pause before the second Allahumma,
-        so neither screen starts or ends part way through a word."""
-        first, second = self.all["qunut_1"], self.all["qunut_2"]
-        self.assertEqual(3, len(first.segments))
-        self.assertEqual(3, len(second.segments))
-        self.assertAlmostEqual(11.1, first.segments[-1].end, delta=0.2)
-        self.assertGreater(second.segments[0].start, 0.1, "starts in the silence it was cut in")
+    def test_the_qunut_is_two_recordings_and_neither_screen_is_cut_off(self):
+        for key in ("qunut_1", "qunut_2"):
+            t = self.all[key]
+            self.assertEqual(3, len(t.segments))
+            self.assertGreater(t.segments[0].start, 0.1, "starts in silence")
 
     def test_a_repeated_phrase_plays_as_many_times_as_the_circle_says(self):
         """X3 plays three times with a breath between; the position starts from the top each
@@ -4083,6 +4081,20 @@ class OutputsTest(unittest.TestCase):
         self.assertTrue(outputs.set(True))
         self.assertEqual([["wlopm", "--off", "*"], ["wlopm", "--on", "*"]], calls)
 
+    def test_which_screens_the_pi_was_told_not_to_lose(self):
+        import tempfile
+        from salaah.power import kept_when_dark
+        with tempfile.TemporaryDirectory() as room:
+            told = Path(room) / "cmdline"
+            for words, kept in (("root=x quiet", ()), ("root=x vc4.force_hotplug=1 quiet", ("HDMI-A-1",)),
+                                ("vc4.force_hotplug=0x02", ("HDMI-A-2",)), ("a vc4.force_hotplug=3\n", ("HDMI-A-1", "HDMI-A-2")),
+                                ("vc4.force_hotplug=0", ()), ("notvc4.force_hotplug=1", ())):
+                told.write_text(words)
+                with self.subTest(words=words):
+                    self.assertEqual(kept, tuple(n for n in ("HDMI-A-1", "HDMI-A-2") if kept_when_dark(n, str(told))))
+            self.assertFalse(kept_when_dark("", str(told)))
+            self.assertFalse(kept_when_dark("HDMI-A-1", str(Path(room) / "nothing")))
+
     def test_a_missing_wlopm_is_reported_not_raised(self):
         """The mat should still sleep on a machine without it; it just won't save the power."""
         from salaah.power import Outputs
@@ -4923,6 +4935,41 @@ Invalid display
         sent = [a for a in asked if "setvcp" in a][-1]
         self.assertIn("--display", sent, "the command must name a display")
         self.assertEqual("1", sent[sent.index("--display") + 1])
+
+    def test_looking_again_finds_a_monitor_that_was_still_waking(self):
+        """3.63: the app can start again while the main screen is off, and ask before it hears."""
+        import threading
+        from salaah.backlight import Backlight
+        awake, go = [False], threading.Event()
+        go.set()
+
+        def run(args, **kw):
+            go.wait(5)
+            return SimpleNamespace(returncode=0, stdout="Display 1\n" if awake[0] else "", stderr="")
+
+        light = Backlight(run=run, finder=lambda name: "/usr/bin/ddcutil")
+        self.assertFalse(light.available)
+        awake[0] = True
+        self.assertFalse(light.available, "the first answer is remembered until asked to look again")
+        go.clear()
+        light.look_again()
+        self.assertFalse(light.available, "asking must not make the screen wait for the answer")
+        go.set()
+        light.looking.join(5)
+        self.assertTrue(light.available)
+
+    def test_looking_again_does_not_lose_a_monitor_that_answered(self):
+        from salaah.backlight import Backlight
+        asked = []
+
+        def run(args, **kw):
+            asked.append(args)
+            return SimpleNamespace(returncode=0, stdout="Display 1\n", stderr="")
+
+        light = Backlight(run=run, finder=lambda name: "/usr/bin/ddcutil")
+        self.assertTrue(light.available)
+        light.look_again()
+        self.assertEqual(1, len(asked))
 
     def test_a_screen_that_cannot_talk_is_not_mistaken_for_one_that_can(self):
         """If the only screen present is the posture screen, there is nothing to turn down."""

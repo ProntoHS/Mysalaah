@@ -559,6 +559,14 @@ Three things to set up once:
    to run, so without this the mat sleeps but saves almost nothing. It prints
    `sleep: wlopm is not installed…` and carries on.
 
+4. **Tell the Pi not to lose the main screen** (January 2027): `sudo python3 tools/screen_test.py prepare`, and restart. A monitor that
+   goes to sleep looks unplugged to the Pi, which then drops it, and Harry's never came back. With this it does, so sleep switches
+   it off; without it the main screen is only dimmed, as before. It adds `vc4.force_hotplug=1` to `/boot/firmware/cmdline.txt`
+   (`undo` takes it away), and no update of the app can do it. `python3 tools/screen_test.py try` shows whether a screen comes back,
+   and what it saves. When the main screen has been off, the call to prayer waits six seconds for it (`MAIN_WAKES_IN` in
+   `salaah/ui.py`), because the mat's own speaker is on the same cable. An app started again while
+   that screen was off may find it still waking, so it asks for the brightness control up to three times more.
+
 At start-up the app says which device it found and whether it grabbed it. `--no-sleep` leaves the
 button to the desktop.
 
@@ -690,8 +698,8 @@ yourself and say which word the breath follows, as Al-Fatiha needs:
     python3 tools/build_audio_timings.py assets/audio/fatiha.mp3 fatiha --min-gap 0.18 \
         --ends 1.6,3.7,5.24,6.7,9.55,11.74 --pause-after 7:4
 
-**Getting the red to follow the voice.** The timings that ship are estimates: they come from
-the pauses in the audio, with the rest shared out by how long each word is, so the red can run
+**Getting the red to follow the voice.** The prayer's own recordings have had each word found in the sound since January 2027. Any made with the
+command above are estimates: they come from the pauses in the audio, with the rest shared out by how long each word is, so the red can run
 ahead of or behind the voice inside a long line. The audio player also takes a moment to start,
 which varies from machine to machine. Both are fixed by tapping along once, on the Pi itself:
 
@@ -1252,7 +1260,7 @@ The settings file is now written whole or not at all, so the power going cannot 
 
 A Knowledge topic told aloud: a button on the picture, then the pages turn by themselves, the pictures move
 slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan, Angels, the six
-articles of faith, the five pillars and Friday have it so far, in English,** and so have the 99 names (below). The code is `salaah/story.py`.
+articles of faith, the five pillars, Friday, Hajj and Umrah have it so far, in English,** and so have the 99 names (below). The code is `salaah/story.py`.
 
 - **The picture has the whole of the big screen while it is told** (`salaah/story_wide.py`): it grows out of its frame, glides
   from side to side so that nothing past the edges is lost, and goes back when the story ends. A touch brings Pause and
@@ -1262,10 +1270,13 @@ articles of faith, the five pillars and Friday have it so far, in English,** and
 - **A topic that opens on a picture to be touched** (`"menu": true`) shows it whole, with its names, in the middle of the bare
   page. `"follow"` in the story's json turns its film by the voice: each scroll glows as it is named. `"cards"` in the plan makes it.
   On the last page of Friday the six badges light one after another, which is `"stages"`; `"glide"` is the way that page moves, so
-  that each badge is in view as it is named. `"after"` plays a recording when a page has been read: the kalima, in the pillars.
+  that each badge is in view as it is named. The three roads on page 3 of Hajj and the six steps on page 10 of Umrah do the same.
+  `"there"` is when such a page has got across by, if there is more to read after the last of them. `"after"` plays a recording when a page has been read: the kalima, in the pillars, and the Talbiyah, in Umrah.
 - **It is played by the mat's own player** (`win.recitation`), so the ring holds it, the volume moves it, and the
   call to prayer, Home, Back and the 7" stop it. The arrows take it to another page. With the sound off it is
   told in silence.
+- **The voice is heard a second after the player is started** (`LATE` in `salaah/story.py`), by Harry's ear on the mat, 1 January 2027. On every other page it is
+  half a second, `audio.LATE`.
 - **A topic has it when** `assets/content/topics/<topic>/story/<lang>.json` and its recording are there, and only
   in the language that is showing.
 - **To add one:** record each page, time the words, write a plan like `tools/story/fasting-en-plan.json`, and run

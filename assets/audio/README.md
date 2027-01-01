@@ -98,9 +98,11 @@ re-encode inherits whatever standing the original had, which here is the gap abo
 ai voces from elevenlabs"*. Until then this section was headed "Harry's own", because he supplied
 them, and the Sources page said nothing about them. It does now.
 
-**Still to be written down:** which voice, which model, and whether they were made on the paid
-plan. The free plan does not allow commercial use, so any that were not made on the paid plan have
-to be made again before a mat is sold.
+**Made again on 1 January 2027**: voice **Fahad**, model **Eleven v4**, all 26 by Harry from a script of the mat's own words.
+**Still to be written down:** whether they were made on the paid plan. The free plan does not allow commercial use.
+
+Two of the recordings they replace had mistakes in them. `ayat_kursi` had an extra word ("wa la MA ya'uduhu"), and `fatiha`
+ended with an ameen that the next screen then said again.
 
 **For the scholar, before anything else here:** seven of the 26 are passages of the Qur'an
 (`fatiha`, `ayat_kursi`, `kawthar`, `ikhlas`, `falaq`, `nas`, `rabbana_atina`). Whether a generated
@@ -109,23 +111,26 @@ to answer. Nothing here has been reviewed by anyone qualified.
 
 **By path (26):** `audio/alhamdulillah.mp3`, `audio/allahu_akbar.mp3`, `audio/ameen.mp3`, `audio/ayat_kursi.mp3`, `audio/dhikr_salam.mp3`, `audio/dhikr_tahlil.mp3`, `audio/falaq.mp3`, `audio/fatiha.mp3`, `audio/ikhlas.mp3`, `audio/istiftah.mp3`, `audio/istighfar.mp3`, `audio/jalsa_dua.mp3`, `audio/kawthar.mp3`, `audio/nas.mp3`, `audio/qunut_1.mp3`, `audio/qunut_2.mp3`, `audio/rabbana_atina.mp3`, `audio/ruku_tasbih.mp3`, `audio/salam.mp3`, `audio/salawat.mp3`, `audio/subhanallah.mp3`, `audio/sujood_tasbih.mp3`, `audio/taawwudh_basmala.mp3`, `audio/takbir.mp3`, `audio/tashahhud.mp3`, `audio/tasmi_tahmid.mp3`
 
-One recording per recitation, supplied by Harry in September 2026. Each `<key>.mp3` has a
-`<key>.json` beside it holding the start and end of every line and word, which drives the red
-highlight. The timings are estimates (`"estimated": true`): pauses in the audio are real, the
-rest is shared out by text length. Tap real ones in by ear on the Pi: Settings, Play the
-recitation, Tap in the word timings.
+One recording per recitation. Each `<key>.mp3` has a `<key>.json` beside it holding the start and end of every line and word,
+which drives the red highlight. Where each word begins was found in the recording by a speech recogniser (`"estimated": false`),
+and has not been checked by ear. To put one right: `./run.sh --tap-timings`.
+
+They are as he supplied them but for this: the best of three takes of each short phrase, a pause of about half a second between lines, and
+one loudness, -20 LUFS. The third verse of `falaq` comes from a second recording of the whole surah. No word was cut or joined.
+
+The names in the second column are those of the recordings of September 2026.
 
 | Key | Supplied as | Plays on | Notes |
 |---|---|---|---|
 | `takbir` | Takbir_al-Ihram.mp3 | every Allahu akbar screen | |
 | `istiftah` | Dua_al-Istiftah - updated.mp3 | the opening dua | *subhanaka llahumma…* |
 | `taawwudh_basmala` | Seeking_Refuge.mp3 | a'udhu billah | no basmala; that is on the Fatiha screen |
-| `fatiha` | al-fatiha.mp3 | Al-Fatiha | begins with the basmala; see below |
+| `fatiha` | al-fatiha.mp3 | Al-Fatiha | begins with the basmala |
 | `ameen` | ameen.mp3 | after every Al-Fatiha | |
 | `kawthar` | al-kawthar.mp3 | Al-Kawthar | begins with the basmala |
 | `ikhlas` | al-ikhlas.mp3 | Al-Ikhlas | begins with the basmala |
 | `ruku_tasbih` | Ruku_Bowing.mp3 | ruku | said once in the file; played three times (X3) |
-| `tasmi_tahmid` | rising_from_ruku.mp3 (the second one) | standing up from ruku | *sami'a llahu liman hamidah, rabbana laka l-hamd*; no pause between them, so the join is an estimate |
+| `tasmi_tahmid` | rising_from_ruku.mp3 (the second one) | standing up from ruku | *sami'a llahu liman hamidah, rabbana laka l-hamd*, with a pause between them |
 | `sujood_tasbih` | Sujud_Prostration.mp3 | sujood | said once in the file; played three times (X3) |
 | `jalsa_dua` | Rabbighfir_li.mp3 | sitting between the two sujood | said once in the file; played twice (X2) |
 | `tashahhud` | Tashahhud.mp3 | tashahhud | |
@@ -139,27 +144,11 @@ recitation, Tap in the word timings.
 | `alhamdulillah` | Alhamdulillah.mp3 | each count of the second bead | |
 | `allahu_akbar` | Allahu_Akbar.mp3 | each count of the third bead | |
 | `dhikr_tahlil` | Supplication - end.mp3 | the bottom dua on the beads screen | plays after the 99th count |
-| `qunut_1`, `qunut_2` | witr_qunut.mp3 | the two qunut screens in witr | cut in two at the pause before the second *Allahumma* (11.1–11.9s) |
+| `qunut_1`, `qunut_2` | witr_qunut.mp3 | the two qunut screens in witr | two recordings |
 | `falaq` | Al-Falaq.mp3 | Al-Falaq | begins with the basmala |
-| `nas` | An-Nas.mp3 | An-Nas | begins with the basmala; see below |
+| `nas` | An-Nas.mp3 | An-Nas | begins with the basmala |
 
 Every screen in every prayer has a recording, except the intention, which is read rather than recited.
 
-Rebuild the timings for one recording with
-
-    python3 tools/build_audio_timings.py assets/audio/<key>.mp3 <key> --min-gap 0.18
-
-The qunut halves were cut from the one recording:
-
-    python3 tools/build_audio_timings.py witr_qunut.mp3 qunut_1 --to 11.45 --min-gap 0.18
-    python3 tools/build_audio_timings.py witr_qunut.mp3 qunut_2 --from 11.55 --min-gap 0.18
-
-An-Nas runs verses 4 and 5 together, with a short break at 11.02s:
-
-    python3 tools/build_audio_timings.py assets/audio/nas.mp3 nas --min-gap 0.18 \
-        --ends 2.15,4.55,6.0,7.4,11.02,13.85
-
-Al-Fatiha needs its verse ends given too, because this reciter runs verses 3 and 4 together and breathes after the fourth word of verse 7:
-
-    python3 tools/build_audio_timings.py assets/audio/fatiha.mp3 fatiha --min-gap 0.18 \
-        --ends 1.6,3.7,5.24,6.7,9.55,11.74 --pause-after 7:4
+The old recordings had their words' times estimated by `tools/build_audio_timings.py`, from the pauses and the length of each word. Do not
+run it on these: it would put an estimate in place of what was found.

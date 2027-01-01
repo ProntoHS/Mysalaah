@@ -41,6 +41,7 @@ imported by the tests, on machines with no GPIO at all.
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import threading
@@ -262,6 +263,25 @@ class SleepSwitch:
                 button.close()
             except Exception:
                 pass                        # going away; nothing here is worth failing for
+
+
+def kept_when_dark(name: str, told: str = "/proc/cmdline") -> bool:
+    """Whether this start of the Pi was told not to lose screen [name] when it goes to sleep.
+
+    WHY HARRY'S MAIN SCREEN USED NOT TO COME BACK. A monitor whose picture is taken away goes to sleep, and his lets go of
+    the cable's "I am here" line as it does. The Pi took that for a screen unplugged and the desktop dropped it.
+    `vc4.force_hotplug` in /boot/firmware/cmdline.txt makes the Pi take no notice of that line: 1 is the first HDMI socket, 2
+    the second, 3 both. Tried on his mat on 1 January 2027: dark, back by itself, touch in the right place, and 3.2 W less.
+
+    `sudo python3 tools/screen_test.py prepare` puts it there. An update cannot, because that file is not the app's.
+    """
+    try:
+        with open(told, encoding="utf-8") as f:
+            found = re.search(r"(?:^|\s)vc4\.force_hotplug=(0x[0-9a-fA-F]+|\d+)", f.read())
+    except OSError:
+        return False
+    socket = re.fullmatch(r"HDMI-A-([12])", name or "")
+    return bool(found and socket and int(found.group(1), 0) >> (int(socket.group(1)) - 1) & 1)
 
 
 class Outputs:

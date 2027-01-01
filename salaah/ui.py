@@ -54,7 +54,7 @@ from .call import Adhan, CallBox
 from .reading import (COLUMN_TEXT, NUMBER_LINE, READING_TEXT_SIZE_PX, Reader,
                       SurahList)
 from .qibla import MOVED, Facing, NoCompass, bearing_to_kaaba, turn_needed
-from .power import Fan, Halt, Layout, Outputs, StatusLed
+from .power import Fan, Halt, Layout, Outputs, StatusLed, kept_when_dark
 from . import battery_page, saver
 from .battery_shown import Keeper
 from .heat import Heat
@@ -2218,6 +2218,10 @@ class MainWindow(QtWidgets.QWidget):
         # it. This also covers the power going off mid-sleep, and a kill from a terminal.
         if not self.outputs.set(True):
             print(f"start: {self.outputs.why}", file=sys.stderr)
+        #: What is waiting for the main screen to wake, by its timer.
+        self.waiting_for_the_screen: dict = {}
+        # A main screen that was off is still waking, so its brightness may not be found yet.
+        self.when_the_main_screen_is_up(self.ask_for_the_brightness_again)
         self.notice = None          # the update dialog, while one is on screen
         #: Four alternating volume presses ask the shutdown question -- see on_button. The level
         #: the first of them found, so the fourth can put the sound back. 2.76.
@@ -2814,11 +2818,83 @@ class MainWindow(QtWidgets.QWidget):
 
         With no reachable backlight at all this returns every screen, which is what the mat did
         before any of this, guarded by cannot_bring_back.
+
+        SINCE JANUARY 2027 THE MAIN SCREEN GOES OFF TOO, where the Pi has been told not to lose it:
+        see power.kept_when_dark, which is also why it used not to come back.
         """
         if not self.backlight.available:
             return self.screens_in_use
         return tuple(name for name in self.screens_in_use
-                     if name != self.settings.main_output)
+                     if name != self.settings.main_output or self.kept_when_dark(name))
+
+    #: Asked afresh at each sleep. An attribute, so that a test can answer for the Pi.
+    kept_when_dark = staticmethod(kept_when_dark)
+
+    #: How long the main screen is given to wake once its picture is back, in milliseconds, before
+    #: anything is asked of it: its brightness, or to carry the sound of the call. And how many times
+    #: it is asked for again if it has not come.
+    MAIN_WAKES_IN = 6000
+    MAIN_ASKED_AGAIN = 3
+
+    @property
+    def main_is_off(self) -> bool:
+        """Whether the last sleep took the main screen's picture away."""
+        return bool(self.settings.main_output) and self.settings.main_output in self.blanked
+
+    def when_the_main_screen_is_up(self, do) -> None:
+        """Do [do] once the main screen has had time to wake. Closing the app cancels it.
+
+        [do] is kept here and not handed to the timer: a timer holding a hold on its own window
+        took the whole run down when a window was closed with one still waiting.
+        """
+        timer = QtCore.QTimer(self)
+        timer.setSingleShot(True)
+        self.waiting_for_the_screen[timer] = do
+        timer.timeout.connect(self.the_screen_is_up)
+        timer.start(self.MAIN_WAKES_IN)
+
+    def the_screen_is_up(self) -> None:
+        timer = self.sender()
+        do = self.waiting_for_the_screen.pop(timer, None)
+        timer.deleteLater()
+        if do is not None:
+            do()
+
+    def stop_waiting_for_the_screen(self) -> None:
+        for timer in list(self.waiting_for_the_screen):
+            timer.stop()
+            timer.deleteLater()
+        self.waiting_for_the_screen.clear()
+
+    def once_the_main_screen_is_up(self, again: int = MAIN_ASKED_AGAIN) -> None:
+        """Some seconds after waking. See that it came, and tell it how bright to be: a monitor that is
+        asleep hears neither, and one told nothing keeps the brightness it had."""
+        if self.asleep:
+            return
+        name = self.settings.main_output
+        if self.outputs.cannot_bring_back((name,)):
+            if not again:
+                print(f"wake: {name} did not come back, after being asked {self.MAIN_ASKED_AGAIN} times more",
+                      file=sys.stderr)
+                return
+            self.layout.switch_on((name,))
+            self.outputs.set(True, (name,))
+            self.when_the_main_screen_is_up(lambda: self.once_the_main_screen_is_up(again - 1))
+            return
+        self.apply_brightness()
+
+    def ask_for_the_brightness_again(self, again: int = MAIN_ASKED_AGAIN, asked: bool = False) -> None:
+        """Some seconds after starting. Only where the main screen sleeps can the app have started
+        with it off; there, a monitor that did not answer about its brightness is asked again."""
+        if not self.kept_when_dark(self.settings.main_output):
+            return
+        if self.backlight.available:
+            if asked and not self.asleep:
+                self.apply_brightness()
+            return
+        if again:
+            self.backlight.look_again()
+            self.when_the_main_screen_is_up(lambda: self.ask_for_the_brightness_again(again - 1, True))
 
     def go_dark(self) -> None:
         """Black over every screen, and the main monitor's backlight as low as it will go.
@@ -2826,19 +2902,29 @@ class MainWindow(QtWidgets.QWidget):
         The blackout is what makes a screen that is still powered look asleep; the backlight is
         what makes it cost almost nothing while it does. Neither depends on the compositor, the
         panel's DPMS behaviour, or anything else that has proved unreliable on this hardware.
+
+        A SCREEN THAT IS TO BE SWITCHED OFF KEEPS ITS BRIGHTNESS. Turned down to nothing first, it would
+        have to be turned up again while it is still waking, and a monitor that misses that is a black
+        mat. So the backlight is asked after the switching off, and only if the screen stayed on.
         """
         self.blackout.setGeometry(self.rect())
         self.blackout.show()
         self.blackout.raise_()
         if self.side is not None:
             self.side.set_dim(100)
-        if self.backlight.available:
+
+    def turn_the_light_down(self) -> None:
+        """The half of going dark that waits until it is known which screens are still on."""
+        if self.backlight.available and not self.main_is_off:
             self.backlight.set(0, floor=0)   # floor 0: the way back is the button, not the slider
 
     def come_back(self) -> None:
         """Undo go_dark. Brightness returns to whatever the setting says, not to full."""
         self.blackout.hide()
-        self.apply_brightness()
+        if self.main_is_off:            # it cannot hear yet: once_the_main_screen_is_up
+            self.apply_the_veils()
+        else:
+            self.apply_brightness()
 
     def show_whether_the_mat_is_awake(self, on: bool) -> None:
         """Ask the light and the fan to say what the mat is doing, and never let it matter.
@@ -2917,6 +3003,7 @@ class MainWindow(QtWidgets.QWidget):
             self.blanked = ()
         else:
             self.blanked = tuple(wanted)
+        self.turn_the_light_down()
         # Back to the mosque while nobody can see it happen, so whoever wakes the mat is met by
         # the main menu rather than by wherever the last person left it. The mat gets picked up
         # by whoever is praying next, and a screen left open in the middle of someone else's
@@ -2960,13 +3047,16 @@ class MainWindow(QtWidgets.QWidget):
         self.show_whether_the_mat_is_awake(True)
         self.come_back()
         if self.blanked:
+            main, slow = self.settings.main_output, self.main_is_off
             if not self.outputs.set(True, self.blanked):
                 print(f"wake: {self.outputs.why}", file=sys.stderr)
             # AND BY NAME, because the wildcard is not enough. An output that came back disabled
             # rather than blanked needs enabling, which is a different protocol -- see
             # power.Layout. This is idempotent: enabling a screen that is already on does
-            # nothing, so it is not worth asking first.
-            if not self.layout.switch_on(self.blanked):
+            # nothing, so it is not worth asking first. BUT FOR A MAIN SCREEN THE PI HAS KEPT: it was
+            # never disabled, and laying out a screen that is just waking is one more thing for it to miss.
+            kept = slow and self.kept_when_dark(main) and not self.outputs.cannot_bring_back((main,))
+            if not self.layout.switch_on(tuple(n for n in self.blanked if not (kept and n == main))):
                 print(f"wake: {self.layout.why}", file=sys.stderr)
             # THEN CHECK, and say so if a screen is still gone. Tonight's fault was invisible
             # for exactly as long as it was: the app had no way of noticing it had failed, so
@@ -2978,6 +3068,8 @@ class MainWindow(QtWidgets.QWidget):
                       f"(display-setup.sh on this mat, or wlr-randr --output <name> --on).",
                       file=sys.stderr)
             self.blanked = ()
+            if slow:
+                self.when_the_main_screen_is_up(self.once_the_main_screen_is_up)
         if getattr(self, "welcome", None) is not None and not self.playing:
             self.stack.setCurrentWidget(self.welcome)
         if hasattr(self, "clock"):
@@ -2990,6 +3082,7 @@ class MainWindow(QtWidgets.QWidget):
 
     def shutdown(self) -> None:
         """Detach from the application before it closes (avoids a crash on exit with PyQt6)."""
+        self.stop_waiting_for_the_screen()
         # The light goes out with the app, because an app that is not running is not awake.
         # BEST EFFORT AND NOT THE ONLY GUARD: this runs on a clean close and on an unhandled
         # exception, and not on a kill, an OOM or a pulled plug. run.sh carries a trap on
@@ -3007,7 +3100,7 @@ class MainWindow(QtWidgets.QWidget):
             self.outputs.set(True)
             if self.blanked:        # and by name, for the reason wake() does it
                 self.layout.switch_on(self.blanked)
-            if self.backlight.available:
+            if self.backlight.available and not self.main_is_off:       # one that was off was never turned down
                 self.backlight.set(self.settings.brightness)
                 self.backlight.settle(5.0)   # a monitor left at zero is the next person's mat
             self.asleep = False
@@ -5585,7 +5678,7 @@ class MainWindow(QtWidgets.QWidget):
     #: True from the moment an update starts downloading until it has failed or the app restarts.
     updating = False
 
-    def call_to_prayer(self, prayer: str) -> None:
+    def call_to_prayer(self, prayer: str, woken: bool = False) -> None:
         """Wake the mat, say whose time it is, and give the call.
 
         Nothing happens if somebody is already praying. A call over the top of the prayer it is
@@ -5596,8 +5689,18 @@ class MainWindow(QtWidgets.QWidget):
         # Wherever it was -- asleep, in Settings, at the front door -- the call takes it to the
         # mosque. Waking on its own now comes back at the front door, so this can no longer
         # lean on wake() to land in the right place.
+        #
+        # THE MAIN SCREEN IS LET WAKE FIRST, if it was off: the mat's own speaker is at the end of the
+        # same cable, and the first words of the call would go to a screen still asleep. [woken] is that
+        # second time. If the mat has been put back to sleep in between, somebody did not want it.
         if self.asleep:
+            if woken:
+                return
+            slow = self.main_is_off
             self.wake()
+            if slow:
+                self.when_the_main_screen_is_up(lambda: self.call_to_prayer(prayer, woken=True))
+                return
         # A station playing when a prayer falls due is stopped before the muezzin starts.
         # Two things sounding at once is the worst version of this, and of the two it is not
         # the call that should give way.
@@ -10030,6 +10133,9 @@ class MainWindow(QtWidgets.QWidget):
     def apply_brightness(self) -> None:
         if self.backlight.available:
             self.backlight.set(self.saver.brightness())
+        self.apply_the_veils()
+
+    def apply_the_veils(self) -> None:
         self.slide.set_dim(self.veil_percent())
         if self.side is not None:
             self.side.set_dim(self.side_veil_percent())

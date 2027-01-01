@@ -1,0 +1,142 @@
+{
+ "start": "Story mode",
+ "pause": "Pause",
+ "go_on": "Carry on",
+ "sounds": {
+  "birds": "assets/hajj-explorer/sounds/birds.mp3",
+  "night": "assets/hajj-explorer/sounds/night.mp3",
+  "wind": "assets/kaaba-light/sounds/wind.mp3",
+  "haram": "assets/hajj-explorer/sounds/haram.mp3",
+  "steps": "assets/mosque-explorer/sounds/steps_stone.mp3"
+ },
+ "stages": {
+  "3": {
+   "dark": 5,
+   "lit": [
+    [
+     11,
+     12,
+     18
+    ],
+    [
+     16,
+     28,
+     34
+    ],
+    [
+     20,
+     44,
+     50
+    ]
+   ],
+   "last": 64
+  }
+ },
+ "glide": {
+  "3": "right"
+ },
+ "pages": [
+  [
+   [
+    "wind",
+    -40
+   ],
+   [
+    "night",
+    -42
+   ]
+  ],
+  [
+   [
+    "night",
+    -38
+   ]
+  ],
+  [
+   [
+    "wind",
+    -39
+   ],
+   [
+    "steps",
+    -43
+   ]
+  ],
+  [
+   [
+    "night",
+    -41
+   ],
+   [
+    "wind",
+    -41
+   ]
+  ],
+  [
+   [
+    "wind",
+    -38
+   ]
+  ],
+  [
+   [
+    "night",
+    -37
+   ]
+  ],
+  [
+   [
+    "wind",
+    -39
+   ]
+  ],
+  [
+   [
+    "birds",
+    -38
+   ],
+   [
+    "wind",
+    -46
+   ]
+  ],
+  [
+   [
+    "birds",
+    -38
+   ]
+  ],
+  [
+   [
+    "haram",
+    -40
+   ]
+  ],
+  [
+   [
+    "wind",
+    -41
+   ],
+   [
+    "birds",
+    -42
+   ]
+  ],
+  [
+   [
+    "haram",
+    -42
+   ],
+   [
+    "night",
+    -43
+   ]
+  ],
+  [
+   [
+    "birds",
+    -37
+   ]
+  ]
+ ]
+}

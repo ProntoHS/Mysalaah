@@ -58,10 +58,10 @@ class TheFiles(unittest.TestCase):
             self.assertGreater((TOPICS / topic / "story" / d["audio"]).stat().st_size, 100_000)
 
     def test_which_topics_have_one(self):
-        self.assertEqual({("angels", "en"), ("fasting", "en"), ("friday", "en"), ("iman", "en"), ("pillars", "en")}, {(t, l) for t, l, _ in self.stories()}); self.assertIsNotNone(story.load(ASSETS, "angels", "en", 10))
+        self.assertEqual({("angels", "en"), ("fasting", "en"), ("friday", "en"), ("hajj", "en"), ("iman", "en"), ("pillars", "en"), ("umrah", "en")}, {(t, l) for t, l, _ in self.stories()}); self.assertIsNotNone(story.load(ASSETS, "angels", "en", 10))
 
     def test_a_story_for_other_pages_or_with_no_recording_is_not_offered(self):
-        self.assertIsNotNone(story.load(ASSETS, "fasting", "en", 11)); self.assertIsNone(story.load(ASSETS, "fasting", "en", 10)); self.assertIsNone(story.load(ASSETS, "fasting", "ur", 11)); self.assertIsNone(story.load(ASSETS, "hajj", "en", 13))
+        self.assertIsNotNone(story.load(ASSETS, "fasting", "en", 11)); self.assertIsNone(story.load(ASSETS, "fasting", "en", 10)); self.assertIsNone(story.load(ASSETS, "fasting", "ur", 11)); self.assertIsNone(story.load(ASSETS, "seerah", "en", 13))
         with mock.patch.object(Path, "is_file", return_value=False): self.assertIsNone(story.load(ASSETS, "fasting", "en", 11))
 
     def test_the_lettering_is_safe_and_whole(self):
@@ -78,14 +78,14 @@ class Told(unittest.TestCase):
         w.open_topic(topic); self.wait(); return w, w.topic_screen, w.topic_screen.story
 
     def wait(self, n=6): [APP.processEvents() for _ in range(n)]
-    def go(self, w, st, t): w.recitation.at = t + audio.LATE; st.tick(); self.wait(2)
+    def go(self, w, st, t): w.recitation.at = t + story.LATE; st.tick(); self.wait(2)
 
     def test_it_tells_turns_lights_and_offers_itself_again(self):
         w, s, st = self.mat(); self.assertTrue(st.button.isVisible()); self.assertEqual("Story mode", st.button.words)
         st.press(); self.assertEqual([0], w.recitation.asked); self.assertEqual("Pause", st.button.words); self.assertTrue(w.saying_a_passage())
         p = st.data["pages"]; self.go(w, st, p[0]["body"][3][0] + .4); self.assertEqual((4, 4), st.shown); self.assertIn("Ramadan is the ninth</span>", s.companion.words.text())
         self.go(w, st, p[1]["from"] + .1); self.assertEqual(1, s.at); self.assertEqual((0, 0), st.shown); self.assertTrue(st.drift.melts); self.assertEqual([0], w.recitation.asked); s.film_panel.grab()
-        self.go(w, st, p[10]["to"] - 1); self.assertEqual(10, s.at); w.recitation.at = None; st.tick(); self.assertFalse(st.telling); self.assertEqual("Story mode", st.button.words); self.assertFalse(w.saying_a_passage())
+        self.go(w, st, p[10]["to"] - story.LATE - .5); self.assertEqual(10, s.at); w.recitation.at = None; st.tick(); self.assertFalse(st.telling); self.assertEqual("Story mode", st.button.words); self.assertFalse(w.saying_a_passage())
         st.press(); self.assertEqual(0, s.at); self.assertEqual([0, 0], w.recitation.asked)
 
     def test_the_arrows_carry_it_with_them_and_do_not_begin_it(self):
@@ -115,18 +115,18 @@ class Told(unittest.TestCase):
 
     def test_turning_the_sound_off_part_way_goes_on_in_silence_and_on_again_at_the_next_page(self):
         w, s, st = self.mat(); st.press(); self.go(w, st, 5.); w.set_volume(0); st.tick(); self.assertTrue(st.telling and st.silent); self.assertAlmostEqual(5., st.where(), delta=.7)
-        w.set_volume(60); st.began -= 12; st.tick(); self.assertEqual(1, s.at); self.assertFalse(st.silent); self.assertAlmostEqual(st.data["pages"][1]["from"], w.recitation.asked[-1], delta=2)
+        w.set_volume(60); st.began -= 13; st.tick(); self.assertEqual(1, s.at); self.assertFalse(st.silent); self.assertAlmostEqual(st.data["pages"][1]["from"], w.recitation.asked[-1], delta=2)
 
     def test_the_picture_turns_when_the_voice_is_heard_and_a_later_page_does_not_open_on_the_one_before(self):
         w, s, st = self.mat(); s.turn(True); s.turn(True); st.press(); w.recitation.at += .1; st.tick(); self.assertEqual(2, s.at); self.assertEqual((0, 0), st.shown)
-        w.recitation.at = st.data['pages'][2]['to'] + audio.LATE * .5; st.tick(); self.assertEqual(2, s.at); self.go(w, st, st.data['pages'][3]['from'] + .05); self.assertEqual(3, s.at)
+        w.recitation.at = st.data['pages'][2]['to'] + story.LATE * .5; st.tick(); self.assertEqual(2, s.at); self.go(w, st, st.data['pages'][3]['from'] + .05); self.assertEqual(3, s.at)
 
     def test_only_where_there_is_a_recording(self):
-        for topic, lang in (("fasting", "ur"), ("fasting", "ar"), ("hajj", "en"), ("pillars", "fr"), ("friday", "ur")):
+        for topic, lang in (("fasting", "ur"), ("fasting", "ar"), ("seerah", "en"), ("pillars", "fr"), ("hajj", "ur"), ("umrah", "fr"), ("friday", "ur")):
             with self.subTest(topic=topic, lang=lang): w, s, st = self.mat(topic, lang=lang); self.assertFalse(st.button.isVisible()); self.assertNotIn("<span", s.words.text())
 
     def test_a_topic_without_one_after_a_topic_with_one(self):
-        w, s, st = self.mat(); w.open_topic("hajj"); self.wait(); self.assertFalse(st.button.isVisible()); w.open_topic("fasting"); self.wait(); self.assertTrue(st.button.isVisible())
+        w, s, st = self.mat(); w.open_topic("seerah"); self.wait(); self.assertFalse(st.button.isVisible()); w.open_topic("fasting"); self.wait(); self.assertTrue(st.button.isVisible())
 
     def test_the_button_stands_inside_the_picture_and_the_words_fit_the_small_screen(self):
         for look in ("colour", "dark", "light"):
@@ -185,6 +185,31 @@ class Told(unittest.TestCase):
                 on = [lit(x) - d > 40 for x, d in zip(where, dark)]; self.assertEqual([True] * (n + 1) + [False] * (5 - n), on, name)
                 k = wide.cover()[0] / 1280; left = wide.spot()[0]; self.assertGreaterEqual((where[n] - 52) * k, left, name); self.assertLessEqual((where[n] + 52) * k, left + w.width(), name)
             st.stop()
+
+    def lights(self, topic, page, where, height, names, least):
+        """Each place in the picture lights as it is named, the ones after it are still dark, and it is in view."""
+        from salaah.qt import QtGui
+        with mock.patch.object(story.Wide, "direct", False):
+            w, s, st = self.mat(topic); s.at = page; s.show_page(); self.wait(); st.press(); self.wait(); p = st.data["pages"][page]; words = json.loads((TOPICS / f"{topic}.json").read_text(encoding="utf-8"))["items"][page]["body"]["en"].split(); wide = st.wide; wide.open, wide.going, wide.under = 1., 0, None; [st.tick() for _ in range(30)]
+            def lit(x): im = s.film_panel.film.currentImage(); c = QtGui.QColor(im.pixel(x, height)); return c.red() + c.green() + c.blue()
+            self.go(w, st, p["from"] + 1.); [st.tick() for _ in range(3)]; dark = [lit(x) for x in where]
+            for n, name in enumerate(names):
+                at = p["body"][words.index(name)][0]
+                for t in (-.35, -.1, .25, .3): self.go(w, st, at + t); [st.tick() for _ in range(3)]
+                on = [lit(x) - d > least for x, d in zip(where, dark)]; self.assertEqual([True] * (n + 1) + [False] * (len(where) - n - 1), on, (name, [lit(x) - d for x, d in zip(where, dark)]))
+                k = wide.cover()[0] / 1280; left = wide.spot()[0]; self.assertGreaterEqual((where[n] - 52) * k, left, name); self.assertLessEqual((where[n] + 52) * k, left + w.width(), name)
+            st.stop()
+
+    def test_each_of_the_three_ways_lights_its_road_as_it_is_named(self): self.lights("hajj", 2, (273, 638, 1003), 230, ("Tamattu'", "Qiran", "Ifrad"), 60)
+
+    def test_each_step_of_umrah_lights_as_it_is_named(self): self.lights("umrah", 9, (199, 375, 551, 727, 903, 1079), 401, ("ihram,", "Talbiyah,", "tawaf,", "two", "sa'i,", "shaving"), 40)
+
+    def test_a_word_goes_red_a_second_after_the_player_says_it_and_half_a_second_everywhere_else(self):
+        self.assertEqual((.5, 1.), (audio.LATE, story.LATE)); w, s, st = self.mat(); st.press(); at = st.data["pages"][0]["head"][0][0]
+        w.recitation.at = at + .95; st.tick(); self.assertEqual((0, 0), st.shown); w.recitation.at = at + 1.05; st.tick(); self.assertEqual(1, st.shown[0]); st.stop()
+
+    def test_the_talbiyah_is_heard_after_the_page_about_it_is_read(self):
+        p = story.load(ASSETS, "umrah", "en", 10)["pages"][2]; self.assertGreater(p["to"] - p["body"][-1][1], 10.)
 
     def test_in_saver_the_scroll_being_named_still_glows_and_nothing_else_moves(self):
         from salaah import saver

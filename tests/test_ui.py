@@ -23407,6 +23407,209 @@ class SleepDarkensWhatItCanDimTest(unittest.TestCase):
                          "a touch on a sleeping mat started the sleep countdown again")
 
 
+class TheMainScreenSleepsToo(unittest.TestCase):
+    """January 2027: the main screen goes off at sleep as well, on a mat whose Pi was told not to lose it.
+
+    Harry tried it by hand first: dark, back by itself, touch in the right place, 3.2 W less.
+    """
+
+    def window(self, kept=True, answers=True, returns_to=None, **settings):
+        make = SleepDarkensWhatItCanDimTest("window")
+        made = make.window(answers)
+        self.addCleanup(make.doCleanups)
+        made.kept_when_dark = lambda name: kept
+        made.MAIN_WAKES_IN = 30
+        made.outputs = TheMatWillNotBlankAScreenItCannotBringBackTest.FakeOutputs(("HDMI-A-1", "HDMI-A-2"), returns_to)
+        made.layout = TheMatWillNotBlankAScreenItCannotBringBackTest.FakeLayout()
+        return made
+
+    def a_call(self):
+        return types.SimpleNamespace(play=mock.Mock(return_value=True), playing=True, volume=0, position=lambda: None, stop=lambda: None)
+
+    def later(self, seconds=.15):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            APP.processEvents()
+            time.sleep(.005)
+
+    def test_both_screens_go_off_and_the_main_one_is_not_turned_down_first(self):
+        """Turned down to nothing and then put to sleep, it would have to hear about its brightness while it wakes."""
+        win = self.window()
+        win.sleep()
+        self.assertEqual(("HDMI-A-1", "HDMI-A-2"), win.blanked)
+        self.assertTrue(win.blackout.isVisible())
+        self.assertEqual([], win.backlight.applied)
+
+    def test_without_the_setting_it_is_dimmed_as_before(self):
+        win = self.window(kept=False)
+        win.sleep()
+        self.assertEqual(("HDMI-A-2",), win.blanked)
+        self.assertEqual([(0, 0)], win.backlight.applied)
+
+    def test_if_the_switching_off_is_refused_it_is_dimmed_instead(self):
+        win = self.window()
+        win.outputs.set = lambda on, names=None: False
+        win.sleep()
+        self.assertEqual((), win.blanked)
+        self.assertEqual([(0, 0)], win.backlight.applied)
+
+    def test_it_is_told_how_bright_to_be_when_it_can_hear(self):
+        win = self.window()
+        win.sleep()
+        win.wake()
+        self.assertFalse(win.blackout.isVisible())
+        self.assertEqual([], win.backlight.applied)
+        self.assertEqual([("HDMI-A-2",)], win.layout.calls, "the main screen was laid out again while it was waking")
+        self.later()
+        self.assertEqual([(70, 10)], win.backlight.applied)
+
+    def test_one_that_does_not_come_is_asked_for_again_and_then_let_be(self):
+        import io
+        win = self.window(returns_to=("HDMI-A-2",))
+        said = io.StringIO()
+        with mock.patch("sys.stderr", said):
+            win.sleep()
+            win.wake()
+            self.later(.5)
+        self.assertEqual(3, win.layout.calls.count(("HDMI-A-1",)))
+        self.assertIn("after being asked 3 times more", said.getvalue())
+
+    def test_put_back_to_sleep_at_once_it_is_left_alone(self):
+        win = self.window()
+        win.sleep()
+        win.wake()
+        win.sleep()
+        calls = len(win.outputs.calls)
+        self.later()
+        self.assertTrue(win.asleep)
+        self.assertEqual([], win.backlight.applied)
+        self.assertEqual(calls, len(win.outputs.calls))
+
+    def test_the_call_waits_for_the_screen_that_carries_its_sound(self):
+        win = self.window()
+        win.call = self.a_call()
+        win.sleep()
+        win.call_to_prayer("asr")
+        self.assertFalse(win.asleep)
+        win.call.play.assert_not_called()
+        self.later()
+        win.call.play.assert_called_once()
+        self.assertTrue(win.calling)
+        win.end_the_call()
+
+    def test_the_call_does_not_wait_when_the_mat_was_awake_or_only_dimmed(self):
+        for kept, asleep in ((True, False), (False, True)):
+            with self.subTest(kept=kept, asleep=asleep):
+                win = self.window(kept=kept)
+                win.call = self.a_call()
+                if asleep:
+                    win.sleep()
+                win.call_to_prayer("asr")
+                win.call.play.assert_called_once()
+                win.end_the_call()
+
+    def test_a_press_to_sleep_while_it_waits_is_a_no(self):
+        win = self.window()
+        win.call = self.a_call()
+        win.sleep()
+        win.call_to_prayer("asr")
+        win.sleep()
+        self.later()
+        self.assertTrue(win.asleep)
+        win.call.play.assert_not_called()
+
+    def test_closing_the_app_asleep_gives_both_screens_back(self):
+        win = self.window()
+        win.sleep()
+        win.shutdown()
+        self.assertEqual(True, win.outputs.calls[-1])
+        self.assertEqual(("HDMI-A-1", "HDMI-A-2"), win.layout.calls[-1])
+
+
+class ClosingCancelsWhatWaitsForTheScreen(unittest.TestCase):
+    """3.63: nothing that was waiting for the main screen runs, or is held, once the app has closed."""
+
+    later = TheMainScreenSleepsToo.later
+    a_call = TheMainScreenSleepsToo.a_call
+
+    def test_no_call_and_no_timer_after_closing(self):
+        win = TheMainScreenSleepsToo.window(self)
+        win.call = self.a_call()
+        win.sleep()
+        win.call_to_prayer("asr")
+        win.shutdown()
+        self.assertEqual({}, win.waiting_for_the_screen)
+        self.later()
+        win.call.play.assert_not_called()
+
+
+class TheBrightnessIsLookedForAgain(unittest.TestCase):
+    """3.63: the app started again while the main screen was off can ask for brightness before it hears."""
+
+    class Late:
+        def __init__(self, after):
+            self.after, self.looks, self.applied, self.available = after, 0, [], False
+
+        def look_again(self):
+            self.looks += 1
+            if self.looks >= self.after:
+                self.available = True
+
+        def set(self, percent, floor=10):
+            self.applied.append(int(percent))
+
+        def settle(self, seconds=20.0):
+            pass
+
+    def window(self, after=1, kept=True):
+        made = TheMainScreenSleepsToo.window(self, kept=kept)
+        made.backlight = self.Late(after)
+        return made
+
+    later = TheMainScreenSleepsToo.later
+
+    def test_one_that_answers_later_is_told_how_bright_to_be(self):
+        win = self.window(after=2)
+        win.ask_for_the_brightness_again()
+        self.later(.4)
+        self.assertEqual(2, win.backlight.looks)
+        self.assertEqual([70], win.backlight.applied)
+
+    def test_it_gives_up_after_three_goes(self):
+        win = self.window(after=99)
+        win.ask_for_the_brightness_again()
+        self.later(.6)
+        self.assertEqual(3, win.backlight.looks)
+        self.assertEqual([], win.backlight.applied)
+
+    def test_one_that_answered_at_once_is_not_asked_or_told_again(self):
+        win = self.window()
+        win.backlight.available = True
+        win.ask_for_the_brightness_again()
+        self.later()
+        self.assertEqual((0, []), (win.backlight.looks, win.backlight.applied))
+
+    def test_a_mat_without_the_setting_is_left_as_it_was(self):
+        win = self.window(kept=False)
+        win.ask_for_the_brightness_again()
+        self.later()
+        self.assertEqual(0, win.backlight.looks)
+
+    def test_found_while_asleep_nothing_is_turned_up(self):
+        win = self.window()
+        win.ask_for_the_brightness_again()
+        win.sleep()
+        self.later()
+        self.assertEqual([], win.backlight.applied)
+
+    def test_starting_the_app_asks(self):
+        with mock.patch.object(MainWindow, "ask_for_the_brightness_again") as asked, \
+                mock.patch.object(MainWindow, "MAIN_WAKES_IN", 30):
+            TheMainScreenSleepsToo.window(self)
+            self.later()
+        asked.assert_called_once_with()
+
+
 class HoldingTheButtonOffersToShutDownTest(unittest.TestCase):
     """A press sleeps the mat; holding the button asks whether to shut it down.
 

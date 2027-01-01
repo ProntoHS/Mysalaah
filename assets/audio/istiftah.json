@@ -2,64 +2,64 @@
   "schema": 1,
   "file": "istiftah.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.0,
-      "end": 2.18,
+      "start": 0.19,
+      "end": 2.9,
       "words": [
         {
-          "start": 0.0,
-          "end": 0.77
+          "start": 0.19,
+          "end": 1.12
         },
         {
-          "start": 0.77,
-          "end": 1.411
+          "start": 1.12,
+          "end": 1.96
         },
         {
-          "start": 1.411,
-          "end": 2.18
+          "start": 1.96,
+          "end": 2.9
         }
       ]
     },
     {
-      "start": 2.18,
-      "end": 4.617,
+      "start": 3.45,
+      "end": 6.54,
       "words": [
         {
-          "start": 2.18,
-          "end": 2.95
+          "start": 3.45,
+          "end": 4.36
         },
         {
-          "start": 2.95,
-          "end": 3.463
+          "start": 4.36,
+          "end": 4.92
         },
         {
-          "start": 3.463,
-          "end": 4.233
-        },
-        {
-          "start": 4.233,
-          "end": 4.617
-        }
-      ]
-    },
-    {
-      "start": 4.617,
-      "end": 5.9,
-      "words": [
-        {
-          "start": 4.617,
-          "end": 5.002
-        },
-        {
-          "start": 5.002,
-          "end": 5.387
-        },
-        {
-          "start": 5.387,
+          "start": 4.92,
           "end": 5.9
+        },
+        {
+          "start": 5.9,
+          "end": 6.54
+        }
+      ]
+    },
+    {
+      "start": 7.09,
+      "end": 9.25,
+      "words": [
+        {
+          "start": 7.09,
+          "end": 7.88
+        },
+        {
+          "start": 7.88,
+          "end": 8.44
+        },
+        {
+          "start": 8.44,
+          "end": 9.25
         }
       ]
     }

@@ -7,7 +7,8 @@ of the film each card has. The film is then turned by the voice and not by the c
 
 A PICTURE THAT LIGHTS UP IN STAGES can too: "stages" gives, for a page, the frame before anything is lit, and for every stage the
 word it is named by and the frames it comes on between. "glide" is the way the whole-screen picture moves on a page, "right" or "left",
-when it has to have something in view as it is named; otherwise they take turns. "after" gives a recording that is played when a page
+when it has to have something in view as it is named; otherwise they take turns. "there" is the word it has to have got across
+soon after, when there is more to read once the last thing in the picture has been named. "after" gives a recording that is played when a page
 has been read, such as the kalima on the page about it.
 
 Needs numpy and ffmpeg, and is run on a computer, never on the mat. TIMED.json is the script with each
@@ -153,6 +154,8 @@ def main(timed, voices, plan, target):
             marks[-1]["follow"] = lit_in_stages(stages, marks[-1], [shift[n + w][0] for w, _, _ in stages["lit"]])
         if str(p["n"]) in plan.get("glide", {}):
             marks[-1]["glide"] = plan["glide"][str(p["n"])]
+        if str(p["n"]) in plan.get("there", {}):
+            marks[-1]["there"] = round(shift[n + plan["there"][str(p["n"])]][1] + 2., 2)
         t += long
     total = int(t * RATE)
     voice = np.zeros(total, np.float32)

@@ -2,142 +2,142 @@
   "schema": 1,
   "file": "tashahhud.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.0,
-      "end": 2.987,
+      "start": 0.19,
+      "end": 4.27,
       "words": [
         {
-          "start": 0.0,
-          "end": 0.779
+          "start": 0.19,
+          "end": 1.22
         },
         {
-          "start": 0.779,
-          "end": 1.169
+          "start": 1.22,
+          "end": 2.22
         },
         {
-          "start": 1.169,
-          "end": 2.078
+          "start": 2.22,
+          "end": 3.18
         },
         {
-          "start": 2.078,
-          "end": 2.987
+          "start": 3.18,
+          "end": 4.27
         }
       ]
     },
     {
-      "start": 2.987,
-      "end": 7.143,
+      "start": 4.82,
+      "end": 9.56,
       "words": [
         {
-          "start": 2.987,
-          "end": 3.637
+          "start": 4.82,
+          "end": 5.51
         },
         {
-          "start": 3.637,
-          "end": 4.156
+          "start": 5.51,
+          "end": 6.07
         },
         {
-          "start": 4.156,
-          "end": 4.676
+          "start": 6.07,
+          "end": 6.53
         },
         {
-          "start": 4.676,
-          "end": 5.195
+          "start": 6.53,
+          "end": 7.39
         },
         {
-          "start": 5.195,
-          "end": 5.845
+          "start": 7.39,
+          "end": 8.11
         },
         {
-          "start": 5.845,
-          "end": 6.234
+          "start": 8.11,
+          "end": 8.63
         },
         {
-          "start": 6.234,
-          "end": 7.143
+          "start": 8.63,
+          "end": 9.56
         }
       ]
     },
     {
-      "start": 7.143,
-      "end": 10.65,
+      "start": 10.11,
+      "end": 14.09,
       "words": [
         {
-          "start": 7.143,
-          "end": 7.793
+          "start": 10.11,
+          "end": 10.8
         },
         {
-          "start": 7.793,
-          "end": 8.442
+          "start": 10.8,
+          "end": 11.66
         },
         {
-          "start": 8.442,
-          "end": 8.962
+          "start": 11.66,
+          "end": 12.22
         },
         {
-          "start": 8.962,
-          "end": 9.481
+          "start": 12.22,
+          "end": 12.78
         },
         {
-          "start": 9.481,
-          "end": 9.871
+          "start": 12.78,
+          "end": 13.24
         },
         {
-          "start": 9.871,
-          "end": 10.65
+          "start": 13.24,
+          "end": 14.09
         }
       ]
     },
     {
-      "start": 11.45,
-      "end": 16.75,
+      "start": 14.64,
+      "end": 21.49,
       "words": [
         {
-          "start": 11.45,
-          "end": 11.994
+          "start": 14.64,
+          "end": 15.23
         },
         {
-          "start": 11.994,
-          "end": 12.265
+          "start": 15.23,
+          "end": 15.43
         },
         {
-          "start": 12.265,
-          "end": 12.537
+          "start": 15.43,
+          "end": 15.99
         },
         {
-          "start": 12.537,
-          "end": 12.945
+          "start": 15.99,
+          "end": 16.55
         },
         {
-          "start": 12.945,
-          "end": 13.353
+          "start": 16.55,
+          "end": 16.91
         },
         {
-          "start": 13.353,
-          "end": 13.76
+          "start": 16.91,
+          "end": 17.71
         },
         {
-          "start": 13.76,
-          "end": 14.44
+          "start": 17.71,
+          "end": 18.43
         },
         {
-          "start": 14.44,
-          "end": 14.712
+          "start": 18.43,
+          "end": 18.85
         },
         {
-          "start": 14.712,
-          "end": 15.391
+          "start": 18.85,
+          "end": 19.83
         },
         {
-          "start": 15.391,
-          "end": 15.935
+          "start": 19.83,
+          "end": 20.53
         },
         {
-          "start": 15.935,
-          "end": 16.75
+          "start": 20.53,
+          "end": 21.49
         }
       ]
     }

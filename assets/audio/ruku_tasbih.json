@@ -2,24 +2,24 @@
   "schema": 1,
   "file": "ruku_tasbih.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.2,
-      "end": 1.75,
+      "start": 0.15,
+      "end": 2.53,
       "words": [
         {
-          "start": 0.2,
-          "end": 0.796
+          "start": 0.15,
+          "end": 1.1
         },
         {
-          "start": 0.796,
-          "end": 1.154
+          "start": 1.1,
+          "end": 1.66
         },
         {
-          "start": 1.154,
-          "end": 1.75
+          "start": 1.66,
+          "end": 2.53
         }
       ]
     }

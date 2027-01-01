@@ -2,112 +2,112 @@
   "schema": 1,
   "file": "ikhlas.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.0,
-      "end": 2.25,
+      "start": 0.17,
+      "end": 3.01,
       "words": [
         {
-          "start": 0.0,
-          "end": 0.422
+          "start": 0.17,
+          "end": 0.7
         },
         {
-          "start": 0.422,
-          "end": 0.844
+          "start": 0.7,
+          "end": 1.28
         },
         {
-          "start": 0.844,
-          "end": 1.547
+          "start": 1.28,
+          "end": 2.16
         },
         {
-          "start": 1.547,
-          "end": 2.25
+          "start": 2.16,
+          "end": 3.01
         }
       ]
     },
     {
-      "start": 2.9,
-      "end": 4.55,
+      "start": 3.56,
+      "end": 5.65,
       "words": [
-        {
-          "start": 2.9,
-          "end": 3.23
-        },
-        {
-          "start": 3.23,
-          "end": 3.56
-        },
         {
           "start": 3.56,
-          "end": 4.055
+          "end": 3.99
         },
         {
-          "start": 4.055,
-          "end": 4.55
+          "start": 3.99,
+          "end": 4.37
+        },
+        {
+          "start": 4.37,
+          "end": 5.11
+        },
+        {
+          "start": 5.11,
+          "end": 5.65
         }
       ]
     },
     {
-      "start": 4.9,
-      "end": 6.25,
+      "start": 6.2,
+      "end": 7.75,
       "words": [
         {
-          "start": 4.9,
-          "end": 5.479
+          "start": 6.2,
+          "end": 7.07
         },
         {
-          "start": 5.479,
-          "end": 6.25
+          "start": 7.07,
+          "end": 7.75
         }
       ]
     },
     {
-      "start": 6.75,
-      "end": 8.45,
+      "start": 8.3,
+      "end": 10.46,
       "words": [
         {
-          "start": 6.75,
-          "end": 7.033
+          "start": 8.3,
+          "end": 8.73
         },
         {
-          "start": 7.033,
-          "end": 7.458
+          "start": 8.73,
+          "end": 9.39
         },
         {
-          "start": 7.458,
-          "end": 7.883
+          "start": 9.39,
+          "end": 9.85
         },
         {
-          "start": 7.883,
-          "end": 8.45
+          "start": 9.85,
+          "end": 10.46
         }
       ]
     },
     {
-      "start": 8.85,
-      "end": 11.0,
+      "start": 11.01,
+      "end": 13.93,
       "words": [
         {
-          "start": 8.85,
-          "end": 9.28
+          "start": 11.01,
+          "end": 11.5
         },
         {
-          "start": 9.28,
-          "end": 9.71
+          "start": 11.5,
+          "end": 11.98
         },
         {
-          "start": 9.71,
-          "end": 9.997
+          "start": 11.98,
+          "end": 12.5
         },
         {
-          "start": 9.997,
-          "end": 10.57
+          "start": 12.5,
+          "end": 13.22
         },
         {
-          "start": 10.57,
-          "end": 11.0
+          "start": 13.22,
+          "end": 13.93
         }
       ]
     }

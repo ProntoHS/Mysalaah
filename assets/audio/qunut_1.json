@@ -2,96 +2,96 @@
   "schema": 1,
   "file": "qunut_1.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.0,
-      "end": 5.216,
+      "start": 0.18,
+      "end": 5.67,
       "words": [
         {
-          "start": 0.0,
-          "end": 0.535
+          "start": 0.18,
+          "end": 0.86
         },
         {
-          "start": 0.535,
-          "end": 0.936
+          "start": 0.86,
+          "end": 1.26
         },
         {
-          "start": 0.936,
-          "end": 1.872
+          "start": 1.26,
+          "end": 2.22
         },
         {
-          "start": 1.872,
-          "end": 2.942
+          "start": 2.22,
+          "end": 3.56
         },
         {
-          "start": 2.942,
-          "end": 3.611
+          "start": 3.56,
+          "end": 4.22
         },
         {
-          "start": 3.611,
-          "end": 3.878
+          "start": 4.22,
+          "end": 4.52
         },
         {
-          "start": 3.878,
-          "end": 4.681
+          "start": 4.52,
+          "end": 5.44
         },
         {
-          "start": 4.681,
-          "end": 5.216
+          "start": 5.44,
+          "end": 5.67
         }
       ]
     },
     {
-      "start": 5.216,
-      "end": 8.827,
+      "start": 6.22,
+      "end": 9.73,
       "words": [
         {
-          "start": 5.216,
-          "end": 5.884
+          "start": 6.22,
+          "end": 6.77
         },
         {
-          "start": 5.884,
-          "end": 6.419
+          "start": 6.77,
+          "end": 7.23
         },
         {
-          "start": 6.419,
-          "end": 6.954
+          "start": 7.23,
+          "end": 7.77
         },
         {
-          "start": 6.954,
-          "end": 7.757
+          "start": 7.77,
+          "end": 8.67
         },
         {
-          "start": 7.757,
-          "end": 8.158
+          "start": 8.67,
+          "end": 8.99
         },
         {
-          "start": 8.158,
-          "end": 8.827
+          "start": 8.99,
+          "end": 9.73
         }
       ]
     },
     {
-      "start": 8.827,
-      "end": 11.1,
+      "start": 10.28,
+      "end": 12.73,
       "words": [
         {
-          "start": 8.827,
-          "end": 9.649
+          "start": 10.28,
+          "end": 11.01
         },
         {
-          "start": 9.649,
-          "end": 10.471
+          "start": 11.01,
+          "end": 11.67
         },
         {
-          "start": 10.471,
-          "end": 10.8
+          "start": 11.67,
+          "end": 11.87
         },
         {
-          "start": 11.0,
-          "end": 11.1
+          "start": 11.87,
+          "end": 12.73
         }
       ]
     }

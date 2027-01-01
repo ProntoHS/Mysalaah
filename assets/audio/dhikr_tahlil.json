@@ -2,92 +2,92 @@
   "schema": 1,
   "file": "dhikr_tahlil.mp3",
   "reciter": "",
-  "estimated": true,
-  "note": "Verse ends that line up with a pause in the audio are real; the rest are shared out by text length. Replace with timings taken by ear using tools/tap_timings.py.",
+  "estimated": false,
+  "note": "Where each word begins was found in the recording itself, by a speech recogniser, in January 2027. Not checked by ear.",
   "segments": [
     {
-      "start": 0.0,
-      "end": 4.05,
+      "start": 0.19,
+      "end": 4.32,
       "words": [
         {
-          "start": 0.0,
-          "end": 0.337
+          "start": 0.19,
+          "end": 0.72
         },
         {
-          "start": 0.337,
-          "end": 0.844
+          "start": 0.72,
+          "end": 1.34
         },
         {
-          "start": 0.844,
-          "end": 1.35
+          "start": 1.34,
+          "end": 1.7
         },
         {
-          "start": 1.35,
-          "end": 2.025
+          "start": 1.7,
+          "end": 2.36
         },
         {
-          "start": 2.025,
-          "end": 2.7
+          "start": 2.36,
+          "end": 3.14
         },
         {
-          "start": 2.7,
-          "end": 3.037
+          "start": 3.14,
+          "end": 3.44
         },
         {
-          "start": 3.037,
-          "end": 3.712
+          "start": 3.44,
+          "end": 4.0
         },
         {
-          "start": 3.712,
-          "end": 4.05
+          "start": 4.0,
+          "end": 4.32
         }
       ]
     },
     {
-      "start": 4.65,
-      "end": 6.35,
+      "start": 4.87,
+      "end": 7.03,
       "words": [
         {
-          "start": 4.65,
-          "end": 4.877
+          "start": 4.87,
+          "end": 5.26
         },
         {
-          "start": 4.877,
-          "end": 5.443
+          "start": 5.26,
+          "end": 5.98
         },
         {
-          "start": 5.443,
-          "end": 5.783
+          "start": 5.98,
+          "end": 6.38
         },
         {
-          "start": 5.783,
-          "end": 6.35
+          "start": 6.38,
+          "end": 7.03
         }
       ]
     },
     {
-      "start": 6.7,
-      "end": 9.1,
+      "start": 7.58,
+      "end": 10.4,
       "words": [
         {
-          "start": 6.7,
-          "end": 7.18
+          "start": 7.58,
+          "end": 8.11
         },
         {
-          "start": 7.18,
-          "end": 7.66
+          "start": 8.11,
+          "end": 8.55
         },
         {
-          "start": 7.66,
-          "end": 7.98
+          "start": 8.55,
+          "end": 8.99
         },
         {
-          "start": 7.98,
-          "end": 8.46
+          "start": 8.99,
+          "end": 9.67
         },
         {
-          "start": 8.46,
-          "end": 9.1
+          "start": 9.67,
+          "end": 10.4
         }
       ]
     }

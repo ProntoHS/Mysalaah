@@ -77,10 +77,10 @@ class ReadOut(SaidAloud):
         w, s, st = self.begun(); self.assertIsInstance(st, story_names.NamesStory); self.assertTrue(st.telling); self.assertTrue(st.wide.isVisible()); self.assertEqual(st.wide.geometry(), w.rect()); self.assertFalse(s.tour.isActive()); self.assertTrue(s.titled)
         words = st.opening["words"]; places = topics.names_said(ASSETS)[1]
         self.go(st, 1.3); self.assertEqual([("opening-en.mp3", 0.)], w.recitation.said); self.assertEqual((0, 0), st.said)
-        self.go(st, story_names.LEAD + words[4][4] + audio.LATE + .01); self.assertEqual((5, 0), st.said); self.assertEqual(st.said, st.wide.red)
+        self.go(st, story_names.LEAD + words[4][4] + story_names.LATE + .01); self.assertEqual((5, 0), st.said); self.assertEqual(st.said, st.wide.red)
         self.go(st, st.first + .1); self.assertEqual((19, 0), st.said); self.assertEqual(1, s.viewing); self.assertEqual(("said.mp3", 0.), w.recitation.said[-1]); self.assertIs(s.card_side, w.side.stack.currentWidget())
         self.go(st, st.first + story_names.SOUNDS + .1); self.assertEqual((19, 1), st.said)
-        for n in range(2, 100): self.go(st, st.first + (n - 1) * story_names.PACE + 1.)
+        for n in range(2, 100): self.go(st, st.first + (n - 1) * story_names.PACE + story_names.SOUNDS + .1)
         self.assertEqual([0.] + [p[0] for p in places], [at for _, at in w.recitation.said]); self.assertEqual((19, 99), st.said); self.assertEqual(st.wide.picture.height() - w.height(), round(st.wide.y))
         st.began = time.monotonic() - st.first - 99 * story_names.PACE; st.tick(); self.assertFalse(st.telling); st.wide.open = 0.; st.wide.step(); self.assertIsNone(st.wide); self.assertEqual(99, s.viewing); self.assertEqual(99, s.scroller.lit); self.assertEqual(0, st.resume)
 

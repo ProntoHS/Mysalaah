@@ -22,14 +22,14 @@ from pathlib import Path
 
 from . import audio, saver, theme
 from .qt import QtCore, QtGui, Qt
-from .story import BRICK, TICK, Button, Story
+from .story import BRICK, LATE, TICK, Button, Story
 from .story_wide import SHOWN, STEP, Wide, soft
 
 NAMES = 99
 PACE = 5.               # seconds a name: to hear it, and to say it
 LEAD = 1.2              # seconds before the first word, while the picture grows
 BREATH = 1.2            # seconds after the saying
-SOUNDS = .35 + audio.LATE       # seconds from a name's turn to its being heard: the silence it is recorded with, and the player's
+SOUNDS = .35 + LATE       # seconds from a name's turn to its being heard: the silence it is recorded with, and the player's
 STAY = 2.5              # seconds the last name is left up
 GROW = .8               # seconds for the picture to take the screen, and to give it back
 GLIDE = 1.4             # seconds to move to the next row
@@ -154,7 +154,7 @@ class NamesStory(Story):
                 self.speaking = "opening"
                 if self.aloud:
                     self.win.recitation.play(self.data["folder"] / self.opening["audio"], audio.Span(0., self.opening["to"]))
-            words = sum(1 for word in self.opening["words"] if LEAD + word[4] + audio.LATE <= now)
+            words = sum(1 for word in self.opening["words"] if LEAD + word[4] + LATE <= now)
         name = min(NAMES, int((now - first) // PACE) + 1) if now >= first else 0
         if name > self.showing:
             self.showing = self.screen.viewing = name
