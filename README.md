@@ -1242,8 +1242,8 @@ into a loop. Once the app has answered for ten minutes without a break, it watch
 service that listens. **Anything new that keeps the screen's thread for more than a minute has to say so
 first** (`self.pulse.beat("updating")`), or the watcher will take it for a freeze.
 
-**The battery page** (a finger on the battery in the top strip) is a page of everything the battery board says: the four cells, the power being used,
-the charger and how long since it came out. It is there only on a mat with the board, and in all ten languages (3.60), mirrored for Arabic and Urdu. To put the box
+**The battery page** (a finger on the battery in the top strip) shows how full it is, the four cells with their volts inside them, the power being used,
+the battery's volts, the charger, the power reaching the mat, and Normal or Saver. It is there only on a mat with the board, and in all ten languages (3.60), mirrored for Arabic and Urdu. To put the box
 back instead of the page, make `SHOWN` False at the top of `salaah/battery_page.py`.
 
 The settings file is now written whole or not at all, so the power going cannot empty it.
@@ -1251,9 +1251,16 @@ The settings file is now written whole or not at all, so the power going cannot 
 ## 3.59: Story mode
 
 A Knowledge topic told aloud: a button on the picture, then the pages turn by themselves, the pictures move
-slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan and Angels
-have it so far, in English.** The code is `salaah/story.py`.
+slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan, Angels and
+the six articles of faith have it so far, in English.** The code is `salaah/story.py`.
 
+- **The picture has the whole of the big screen while it is told** (`salaah/story_wide.py`): it grows out of its frame, glides
+  from side to side so that nothing past the edges is lost, and goes back when the story ends. A touch brings Pause and
+  Close, which fade after four seconds. The words stay on the 7", so a mat with one screen keeps the page as it was.
+  The graphics chip draws it (`salaah/story_glass.py`), in a window over the page as for the walk through the arches. Where that
+  cannot be had the processor draws the same, and the log says so in a line that begins `story mode:`.
+- **A topic that opens on a picture to be touched** (`"menu": true`) shows it whole, with its names, in the middle of the bare
+  page. `"follow"` in the story's json turns its film by the voice: each scroll glows as it is named. `"cards"` in the plan makes it.
 - **It is played by the mat's own player** (`win.recitation`), so the ring holds it, the volume moves it, and the
   call to prayer, Home, Back and the 7" stop it. The arrows take it to another page. With the sound off it is
   told in silence.
@@ -1271,6 +1278,27 @@ have it so far, in English.** The code is `salaah/story.py`.
   (`tests/test_battery.py` fails on one that is missing). The translations have not been checked by a native speaker.
 - **The update countdown is 10% bigger.**
 - **Angels is told aloud** in English, as Ramadan is, and the girls have their own picture for sujood.
+
+## Normal and Saver, and a mat that is too hot
+
+**Saver** (`salaah/saver.py`) is a key on the battery page. It also comes on by itself with the box at 20%, and goes when
+the charger is in. It dims the screens to 40%, sleeps after a minute on the home page (any other page keeps its own time, and
+a prayer its three minutes), and keeps the home page, the skies and the Knowledge pictures still. Wu'du and the prayer
+go on moving, because they teach, as do the glowing scrolls of a story (3.61), and **the sound is never touched**. None of it is written into the settings, so nothing
+has to be put back. The brightness bar and the sleeping time are obeyed at once if they are changed while it is on.
+Anything new that moves only to look nice should ask `saver.still` first.
+
+**Too hot** (`salaah/heat.py`): 80 degrees for a minute shows a box and turns Saver on until it cools to 70. 85 for a
+minute counts down sixty seconds and turns the mat off, unless it cools. A prayer and the call are let finish, unless it reaches
+90. An update is never cut short. **These are the Pi's degrees, not the battery's**: the UPS HAT has no thermometer, and cells
+mind heat much sooner than a Pi. The enclosure needs a sensor beside the cells before this can look after them.
+
+## 3.61
+
+- **Saver**, the box when the mat is too hot, and a simpler battery page: see *Normal and Saver* above.
+- **Story mode takes the whole big screen**, and **the six articles of faith** can be told.
+- In Saver the scroll being named still glows, and goes back to plain when the story stops.
+- In Arabic and Urdu a figure keeps its unit after it ("200 mV", not "mV 200").
 
 ## Known limits (prototype)
 

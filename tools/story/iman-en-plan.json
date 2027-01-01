@@ -1,0 +1,93 @@
+{
+ "start": "Story mode",
+ "pause": "Pause",
+ "go_on": "Carry on",
+ "sounds": {
+  "night": "assets/hajj-explorer/sounds/night.mp3",
+  "wind": "assets/kaaba-light/sounds/wind.mp3",
+  "birds": "assets/hajj-explorer/sounds/birds.mp3",
+  "fire": "assets/build-upon-five/sounds/fire.mp3",
+  "stream": "assets/mosque-explorer/sounds/fountain.mp3"
+ },
+ "cards": {
+  "1": {
+   "words": [
+    15,
+    17,
+    19,
+    21,
+    23,
+    30
+   ],
+   "frames": 12
+  }
+ },
+ "pages": [
+  [
+   [
+    "wind",
+    -38
+   ]
+  ],
+  [
+   [
+    "birds",
+    -35
+   ],
+   [
+    "stream",
+    -42
+   ],
+   [
+    "wind",
+    -44
+   ]
+  ],
+  [
+   [
+    "wind",
+    -35,
+    "highpass=f=350"
+   ]
+  ],
+  [
+   [
+    "wind",
+    -46,
+    "lowpass=f=500"
+   ],
+   [
+    "birds",
+    -46,
+    "lowpass=f=2500"
+   ]
+  ],
+  [
+   [
+    "wind",
+    -37
+   ],
+   [
+    "fire",
+    -42
+   ]
+  ],
+  [
+   [
+    "wind",
+    -34,
+    "lowpass=f=900"
+   ]
+  ],
+  [
+   [
+    "birds",
+    -37
+   ],
+   [
+    "wind",
+    -38
+   ]
+  ]
+ ]
+}

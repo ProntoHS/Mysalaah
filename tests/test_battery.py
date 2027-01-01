@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/'tests')]
-from salaah import theme
+from salaah import saver, theme
 from salaah import battery, battery_page
 from salaah.battery import AT_THE_FLOOR, FINE, IS_EMPTY, IS_LOW, IS_VERY_LOW, Judge, Reading, SharedButton, understand
 from salaah.content import available_packs, load
@@ -141,6 +141,7 @@ class OnTheMat(unittest.TestCase):
     def setUp(self):
         # A mat left on "auto" goes dark after sunset, and the look is shared by every test that follows.
         self.addCleanup(theme.set_mode, theme.mode())
+        self.addCleanup(saver.keep_still, False)          # a low battery switches Saver on, for the whole program
 
     def mat(self, **s):
         w = MainWindow(C, K, Settings(**{'theme': 'colour', 'place': 'Bury', **s}), scale=1200/1080, save_settings=False, aspect=None, side=True)
@@ -281,7 +282,7 @@ class ThePageInSettings(OnTheMat):
 
     def english(self, key, **a): return K['en'].t(key, **a)
 
-    def said(self, r, since=None, now=0.): from salaah import battery_page as p; return {name: value for name, value, _ in p.lines(self.english, r, since, 'good', now)}
+    def said(self, r): from salaah import battery_page as p; return {name: value for name, value, _ in p.lines(self.english, r, 'good')}
 
     def test_the_new_registers(self):
         r = understand(b'\xe2', struct.pack('<HhHHHH', 15888, 1450, 78, 3900, 65535, 48), struct.pack('<4H', 3990, 3982, 3921, 3995), struct.pack('<3H', 15040, 1950, 29300))
@@ -289,10 +290,9 @@ class ThePageInSettings(OnTheMat):
 
     def test_what_it_works_out(self):
         from salaah import battery_page as p
-        t = self.said(self.R, (0., 71), 4800.); self.assertEqual(('31.2 W', 'About 5000 mAh', 'Not plugged in', '1 h 20 min, from 71% to 45%'), (t['The mat is using'], t['A full charge holds'], t['Charger'], t['Off the charger for']))
-        self.assertEqual('Not known at this level', self.said(going(12))['A full charge holds'])
+        self.assertEqual({'The mat is using': '31.2 W', 'Battery voltage': '14.94 V', 'Charger': 'Not plugged in', 'Power reaching the mat': 'Good'}, self.said(self.R))
         full = lambda *c, pc=80: p.matched(self.english, Reading(pc, False, -1, 0, c))[1]
-        self.assertEqual(['green', 'amber', 'brick', 'soft'], [full(3900, 3950, 3920, 3910), full(3900, 3960, 3920, 3910), full(3800, 3960, 3920, 3910), full(3300, 3500, 3400, 3400, pc=9)])
+        self.assertEqual(['green', 'amber', 'brick', 'green'], [full(3900, 3950, 3920, 3910), full(3900, 3960, 3920, 3910), full(3800, 3960, 3920, 3910), full(3300, 3500, 3400, 3400, pc=9)])
         self.assertIn('Cell 3', p.matched(self.english, Reading(80, False, -1, 0, (3900, 3900, 3700, 3900)))[0])
         for word, want in (('throttled=0x0', 'good'), ('throttled=0x50005', 'low'), ('throttled=0x50000', 'dipped'), ('', 'unknown')):
             self.assertEqual(want, p.supply(lambda *a, **k: SimpleNamespace(stdout=word)))
@@ -335,7 +335,7 @@ class ThePageInSettings(OnTheMat):
             for k, english in wanted.items():
                 with self.subTest(lang=lang, key=k):
                     self.assertTrue(ui.get(k)); self.assertEqual(sorted(re.findall(r'{\w+}', english)), sorted(re.findall(r'{\w+}', ui[k])))
-                    if lang != 'en' and len(re.sub(r'{\w+}|mAh|mV|[^A-Za-z]', '', english)) > 3 and k != 'battery.page.hm':
+                    if lang != 'en' and len(re.sub(r'{\w+}|mAh|mV|[^A-Za-z]', '', english)) > 3 and k not in ('battery.page.hm', 'battery.page.normal'):
                         self.assertNotEqual(english, ui[k])
 
     def drawn(self, w, r, pi='good'):
@@ -353,7 +353,7 @@ class ThePageInSettings(OnTheMat):
                 for r, pi in ((self.R, 'good'), (charging(100), 'dipped'), (odd, 'low'), (going(3, cell=3300), 'unknown'), (replace(charging(60), current=-900, status=0x20), 'good')):
                     said = self.drawn(w, r, pi); words = [x for _, x in said]
                     self.assertGreaterEqual(w.battery_page.drawn.lowest_text, 24); self.assertFalse([x for x in words if 'battery.' in x or '{' in x], words)
-                    if lang != 'en': self.assertFalse([x for x in words if x.strip('\u2066\u2069') in ('Battery', 'The four cells', 'Held now', 'Charger', 'Good')], words)
+                    if lang != 'en': self.assertFalse([x for x in words if x.strip('\u2066\u2069') in ('Battery', 'The four cells', 'Battery voltage', 'Charger', 'Good')], words)
                     title = said[0][0]; wide = 1920 * w.battery_page.drawn.u
                     self.assertEqual(lang in ('ar', 'ur'), title.center().x() > wide / 2)
                 w.battery.hear(None); w.battery.put_away(); w.open_battery(); self.wait(); w.battery_page.drawn.grab()
@@ -392,6 +392,14 @@ class ThePageInSettings(OnTheMat):
                 for word in said:
                     for e in english:
                         self.assertFalse(word.startswith(e), (lang, lost, word))
+
+    def test_a_figure_keeps_its_unit_after_it_in_arabic_and_urdu(self):
+        for lang in ('ar', 'ur'):
+            w = self.mat(lang=lang); w.battery.hear(self.R); r = replace(going(45, cell=3700), cells=(3900, 3700, 3900, 3900)); w.battery.hear(r)
+            said = [x for _, x in self.drawn(w, r)]
+            with_unit = [x for x in said if 'mV' in x]
+            self.assertTrue(with_unit, lang)
+            for x in with_unit: self.assertIn('\u2066200 mV\u2069', x, lang)
 
     def test_the_back_key_under_the_page_is_in_the_mats_language(self):
         import json

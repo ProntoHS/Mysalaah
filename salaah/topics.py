@@ -22,7 +22,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import parchment
+from . import parchment, saver
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .theme import mode as the_look, palette, picture_now
 from .story import Story
@@ -582,6 +582,7 @@ class StoryFilm(QtWidgets.QWidget):
         self.film: QtGui.QMovie | None = None
         self.path: Path | None = None
         self.drift = None           # story.Drift while a story is told (3.59), else None
+        self.wide = None            # story_wide.Wide while the picture has the whole screen, else None
 
     def put(self, p: QtGui.QPainter, where: QtCore.QRect, frame: QtGui.QPixmap) -> None:
         """The film's picture, moving slowly while Story mode is telling the page."""
@@ -655,16 +656,40 @@ class StoryFilm(QtWidgets.QWidget):
         except RuntimeError:
             return False
 
+    #: A film that teaches a movement goes on in Saver. The rest are decoration, and keep still (saver.py).
+    teaches = False
+
     def start(self) -> None:
         if self.film is not None and self.isVisible():
-            self.safely(self.film.start)
+            if saver.still and not self.teaches:        # on its first frame: a story may have left it elsewhere
+                self.safely(self.film.stop)
+                self.safely(lambda: self.film.jumpToFrame(0))
+            else:
+                self.safely(self.film.start)
 
     def stop(self) -> None:
         if self.film is not None:
             self.safely(self.film.stop)
 
+    def turn_to(self, frame: int) -> None:
+        """Held, and turned to [frame]: a film that goes by the voice and not by the clock. Only ever a few frames
+        at a time, because each is made from the one before it."""
+        if self.film is None or not self.isVisible():
+            return
+        try:
+            if self.film.state() == QtGui.QMovie.MovieState.Running:
+                self.film.setPaused(True)
+            if self.film.currentFrameNumber() > frame:
+                self.film.jumpToFrame(0)
+            for _ in range(6):
+                if self.film.currentFrameNumber() >= frame or not self.film.jumpToNextFrame():
+                    break
+        except RuntimeError:
+            pass
+
     def next_frame(self, _n: int = 0) -> None:
-        self.update()
+        if self.wide is None:       # it looks for new frames by itself, and nothing here can be seen
+            self.update()
 
     @staticmethod
     def framed(wide: int, high: int) -> bool:
@@ -1543,7 +1568,9 @@ class TopicScreen(QtWidgets.QWidget):
         if self.data and self.data.get("menu") and self.at == 0 and 0 < n < len(self.pages):
             self.at = n
             self.show_page()
-            self.arrived()
+            self.story.turned()
+            if not self.story.telling:
+                self.arrived()
 
     def show_the_film(self, item: dict) -> None:
         """The page's film beside its words, when there is one (2.88)."""
@@ -1562,6 +1589,7 @@ class TopicScreen(QtWidgets.QWidget):
             self.film_panel.set_menu(taps, labels, canvas)
         # show_page has hidden the film already, so a page with none, or one that will not play,
         # has nothing more to do and the words keep the whole width.
+        self.film_panel.teaches = self.topic == "wudu"
         if path is not None and self.film_panel.show_path(path):
             self.film_panel.show()
 

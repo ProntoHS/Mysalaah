@@ -9,6 +9,7 @@ changed before it starts, so it can be cut short, or never run at all, without l
 """
 import copy, math, sys, time
 from .qt import Qt, QtCore, QtGui, QtWidgets, Signal
+from .. import saver
 from . import stage as S
 from .stage import Stage, Look
 from .painted import Painted, Glide, CLOCK, W as WIDE, H as HIGH
@@ -161,14 +162,15 @@ class Arches(QtWidgets.QWidget):
     def _breathe(self):
         r = self.glow_box()
         if r and self.still is not None: self.update(r.toAlignedRect())
-    def showEvent(self, e): super().showEvent(e); self.flutter.start()
+    def live(self): self.flutter.stop() if saver.still else self.flutter.start()
+    def showEvent(self, e): super().showEvent(e); self.live()
     def hideEvent(self, e): super().hideEvent(e); self.flutter.stop()
     def paintEvent(self, e):
         q = QtGui.QPainter(self); w, h = self.width(), self.height()
         if not self.prepare(): q.fillRect(self.rect(), QColor({'colour': '#fdf8ec', 'light': '#ffffff'}.get(self.theme, '#000000'))); q.end(); return
         q.setClipRect(e.rect()); q.drawPixmap(0, 0, self.still); self.clock(q, w, h); self.title(q, w, h); r = self.glow_box()
         if r and r.intersects(QRectF(e.rect())):
-            k = .5+.5*math.sin(time.monotonic()*1.7); c = QColor('#ffd36b' if self.theme in ('colour', 'night') else GREEN if self.kinds is None else '#000000' if self.theme == 'light' else '#ffffff'); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setBrush(Qt.BrushStyle.NoBrush); b = r.adjusted(r.width()*.07, r.height()*.04, -r.width()*.07, -r.height()*.03)
+            k = .5+.5*math.sin(0. if saver.still else time.monotonic()*1.7); c = QColor('#ffd36b' if self.theme in ('colour', 'night') else GREEN if self.kinds is None else '#000000' if self.theme == 'light' else '#ffffff'); q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing); q.setBrush(Qt.BrushStyle.NoBrush); b = r.adjusted(r.width()*.07, r.height()*.04, -r.width()*.07, -r.height()*.03)
             for i in range(5): c.setAlpha(int((16+44*k)*(1-i/5))); q.setPen(QPen(c, 3+i*5)); q.drawRoundedRect(b, 22, 22)
         q.end()
     def mousePressEvent(self, e):

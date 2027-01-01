@@ -2,6 +2,9 @@
 
     python3 tools/story/build_story.py TIMED.json VOICES/ PLAN.json assets/content/topics/fasting/story/en
 
+A PICTURE MENU can follow the voice: PLAN's "cards" gives, for a page, the word each card is named by and how many frames
+of the film each card has. The film is then turned by the voice and not by the clock ("follow" in en.json).
+
 Needs numpy and ffmpeg, and is run on a computer, never on the mat. TIMED.json is the script with each
 word's [start, end] in its own recording; VOICES holds 1.mp3, 2.mp3 ...; PLAN.json says what is heard
 behind each page. It writes en.mp3 and en.json.
@@ -103,6 +106,17 @@ def spoken(page, voices):
     return np.concatenate(out), new
 
 
+def follow(starts, each):
+    """[time, frame] pairs: a card's glow comes as it is named, stays, and has gone before the next."""
+    out = []
+    for i, now in enumerate(starts):
+        if i:
+            out[-1][0] = min(out[-1][0], round(now - .75, 2))
+        out += [[round(now - .4, 2), i * each], [round(now + .15, 2), i * each + each // 2 - 1],
+                [round(now + (2.2 if i == len(starts) - 1 else .6), 2), i * each + each * 2 // 3]]
+    return out + [[round(out[-1][0] + .5, 2), len(starts) * each - 1]]
+
+
 def main(timed, voices, plan, target):
     pages, plan, target = json.load(open(timed)), json.load(open(plan)), Path(target)
     root = Path(__file__).resolve().parents[2]
@@ -115,6 +129,9 @@ def main(timed, voices, plan, target):
         shift = [[round(a + t + LEAD, 2), round(b + t + LEAD, 2)] for a, b in words]
         long = LEAD + len(x) / RATE + (LAST if p is pages[-1] else TAIL)
         marks.append({"from": round(t, 2), "to": round(t + long, 2), "head": shift[:n], "body": shift[n:]})
+        cards = plan.get("cards", {}).get(str(p["n"]))
+        if cards:
+            marks[-1]["follow"] = follow([shift[n + w][0] for w in cards["words"]], cards["frames"])
         t += long
     total = int(t * RATE)
     voice = np.zeros(total, np.float32)

@@ -2,7 +2,8 @@
 
 The level is in the strip at the top of every page, beside the red key. Three boxes, all silent:
 
-    20%   once. It waits until nothing is open: not over a prayer, the call, a recitation or a game.
+    20%   once, and Saver comes on (saver.py) until the charger is in. It waits until nothing is open: not
+          over a prayer, the call, a recitation or a game.
     10%   once. It closes a game, and still waits for a prayer or the call.
      5%   a minute's notice, counted down, and then the mat turns itself off. A prayer or the call is
           let finish, unless the battery cannot last it (2%). Plugging in the charger stops it at once:
@@ -173,7 +174,6 @@ class Keeper(QtCore.QObject):
         self.now = None             # the last battery.Reading, or None on a mat without a battery
         self.board = self.watch = None
         self.judged = None          # when a reading last counted towards turning off
-        self.since = None           # (when, per cent) at which the charger came out, or was first found out
         self.judge = battery.Judge()
         self.level = battery.FINE
         self.told = battery.FINE    # the furthest box this run down the battery has shown
@@ -260,16 +260,14 @@ class Keeper(QtCore.QObject):
         """A reading; or None, when the board has stopped answering."""
         if reading is None:
             self.lost = self.now is not None or self.win.settings.battery_board
+            self.win.saver.look_again()
             return self.redraw()
         self.lost = False
         if not self.win.settings.battery_board:
             self.win.settings.battery_board = True
             self.win.persist()
-        if reading.plugged:
-            self.since = None
-        elif self.since is None:
-            self.since = (time.monotonic(), reading.percent)
         self.now = reading
+        self.win.saver.look_again()
         self.redraw()
         # THE BOARD IS READ EVERY FEW SECONDS so that the bolt keeps up with the charger, but a short dip must
         # not count as empty any sooner for that: only a reading every COUNTED seconds goes to the judge.
@@ -283,14 +281,19 @@ class Keeper(QtCore.QObject):
             if self.told != battery.FINE or self.tick.isActive():
                 self.put_away()
             self.told, self.refused = battery.FINE, False
+            self.win.saver.end("battery")
             return
         if self.level >= battery.IS_EMPTY:
             return self.turn_off_soon()
         if self.level > self.told and self.may_say(self.level):
-            self.told = self.level
+            first, self.told = self.told == battery.FINE, self.level
             if self.showing():
                 self.put_away()
-            self.show_box(self.win.t("battery.low" if self.level == battery.IS_LOW else "battery.very_low",
+            # SAVER COMES ON WITH THE FIRST BOX, once: the screen never dims under a prayer, and somebody who
+            # has put it back to Normal is not argued with at 10%.
+            if first:
+                self.win.saver.begin("battery")
+            self.show_box(self.win.t("battery.low_saver" if self.level == battery.IS_LOW else "battery.very_low",
                                      percent=reading.percent))
 
     def may_say(self, level: int) -> bool:

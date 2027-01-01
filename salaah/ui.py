@@ -55,8 +55,9 @@ from .reading import (COLUMN_TEXT, NUMBER_LINE, READING_TEXT_SIZE_PX, Reader,
                       SurahList)
 from .qibla import MOVED, Facing, NoCompass, bearing_to_kaaba, turn_needed
 from .power import Fan, Halt, Layout, Outputs, StatusLed
-from . import battery_page
+from . import battery_page, saver
 from .battery_shown import Keeper
+from .heat import Heat
 from .pulse import Pulse
 from .settings import Settings
 from . import parchment
@@ -1563,7 +1564,7 @@ class FrontDoor(QtWidgets.QWidget):
         self.halo = QtGui.QPixmap(str(wanted.with_name(wanted.stem.replace("front", "glow", 1) + ".webp")))
         self.halo_ready = None
         if self.isVisible():
-            movie.start()
+            self.start()
 
     def follow_theme(self) -> None:
         """Colour and night each have a film of their own, and both count as colour to the palette, so it is the
@@ -1589,7 +1590,7 @@ class FrontDoor(QtWidgets.QWidget):
     def see_to_the_living(self) -> None:
         """Run the picture's own clock while there is something in it that moves and somebody to see it."""
         moves = bool(self.day.life.things) if self.special else self.glowing
-        wanted = self.isVisible() and not self.resting and moves
+        wanted = self.isVisible() and not self.resting and moves and not saver.still
         if wanted != self.living.isActive():
             self.living.start() if wanted else self.living.stop()
 
@@ -1616,6 +1617,8 @@ class FrontDoor(QtWidgets.QWidget):
         return not self.special and theme.palette().colour and not self.halo.isNull()
 
     def breath(self) -> float:
+        if saver.still:
+            return 1.0
         turn = self.lived.elapsed() / 1000 / self.HALO
         return self.HALO_LEAST + (1 - self.HALO_LEAST) * (.5 - .5 * math.cos(2 * math.pi * turn))
 
@@ -1678,7 +1681,7 @@ class FrontDoor(QtWidgets.QWidget):
             self.day.thanks = self.thanks
             self.day.paint(p, self.field(), self.devicePixelRatioF())
             began = self.lived.nsecsElapsed()
-            self.day.paint_life(p, self.field(), self.lived.elapsed() / 1000)
+            self.day.paint_life(p, self.field(), 0. if saver.still else self.lived.elapsed() / 1000)
             self.not_too_much(self.lived.nsecsElapsed() - began)
             self.day.paint_mark(p, self.field(), shown)
             self.see_to_the_living()
@@ -1754,7 +1757,11 @@ class FrontDoor(QtWidgets.QWidget):
 
     def start(self) -> None:
         if self.film is not None:
-            self.film.start()
+            if saver.still:                 # the first frame, never one caught half way between two names
+                self.film.stop()
+                self.film.jumpToFrame(0)
+            else:
+                self.film.start()
 
     def stop(self) -> None:
         if self.film is not None:
@@ -2178,6 +2185,8 @@ class MainWindow(QtWidgets.QWidget):
         self.asleep = False
         #: Does nothing at all until main() finds a battery and starts it.
         self.battery = Keeper(self)
+        self.saver = saver.Saver(self)
+        self.heat = Heat(self)
         #: Says nothing to anybody until main() gives it somewhere to say it. See pulse.py.
         self.pulse = Pulse()
         self.outputs = Outputs()
@@ -2607,7 +2616,7 @@ class MainWindow(QtWidgets.QWidget):
                 continue
             screen.set_sky(*theme.evening(*day_fraction(now, times)))
             if screen.own_sky:
-                screen.flutter.start() if screen.isVisible() else None
+                screen.flutter.start() if screen.isVisible() and not saver.still else None
 
     def every_sky(self):
         """Every mosque on the mat that paints a moving sky of its own.
@@ -2975,7 +2984,7 @@ class MainWindow(QtWidgets.QWidget):
             self.clock.start()
         for sky in self.every_sky():
             if sky.isVisible():
-                sky.flutter.start()
+                getattr(sky, "live", sky.flutter.start)()
         self.tick()          # the time and the prayer due have moved on while it slept
         self.stir()          # picked up: start the going-to-sleep clock from the top
 
@@ -2987,6 +2996,7 @@ class MainWindow(QtWidgets.QWidget):
         # TERM, INT and EXIT for those, and lights it again before each start -- so a crash the
         # guard restarts comes back lit even though nothing here ran.
         self.battery.stop()
+        self.heat.stop()
         self.show_whether_the_mat_is_awake(False)
         # Never leave the screens dark for the next thing that runs: the app owns their power
         # while it is up, so it has to hand them back before it goes.
@@ -5473,6 +5483,10 @@ class MainWindow(QtWidgets.QWidget):
             self.fan.check()
         except Exception as problem:       # a fan may never cost the mat its clock
             print(f"fan: {problem}", file=sys.stderr)
+        try:
+            self.heat.hear(self.fan.degrees())
+        except Exception as problem:       # and neither may what is said about it
+            print(f"heat: {problem}", file=sys.stderr)
 
     #: Which prayers have already been called today, kept outside the app folder because an
     #: update replaces the app folder and this has to live through one.
@@ -5680,11 +5694,21 @@ class MainWindow(QtWidgets.QWidget):
         A FLOOR, not a fixed value: a mat told to sleep after ten minutes must not sleep
         faster during a prayer than it does anywhere else.
         """
-        minutes = getattr(self.settings, "sleep_after", 0)
+        minutes = self.quiet_minutes()
+        self.stirred = time.monotonic()
+        if hasattr(self, "idle"):
+            # IN SAVER IT LOOKS EVERY MINUTE, because how long it waits goes by the page that is open, and
+            # that can change after the last press.
+            self.idle.start(int((min(minutes, saver.MINUTES) if self.saver.on and minutes else minutes or NEVER_HOME) * 60_000))
+
+    stirred = 0.0
+
+    def quiet_minutes(self) -> int:
+        """How long with nothing pressed before the mat sleeps, as things are now; 0 for never."""
+        minutes = self.saver.minutes()
         if minutes and (self.playing or self.recitation_is_held()):
             minutes = max(minutes, PRAYER_QUIET_MINUTES)
-        if hasattr(self, "idle"):
-            self.idle.start(int((minutes or NEVER_HOME) * 60_000))
+        return minutes
 
     def maybe_sleep(self) -> None:
         """Nothing has been pressed for a while. Sleep -- unless that would be rude."""
@@ -5709,8 +5733,12 @@ class MainWindow(QtWidgets.QWidget):
             return self.stir()
         if self.playing and self.something_is_sounding():
             return self.stir()
-        if not getattr(self.settings, "sleep_after", 0):
+        minutes = self.quiet_minutes()
+        if not minutes:
             return self.go_back_to_the_front_door()
+        left = minutes * 60 - (time.monotonic() - self.stirred)
+        if self.saver.on and left > 1:
+            return self.idle.start(int(min(left, saver.MINUTES * 60) * 1000))
         self.warn_before_sleep()
 
     def go_back_to_the_front_door(self) -> None:
@@ -5890,6 +5918,30 @@ class MainWindow(QtWidgets.QWidget):
         if self.special.answer(datetime.now(), yes):
             self.persist()
         self.tick()
+
+    def saver_has_changed(self) -> None:
+        """Normal or Saver, from this moment: see saver.py. Asleep the screens are left dark, and waking asks again."""
+        saver.keep_still(self.saver.on)
+        bar = getattr(self, "brightness_bar", None)
+        if bar is not None and not sip_deleted(bar):
+            with QtCore.QSignalBlocker(bar):
+                bar.setValue(self.saver.brightness())
+            self.brightness_read.setText(f"{bar.value()}%")
+        self.redraw_the_battery_page()
+        front, topic = self.welcome, getattr(self, "topic_screen", None)
+        if isinstance(front, FrontDoor) and not sip_deleted(front) and front.isVisible():
+            front.start()
+            front.see_to_the_living()
+            front.update()
+        if topic is not None and not sip_deleted(topic):
+            topic.film_panel.start()
+        if self.asleep:
+            return
+        for sky in self.every_sky():
+            if sky.isVisible() and hasattr(sky, "live"):       # the rooms stir once a second, and cost nothing
+                sky.live()
+        self.apply_brightness()
+        self.stir()
 
     def let_the_picture_rest(self, resting: bool) -> None:
         """What moves in the home page's picture stops with the screens."""
@@ -8183,6 +8235,7 @@ class MainWindow(QtWidgets.QWidget):
     def redraw_the_battery_page(self) -> None:
         page = getattr(self, "battery_page", None)
         if page is not None and not sip_deleted(page) and self.stack.currentWidget() is page:
+            page.drawn.see_which_is_on()
             page.drawn.update()
 
     def telling_a_story(self) -> bool:
@@ -9699,6 +9752,7 @@ class MainWindow(QtWidgets.QWidget):
 
     def set_sleep_after(self, minutes: int) -> None:
         self.settings.sleep_after = int(minutes)
+        self.saver.aside.add("sleep")
         self.persist()
         self.stir()                       # the clock that is running was set for the old answer
 
@@ -9798,14 +9852,14 @@ class MainWindow(QtWidgets.QWidget):
         bar.setRange(LEAST, 100)          # never to nothing: a dark mat cannot be turned back up
         bar.setSingleStep(5)
         bar.setPageStep(10)
-        bar.setValue(max(LEAST, min(100, self.settings.brightness)))
+        bar.setValue(max(LEAST, min(100, self.saver.brightness())))
         bar.setMinimumHeight(self.px(56))     # a finger, not a mouse
         reading = QtWidgets.QLabel(f"{bar.value()}%")
         reading.setObjectName("brightnessRead")
         reading.setMinimumWidth(self.px(110))  # so the box does not twitch as the number changes
         reading.setAlignment(Qt.AlignmentFlag.AlignCenter)
         bar.valueChanged.connect(lambda v: (reading.setText(f"{v}%"), self.set_brightness(v)))
-        self.brightness_bar = bar
+        self.brightness_bar, self.brightness_read = bar, reading
         inside.addWidget(bar, 1)
         inside.addWidget(reading, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(box, 1)
@@ -9942,6 +9996,7 @@ class MainWindow(QtWidgets.QWidget):
 
     def set_brightness(self, value: int) -> None:
         self.settings.brightness = int(value)
+        self.saver.aside.add("brightness")      # Saver does not argue with a hand
         self.persist()
         self.apply_brightness()
 
@@ -9964,11 +10019,11 @@ class MainWindow(QtWidgets.QWidget):
         because makers rarely map that scale to the light it actually emits, while a film 60%
         black is exactly 60% darker. Easing off brings the two screens back together.
         """
-        return min(VEIL_MOST, int((100 - self.settings.brightness) * VEIL_STRENGTH))
+        return min(VEIL_MOST, int((100 - self.saver.brightness()) * VEIL_STRENGTH))
 
     def apply_brightness(self) -> None:
         if self.backlight.available:
-            self.backlight.set(self.settings.brightness)
+            self.backlight.set(self.saver.brightness())
         self.slide.set_dim(self.veil_percent())
         if self.side is not None:
             self.side.set_dim(self.side_veil_percent())

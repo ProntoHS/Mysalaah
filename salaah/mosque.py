@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from . import parchment
+from . import parchment, saver
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .theme import palette
 
@@ -918,10 +918,14 @@ class MosqueScreen(QtWidgets.QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
+        self.live()
+
+    def live(self) -> None:
+        """Move, while there is somebody to see it; but not in Saver."""
         if self.own_sky:
-            self.flutter.start()
+            self.flutter.stop() if saver.still else self.flutter.start()
         if self.film is not None:
-            self.film.start()
+            self.film.stop() if saver.still else self.film.start()
 
     def hideEvent(self, event):
         super().hideEvent(event)

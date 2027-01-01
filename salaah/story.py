@@ -11,6 +11,8 @@ IT IS PLAYED BY win.recitation, the player the Qur'an and the prayers use, and b
 middle button holds it, the volume moves it, sleep waits for it, and the call to prayer, Home and the 7"
 stop it, all without knowing that it exists. The story only watches where that player has got to.
 
+THE PICTURE HAS THE WHOLE OF THE BIG SCREEN while it is told, on a mat with a 7" for the words: story_wide.py.
+
 WITH THE SOUND OFF it is told in silence, on a clock of its own: the pages turn and the words light.
 """
 from __future__ import annotations
@@ -21,9 +23,10 @@ import math
 import time
 from pathlib import Path
 
-from . import audio, theme
+from . import audio, saver, theme
 from .qt import QtCore, QtGui, QtWidgets, Qt
 from .render import Fonts
+from .story_wide import Wide
 
 BRICK = "#B4443A"
 TICK = 60               # milliseconds between looks at where the voice has got to
@@ -55,9 +58,20 @@ def lit(words: str, count: int, colour: str) -> str:
     return f'<span style="color:{colour}">{said}</span>{" " if said and rest else ""}<span>{rest}</span>'
 
 
+def at_frame(follow: list, now: float) -> int:
+    """Which frame of the film belongs to this moment: [[time, frame], ...], and evenly between them."""
+    before = [0., 0]
+    for when, frame in follow:
+        if now < when:
+            return int(before[1] + (frame - before[1]) * (now - before[0]) / (when - before[0]))
+        before = [when, frame]
+    return before[1]
+
+
 class Drift:
     """The slow movement over the picture, and the melting of one page into the next. StoryFilm asks it
     how to draw; without one a film is drawn exactly as it always was."""
+    MELT = MELT
 
     def __init__(self):
         self.before: QtGui.QPixmap | None = None
@@ -88,6 +102,48 @@ class Drift:
         return self.before is not None and time.monotonic() - self.melting < MELT
 
 
+def lettering(widget, px) -> QtGui.QFont:
+    font = QtGui.QFont(widget.font())
+    font.setBold(True)
+    font.setPixelSize(px(32))
+    return font
+
+
+def key_size(widget, px, names: list[str]) -> tuple[int, int]:
+    """Room for the longest of these, so that a key does not change its size with its words."""
+    wide = max((QtGui.QFontMetrics(lettering(widget, px)).horizontalAdvance(w) for w in names), default=0)
+    return wide + px(118), px(80)
+
+
+def draw_key(q, widget, px, where: QtCore.QRect, words: str, mark: str, strength: float, down: bool) -> None:
+    """A round-ended key with a mark and its words: on the page, and over the whole screen (story_wide.py)."""
+    q.setOpacity(1. if down else strength)
+    back = QtGui.QColor(BRICK if mark == "play" else "#12302B")
+    back.setAlpha(255 if down else 238 if mark == "play" else 205)
+    body = QtCore.QRectF(where).adjusted(1, 1, -1, -1)
+    q.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 150), max(1, px(2))))
+    q.setBrush(back)
+    q.drawRoundedRect(body, body.height() / 2, body.height() / 2)
+    c, r, white = QtCore.QPointF(where.x() + px(46), body.center().y()), px(16), QtGui.QColor("#FFFFFF")
+    if mark == "close":
+        q.setPen(QtGui.QPen(white, px(6), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        for way in (-1, 1):
+            q.drawLine(QtCore.QPointF(c.x() - r * .7, c.y() - way * r * .7), QtCore.QPointF(c.x() + r * .7, c.y() + way * r * .7))
+    q.setPen(Qt.PenStyle.NoPen)
+    q.setBrush(white)
+    if mark == "pause":
+        for x in (-r * .8, r * .2):
+            q.drawRoundedRect(QtCore.QRectF(c.x() + x, c.y() - r, r * .6, 2 * r), px(2), px(2))
+    elif mark == "play":
+        q.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(c.x() - r * .7, c.y() - r), QtCore.QPointF(c.x() + r, c.y()),
+                                       QtCore.QPointF(c.x() - r * .7, c.y() + r)]))
+    q.setFont(lettering(widget, px))
+    q.setPen(white)
+    q.drawText(QtCore.QRectF(where.x() + px(78), where.y(), where.width() - px(100), where.height()),
+               int(Qt.AlignmentFlag.AlignCenter), words)
+    q.setOpacity(1.)
+
+
 class Button(QtWidgets.QWidget):
     """Lying over the foot of the picture: Story mode, then Pause, then Carry on."""
 
@@ -105,20 +161,19 @@ class Button(QtWidgets.QWidget):
             self.setAccessibleName(words)
             self.update()
 
-    def lettering(self) -> QtGui.QFont:
-        font = QtGui.QFont(self.font())
-        font.setBold(True)
-        font.setPixelSize(self.story.win.px(32))
-        return font
-
     def place(self) -> None:
         """In the bottom right corner of the picture, inside its frame."""
         px, film = self.story.win.px, self.story.screen.film_panel
-        wide = max(QtGui.QFontMetrics(self.lettering()).horizontalAdvance(w) for w in self.story.names) if self.story.names else 0
-        wide, high = wide + px(118), px(80)
+        wide, high = key_size(self, px, self.story.names)
         left, top, scale = film.placement()
         corner = film.mapTo(self.story.screen, QtCore.QPoint(round(left + film.canvas[0] * scale), round(top + film.canvas[1] * scale)))
-        self.setGeometry(corner.x() - wide - px(28), corner.y() - high - px(26), wide, high)
+        here = QtCore.QRect(corner.x() - wide - px(28), corner.y() - high - px(26), wide, high)
+        # On a small picture to be touched it would lie on the last name, so it goes under the picture instead.
+        spot = film.mapTo(self.story.screen, QtCore.QPoint(0, 0))
+        if any(here.intersects(QtCore.QRectF(spot.x() + left + x * scale, spot.y() + top + y * scale, a * scale, b * scale).toAlignedRect())
+               for x, y, a, b in film.taps):
+            here.moveTop(min(corner.y() + px(24), self.story.screen.height() - high))
+        self.setGeometry(here)
 
     def fade_to(self, strength: float) -> None:
         if abs(strength - self.strength) > .01:
@@ -126,29 +181,9 @@ class Button(QtWidgets.QWidget):
             self.update()
 
     def paintEvent(self, _event) -> None:
-        px = self.story.win.px
         q = QtGui.QPainter(self)
         q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-        q.setOpacity(1. if self.down else self.strength)
-        back = QtGui.QColor(BRICK if self.mark == "play" else "#12302B")
-        back.setAlpha(255 if self.down else 238 if self.mark == "play" else 205)
-        body = QtCore.QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        q.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 150), max(1, px(2))))
-        q.setBrush(back)
-        q.drawRoundedRect(body, body.height() / 2, body.height() / 2)
-        q.setPen(Qt.PenStyle.NoPen)
-        q.setBrush(QtGui.QColor("#FFFFFF"))
-        c, r = QtCore.QPointF(px(46), body.center().y()), px(16)
-        if self.mark == "pause":
-            for x in (-r * .8, r * .2):
-                q.drawRoundedRect(QtCore.QRectF(c.x() + x, c.y() - r, r * .6, 2 * r), px(2), px(2))
-        else:
-            q.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(c.x() - r * .7, c.y() - r), QtCore.QPointF(c.x() + r, c.y()),
-                                           QtCore.QPointF(c.x() - r * .7, c.y() + r)]))
-        q.setFont(self.lettering())
-        q.setPen(QtGui.QColor("#FFFFFF"))
-        q.drawText(QtCore.QRectF(px(78), 0, self.width() - px(100), self.height()),
-                   int(Qt.AlignmentFlag.AlignCenter), self.words)
+        draw_key(q, self, self.story.win.px, self.rect(), self.words, self.mark, self.strength, self.down)
         q.end()
 
     def mousePressEvent(self, event) -> None:
@@ -181,6 +216,8 @@ class Story(QtCore.QObject):
         self.dressed = False            # whether the labels hold lettering with colours in it
         self.woken = 0.
         self.drift = Drift()
+        self.wide: Wide | None = None   # over the whole screen while a story is told (story_wide.py)
+        self.beginning = False
         self.button = Button(self)
         self.timer = QtCore.QTimer(self)
         self.timer.setInterval(TICK)
@@ -192,7 +229,7 @@ class Story(QtCore.QObject):
         """A page has just been shown: is there a story for it, and is there room for the button?"""
         screen = self.screen
         self.data = None
-        if screen.data and not screen.data.get("menu") and not screen.data.get("layout"):
+        if screen.data and not screen.data.get("layout"):
             self.data = load(self.win.assets, screen.topic, screen.lang(), len(screen.pages))
         there = self.data is not None and not screen.film_panel.isHidden()
         if there:
@@ -204,6 +241,12 @@ class Story(QtCore.QObject):
         else:
             self.stop()
             self.button.hide()
+
+    @property
+    def menu(self) -> bool:
+        """Whether the page showing is the picture to be touched that a topic can open with (3.62): it is shown
+        whole, with its names on it, and does not move."""
+        return bool(self.screen.data and self.screen.data.get("menu") and self.screen.at == 0)
 
     def place(self) -> None:
         if not self.button.isHidden():
@@ -218,11 +261,23 @@ class Story(QtCore.QObject):
 
     def stop(self) -> None:
         """No more, now. Leaving the page, the call to prayer and Home all come here."""
+        if self.beginning:              # a story quietening everything else before it speaks
+            return
+        if self.wide is not None:
+            self.wide.vanish()
         if not self.telling:
             return
         self.telling = False
         self.win.recitation.stop()
         self.rest()
+
+    def close(self) -> None:
+        """Close, on the whole-screen picture: no more, and back to the page it had reached."""
+        wide, self.wide = self.wide, None       # so that stop() does not take it away at once
+        self.stop()
+        self.wide = wide
+        if wide is not None:
+            wide.go_back()
 
     # ---- telling ----
 
@@ -258,8 +313,9 @@ class Story(QtCore.QObject):
     def tell_from(self, page: int) -> None:
         if self.data is None:
             return
-        self.telling = False            # so that quieting the others does not come back here
+        self.telling, self.beginning = False, True      # so that quieting the others does not come back here
         self.win.quieten()
+        self.beginning = False
         radio = getattr(self.win, "radio_screen", None)
         if radio is not None and radio.saying:
             radio.stop()
@@ -270,6 +326,9 @@ class Story(QtCore.QObject):
         self.wake()
         self.say_what_it_does()
         self.screen.film_panel.drift = self.drift
+        if self.screen.aside:           # the words are on the 7", so the picture can have this screen to itself
+            self.wide = self.wide or Wide(self)
+            self.wide.grow()
         self.timer.start()
 
     def start_at(self, when: float) -> None:
@@ -314,23 +373,38 @@ class Story(QtCore.QObject):
         p = self.data["pages"][page]
         self.drift.along = min(1., (now - p["from"]) / (p["to"] - p["from"]))
         self.light()
+        if "follow" in p:          # in Saver too: which one is being named is the lesson, not decoration
+            self.screen.film_panel.turn_to(at_frame(p["follow"], now))
+
+    def along(self) -> float:
+        """How far through this page, 0 to 1, as of this moment and not of the last tick: the glide over the
+        whole screen moves twice between ticks."""
+        now = self.where() if self.telling else None
+        if now is not None:
+            p = self.data["pages"][self.screen.at]
+            now = now if self.silent else max(self.from_, audio.heard(now))
+            self.drift.along = min(1., max(0., (now - p["from"]) / (p["to"] - p["from"])))
+        return self.drift.along
 
     def the_end(self) -> None:
         self.telling = False
         self.win.recitation.stop()
         self.finished = True
         self.rest()
-        self.screen.arrived()           # the game that goes with the topic, as if they had read it
+        # The game that goes with the topic, as if they had read it: once the picture is back in its frame.
+        self.wide.go_back(self.screen.arrived) if self.wide is not None else self.screen.arrived()
 
     def go_to(self, page: int) -> None:
         """That page, the picture melting from one to the other."""
         film = self.screen.film_panel
-        self.drift.before = film.as_it_is()
+        self.drift.before = (self.wide.as_it_is() if self.wide is not None else None) or film.as_it_is()
         self.drift.melting = time.monotonic()
         self.screen.at = page
         self.drift.way, self.drift.along = page % 4, 0.
         self.shown = (-1, -1)
         self.screen.show_page()
+        if self.wide is not None:       # over the whole screen it sets off from the picture's edge at once
+            self.drift.share = 0. if self.menu else 1.
 
     def rest(self) -> None:
         """The button, the picture and the words as they are when nobody is telling anything."""
@@ -338,6 +412,7 @@ class Story(QtCore.QObject):
         self.paint_the_words(0, 0)
         self.wake()
         self.say_what_it_does()
+        self.screen.film_panel.start()  # one that was turned by the voice goes on by itself
         if not self.timer.isActive():
             self.timer.start()          # until the picture has come to rest: see ease()
 
@@ -346,7 +421,7 @@ class Story(QtCore.QObject):
     def ease(self) -> None:
         """The movement begins and ends gently, and the button steps back while the story is told."""
         step = TICK / 1000 / SETTLE
-        moving = self.telling
+        moving = self.telling and not saver.still and not self.menu
         was, self.drift.share = self.drift.share, min(1., self.drift.share + step) if moving else max(0., self.drift.share - step)
         film = self.screen.film_panel
         if self.drift.melts or was != self.drift.share:

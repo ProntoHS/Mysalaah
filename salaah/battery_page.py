@@ -1,21 +1,20 @@
-"""Settings, Battery: everything the board says, for whoever is building or looking after the mat.
+"""The battery page, behind a finger on the battery in the strip: how full it is, the four cells, what the mat is
+using, and Normal or Saver.
 
-Harry, 30 December 2026: "a battery monitoring button somewhere in settings ... full details of charge
-cells level & health (i may disable this button later, good to check levels during prototype & use)".
+Harry, 30 December 2026: "a battery monitoring button somewhere in settings ... full details of charge cells level
+& health"; and on the 31st, "there's a lot of information that is not relevant for user", so what is held, what a
+full charge holds and how long it has been off the charger went, and the cells became batteries with their volts
+inside them.
 
-TO TAKE THE ROW OUT OF SETTINGS, make SHOWN False. The level in the strip and the boxes are not touched.
+TO TAKE THE PAGE OUT, make SHOWN False: a finger on the battery then says how long is left, in a box.
 
-IN ENGLISH ONLY, on purpose: it is a page of volts, and it may not stay. If it does, its words go into the
-packs like any others.
-
-THE BOARD HAS NO FIGURE FOR HEALTH, so none is made up. What shows a battery ageing is here instead: how
-far apart the four cells are, and how much a full charge holds, which is worked out from what is held now.
+THE BOARD HAS NO FIGURE FOR HEALTH, so none is made up. Four cells that agree need no words; one that falls behind
+the others changes colour, and a line under them says which.
 """
 from __future__ import annotations
 
 import re
 import subprocess
-import time
 
 from . import battery, theme
 from .qt import QtCore, QtGui, QtWidgets, Qt
@@ -28,6 +27,9 @@ CLOSE, APART = 50, 100
 #: Under this the cells spread by themselves, and what a full charge holds cannot be told.
 TOO_LOW_TO_JUDGE = 20
 
+
+#: A figure and its unit, already held together or not.
+UNIT = re.compile("\u2066?(\\d+(?:\\.\\d+)?(?:%| ?(?:mV|V|W)(?![A-Za-z])))\u2069?")
 
 def span(t, minutes: float) -> str:
     h, m = divmod(int(minutes), 60)
@@ -46,12 +48,10 @@ def state(t, r) -> str:
 
 
 def matched(t, r) -> tuple[str, str]:
-    """What the four cells say about each other, and its colour's name."""
+    """What there is to say about the four cells, if anything, and its colour's name."""
     gap, last = max(r.cells) - min(r.cells), r.cells.index(min(r.cells)) + 1
-    if r.percent < TOO_LOW_TO_JUDGE:
-        return t("battery.page.unjudged", mv=gap), "soft"
-    if gap <= CLOSE:
-        return t("battery.page.matched", mv=gap), "green"
+    if r.percent < TOO_LOW_TO_JUDGE or gap <= CLOSE:
+        return "", "green"
     if gap <= APART:
         return t("battery.page.little", mv=gap, cell=last), "amber"
     return t("battery.page.behind", cell=last, mv=gap), "brick"
@@ -67,23 +67,17 @@ def supply(run=subprocess.run) -> str:
     return "low" if bits & 1 else "dipped" if bits & 0x10000 else "good"
 
 
-def lines(t, r, since, pi: str, now: float, keep=str) -> list[tuple[str, str, bool]]:
-    """The table: a name, a value, and whether it is something to worry about. [since] is when the charger
-    came out and the level then, or None. [keep] holds a figure with its unit together, left to right."""
+def lines(t, r, pi: str, keep=str) -> list[tuple[str, str, bool]]:
+    """The table: a name, a value, and whether it is something to worry about. [keep] holds a figure with its
+    unit together, left to right."""
     watts = r.volts * r.current / 1e6
-    full = t("battery.page.full_about", mah=keep(f"{round(r.held * 100 / r.percent, -1):.0f}")) if r.percent >= TOO_LOW_TO_JUDGE and r.held \
-        else t("battery.page.full_unknown")
     volts, amps, power = r.charger
     key = "taken" if r.plugged and r.draining else "using" if watts < 0 else "going_in"
     flow = f"{abs(watts):.1f} W" + ("" if watts < 0 or not r.plugged else f"  ({r.current / 1000:.2f} A)")
     rows = [(key, keep(flow)),
             ("voltage", keep(f"{r.volts / 1000:.2f} V")),
-            ("held", keep(f"{r.held} mAh")),
-            ("full", full),
             ("charger", keep(f"{volts / 1000:.1f} V, {power / 1000:.1f} W") if r.plugged else t("battery.page.unplugged")),
             ("pi_power", t(f"battery.page.power.{pi}"))]
-    if since and not r.plugged:
-        rows.append(("off_for", t("battery.page.off_value", time=span(t, (now - since[0]) / 60), first=since[1], now=r.percent)))
     return [(t(f"battery.page.{k}"), value, k == "pi_power" and pi in ("low", "dipped")) for k, value in rows]
 
 
@@ -96,6 +90,26 @@ class Page(QtWidgets.QWidget):
         self.keeper, self.pi = keeper, "unknown"
         self.lowest_text = 99.0         # the smallest lettering drawn, for the tests
         self.lost_bottom = 0.0          # where the last words end when the board cannot be read
+        t = keeper.win.t
+        self.modes = QtWidgets.QWidget(self)
+        row = keeper.win.pills([(False, t("battery.page.normal")), (True, t("battery.page.saver"))], keeper.win.saver.on,
+                               keeper.win.saver.choose)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.modes.setLayout(row)
+        self.see_which_is_on()
+
+    def see_which_is_on(self) -> None:
+        """Normal or Saver, which can change by itself while the page is open."""
+        for saver, key in zip((False, True), self.modes.findChildren(QtWidgets.QPushButton)):
+            key.setChecked(saver == self.keeper.win.saver.on)
+        self.modes.setVisible(self.keeper.now is not None and not self.keeper.lost)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        u = min(self.width() / 1920, self.height() / 900)
+        tall, wide = self.modes.sizeHint().height(), round(700 * u)
+        left = 1920 * u - 54 * u - wide if self.keeper.win.pack.rtl else 54 * u
+        self.modes.setGeometry(round((self.width() - 1920 * u) / 2 + left), round(694 * u), wide, tall)
 
     def showEvent(self, event) -> None:
         self.pi = supply()
@@ -121,9 +135,11 @@ class Page(QtWidgets.QWidget):
         return font
 
     def text(self, q, box, words, size, colour, bold=False, align=Qt.AlignmentFlag.AlignLeft) -> str:
-        if self.keeper.win.pack.rtl:            # "45%" must not come out as "%45"
-            words = re.sub(r"\d+%(?!\u2069)|\u2066\d+%\u2069", lambda m: "\u2066" + m[0].strip("\u2066\u2069") + "\u2069", words)
+        if self.keeper.win.pack.rtl:            # "45%" must not come out as "%45", nor "200 mV" as "mV 200"
+            words = UNIT.sub(lambda m: "\u2066" + m[1] + "\u2069", words)
         font = self.lettering()
+        if not re.search("[\u0600-\u06ff]", words):       # figures alone: the Urdu face drops their point below the line
+            font.setFamily(self.font().family())
         font.setBold(bold)
         while True:
             font.setPixelSize(max(8, round(size)))
@@ -179,48 +195,55 @@ class Page(QtWidgets.QWidget):
         q.translate((self.width() - 1920 * u) / 2, 0)
         self.text(q, R(54 * u, 18 * u, 900 * u, 60 * u), t("battery.page.title"), 42 * u, p.ink, True)
 
+        def standing(box, share, colour):
+            """A battery standing up, as in the strip, filled from the bottom. Its inside is given back."""
+            pen = 6 * u if box.width() > 240 * u else 5 * u
+            nub = QtCore.QRectF(box.center().x() - box.width() * .2, box.y(), box.width() * .4, box.width() * .08)
+            body = QtCore.QRectF(box.x(), nub.bottom() + 5 * u, box.width(), box.bottom() - nub.bottom() - 5 * u)
+            q.setPen(Qt.PenStyle.NoPen); q.setBrush(QtGui.QColor(p.ink)); q.drawRoundedRect(nub, 6 * u, 6 * u)
+            q.setPen(QtGui.QPen(QtGui.QColor(p.ink), pen)); q.setBrush(Qt.BrushStyle.NoBrush)
+            q.drawRoundedRect(body, box.width() * .13, box.width() * .13)
+            inside = body.adjusted(pen * 2, pen * 2, -pen * 2, -pen * 2)
+            path = QtGui.QPainterPath(); path.addRoundedRect(inside, box.width() * .08, box.width() * .08)
+            pale = QtGui.QColor(colour); pale.setAlphaF(.34)
+            high = inside.height() * share
+            q.save(); q.setClipPath(path); q.fillRect(QtCore.QRectF(inside.x(), inside.bottom() - high, inside.width(), high), pale); q.restore()
+            return inside
+
         # How full it is
         low = r.draining and r.percent <= battery.LOW
-        colour = QtGui.QColor(tint["brick"] if low else tint["green"])
-        body = R(54 * u, 112 * u, 560 * u, 250 * u)
-        q.setPen(QtGui.QPen(QtGui.QColor(p.ink), 6 * u)); q.setBrush(Qt.BrushStyle.NoBrush)
-        q.drawRoundedRect(body, 34 * u, 34 * u)
-        q.setPen(Qt.PenStyle.NoPen); q.setBrush(QtGui.QColor(p.ink))
-        nub = body.left() - 29 * u if rtl else body.right() + 9 * u
-        q.drawRoundedRect(QtCore.QRectF(nub, body.center().y() - 42 * u, 20 * u, 84 * u), 7 * u, 7 * u)
-        inside = body.adjusted(16 * u, 16 * u, -16 * u, -16 * u)
-        path = QtGui.QPainterPath(); path.addRoundedRect(inside, 20 * u, 20 * u)
-        pale = QtGui.QColor(colour); pale.setAlphaF(.32)
-        full = inside.width() * r.percent / 100
-        q.save(); q.setClipPath(path); q.fillRect(QtCore.QRectF(inside.right() - full if rtl else inside.x(), inside.y(), full, inside.height()), pale); q.restore()
-        self.text(q, body, keep(f"{r.percent}%"), 122 * u, p.ink, True, centre)
-        self.text(q, R(54 * u, 384 * u, 600 * u, 50 * u), state(t, r), 34 * u, p.ink, True)
+        inside = standing(R(54 * u, 104 * u, 290 * u, 400 * u), r.percent / 100, tint["brick"] if low else tint["green"])
+        self.text(q, inside, keep(f"{r.percent}%"), 104 * u, p.ink, True, centre)
+        self.text(q, R(54 * u, 526 * u, 660 * u, 50 * u), state(t, r), 34 * u, p.ink, True)
         left = (t("battery.page.left", time=span(t, r.minutes)) if r.draining and r.minutes else
                 t("battery.page.to_full", time=span(t, r.to_full)) if not r.draining and r.to_full else "")
-        self.text(q, R(54 * u, 434 * u, 600 * u, 44 * u), left, 30 * u, p.soft)
+        self.text(q, R(54 * u, 576 * u, 660 * u, 44 * u), left, 30 * u, p.soft)
 
-        # The four cells
-        self.text(q, R(54 * u, 520 * u, 600 * u, 46 * u), t("battery.page.cells"), 32 * u, p.ink, True)
+        # Normal or Saver: the keys are the mat's own, and stand between these words and those
+        said = t("battery.page.saver_does" if self.keeper.win.saver.on else "battery.page.saver_when")
+        below = (self.modes.geometry().bottom() + 14 * u) if self.modes.height() else 790 * u
+        self.text(q, R(54 * u, below, 700 * u, 44 * u), said, 28 * u, p.soft)
+
+        # The four cells, each with its own volts inside
+        self.text(q, R(810 * u, 18 * u, 900 * u, 60 * u), t("battery.page.cells"), 34 * u, p.ink, True)
         said, how = matched(t, r)
         for i, mv in enumerate(r.cells):
-            y = (574 + i * 58) * u
-            self.text(q, R(54 * u, y, 40 * u, 46 * u), str(i + 1), 28 * u, p.ink, True)
-            bar = R(96 * u, y + 8 * u, 400 * u, 30 * u)
-            q.setPen(Qt.PenStyle.NoPen); q.setBrush(QtGui.QColor(p.progress_track)); q.drawRoundedRect(bar, 15 * u, 15 * u)
-            full = min(max((mv - 3000) / 1200, .04), 1)
             worst = mv == min(r.cells) and how in ("amber", "brick")
-            q.setBrush(QtGui.QColor(tint["brick"] if mv <= battery.CELL_EMPTY else tint[how] if worst else tint["green"]))
-            path = QtGui.QPainterPath(); path.addRoundedRect(bar, 15 * u, 15 * u)
-            q.save(); q.setClipPath(path); q.drawRect(QtCore.QRectF(bar.right() - bar.width() * full if rtl else bar.x(), bar.y(), bar.width() * full, bar.height())); q.restore()
-            self.text(q, R(516 * u, y, 140 * u, 46 * u), keep(f"{mv / 1000:.3f} V"), 28 * u, p.ink, True)
-        self.text(q, R(54 * u, 812 * u, 760 * u, 46 * u), said, 28 * u, tint[how], True)
+            colour = tint["brick"] if mv <= battery.CELL_EMPTY else tint[how] if worst else tint["green"]
+            box = R((810 + i * 288) * u, 104 * u, 190 * u, 270 * u)
+            inside = standing(box, min(max((mv - 3000) / 1200, .04), 1), colour)
+            self.text(q, inside.adjusted(0, 0, 0, -inside.height() * .22), f"{mv / 1000:.2f}", 60 * u, p.ink, True, centre)
+            self.text(q, inside.adjusted(0, inside.height() * .5, 0, 0), "V", 34 * u, p.ink, True, centre)
+            self.text(q, QtCore.QRectF(box.x(), box.bottom() + 8 * u, box.width(), 44 * u), str(i + 1), 30 * u, colour if worst else p.soft, True, centre)
+        self.text(q, R(810 * u, 434 * u, 1056 * u, 46 * u), said, 30 * u, tint[how], True)
 
         # The table
-        y = 112
-        for name, value, worry in lines(t, r, self.keeper.since, self.pi, time.monotonic(), keep):
-            self.text(q, R(800 * u, y * u, 440 * u, 72 * u), name, 30 * u, p.soft)
-            self.text(q, R(1250 * u, y * u, 616 * u, 72 * u), value, 32 * u, tint["brick"] if worry else p.ink, True)
+        y = 494
+        for name, value, worry in lines(t, r, self.pi, keep):
+            self.text(q, R(810 * u, y * u, 500 * u, 72 * u), name, 32 * u, p.soft)
+            self.text(q, R(1330 * u, y * u, 536 * u, 72 * u), value, 34 * u, tint["brick"] if worry else p.ink, True)
             q.setPen(QtGui.QPen(QtGui.QColor(p.faint), max(1, 1.5 * u)))
-            q.drawLine(QtCore.QPointF((54 if rtl else 800) * u, (y + 80) * u), QtCore.QPointF((1120 if rtl else 1866) * u, (y + 80) * u))
+            line = R(810 * u, (y + 80) * u, 1056 * u, 0)
+            q.drawLine(line.topLeft(), line.topRight())
             y += 88
         q.end()
