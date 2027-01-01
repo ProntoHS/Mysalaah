@@ -241,7 +241,9 @@ class Wide(QtWidgets.QWidget):
     def spot(self) -> tuple[float, float]:
         """Which part of the enlarged picture is showing: its left and its top. Never past an edge."""
         k = soft(self.story.along())
-        across = .5 + ((k if self.story.screen.at % 2 == 0 else 1 - k) - .5) * soft(self.story.drift.share)
+        page = self.story.screen.at
+        way = self.story.data["pages"][page].get("glide") if self.story.data else None
+        across = .5 + ((k if way == "right" or way is None and page % 2 == 0 else 1 - k) - .5) * soft(self.story.drift.share)
         wide, high = self.cover()
         # smaller than the screen, it stands in the middle
         return tuple(more * across if more > 0 else more / 2 for more in (wide - self.width(), high - self.height()))

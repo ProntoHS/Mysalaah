@@ -1251,8 +1251,8 @@ The settings file is now written whole or not at all, so the power going cannot 
 ## 3.59: Story mode
 
 A Knowledge topic told aloud: a button on the picture, then the pages turn by themselves, the pictures move
-slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan, Angels and
-the six articles of faith have it so far, in English.** The code is `salaah/story.py`.
+slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan, Angels, the six
+articles of faith, the five pillars and Friday have it so far, in English,** and so have the 99 names (below). The code is `salaah/story.py`.
 
 - **The picture has the whole of the big screen while it is told** (`salaah/story_wide.py`): it grows out of its frame, glides
   from side to side so that nothing past the edges is lost, and goes back when the story ends. A touch brings Pause and
@@ -1261,6 +1261,8 @@ the six articles of faith have it so far, in English.** The code is `salaah/stor
   cannot be had the processor draws the same, and the log says so in a line that begins `story mode:`.
 - **A topic that opens on a picture to be touched** (`"menu": true`) shows it whole, with its names, in the middle of the bare
   page. `"follow"` in the story's json turns its film by the voice: each scroll glows as it is named. `"cards"` in the plan makes it.
+  On the last page of Friday the six badges light one after another, which is `"stages"`; `"glide"` is the way that page moves, so
+  that each badge is in view as it is named. `"after"` plays a recording when a page has been read: the kalima, in the pillars.
 - **It is played by the mat's own player** (`win.recitation`), so the ring holds it, the volume moves it, and the
   call to prayer, Home, Back and the 7" stop it. The arrows take it to another page. With the sound off it is
   told in silence.
@@ -1371,3 +1373,31 @@ mind heat much sooner than a Pi. The enclosure needs a sensor beside the cells b
   wanted, and there are two other ways off the screen -- Main screen on the strip above, and the
   Du'as tile on the 7in. A test checks the board is not a dead end, because taking the last way
   out off it would be an easy thing to do by accident.
+
+## 3.62: the 99 names read out, Friday and the five pillars told aloud, and Urdu that joins
+
+### The 99 names
+
+A tap on a name, or an arrow, says it in Arabic; it is the same recording in every language. The tour that starts by itself is
+quiet. **Story mode** (`salaah/story_names.py`) reads the page out: the banner and the title give way to the long picture, the
+saying at the top is read, and then the names, five seconds each, each turning red as it is heard, with its card on the 7". It
+runs on a clock of its own, because most of it is silence, so the ring's middle button holds the story and not the player.
+
+The saying is recorded in English only, and another language begins with the names: add `"fr": {...}` under `"opening"` in
+`assets/content/topics/names/story.json` and a picture in that language. `ink.png` says which dots of the picture are lettering;
+run `tools/story/names_ink.py` whenever `99-names.png` changes. `said.json` says where each name is in `said.mp3`. To put a name
+right, make it by itself as `name 41.mp3` beside the groups and run `tools/story/build_names.py`. **No scholar or teacher has
+heard any of it yet**: see the README.txt beside them.
+
+### Friday and the five pillars
+
+Both have a Story mode in English. Friday's and the pillars' films are mended: nothing bends or sways that should stand
+still, and the window bars that made crosses are gone. In the second Friday picture the level shadow on the stone ledge is
+painted out too, so that it makes no cross.
+
+### Urdu
+
+The Latin face has some of Urdu's letters and not others, and a word drawn from two faces comes apart. The name's card,
+the story keys, the Knowledge pages' titles and the prayer times along the top are now given the face that joins them
+(`render.joined`, and `Fonts.for_panel` where the words are painted). Arabic takes the same face in those places.
+**Other titles elsewhere on the mat have not been gone through.**

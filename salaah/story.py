@@ -102,8 +102,12 @@ class Drift:
         return self.before is not None and time.monotonic() - self.melting < MELT
 
 
-def lettering(widget, px) -> QtGui.QFont:
+def lettering(widget, px, words: str = "") -> QtGui.QFont:
+    """The face of a key. [words] decides it: Urdu and Arabic need one that can join their letters (3.62)."""
     font = QtGui.QFont(widget.font())
+    family = Fonts.for_panel(words)
+    if family == Fonts.arabic("noto") and family:
+        font.setFamilies([family])
     font.setBold(True)
     font.setPixelSize(px(32))
     return font
@@ -111,7 +115,7 @@ def lettering(widget, px) -> QtGui.QFont:
 
 def key_size(widget, px, names: list[str]) -> tuple[int, int]:
     """Room for the longest of these, so that a key does not change its size with its words."""
-    wide = max((QtGui.QFontMetrics(lettering(widget, px)).horizontalAdvance(w) for w in names), default=0)
+    wide = max((QtGui.QFontMetrics(lettering(widget, px, w)).horizontalAdvance(w) for w in names), default=0)
     return wide + px(118), px(80)
 
 
@@ -137,7 +141,7 @@ def draw_key(q, widget, px, where: QtCore.QRect, words: str, mark: str, strength
     elif mark == "play":
         q.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(c.x() - r * .7, c.y() - r), QtCore.QPointF(c.x() + r, c.y()),
                                        QtCore.QPointF(c.x() - r * .7, c.y() + r)]))
-    q.setFont(lettering(widget, px))
+    q.setFont(lettering(widget, px, words))
     q.setPen(white)
     q.drawText(QtCore.QRectF(where.x() + px(78), where.y(), where.width() - px(100), where.height()),
                int(Qt.AlignmentFlag.AlignCenter), words)

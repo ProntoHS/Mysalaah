@@ -20,15 +20,17 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
-from . import parchment, saver
+from . import audio, parchment, saver
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 from .theme import mode as the_look, palette, picture_now
 from .story import Story
+from .story_names import NamesStory
 from .try_it import OFFERS, TryIt
 from .render import (ArrowButton, Banner, Fonts, TextBox, arrows_to_the_edge,
-                     back_to_the_edge, balance, both_edges, lay_out_words, pads)
+                     back_to_the_edge, balance, both_edges, joined, lay_out_words, pads)
 
 #: How long each of the 99 names stays on the small screen on its own (3.00): "2 secs apart", then "from 2 to 5 seconds" (3.01).
 TOUR_MS = 5000
@@ -343,6 +345,14 @@ class NameCard(QtWidgets.QWidget):
         scale = min(self.width() / wide, self.height() / high)
         return (self.width() - wide * scale) / 2, (self.height() - high * scale) / 2, scale
 
+    def lettering(self, meaning: str) -> QtGui.QFont:
+        """The face of the meaning: for Urdu, one that can join its letters (3.62)."""
+        font = QtGui.QFont(self.font())
+        if Fonts.for_panel(meaning) == Fonts.arabic("noto"):
+            font.setFamilies([Fonts.arabic("noto")])
+        font.setWeight(QtGui.QFont.Weight.Medium)
+        return font
+
     def meaning_rect(self) -> QtCore.QRect:
         wide, _ = self.CARD
         return QtCore.QRect(self.SIDE, self.BAND[0] + 40, wide - 2 * self.SIDE, self.BAND[1] - self.BAND[0] - 80)
@@ -374,8 +384,7 @@ class NameCard(QtWidgets.QWidget):
         wide, high = self.CARD
         p.drawPixmap(QtCore.QRect(0, 0, wide, high), self.source)
         if self.meaning:
-            font = QtGui.QFont(self.font())
-            font.setWeight(QtGui.QFont.Weight.Medium)
+            font = self.lettering(self.meaning)
             self.size_used = self.fit(font)
             font.setPixelSize(self.size_used)
             p.setFont(font)
@@ -867,6 +876,23 @@ def menu_taps(assets: Path, topic: str, lang: str) -> tuple[list[tuple], list[tu
     return taps, labels, tuple(data.get("canvas", (1280, 580)))
 
 
+_names_said: dict[Path, tuple | None] = {}
+
+
+def names_said(assets: Path) -> tuple[Path, list] | None:
+    """The recording of the 99 names and where each is in it, or None: assets/content/topics/names/said.json, made by
+    tools/story/build_names.py. A name without a place (null) is not to be said for now."""
+    folder = Path(assets) / "content" / "topics" / "names"
+    if folder not in _names_said:
+        try:
+            data = json.loads((folder / "said.json").read_text(encoding="utf-8"))
+            file, places = folder / data["audio"], data["names"]
+            _names_said[folder] = (file, places) if file.is_file() and len(places) == NAMES else None
+        except (OSError, ValueError, KeyError, TypeError):
+            _names_said[folder] = None
+    return _names_said[folder]
+
+
 class SideWords(QtWidgets.QWidget):
     """A page's words on the 7" screen, large, while its film has the big one (2.90).
 
@@ -1066,6 +1092,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.viewing = 0            # which of the 99 names is up full size, or 0
         self.titled = False         # whether the 99 names' title card is on the small screen (3.00)
         self.tour_next = 0          # the name the tour shows next, from 1; 0 when it is not running
+        self.name_until = 0.        # when the name being said will be over
         self.scroll_at = 0          # where the long picture was when a name was opened
         self.covered = False        # whether that name's card is over the picture, not beside it
         self.data: dict | None = None
@@ -1189,7 +1216,8 @@ class TopicScreen(QtWidgets.QWidget):
         self.aside = False
         self.current: tuple | None = None
         #: The topic told aloud, for one that has a recording (3.59: salaah/story.py)
-        self.story = Story(self)
+        self.story = self.told = Story(self)
+        self.names_told = NamesStory(self)          # and the 99 names, which go by a clock of their own (3.62)
 
     # Language
 
@@ -1207,6 +1235,11 @@ class TopicScreen(QtWidgets.QWidget):
         if data is None:
             return False
         self.topic, self.data = topic, data
+        story = self.names_told if topic == "names" else self.told
+        if story is not self.story:
+            self.story.stop()
+            self.story.button.hide()
+            self.story = story
         # A picture or a board is one page, whatever the data under it holds
         self.pages = [data["items"][:1]] if data.get("layout") == "scroll" \
             else pages_of(data)
@@ -1310,6 +1343,8 @@ class TopicScreen(QtWidgets.QWidget):
         finger were pressing each tile in turn. Only on a mat with a small screen to show them
         on: without one a name covers the whole picture, which would be no way to look at it."""
         self.stop_the_tour()
+        if self.story.telling:          # the page was put up again under a story: that goes on
+            return
         if getattr(self.win, "side", None) is None or not self.show_the_title():
             return
         self.tour_next = 1
@@ -1325,7 +1360,7 @@ class TopicScreen(QtWidgets.QWidget):
         if (shown == 0 and not self.titled) or (shown and self.viewing != shown):
             self.stop_the_tour()
             return
-        self.show_a_tile(self.tour_next)
+        self.show_a_tile(self.tour_next, aloud=False)       # Story mode is what reads them out
         self.tour_next += 1
         if self.tour_next > NAMES:
             self.stop_the_tour()
@@ -1341,6 +1376,31 @@ class TopicScreen(QtWidgets.QWidget):
                 QtCore.QEvent.Type.Wheel):
             self.stop_the_tour()
         return False
+
+    # The names said aloud (3.62)
+
+    @property
+    def names_aloud(self) -> bool:
+        """Whether a name that is shown now would be heard. In Arabic, so in every language of the mat."""
+        win, radio = self.win, getattr(self.win, "radio_screen", None)
+        return bool(self.topic == "names" and names_said(win.assets) and win.settings.recitation and win.recitation.available
+                    and win.settings.volume and not win.calling and not (radio is not None and radio.saying))
+
+    def say_the_name(self, n: int) -> None:
+        """Name [n], as its card opens: for a tap, for the arrows, and in Story mode."""
+        if not self.names_aloud:
+            return
+        self.hush_the_name()
+        file, places = names_said(self.win.assets)
+        where = places[n - 1]
+        if where is not None and self.win.recitation.play(file, audio.Span(*where)):
+            self.name_until = time.monotonic() + where[1] - where[0] + .5
+
+    def hush_the_name(self) -> None:
+        """Only a name that can still be sounding: the player is everybody's."""
+        if time.monotonic() < self.name_until:
+            self.win.recitation.stop()
+        self.name_until = 0.
 
     def title_card(self) -> Path | None:
         path = self.win.assets / "content" / "topics" / "names" / "title.png"
@@ -1385,7 +1445,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.earlier.setEnabled(self.at > 0)
         self.later.setEnabled(scrolling or self.at < len(self.pages) - 1)
         self.where.hide()
-        self.title.setText(said(self.data.get("title", {}), lang))
+        self.title.setText(joined(said(self.data.get("title", {}), lang)))
         self.title.show()
         self.earlier.show()
         self.later.show()
@@ -1496,7 +1556,7 @@ class TopicScreen(QtWidgets.QWidget):
                 return said(item.get("body", {}), lang)
         return ""
 
-    def show_a_tile(self, n: int) -> None:
+    def show_a_tile(self, n: int, aloud: bool = True) -> None:
         """Name [n]'s card: on the small screen when there is one, the long picture staying
         where it is with the name marked; otherwise over the long picture, which keeps its place
         so that Back lands on the same name it left."""
@@ -1509,6 +1569,8 @@ class TopicScreen(QtWidgets.QWidget):
         side = getattr(self.win, "side", None)
         was = self.viewing
         self.viewing = n
+        if aloud:
+            self.say_the_name(n)
         self.titled = False
         self.earlier.setEnabled(True)           # the title, or the long picture, from the first
         self.later.setEnabled(n < NAMES)
@@ -1523,14 +1585,28 @@ class TopicScreen(QtWidgets.QWidget):
         if not was:
             self.scroll_at = self.scroller.verticalScrollBar().value()
         self.covered = True
+        self.story.button.hide()
         self.scroller.hide()
         self.tile_view.show()
         self.tile_view.show_card(path, meaning, self.rtl_text())
         self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.tile_view.background()}; }}")
 
+    def tell_a_tile(self, n: int) -> None:
+        """Name [n] in Story mode: said, and its card on the small screen. The long picture is under the story's own."""
+        self.say_the_name(n)
+        self.titled = False
+        self.earlier.setEnabled(True)
+        self.later.setEnabled(n < NAMES)
+        path, side = self.tile_for(n), getattr(self.win, "side", None)
+        if side is not None and path is not None:
+            self.card_side.show_card(path, self.meaning_of(n, self.lang()), self.rtl_text())
+            side.show_topic(self.card_side)
+            self.aside = True
+
     def leave_the_tile(self) -> None:
         """Back from a name to the long picture: the small screen is given back, the mark is
         taken off, and the picture is at the place it was left."""
+        self.hush_the_name()
         self.viewing = 0
         self.tile_view.hide()
         self.setStyleSheet("")
@@ -1539,6 +1615,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.give_back_the_side()
         if self.covered:
             self.scroller.verticalScrollBar().setValue(self.scroll_at)
+            self.story.button.setVisible(self.story.data is not None)
         self.covered = False
         self.earlier.setEnabled(False)
         self.later.setEnabled(True)
@@ -1688,6 +1765,7 @@ class TopicScreen(QtWidgets.QWidget):
     def hideEvent(self, ev):
         # Leaving the topic by any way out gives the small screen back, and ends the tour.
         self.stop_the_tour()
+        self.hush_the_name()
         self.story.stop()
         self.titled = False
         self.give_back_the_side()

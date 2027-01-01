@@ -13,8 +13,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from salaah import audio, story, theme                                     # noqa: E402
 from salaah.content import available_packs, load                         # noqa: E402
+from salaah.render import Banner, Fonts                                   # noqa: E402
+from salaah.story import key_size, lettering                              # noqa: E402
 from salaah.main import ASSETS                                           # noqa: E402
-from salaah.qt import Qt, QtCore, QtWidgets                                          # noqa: E402
+from salaah.qt import Qt, QtCore, QtGui, QtWidgets                                   # noqa: E402
 from salaah.settings import Settings                                     # noqa: E402
 from salaah.ui import MainWindow                                         # noqa: E402
 from test_settings_tidied import shut                                    # noqa: E402
@@ -56,7 +58,7 @@ class TheFiles(unittest.TestCase):
             self.assertGreater((TOPICS / topic / "story" / d["audio"]).stat().st_size, 100_000)
 
     def test_which_topics_have_one(self):
-        self.assertEqual({("angels", "en"), ("fasting", "en"), ("iman", "en")}, {(t, l) for t, l, _ in self.stories()}); self.assertIsNotNone(story.load(ASSETS, "angels", "en", 10))
+        self.assertEqual({("angels", "en"), ("fasting", "en"), ("friday", "en"), ("iman", "en"), ("pillars", "en")}, {(t, l) for t, l, _ in self.stories()}); self.assertIsNotNone(story.load(ASSETS, "angels", "en", 10))
 
     def test_a_story_for_other_pages_or_with_no_recording_is_not_offered(self):
         self.assertIsNotNone(story.load(ASSETS, "fasting", "en", 11)); self.assertIsNone(story.load(ASSETS, "fasting", "en", 10)); self.assertIsNone(story.load(ASSETS, "fasting", "ur", 11)); self.assertIsNone(story.load(ASSETS, "hajj", "en", 13))
@@ -120,11 +122,11 @@ class Told(unittest.TestCase):
         w.recitation.at = st.data['pages'][2]['to'] + audio.LATE * .5; st.tick(); self.assertEqual(2, s.at); self.go(w, st, st.data['pages'][3]['from'] + .05); self.assertEqual(3, s.at)
 
     def test_only_where_there_is_a_recording(self):
-        for topic, lang in (("fasting", "ur"), ("fasting", "ar"), ("hajj", "en"), ("names", "en"), ("pillars", "en")):
+        for topic, lang in (("fasting", "ur"), ("fasting", "ar"), ("hajj", "en"), ("pillars", "fr"), ("friday", "ur")):
             with self.subTest(topic=topic, lang=lang): w, s, st = self.mat(topic, lang=lang); self.assertFalse(st.button.isVisible()); self.assertNotIn("<span", s.words.text())
 
     def test_a_topic_without_one_after_a_topic_with_one(self):
-        w, s, st = self.mat(); w.open_topic("names"); self.wait(); self.assertFalse(st.button.isVisible()); w.open_topic("fasting"); self.wait(); self.assertTrue(st.button.isVisible())
+        w, s, st = self.mat(); w.open_topic("hajj"); self.wait(); self.assertFalse(st.button.isVisible()); w.open_topic("fasting"); self.wait(); self.assertTrue(st.button.isVisible())
 
     def test_the_button_stands_inside_the_picture_and_the_words_fit_the_small_screen(self):
         for look in ("colour", "dark", "light"):
@@ -156,6 +158,33 @@ class Told(unittest.TestCase):
             for t in (-.3, -.1, .1, .25): self.go(w, st, p["body"][words.index(name)][0] + t); [st.tick() for _ in range(3)]
             glow = [warm(j) - quiet[j] for j in range(6)]; self.assertEqual(i, glow.index(max(glow)), (name, glow)); self.assertGreater(max(glow), 12, (name, glow))
         self.go(w, st, p["to"] - .3); self.assertEqual(71, film.currentFrameNumber()); st.stop(); self.assertTrue(s.film_panel.running())
+
+    def test_each_pillar_glows_as_it_is_named_for_a_boy_and_for_a_girl(self):
+        """Hajj before fasting, as the page has it, though the cards stand the other way round."""
+        from salaah.qt import QtGui
+        for figure in ("boy", "girl"):
+            w, s, st = self.mat("pillars", figure=figure); st.press(); p = st.data["pages"][0]; words = json.loads((TOPICS / "pillars.json").read_text(encoding="utf-8"))["items"][0]["body"]["en"].split(); film = s.film_panel.film
+            self.assertTrue(st.menu)
+            def warm(i):
+                x, y, a, b = s.film_panel.taps[i]; im = film.currentImage(); edge = [QtGui.QColor(im.pixel(round(x + a * q / 40), y + b - 1 - d)) for q in range(6, 36, 3) for d in (0, 2, 4)]; return sum(c.red() - c.blue() for c in edge) / len(edge)
+            self.go(w, st, 1.); quiet = [warm(i) for i in range(5)]
+            for i, name in ((0, "declaration"), (1, "prayer,"), (2, "zakat,"), (4, "Hajj,"), (3, "fasting")):
+                for t in (-.3, -.1, .1, .25): self.go(w, st, p["body"][words.index(name)][0] + t); [st.tick() for _ in range(3)]
+                glow = [warm(j) - quiet[j] for j in range(5)]; self.assertEqual(i, glow.index(max(glow)), (figure, name, glow)); self.assertGreater(max(glow), 8, (figure, name, glow))
+            st.stop()
+
+    def test_each_badge_of_friday_lights_as_it_is_named_and_is_in_view(self):
+        from salaah.qt import QtGui
+        with mock.patch.object(story.Wide, "direct", False):
+            w, s, st = self.mat("friday"); s.at = 9; s.show_page(); self.wait(); st.press(); self.wait(); p = st.data["pages"][9]; words = json.loads((TOPICS / "friday.json").read_text(encoding="utf-8"))["items"][9]["body"]["en"].split(); wide = st.wide; wide.open, wide.going, wide.under = 1., 0, None; [st.tick() for _ in range(30)]
+            def lit(x): im = s.film_panel.film.currentImage(); c = QtGui.QColor(im.pixel(x, 420)); return c.red() + c.green() + c.blue()     # the top of its gold rim
+            where = (199, 375, 551, 727, 903, 1079); self.go(w, st, p["from"] + 1.); [st.tick() for _ in range(3)]; dark = [lit(x) for x in where]
+            for n, name in enumerate(("Wash.", "Wear", "Go", "Read", "Listen", "Pray.")):
+                at = p["body"][words.index(name)][0]
+                for t in (-.35, -.1, .25, .3): self.go(w, st, at + t); [st.tick() for _ in range(3)]
+                on = [lit(x) - d > 40 for x, d in zip(where, dark)]; self.assertEqual([True] * (n + 1) + [False] * (5 - n), on, name)
+                k = wide.cover()[0] / 1280; left = wide.spot()[0]; self.assertGreaterEqual((where[n] - 52) * k, left, name); self.assertLessEqual((where[n] + 52) * k, left + w.width(), name)
+            st.stop()
 
     def test_in_saver_the_scroll_being_named_still_glows_and_nothing_else_moves(self):
         from salaah import saver
@@ -344,9 +373,51 @@ class ByTheChip(OverTheWholeScreen):
         self.assertIsNone(wide.light); self.assertTrue(st.telling); self.assertTrue(self.sg.Light.failed); self.wait(); wide.grab(); self.assertFalse(wide.big.isNull())
 
 
+class UrduLetteringTest(unittest.TestCase):
+    """3.62. The Latin face has some Urdu letters and not others, so a word drawn in it came apart."""
+    setUp, mat, wait = Told.setUp, Told.mat, Told.wait
+    URDU = "نہایت باریک بین، مہربان"
+
+    def test_the_meaning_on_a_name_card_is_in_a_face_that_joins_it(self):
+        w, page, _ = self.mat("names", lang="ur")
+        self.assertEqual(Fonts.arabic("noto"), page.card_side.lettering("نہایت").family())
+        self.assertNotEqual(Fonts.arabic("noto"), page.card_side.lettering("The Subtle").family())
+        used = []
+        with mock.patch.object(type(page.card_side), "fit", lambda card, font: used.append(font.family()) or 40):
+            page.chose_a_name(31); self.wait(); w.side.grab()
+        self.assertTrue(used); self.assertEqual({Fonts.arabic("noto")}, set(used))
+
+    def test_the_story_keys_are_written_and_measured_in_it(self):
+        w, page, st = self.mat("names", lang="ur")
+        for words in (st.names[0], st.names[1], st.names[2], w.t("update.close")):
+            self.assertEqual(Fonts.arabic("noto"), lettering(st.button, w.px, words).family(), words)
+        self.assertNotEqual(Fonts.arabic("noto"), lettering(st.button, w.px, "Story mode").family())
+        wide = QtGui.QFontMetrics(lettering(st.button, w.px, self.URDU)).horizontalAdvance(self.URDU)
+        self.assertEqual(wide + w.px(118), key_size(st.button, w.px, [self.URDU])[0])
+
+    def test_the_prayer_times_strip_is_written_in_it_and_keeps_its_height(self):
+        w, _, _ = self.mat("names", lang="ur")
+        label = next(x for x in w.banner_labels if x.isVisible())
+        self.assertIn(f"font-family:'{Fonts.arabic('noto')}'", label.text())
+        self.assertLessEqual(label.sizeHint().height(), label.height())
+        self.assertLessEqual(label.sizeHint().width(), w.room_on_the_strip(label))
+
+    def test_the_page_title_is_written_in_it(self):
+        w, page, _ = self.mat("names", lang="ur")
+        self.assertIn(f"font-family:'{Fonts.arabic('noto')}'", page.title.text())
+        banner = Banner(w, "اللہ کے نام"); self.addCleanup(banner.deleteLater)
+        self.assertIn("font-family", banner.title.text())
+        banner.set_title("Wudu"); self.assertEqual("Wudu", banner.title.text())
+        banner.set_title("کہانی"); self.assertIn("font-family", banner.title.text())
+
+    def test_the_english_strip_is_as_it_was(self):
+        w, _, _ = self.mat("names", lang="en")
+        self.assertNotIn("font-family", next(x for x in w.banner_labels if x.isVisible()).text())
+
+
 def load_tests(loader, _tests, _pattern):
     names = lambda case: [n for n in loader.getTestCaseNames(case) if case not in (OverTheWholeScreen, ByTheChip) or n in case.__dict__]
-    return unittest.TestSuite(case(n) for case in (TheFiles, Told, OverTheWholeScreen, ByTheChip) for n in names(case))
+    return unittest.TestSuite(case(n) for case in (TheFiles, Told, OverTheWholeScreen, ByTheChip, UrduLetteringTest) for n in names(case))
 
 
 if __name__ == '__main__':

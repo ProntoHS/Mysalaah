@@ -32,7 +32,7 @@ from .special import Special
 from .timetable import Mawaqit, Timetable, look_for_a_sheet
 from .pages import TextPage, build_pages
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
-from .render import (FONTS, MAX_ARABIC_PX, MIN_ARABIC_PX, Fonts, PixmapCache, PostureView,
+from .render import (joined, FONTS, MAX_ARABIC_PX, MIN_ARABIC_PX, Fonts, PixmapCache, PostureView,
                      ParallelText, Speaker, Switch, TextBox, VolumeBar, load_posture_modes,
                      load_timings, paint_house, paint_power, paint_speaker)
 from .session import Debouncer, Page as SessionPage, PrayerSession
@@ -6154,9 +6154,9 @@ class MainWindow(QtWidgets.QWidget):
             # without one is pushed down by the same (3.29). Harry: "the text drops down
             # slightly compared to the rest of the prayer names. it shouldn't".
             level = f"padding-top:{self.px(2) + edge}px;" if boxed else ""
-            cells = [f'<td style="{first}{level}color:{BRICK}">{where}</td>']
+            cells = [f'<td style="{first}{level}color:{BRICK}">{joined(where)}</td>']
             for n, name in enumerate(shown):
-                said = f'{self.t(f"prayer.{name}")} {times[name].strftime("%H:%M")}'
+                said = f'{joined(self.t(f"prayer.{name}"))} {times[name].strftime("%H:%M")}'
                 after = shown[n + 1] if n + 1 < len(shown) else None
                 style = "" if name == boxed else f"{level}padding-left:{gap}px;"
                 if after == boxed:
@@ -7576,6 +7576,12 @@ class MainWindow(QtWidgets.QWidget):
             reader = getattr(self, "reader", None)
             if action == NEXT and reader is not None and self.showing(reader) and reader.resting > 0:
                 reader.toggle_reciting()
+                return
+            # THE 99 NAMES BEING READ OUT are silence for most of the time, so the press goes to the story and not to
+            # the player (3.62).
+            story = self.topic_story()
+            if action == NEXT and story and story.telling and getattr(story, "own_clock", False):
+                story.press()
                 return
             held = self.sound_to_hold()
             # The Qur'an page's own button and the ring do the same thing, and the mark on the button

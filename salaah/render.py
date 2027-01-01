@@ -220,6 +220,15 @@ def balance(bar, left_pad, right_pad, left: list, right: list, back=None) -> Non
         bar.invalidate()
 
 
+def joined(text: str) -> str:
+    """[text] for a label, with Urdu and Arabic given a face that can join their letters (3.62): the Latin face
+    has some of Urdu's letters and not others, and a word drawn from two faces comes apart."""
+    face = Fonts.arabic("noto")
+    if not face or Fonts.for_panel(text) != face:
+        return text
+    return f'<span style="font-family:\'{face}\';">{text}</span>'
+
+
 class Banner(QtWidgets.QWidget):
     """The bar along the top of a Knowledge page: Back at the far left, the title, and < > at the
     far right (2.87).
@@ -254,7 +263,7 @@ class Banner(QtWidgets.QWidget):
         self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.back_button.clicked.connect(self.back.emit)
         row.addWidget(self.back_button)
-        self.title = QtWidgets.QLabel(title)
+        self.title = QtWidgets.QLabel(joined(title))
         self.title.setObjectName("readerTitle")
         # THE TITLE IN THE MIDDLE OF THE BAR (3.00): a stretch and a pad either side of it.
         self.left_pad, self.right_pad = pads(row)
@@ -273,7 +282,7 @@ class Banner(QtWidgets.QWidget):
             row.addWidget(button)
 
     def set_title(self, text: str) -> None:
-        self.title.setText(text)
+        self.title.setText(joined(text))
 
     def without_arrows(self) -> None:
         """A page with no slides of its own has nothing for < and > to walk (3.00): the six

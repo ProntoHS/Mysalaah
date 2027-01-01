@@ -5,6 +5,11 @@
 A PICTURE MENU can follow the voice: PLAN's "cards" gives, for a page, the word each card is named by and how many frames
 of the film each card has. The film is then turned by the voice and not by the clock ("follow" in en.json).
 
+A PICTURE THAT LIGHTS UP IN STAGES can too: "stages" gives, for a page, the frame before anything is lit, and for every stage the
+word it is named by and the frames it comes on between. "glide" is the way the whole-screen picture moves on a page, "right" or "left",
+when it has to have something in view as it is named; otherwise they take turns. "after" gives a recording that is played when a page
+has been read, such as the kalima on the page about it.
+
 Needs numpy and ffmpeg, and is run on a computer, never on the mat. TIMED.json is the script with each
 word's [start, end] in its own recording; VOICES holds 1.mp3, 2.mp3 ...; PLAN.json says what is heard
 behind each page. It writes en.mp3 and en.json.
@@ -112,9 +117,17 @@ def follow(starts, each):
     for i, now in enumerate(starts):
         if i:
             out[-1][0] = min(out[-1][0], round(now - .75, 2))
-        out += [[round(now - .4, 2), i * each], [round(now + .15, 2), i * each + each // 2 - 1],
-                [round(now + (2.2 if i == len(starts) - 1 else .6), 2), i * each + each * 2 // 3]]
-    return out + [[round(out[-1][0] + .5, 2), len(starts) * each - 1]]
+        out += [[round(now - .4, 2), round(i * each)], [round(now + .15, 2), round(i * each + each // 2 - 1)],
+                [round(now + (2.2 if i == len(starts) - 1 else .6), 2), round(i * each + each * 2 // 3)]]
+    return out + [[round(out[-1][0] + .5, 2), round(len(starts) * each) - 1]]
+
+
+def lit_in_stages(stages, page, starts):
+    """[time, frame] pairs: each stage comes on as it is named, and the film goes slowly on between them."""
+    out = [[page["from"], stages["dark"]]]
+    for now, (_, first, last) in zip(starts, stages["lit"]):
+        out += [[round(now - .25, 2), first], [round(now + .2, 2), last]]
+    return out + [[page["to"], stages["last"]]]
 
 
 def main(timed, voices, plan, target):
@@ -124,6 +137,9 @@ def main(timed, voices, plan, target):
     clips, marks, t = [], [], 0.
     for p in pages:
         x, words = spoken(p, Path(voices))
+        after = plan.get("after", {}).get(str(p["n"]))
+        if after:
+            x = np.concatenate([x, np.zeros(int(1.1 * RATE), np.float32), at(read(root / after), VOICE), np.zeros(int(.5 * RATE), np.float32)])
         clips.append((t + LEAD, x))
         n = p["heads"]
         shift = [[round(a + t + LEAD, 2), round(b + t + LEAD, 2)] for a, b in words]
@@ -132,6 +148,11 @@ def main(timed, voices, plan, target):
         cards = plan.get("cards", {}).get(str(p["n"]))
         if cards:
             marks[-1]["follow"] = follow([shift[n + w][0] for w in cards["words"]], cards["frames"])
+        stages = plan.get("stages", {}).get(str(p["n"]))
+        if stages:
+            marks[-1]["follow"] = lit_in_stages(stages, marks[-1], [shift[n + w][0] for w, _, _ in stages["lit"]])
+        if str(p["n"]) in plan.get("glide", {}):
+            marks[-1]["glide"] = plan["glide"][str(p["n"])]
         t += long
     total = int(t * RATE)
     voice = np.zeros(total, np.float32)
