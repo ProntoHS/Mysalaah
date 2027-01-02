@@ -19,6 +19,7 @@ from .audio import Call, Recitation, Timings, clamp_volume, heard
 from .audio import Span
 from .effects import Effects
 from .content import PRAYERS, Content, LanguagePack, StepRef, UnitEntry
+from .family_ui import ASK_FOR, Household
 from .filmsheet import KEEP, STAMP, film_now, how_it_turns, turn_inside_out
 from .mosque import ArchButton, ArchShape, GearButton, MosqueScreen, ZoomVeil
 from .pager import Arrow
@@ -79,6 +80,7 @@ BANNER_TEXT_PX = 31          # was 28
 #: The place, its pin and the clock (3.65): twice what they were in 3.64 where the town's name is short enough, and
 #: smaller, as far as the least, where it is long.
 PLACE_TEXT_PX, PLACE_TEXT_LEAST = 72, 30
+CLOCK_PX, CLOCK_GAP = 56, 18          # the height of the digital clock's figures, and the room between it and the ring
 #: The foot of the painted Kaaba, as a share of the film's height, measured on the drawings in assets/welcome.
 KAABA_FOOT = 657 / 1080
 
@@ -1463,6 +1465,8 @@ class FrontDoor(QtWidgets.QWidget):
         self.times_rows: list = []
         #: Ramadan and the Eids (3.47), when they have a page; and the date and time, every day (3.49).
         self.day = None
+        #: The family's pictures, over it on the right: family_ui.Faces.
+        self.family = None
         self.date_said = ""
         #: What moves in a special day's picture (3.49): a clock of its own, only while there is such a picture to be seen.
         self.living = QtCore.QTimer(self)
@@ -1518,6 +1522,8 @@ class FrontDoor(QtWidgets.QWidget):
 
     def resizeEvent(self, ev):
         self.place_strip()
+        if self.family is not None:
+            self.family.place()
         super().resizeEvent(ev)
 
     def eventFilter(self, obj, ev):
@@ -1525,6 +1531,8 @@ class FrontDoor(QtWidgets.QWidget):
         # laid out: when it changes, the film has to be drawn again in the room that is left.
         if obj is getattr(self, "strip", None) and ev.type() == QtCore.QEvent.Type.Resize:
             self.update()
+            if self.family is not None:
+                self.family.place()
         return super().eventFilter(obj, ev)
 
     @property
@@ -2410,6 +2418,7 @@ class MainWindow(QtWidgets.QWidget):
         self.faces: dict[str, str] = {}          # the menu face per interface language
         self.veil = ZoomVeil(self)               # the walk into an arch, laid over the top
         self.rooms = Rooms(self)                 # the salaah pages and the Qur'an room (3.38)
+        self.family = Household(self)            # who is here, "Who prayed?" and the parents' page
         self.facing = Facing(compass or NoCompass(), settings.compass_declination,
                              settings.compass_mounting)
         theme.set_mode(self.look_now())
@@ -3107,6 +3116,8 @@ class MainWindow(QtWidgets.QWidget):
         self.show_whether_the_mat_is_awake(False)
         self.idle.stop()     # nothing to count down to; waking starts it again
         self.stop_audio()
+        self.family.walked_away(self.prayed_and_left())
+        self.family.sign_out()                          # whoever wakes it may be somebody else
         # NEVER BLANK A SCREEN THIS CANNOT PROVE IT CAN BRING BACK. The mat used to fire the
         # wildcard `wlopm --off '*'` and treat a zero exit code as success, which says only that
         # the command ran -- not that it covered the screen somebody is looking at. On Harry's
@@ -3223,6 +3234,7 @@ class MainWindow(QtWidgets.QWidget):
     def shutdown(self) -> None:
         """Detach from the application before it closes (avoids a crash on exit with PyQt6)."""
         self.stop_waiting_for_the_screen()
+        self.family.sign_out()              # the last few minutes of somebody's time, on to the card
         self.sleep_log.end()
         # The light goes out with the app, because an app that is not running is not awake.
         # BEST EFFORT AND NOT THE ONLY GUARD: this runs on a clean close and on an unhandled
@@ -3427,6 +3439,7 @@ class MainWindow(QtWidgets.QWidget):
             self.stack.removeWidget(w)
             w.deleteLater()
         self.about_page = None          # it was in the stack, so it has just gone too
+        self.family.page = self.family.sheet = None
         self.times_page = None
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self.pack.rtl else Qt.LayoutDirection.LeftToRight)
         self.setStyleSheet(self.stylesheet())
@@ -4174,6 +4187,7 @@ class MainWindow(QtWidgets.QWidget):
         screen.day.speak(lang, {name: topic_title(self.assets, name, lang) for name in set(TOPIC.values())
                                  if topic_title(self.assets, name, lang)})
         screen.pressed.connect(self.pressed_on_the_day)
+        self.family.put_on(screen)
         # There is no mosque on the front door any more, so nothing here to keep a sky or a
         # clock for. The two places that look for one take None for an answer.
         self.welcome_mosque = None
@@ -4633,6 +4647,11 @@ class MainWindow(QtWidgets.QWidget):
         row.addStretch(1)
         # Ring, Bluetooth, Wi-Fi and then the battery (3.65), which is placed by hand in the seat kept for it.
         banner.place_label, banner.pin, banner.icons = label, pin, []
+        # The time, in a digital clock's figures, next to the ring (3.66).
+        banner.clock = banner_icons.DigitalClock(
+            self.px(CLOCK_PX), lambda: "white" if theme.palette().dark else theme.palette().ink)
+        row.addWidget(banner.clock, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addSpacing(self.px(CLOCK_GAP))
         for kind in ("ring", "bluetooth", "wifi"):
             sign = banner_icons.Icon(kind, self.px(76), self.px(battery_shown.Mark.TALL), self.px, theme.palette)
             if kind == "ring":
@@ -5919,6 +5938,7 @@ class MainWindow(QtWidgets.QWidget):
         front = self.welcome if self.welcome is not None else self.home
         if station or self.updating or self.something_is_sounding():
             return self.stir()
+        self.family.sign_out()
         if self.stack.currentWidget() is not front:
             self.go_home()
         self.stir()
@@ -6067,6 +6087,7 @@ class MainWindow(QtWidgets.QWidget):
             said = say_day(self.day_words, here.hijri, now) if here is not None else ""
             if said != door.date_said:
                 door.tell(said)
+            self.family.faces.place()           # a special day has less room for them
         if self.side is None or sip_deleted(self.side):
             return
         asked = self.special.question(now)
@@ -6329,20 +6350,16 @@ class MainWindow(QtWidgets.QWidget):
         # light one so that it can be read. The clock is white on a dark strip and in ink on a light one.
         label = banner.place_label
         where = self.settings.place or f"{self.settings.latitude:.2f}, {self.settings.longitude:.2f}"
-        clock = now.strftime("%H:%M")
+        banner.clock.set_time(now.strftime("%H:%M"))
         room = (across - middle.width()) // 2 - banner.speaker.sizeHint().width() - self.px(28) - self.px(30)
-        size, where = self.fit_the_town(label, where, clock, room)
+        size, where = self.fit_the_town(label, where, room)
         if banner.pin.tall != (tall := round(size * 30 / 36)):
             self.draw_the_pin(banner.pin, tall)
         town = f'<span style="color:{theme.place_blue()}">{joined(where)}</span>'
-        time_ = f'<span style="color:{"white" if band.dark else band.ink}">{clock}</span>'
-        # The pin belongs to the town, so on a mirrored strip, where the pin is to the right, the town is written
-        # second. The marks keep a town in Arabic letters from turning the two round again.
-        first, second = (time_, town) if banner.layoutDirection() == Qt.LayoutDirection.RightToLeft else (town, time_)
-        label.setText(f'<span style="font-size:{size}px">&#8206;{first}&#8206;&nbsp;&nbsp;{second}&#8206;</span>')
+        label.setText(f'<span style="font-size:{size}px">&#8206;{town}&#8206;</span>')
 
-    def fit_the_town(self, label: QtWidgets.QLabel, where: str, clock: str, room: int) -> tuple:
-        """(size, name): the largest lettering at which the pin, the name and the clock go into [room], no larger
+    def fit_the_town(self, label: QtWidgets.QLabel, where: str, room: int) -> tuple:
+        """(size, name): the largest lettering at which the pin and the name go into [room], no larger
         than the strip is tall enough for. A name too long even at the least is cut short."""
         label.ensurePolished()
         font = QtGui.QFont(label.font())
@@ -6352,7 +6369,7 @@ class MainWindow(QtWidgets.QWidget):
         for size in range(largest, least - 1, -1):
             font.setPixelSize(size)
             metrics = QtGui.QFontMetrics(font)
-            left = room - round(size * 30 / 36 * .8) - metrics.horizontalAdvance("  " + clock)
+            left = room - round(size * 30 / 36 * .8)
             if metrics.horizontalAdvance(where) <= left:
                 return size, where
         return least, metrics.elidedText(where, Qt.TextElideMode.ElideRight, max(left, self.px(100)))
@@ -6676,6 +6693,7 @@ class MainWindow(QtWidgets.QWidget):
         # menu since 2.39, which was leaving the book without stopping anything.
         self.close_the_explorer()
         self.quieten()
+        self.see_to_the_prayer()
         self.session = None
         self.rooms.praying = None
         if self.veil.running:
@@ -6895,7 +6913,11 @@ class MainWindow(QtWidgets.QWidget):
         left.addSpacing(self.px(10))
         # The ring is no longer in this row: it is a child of the bar, placed by hand midway
         # between the Translation switch and the house. See TopBar.place_between.
-        self.dot = Dot(self.px(DOT_PX), parent=bar)
+        # The ring sign of the main strip (3.66), where a green or red circle was.
+        self.dot = banner_icons.Icon("ring", self.px(76), self.px(battery_shown.Mark.TALL), self.px, theme.palette)
+        self.dot.setParent(bar)
+        self.dot.setEnabled(False)
+        bar.icons = [self.dot]          # so light_the_signs keeps it, with the others
         self.title_label = QtWidgets.QLabel()
         self.title_label.setObjectName("title")
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -7120,7 +7142,23 @@ class MainWindow(QtWidgets.QWidget):
         session.set_pages([SessionPage(i, p.ref, p.step, p.rakat) for i, p in enumerate(self.text_pages)])
         self.refresh()
 
+    def prayed_and_left(self) -> tuple[str, str] | None:
+        """Left during what comes after the salaam of a fardh: the prayer itself was prayed, and has its lamp (2 January
+        2027). Ninety-nine beads are a long time for a child, and it was only marked at the last of them."""
+        s = self.session
+        if s is None or self.rooms.praying is None or not s.pages:
+            return None
+        after = s.finished or s.current.ref.step_id in AFTER_FARDH
+        return self.rooms.finished() if after else None
+
+    def see_to_the_prayer(self) -> None:
+        """A prayer is being left, by its own way out or by the house on the strip."""
+        done = self.prayed_and_left()
+        if done is not None:
+            QtCore.QTimer.singleShot(0, lambda: self.ask_who_has_left(done))
+
     def stop(self) -> None:
+        self.see_to_the_prayer()
         self.stop_audio()
         self.session = None
         self.rooms.praying = None
@@ -7566,15 +7604,27 @@ class MainWindow(QtWidgets.QWidget):
         stop() is already that road: it opens self.prayer's menu. Only once per prayer, and not
         over another box -- the shutdown question, an update -- which keep the screen.
         """
-        if self.session is not None:
-            self.rooms.finished()         # the lamp, box or no box (3.38)
+        done = self.rooms.finished() if self.session is not None else None    # the lamp, box or no box (3.38)
         if self.session is None or self.notice is not None:
+            return
+        if self.family.ask_who(done):     # "Who prayed?", on a mat that has a family
             return
         self.say("", title="player.end_title")
         box = self.notice
         box.finish("", self.t("player.end_ok"))
         self.end_box = box
         box.finished.connect(lambda *_: QtCore.QTimer.singleShot(0, self.leave_the_ended_prayer))
+        # NOT FOR EVER (2 January 2027): a mat with a box on it does not sleep, and somebody who finishes a prayer and
+        # walks away left the screens lit until the battery went. Gone with the box.
+        by_itself = QtCore.QTimer(box)
+        by_itself.setSingleShot(True)
+        by_itself.timeout.connect(box.accept)
+        by_itself.start(ASK_FOR)
+
+    def ask_who_has_left(self, done) -> None:
+        """"Who prayed?" on the page they left for, unless the mat has something else to say by now."""
+        if not (self.playing or self.asleep or self.calling or self.updating or self.notice is not None):
+            self.family.ask_who(done)
 
     def leave_the_ended_prayer(self) -> None:
         """After OK: the prayer's menu, if the prayer is still the one that ended."""
@@ -7675,6 +7725,9 @@ class MainWindow(QtWidgets.QWidget):
                 newer.pick(1 if action == LOUDER else -1)
             elif action == NEXT:
                 newer.commit()
+            return
+        if self.family.ring(action):        # "Who prayed?" is up: up and down go along the family
+            self.volume_sequence.reset()
             return
         # BEFORE EVERY SCREEN, because a volume button that works on some screens and not
         # others is a broken volume button. The ring's top and bottom are volume wherever you
@@ -8113,18 +8166,13 @@ class MainWindow(QtWidgets.QWidget):
         return [n for n in self.device_names if n.strip() != speaker]
 
     def update_status(self) -> None:
-        # The main screen's circle asks "is there a button", and a speaker's media keys are a
-        # working button, so it counts every input device. The one beside the ring in Settings
-        # asks "is the ring here", so it counts only the ones that are not the speaker. The two
-        # questions have different answers on a mat with a speaker and no ring, which is why
-        # there are now two lists rather than one.
-        any_button = bool(self.device_names)
+        # Both ring signs ask "is the ring here", so they count only the inputs that are not the speaker. The
+        # circle this strip had until 3.66 asked "is there a button", and a speaker's keys lit it; a picture of a
+        # ring cannot say that.
         ring_here = bool(self.ring_names())
-        said = self.t("button.connected") if any_button else self.t("button.disconnected")
         dot = getattr(self, "dot", None)
-        if dot is not None:
-            dot.set_color(MINT if any_button else BRICK)
-            dot.setToolTip(said)
+        if dot is not None and not sip_deleted(dot):
+            dot.setToolTip(self.t("button.connected") if ring_here else self.t("button.disconnected"))
         self.light_the_signs()
         ring = getattr(self, "ring_dot", None)
         if ring is not None:
@@ -9155,7 +9203,11 @@ class MainWindow(QtWidgets.QWidget):
         self.pin_button.clicked.connect(self.open_the_pin)
         second = QtWidgets.QHBoxLayout()
         second.setSpacing(self.px(12))
-        for each in (self.about_button, self.pin_button):
+        # AND THE FAMILY (2 January 2027): who uses the mat, and the parents' page. Behind the PIN.
+        self.family_button = no_focus(QtWidgets.QPushButton(self.t("family.title")))
+        self.family_button.setObjectName("pill")
+        self.family_button.clicked.connect(self.family.open_board)
+        for each in (self.about_button, self.family_button, self.pin_button):
             each.setProperty("paired", True)
             second.addWidget(each, 1)
         left.addLayout(second)

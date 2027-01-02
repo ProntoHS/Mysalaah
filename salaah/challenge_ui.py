@@ -291,8 +291,9 @@ class GrownUps(QtWidgets.QDialog):
     forgot (it can be cleared in a day: see pin.py).
     """
 
-    def __init__(self, window, px, clock=time.monotonic, then=None, manage=False):
+    def __init__(self, window, px, clock=time.monotonic, then=None, manage=False, why=""):
         super().__init__(window)
+        self.why = why              # with no PIN yet: what it is wanted for, under "Choose a PIN"
         self.manage = manage
         self.then = then            # with this, the right PIN calls it instead of showing the switches
         # 40% BIGGER THAN IT WAS FIRST DRAWN (3.26), everything in it together.
@@ -363,6 +364,9 @@ class GrownUps(QtWidgets.QDialog):
                 self.win.settings.parent_pin = seal(value)
                 self.win.keep_the_pin()
                 self.win.persist()
+                if self.then is not None:               # it was asked for by a page that needs one: on to it
+                    self.accept()
+                    return self.then()
                 self.page = "manage" if self.manage else "switches"
                 self.retell(t("challenge.pin_saved") if self.manage else "")
             else:
@@ -430,7 +434,9 @@ class GrownUps(QtWidgets.QDialog):
         if not said:
             said = {"enter": self.counting(), "forgot": t("challenge.pin_forgot_what"),
                     "off": t("challenge.pin_off_what"),
-                    "new": t("challenge.pin_what") if self.manage else ""}.get(self.page, "")
+                    "new": t(self.why) if self.why else t("challenge.pin_what") if self.manage else ""}.get(self.page, "")
+            if self.page in ("forgot", "off") and self.win.family.family.children:
+                said += " " + t("family.pin_wipes")     # see pin.forget
         self.title.setText(t({"new": "challenge.pin_new", "again": "challenge.pin_again",
                               "enter": "challenge.pin_enter",
                               "switches": "challenge.grownups", "manage": "settings.pin",

@@ -38,8 +38,9 @@ QUIET_AFTER = 4.0       # seconds before the button steps back
 #: HOW LONG THE VOICE OF A STORY TAKES TO BE HEARD, in seconds. Everywhere else on the mat that is audio.LATE, half a
 #: second. Harry, by ear on the mat, 1 January 2027: in the stories the red ran half a second ahead all the same, and on the
 #: Qur'an's page and in the prayer it did not. The mat is at its busiest as a story begins, with the picture growing over the
-#: whole screen, which is the likely reason; it has not been measured. Words, pages, glows and the glide all go by this.
-LATE = audio.LATE + .5
+#: whole screen, which is the likely reason; it has not been measured. He had it half a second more at first, and the next day a
+#: quarter. Words, pages, glows and the glide all go by this. Change THIS for the stories: audio.LATE is the Qur'an and the prayer.
+LATE = audio.LATE + .25
 
 
 def heard(position: float) -> float:
@@ -226,7 +227,7 @@ class Story(QtCore.QObject):
         self.silent = False
         self.from_, self.began, self.held_at = 0., 0., None     # the silent clock
         self.last = 0.                  # where the voice was when it was last asked
-        self.shown = (-1, -1)           # the words lit, in the heading and under it
+        self.shown = (-1, -1, -1)           # the words lit, in the heading and under it
         self.dressed = False            # whether the labels hold lettering with colours in it
         self.woken = 0.
         self.drift = Drift()
@@ -335,7 +336,7 @@ class Story(QtCore.QObject):
             radio.stop()
         self.telling = True
         self.start_at(self.data["pages"][page]["from"])
-        self.shown = (-1, -1)
+        self.shown = (-1, -1, -1)
         self.light()
         self.wake()
         self.say_what_it_does()
@@ -416,14 +417,14 @@ class Story(QtCore.QObject):
         self.drift.melting = time.monotonic()
         self.screen.at = page
         self.drift.way, self.drift.along = page % 4, 0.
-        self.shown = (-1, -1)
+        self.shown = (-1, -1, -1)
         self.screen.show_page()
         if self.wide is not None:       # over the whole screen it sets off from the picture's edge at once
             self.drift.share = 0. if self.menu else 1.
 
     def rest(self) -> None:
         """The button, the picture and the words as they are when nobody is telling anything."""
-        self.shown = (0, 0)
+        self.shown = (0, 0, 0)
         self.paint_the_words(0, 0)
         self.wake()
         self.say_what_it_does()
@@ -461,25 +462,27 @@ class Story(QtCore.QObject):
     def light(self) -> None:
         """Every word that has been said by now."""
         p, now = self.data["pages"][self.screen.at], self.heard()
-        count = tuple(sum(1 for start, _ in p[part] if start <= now) for part in ("head", "body"))
+        count = tuple(sum(1 for start, _ in p.get(part, ()) if start <= now) for part in ("head", "body", "arabic"))
         if count != self.shown:
             self.shown = count
             self.paint_the_words(*count)
 
     def labels(self) -> list[tuple]:
-        """(heading, words) wherever they are: on the 7", or beside the picture on a mat without one."""
+        """(heading, words, Arabic) wherever they are: on the 7", or beside the picture on a mat without one."""
         screen = self.screen
-        return [(screen.companion.head, screen.companion.words)] if screen.aside and screen.companion is not None \
-            else [(screen.head, screen.words)]
+        at = screen.companion if screen.aside and screen.companion is not None else screen
+        return [(at.head, at.words, at.arabic)]
 
-    def paint_the_words(self, head: int, body: int) -> None:
+    def paint_the_words(self, head: int, body: int, arabic: int = 0) -> None:
         if self.screen.current is None:
             return
         colour = theme.palette().highlight
         first, self.dressed = not self.dressed, True
-        for top, under in self.labels():
+        for top, under, recitation in self.labels():
             top.setText(lit(self.screen.current[0], head, colour))
             under.setText(lit(self.screen.current[3], body, colour))
+            # A page with a recitation in it (the shahada, 3.66): its Arabic turns red as it is said.
+            recitation.set_progress((0, arabic - 1) if arabic else None)
         if first:
             self.refit()
 

@@ -131,6 +131,16 @@ def lit_in_stages(stages, page, starts):
     return out + [[page["to"], stages["last"]]]
 
 
+def recited(clip: str, start: float):
+    """The moment of each Arabic word of a recitation that follows a page (3.66), so that it turns red as it is said:
+    the times the Six Kalimas page goes by, counted from [start]. None for a recording that has none."""
+    book = json.loads((Path(__file__).resolve().parents[2] / "assets/content/duas/kalima.json").read_text(encoding="utf-8"))
+    for item in book["items"]:
+        if clip.endswith(item["audio"]):
+            return [[round(start + a / 1000, 2), round(start + b / 1000, 2)] for a, b in item["times"]]
+    return None
+
+
 def main(timed, voices, plan, target):
     pages, plan, target = json.load(open(timed)), json.load(open(plan)), Path(target)
     root = Path(__file__).resolve().parents[2]
@@ -138,6 +148,7 @@ def main(timed, voices, plan, target):
     clips, marks, t = [], [], 0.
     for p in pages:
         x, words = spoken(p, Path(voices))
+        told = len(x) / RATE             # how long the English takes
         after = plan.get("after", {}).get(str(p["n"]))
         if after:
             x = np.concatenate([x, np.zeros(int(1.1 * RATE), np.float32), at(read(root / after), VOICE), np.zeros(int(.5 * RATE), np.float32)])
@@ -146,6 +157,9 @@ def main(timed, voices, plan, target):
         shift = [[round(a + t + LEAD, 2), round(b + t + LEAD, 2)] for a, b in words]
         long = LEAD + len(x) / RATE + (LAST if p is pages[-1] else TAIL)
         marks.append({"from": round(t, 2), "to": round(t + long, 2), "head": shift[:n], "body": shift[n:]})
+        arabic = recited(after, t + LEAD + told + 1.1) if after else None
+        if arabic:
+            marks[-1]["arabic"] = arabic
         cards = plan.get("cards", {}).get(str(p["n"]))
         if cards:
             marks[-1]["follow"] = follow([shift[n + w][0] for w in cards["words"]], cards["frames"])

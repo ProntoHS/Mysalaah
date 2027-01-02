@@ -136,15 +136,17 @@ class Rooms(QtCore.QObject):
         at = next((i for i, e in enumerate(entries) if e is entry), None)
         self.praying = None if at is None else (prayer, at)
 
-    def finished(self) -> None:
-        """A prayer was followed to its last page: its lamp is lit."""
+    def finished(self) -> tuple[str, str] | None:
+        """A prayer was followed to its last page: its lamp is lit. Returns which, and the kind of part it was."""
         if self.praying is None:
-            return
+            return None
         now = datetime.now()
-        self.prayed.mark(*self.praying, now, self.fajr(now))
+        prayer, part = self.praying
+        self.prayed.mark(prayer, part, now, self.fajr(now))
         self.praying = None
         self.win.settings.prayed = self.prayed.dump()
         self.win.persist()
+        return prayer, self.win.school.prayers[prayer][part].kind
 
     # ---- the Qur'an room ----
     def build_room(self):

@@ -113,24 +113,17 @@ class TheTownFitsItself(Strip):
         w.redraw_the_pins()
         self.assertEqual(before, self.banner(w).pin.pixmap().size())
 
-    def where(self, label, colour):
-        image = label.grab().toImage()
-        want = QtGui.QColor(colour)
-        xs = [x for x in range(image.width()) for y in range(0, image.height(), 2)
-              if sum(abs(a - c) for a, c in zip(image.pixelColor(x, y).getRgb()[:3], want.getRgb()[:3])) < 40]
-        self.assertTrue(xs, colour)
-        return sum(xs) / len(xs)
-
-    def test_the_pin_stands_beside_the_name_and_not_beside_the_clock(self):
+    def test_the_pin_stands_beside_the_name(self):
+        """The clock shared this line until 3.66; the name has it to itself now, with the pin on its outer side."""
         for lang in ("en", "ur", "ar"):
             for town in ("Bury", "بری"):
                 with self.subTest(lang=lang, town=town):
                     w = self.mat(lang=lang, place=town)
                     b = self.banner(w)
-                    name = self.where(b.place_label, theme.place_blue())
-                    clock = self.where(b.place_label, "white" if theme.palette().dark else theme.palette().ink)
-                    pin = b.pin.geometry().center().x() - b.place_label.x()
-                    self.assertLess(abs(name - pin), abs(clock - pin))
+                    pin, name = b.pin.geometry(), b.place_label.geometry()
+                    gap = name.left() - pin.right() if lang == "en" else pin.left() - name.right()
+                    self.assertGreaterEqual(gap, 0)
+                    self.assertLess(gap, w.px(30))
 
 
 class TheTimesSitOnTheKaabasLine(Case):

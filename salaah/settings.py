@@ -175,6 +175,8 @@ class Settings:
     mosque_walk: dict = field(default_factory=dict)
     #: The salaah pages (3.38): which parts have been prayed today, for the lamps.
     prayed: dict = field(default_factory=dict)
+    #: The family (family.py): who uses the mat, and the children's lamps and time. It never leaves the mat.
+    family: dict = field(default_factory=dict)
     #: The Qur'an room (3.38): the place, the ribbons, the surahs opened most.
     quran_places: dict = field(default_factory=dict)
     juz_division: str = "madinah"   # or "indopak", as copies printed in India and Pakistan

@@ -83,8 +83,8 @@ class Told(unittest.TestCase):
     def test_it_tells_turns_lights_and_offers_itself_again(self):
         w, s, st = self.mat(); self.assertTrue(st.button.isVisible()); self.assertEqual("Story mode", st.button.words)
         st.press(); self.assertEqual([0], w.recitation.asked); self.assertEqual("Pause", st.button.words); self.assertTrue(w.saying_a_passage())
-        p = st.data["pages"]; self.go(w, st, p[0]["body"][3][0] + .4); self.assertEqual((4, 4), st.shown); self.assertIn("Ramadan is the ninth</span>", s.companion.words.text())
-        self.go(w, st, p[1]["from"] + .1); self.assertEqual(1, s.at); self.assertEqual((0, 0), st.shown); self.assertTrue(st.drift.melts); self.assertEqual([0], w.recitation.asked); s.film_panel.grab()
+        p = st.data["pages"]; self.go(w, st, p[0]["body"][3][0] + .4); self.assertEqual((4, 4, 0), st.shown); self.assertIn("Ramadan is the ninth</span>", s.companion.words.text())
+        self.go(w, st, p[1]["from"] + .1); self.assertEqual(1, s.at); self.assertEqual((0, 0, 0), st.shown); self.assertTrue(st.drift.melts); self.assertEqual([0], w.recitation.asked); s.film_panel.grab()
         self.go(w, st, p[10]["to"] - story.LATE - .5); self.assertEqual(10, s.at); w.recitation.at = None; st.tick(); self.assertFalse(st.telling); self.assertEqual("Story mode", st.button.words); self.assertFalse(w.saying_a_passage())
         st.press(); self.assertEqual(0, s.at); self.assertEqual([0, 0], w.recitation.asked)
 
@@ -118,7 +118,7 @@ class Told(unittest.TestCase):
         w.set_volume(60); st.began -= 13; st.tick(); self.assertEqual(1, s.at); self.assertFalse(st.silent); self.assertAlmostEqual(st.data["pages"][1]["from"], w.recitation.asked[-1], delta=2)
 
     def test_the_picture_turns_when_the_voice_is_heard_and_a_later_page_does_not_open_on_the_one_before(self):
-        w, s, st = self.mat(); s.turn(True); s.turn(True); st.press(); w.recitation.at += .1; st.tick(); self.assertEqual(2, s.at); self.assertEqual((0, 0), st.shown)
+        w, s, st = self.mat(); s.turn(True); s.turn(True); st.press(); w.recitation.at += .1; st.tick(); self.assertEqual(2, s.at); self.assertEqual((0, 0, 0), st.shown)
         w.recitation.at = st.data['pages'][2]['to'] + story.LATE * .5; st.tick(); self.assertEqual(2, s.at); self.go(w, st, st.data['pages'][3]['from'] + .05); self.assertEqual(3, s.at)
 
     def test_only_where_there_is_a_recording(self):
@@ -206,9 +206,9 @@ class Told(unittest.TestCase):
 
     def test_the_two_roads_of_eid_light_as_they_are_named(self): self.lights("eidfitr", 6, (300, 915), 401, ("one", "different"), 40)
 
-    def test_a_word_goes_red_a_second_after_the_player_says_it_and_half_a_second_everywhere_else(self):
-        self.assertEqual((.5, 1.), (audio.LATE, story.LATE)); w, s, st = self.mat(); st.press(); at = st.data["pages"][0]["head"][0][0]
-        w.recitation.at = at + .95; st.tick(); self.assertEqual((0, 0), st.shown); w.recitation.at = at + 1.05; st.tick(); self.assertEqual(1, st.shown[0]); st.stop()
+    def test_a_word_goes_red_a_quarter_second_later_in_a_story_than_everywhere_else(self):
+        self.assertEqual((.5, .75), (audio.LATE, story.LATE)); w, s, st = self.mat(); st.press(); at = st.data["pages"][0]["head"][0][0]
+        w.recitation.at = at + .7; st.tick(); self.assertEqual((0, 0, 0), st.shown); w.recitation.at = at + .8; st.tick(); self.assertEqual(1, st.shown[0]); st.stop()
 
     def test_the_talbiyah_is_heard_after_the_page_about_it_is_read(self):
         p = story.load(ASSETS, "umrah", "en", 10)["pages"][2]; self.assertGreater(p["to"] - p["body"][-1][1], 10.)

@@ -45,7 +45,7 @@ class TheStrip(Case):
         b = self.banner(self.window())
         said = b.place_label.text()
         self.assertIn("Bury", said)
-        self.assertIn("22:44", said)
+        self.assertEqual("22:44", b.clock.text())      # in figures of its own since 3.66
         for name in ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"):
             self.assertNotIn(name, said)
 

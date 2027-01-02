@@ -12,6 +12,8 @@ from __future__ import annotations
 import os
 import time
 
+from .family import wipe_the_records
+
 DAY = 24 * 3600.0
 TOLD_FOR = 3 * DAY          # how long the 7" goes on saying that it was reset
 JUMP = 60.0                 # a clock that moves this much more than it should was put right
@@ -35,7 +37,9 @@ def stop(settings) -> bool:
 
 
 def forget(settings) -> None:
-    """No PIN, and online play off with it, as on a new mat."""
+    """No PIN, and online play off with it, as on a new mat. The children's lamps and times go too: the next PIN may be a
+    child's own, and it must not open what a parent was shown."""
+    wipe_the_records(settings)
     settings.parent_pin, settings.online_play, settings.online_find = "", False, False
     settings.pin_clears_at = 0.0
 

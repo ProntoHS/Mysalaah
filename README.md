@@ -1289,7 +1289,7 @@ articles of faith, the five pillars, Friday, Hajj, Umrah and Eid al-Fitr have it
 - **It is played by the mat's own player** (`win.recitation`), so the ring holds it, the volume moves it, and the
   call to prayer, Home, Back and the 7" stop it. The arrows take it to another page. With the sound off it is
   told in silence.
-- **The voice is heard a second after the player is started** (`LATE` in `salaah/story.py`), by Harry's ear on the mat, 1 January 2027. On every other page it is
+- **The voice is heard three quarters of a second after the player is started** (`LATE` in `salaah/story.py`), by Harry's ear on the mat, 2 January 2027. On every other page it is
   half a second, `audio.LATE`.
 - **A topic has it when** `assets/content/topics/<topic>/story/<lang>.json` and its recording are there, and only
   in the language that is showing.
@@ -1486,3 +1486,42 @@ the story keys, the Knowledge pages' titles and the prayer times along the top a
 **The blink** (`salaah/charging_light.py`) needs the battery board, and a `pinctrl` that runs without sudo: through sudo every
 blink would be a line in the system's log, so there the light stays dark as before. With the Pi shut down nothing of
 ours is running, so the light cannot show charging then. The board has a small light of its own for that.
+
+## The family: profiles, "Who prayed?" and the parents' page
+
+What is remembered is in `salaah/family.py` and the screens are in `salaah/family_ui.py` (`win.family`).
+
+- **Settings, Family** is behind the grown-ups' PIN; a mat without one chooses it there first. Up to six people, each with a
+  name, a picture and a ring of their own colour. **The picture says what kind of account it is**: Boy and Girl are children,
+  Dad and Mum are adults.
+- **The home page** has their pictures to the right of the Kaaba (bottom left in Ramadan and at Eid). Touching one says who is
+  here; touching it again, or the mat going to sleep, makes it everybody's. **Nobody has to choose before they pray.** A mat
+  with no family looks as it always did.
+- **"Who prayed?"** takes the place of "End of Salaah" after a fardh whose time has begun. Everybody who is touched gets that
+  prayer's lamp. Whoever is here is ticked already, in that prayer's own time only. The ring answers it: up and down go along
+  the pictures, the middle button ticks, and past the last of them it is Done. After three minutes it closes by itself.
+- **A child's own page** lets them touch today's and yesterday's lamps, for a prayer somewhere else, and says that their
+  parents can see it.
+- **The parents' page** has two things for each child: a week of lamps, and the time today, this week and altogether. Time
+  runs while that child's picture is chosen and the mat is being used, or something on it is being listened to; after five
+  minutes of neither it stops.
+- **AN UNLIT LAMP IS NEVER CALLED MISSED**, and nothing is counted from it. The mat knows only what it was told, and there are
+  days when somebody does not pray. There are no points and no comparing.
+- **Adults are not watched.** Their lamps are kept for today only, no time is kept, and they are not on the parents' page.
+- **It all stays on the mat**, in `settings.json` under `family`. When the PIN goes, by any road, the lamps and times go with
+  it (`pin.forget`), because the next PIN may be a child's own.
+- The pictures in `assets/family/` are black lines with nothing behind them, and no faces.
+- **The words in the other eight languages are drafts**, for a reader of each to check.
+
+## 3.66: a digital clock, the ring sign while praying, and the shahada turning red
+
+- **The time** has left the town's line for figures of its own next to the ring (`DigitalClock` in `banner_icons.py`).
+  The seven bars are drawn, so no lettering is shipped for them. The town has the room the time had.
+- **The prayer steps' strip** has the ring sign of the other strips where it had a green or red circle: green with the
+  ring, faint without. It now answers only for the ring. The circle was green for a speaker's keys too.
+- **The pillars story, the shahada slide**: the Arabic turns red word by word as it is recited, on the 7" or, on a mat
+  without one, on the big screen. The moments are `"arabic"` in that page of `pillars/story/en.json`. That story still
+  plays the first kalima's earlier recording, which has no measured times, so these were worked out from the newer
+  recording's times and are for an ear to check. `tools/story/build_story.py` writes them itself on a rebuild, and a
+  rebuild would take the newer recording and its measured times.
+

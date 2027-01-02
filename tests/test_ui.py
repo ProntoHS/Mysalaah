@@ -1014,7 +1014,7 @@ class UiTest(unittest.TestCase):
         self.assertEqual((want.red(), want.green(), want.blue()),
                          (middle.red(), middle.green(), middle.blue()),
                          "the house is not drawn red on the prayer strip")
-        self.assertGreaterEqual(w.dot.width(), w.px(DOT_PX), "the ring is large")
+        self.assertGreaterEqual(w.dot.height(), w.px(DOT_PX), "the ring is large")   # the ring sign since 3.66
         self.assertGreater(w.px(DOT_PX), w.px(68), "the ring did not grow with the strip")
 
     def test_minarets_light_when_no_prayer_is_due(self):
@@ -1191,16 +1191,15 @@ class UiTest(unittest.TestCase):
         self.assertEqual(1, len(hints), f"only the lettering is explained, found {hints}")
 
     def test_settings_and_button_status(self):
-        from salaah.ui import BRICK, MINT
         w = self.win
         w.on_devices(["AB Shutter3", "BLE M3"])
-        self.assertEqual(MINT, w.dot.color.name().upper().replace("#", "#"), "green when connected")
+        self.assertEqual("on", w.dot.state, "green when connected")
         w.open_settings()
         APP.processEvents()
         self.assertEqual(w.t("bt.this_one"), w.devices_label.text())
         w.on_devices([])
         self.assertEqual(w.t("wifi.offline"), w.devices_label.text())
-        self.assertEqual(BRICK, w.dot.color.name().upper().replace("#", "#"), "red when not")
+        self.assertEqual("off", w.dot.state, "faint when not: the ring sign is never red (3.66)")
 
     def test_the_middle_of_the_prayer_bar_is_the_ring(self):
         """WHAT USED TO BE HERE, because this is the third thing to hold this spot.
@@ -1917,8 +1916,10 @@ class TheGameSoundsOf327Test(unittest.TestCase):
                 # and Online play do.
                 self.assertEqual(at(w.about_button).y(), at(w.pin_button).y())
                 self.assertEqual(w.reset_scores_button.height(), w.about_button.height())
-                self.assertLessEqual(abs(w.online_button.width() - w.pin_button.width()), 1)
-                self.assertLessEqual(abs(w.reset_scores_button.width() - w.about_button.width()), 1)
+                # 2 January 2027: and with Family, a third each.
+                self.assertLessEqual(abs(w.online_button.width() - w.reset_scores_button.width()), 1)
+                thirds = [b.width() for b in (w.about_button, w.family_button, w.pin_button)]
+                self.assertLessEqual(max(thirds) - min(thirds), 1)
                 self.assertEqual(at(w.reset_scores_button).x(), at(w.about_button).x())
                 self.assertTrue(knob.isChecked())
                 knob.click()
@@ -10386,7 +10387,7 @@ class BannerTest(unittest.TestCase):
         w = self.window()
         for label in w.banner_labels:
             self.assertIn("Bury", label.text())
-            self.assertRegex(label.text(), r">\d\d:\d\d<")
+            self.assertRegex(label.parentWidget().clock.text(), r"^\d\d:\d\d$")
             middle = label.parentWidget().now_label.text()
             named = [p for p in ("fajr", "dhuhr", "asr", "maghrib", "isha") if w.t(f"prayer.{p}") in middle]
             self.assertEqual(1, len(named), middle)
@@ -15637,20 +15638,16 @@ class WhatTheMatIsAttachedToTest(unittest.TestCase):
         self.assertEqual(MINT, w.ring_dot.color.name().upper(),
                          "and green again once the ring is actually there")
 
-    def test_the_main_screens_circle_still_counts_the_speaker_as_a_button(self):
-        """The other side of the same coin, and the reason there are two lists rather than one.
-        A speaker's media keys really do work as a button -- pressing one advances the prayer
-        -- so the circle that asks "is there a button" must not be narrowed along with the one
-        that asks "is the ring here"."""
-        from salaah.ui import MINT
+    def test_a_speaker_alone_does_not_light_the_ring_sign(self):
+        """Until 3.66 the salaah steps had a circle that asked "is there a button", and a speaker's keys lit it. It is
+        the ring sign now, which asks what the one on the main strip asks."""
         w = self.window()
         w.open_settings()
         settle()
         w.show_bt_state(self.speaker())
         w.on_devices(["XinYi"])
         settle()
-        self.assertEqual(MINT, w.dot.color.name().upper(),
-                         "the main screen says no button on a mat whose speaker is a button")
+        self.assertEqual("off", w.dot.state, "a ring shown as connected on a mat with only a speaker")
 
     def test_nothing_is_filtered_before_a_speaker_is_known(self):
         """A mat that has not been asked about Bluetooth yet keeps every name, so the worst
@@ -17779,9 +17776,9 @@ class TheLayoutEditsOf274Test(unittest.TestCase):
                 lay = candidate
         self.assertIsNotNone(lay)
         # 3.29: the sound switch has left this row, so About is a box of its own again.
-        # 27 December 2026: and Manage PIN beside it, in a row of the two.
+        # 27 December 2026: and Manage PIN beside it. 2 January 2027: with Family between them.
         row = lay.itemAt(lay.indexOf(w.sources_button) - 1).layout()
-        self.assertEqual([about, w.pin_button], [row.itemAt(n).widget() for n in range(row.count())], "not directly under")
+        self.assertEqual([about, w.family_button, w.pin_button], [row.itemAt(n).widget() for n in range(row.count())], "not directly under")
         self.assertEqual(w.sources_button.height(), about.height())      # reset is hidden with no scores, so not laid out
         about.click()
         settle()
@@ -18192,8 +18189,10 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
         # 3.15: the banner is there, on purpose, and is the only thing that is.
         strip = w.welcome.strip
         extra = [c for c in w.welcome.findChildren(QtWidgets.QWidget)
-                 if c is not strip and not strip.isAncestorOf(c)]
+                 if c is not strip and not strip.isAncestorOf(c) and c is not w.family.faces]
         self.assertEqual([], extra, "something has been put on the front door")
+        # 2 January 2027: the family's pictures, and only on a mat that has a family.
+        self.assertFalse(w.family.faces.isVisibleTo(w.welcome), "pictures of nobody")
         shot = w.welcome.grab().toImage()
         top = strip.height()
         # The corners are the field the mark was drawn on, and nothing is allowed to sit in
