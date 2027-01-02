@@ -170,14 +170,17 @@ class OnTheMat(unittest.TestCase):
         w = self.mat(); weak = Reading(30, True, -420, 300, (3700,) * 4); where = []
         for r, bolt in ((going(45), False), (charging(45), True), (charging(100), True), (weak, True), (going(45), False)):
             w.battery.hear(r); self.wait(); m = next(m for m in w.battery.marks if m.isVisible()); where.append(m.geometry().getRect()); self.assertEqual(bolt, m.bolted)
-            self.assertTrue(m.beside); i = m.grab().toImage(); k = i.width() / m.width(); x, y = round(m.width() * k * .15), i.height() // 2; far = i.pixelColor(1, 2)
+            i = m.grab().toImage(); k = i.width() / m.width(); x, y = round(m.width() * k * .15), i.height() // 2; far = i.pixelColor(1, 2)
             self.assertEqual(bolt, abs(i.pixelColor(x, y).lightness() - far.lightness()) > 40)
         self.assertEqual(1, len(set(where)))
 
-    def test_where_a_long_town_leaves_no_room_the_bolt_goes_inside(self):
-        w = self.mat(); w.battery.hear(charging(100)); self.wait(); m = next(m for m in w.battery.marks if m.isVisible())
-        g = m.label.geometry(); m.label.setGeometry(g.x(), g.y(), m.x() + m.width() - w.px(m.WIDE) - 4 - g.x(), g.height()); m.place()
-        self.assertFalse(m.beside); self.assertEqual(w.px(m.WIDE), m.width()); self.assertFalse(m.geometry().intersects(m.label.geometry())); m.grab()
+    def test_a_long_town_does_not_squeeze_it(self):
+        short, long = self.mat(), self.mat(place='Llanfairpwllgwyngyllgogerychwyrndrobwll and district')
+        wide = []
+        for w in (short, long):
+            w.battery.hear(charging(60)); self.wait(); m = next(m for m in w.battery.marks if m.isVisible()); m.grab()
+            wide.append(m.width()); self.assertFalse(m.geometry().intersects(m.label.geometry()))
+        self.assertEqual(wide[0], wide[1])
 
     def test_twenty_and_ten_once_each_and_again_after_charging(self):
         w = self.mat(); self.low(w, 20); self.assertIn('20%', self.says(w)); w.notice.reject(); self.wait(); self.low(w, 19); self.assertIsNone(w.notice)
@@ -324,7 +327,7 @@ class ThePageInSettings(OnTheMat):
         for lang in ('en', 'ur'):
             w = self.mat(lang=lang); w.battery.hear(self.R); self.wait(); m = next(m for m in w.battery.marks if m.isVisible()); row = m.banner.layout()
             keys = [row.itemAt(i).widget() for i in range(row.count()) if row.itemAt(i).widget() is not None and not row.itemAt(i).widget().isHidden()]
-            keys = [k for k in keys[keys.index(m.label) + 1:]]; g = m.geometry()
+            keys = [k for k in keys[keys.index(m.banner.seat) + 1:]]; g = m.geometry()
             gap = min((k.x() - g.right() - 1) if k.x() > g.x() else (g.x() - k.geometry().right() - 1) for k in keys)
             self.assertGreaterEqual(gap, w.px(34), lang)
 

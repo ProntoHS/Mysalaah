@@ -29,7 +29,7 @@ from .hijri import RAMADAN
 from .homelife import EVERY
 from .homeday import TOPIC, HomeDay, load_words as day_words, say_day, draw_day_line, DATE_SIZE, TIME_RED
 from .special import Special
-from . import banner_icons, battery_shown
+from . import asleep, banner_icons, battery_shown
 from .timetable import Mawaqit, Timetable, look_for_a_sheet
 from .pages import TextPage, build_pages
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
@@ -76,7 +76,11 @@ BANNER_BLUE = "#8FB1F0"
 #: The prayer times on the strip. Raised a tenth now the strip is taller than it was: a 16:10
 #: screen hands the banner its slack (see banner_height) and the words are what people read.
 BANNER_TEXT_PX = 31          # was 28
-PLACE_TEXT_PX = 36           # the place and the clock, a little bigger than the prayer (3.64)
+#: The place, its pin and the clock (3.65): twice what they were in 3.64 where the town's name is short enough, and
+#: smaller, as far as the least, where it is long.
+PLACE_TEXT_PX, PLACE_TEXT_LEAST = 72, 30
+#: The foot of the painted Kaaba, as a share of the film's height, measured on the drawings in assets/welcome.
+KAABA_FOOT = 657 / 1080
 
 #: The hairline under the strip, at 1080p. 2.07 put the strip on the mat's own theme, which
 #: means it paints the same colour as the page below it -- black on black for a dark mat -- and
@@ -1735,8 +1739,15 @@ class FrontDoor(QtWidgets.QWidget):
             wide, tall = self.width() * .70, self.height() * .088
             return QtCore.QRectF((self.width() - wide) / 2, field.top() + field.height() * .305, wide, tall)
         wide, row = self.width() * .25, self.height() * .072
-        tall = row * max(len(self.times_rows), 1)
-        return QtCore.QRectF(self.width() * .045, field.center().y() - tall / 2, wide, tall)
+        rows = max(len(self.times_rows), 1)
+        # The last of them, Isha, sits on the line of the Kaaba's foot (3.65): its figures' baseline is there.
+        film = self.film_box()
+        figures = QtGui.QFont(Fonts.for_panel("00:00"))
+        figures.setBold(True)
+        figures.setPixelSize(max(13, int(row * .48)))
+        metrics = QtGui.QFontMetricsF(figures)
+        last = film.top() + film.height() * KAABA_FOOT - (metrics.ascent() - metrics.descent()) / 2
+        return QtCore.QRectF(self.width() * .045, last - (rows - .5) * row, wide, row * rows)
 
     def draw_the_times_across(self, p: QtGui.QPainter) -> None:
         """The special day's row: each name over its time, on a card of the mat's own paper."""
@@ -2292,6 +2303,9 @@ class MainWindow(QtWidgets.QWidget):
         self.bridge.power.connect(self.toggle_sleep)
         self.bridge.hold.connect(self.ask_to_shut_down)
         self.asleep = False
+        #: Whether this mat has a button that wakes it. Then the ring does not (2 January 2027): see asleep.py.
+        self.button_wakes = False
+        self.radios, self.sleep_log = asleep.Radios(self), asleep.Log()
         #: Does nothing at all until main() finds a battery and starts it.
         self.battery = Keeper(self)
         self.saver = saver.Saver(self)
@@ -2429,6 +2443,7 @@ class MainWindow(QtWidgets.QWidget):
         # still has an SoC in it. Fifteen seconds is finer than a fan needs and costs nothing:
         # Fan.check reads one small file and only spends a pinctrl call when the answer moves.
         self.muezzin.timeout.connect(self.watch_the_temperature)
+        self.muezzin.timeout.connect(self.radios.look)
         self.muezzin.start()
         self.call_watch = QtCore.QTimer(self)       # notices when the call has finished
         self.call_watch.setInterval(500)
@@ -2605,10 +2620,7 @@ class MainWindow(QtWidgets.QWidget):
         nothing like the cause -- sixteen crashes in Harry's log between 1.66 and 2.05 were
         exactly that, one list along.
         """
-        self.banner_pins = [p for p in getattr(self, "banner_pins", ()) if not sip_deleted(p)]
-        blue = QtGui.QColor(theme.place_blue())
-        for pin in self.banner_pins:
-            pin.setPixmap(trim_sides(map_pin(self.px(30), blue)))
+        self.redraw_the_pins()
         # AND THE BRIGHTNESS SUN, for the same reason and with the same dropping of the dead.
         # It is drawn in the page's ink, which is the one colour that is certain to change
         # when the theme does -- white on the dark page, black on the light one -- so a sun
@@ -3132,6 +3144,17 @@ class MainWindow(QtWidgets.QWidget):
             self.clock.stop()
         for sky in self.every_sky():
             sky.flutter.stop()
+        self.put_the_pages_away(True)
+        self.sleep_log.begin(self.battery.now)
+        self.radios.look()
+
+    def put_the_pages_away(self, away: bool) -> None:
+        """Under the black sheet both screens' pages are hidden, and not only covered. A page that is covered goes on
+        being shown as far as it knows: until January 2027 the home page's film and the menu's turned all night long, which was
+        two thirds of the work of a mat that is awake. Everything here that moves stops when it is hidden."""
+        self.stack.setVisible(not away)
+        if self.side is not None:
+            self.side.stack.setVisible(not away)
 
     def wake(self) -> None:
         """Screens back on, at the front door.
@@ -3143,6 +3166,9 @@ class MainWindow(QtWidgets.QWidget):
         if not self.asleep:
             return
         self.asleep = False
+        self.sleep_log.end()
+        self.radios.look()
+        self.put_the_pages_away(False)
         self.let_the_picture_rest(False)
         # THE LIGHT COMES ON AT THE START OF THE WAKE, NOT AT THE END OF IT, and this is a
         # deliberate departure from the brief, which asks for the displays to be restored first.
@@ -3197,6 +3223,7 @@ class MainWindow(QtWidgets.QWidget):
     def shutdown(self) -> None:
         """Detach from the application before it closes (avoids a crash on exit with PyQt6)."""
         self.stop_waiting_for_the_screen()
+        self.sleep_log.end()
         # The light goes out with the app, because an app that is not running is not awake.
         # BEST EFFORT AND NOT THE ONLY GUARD: this runs on a clean close and on an unhandled
         # exception, and not on a kill, an OOM or a pulled plug. run.sh carries a trap on
@@ -3204,6 +3231,7 @@ class MainWindow(QtWidgets.QWidget):
         # guard restarts comes back lit even though nothing here ran.
         self.battery.stop()
         self.heat.stop()
+        self.radios.finish()
         self.show_whether_the_mat_is_awake(False)
         # Never leave the screens dark for the next thing that runs: the app owns their power
         # while it is up, so it has to hand them back before it goes.
@@ -3218,6 +3246,7 @@ class MainWindow(QtWidgets.QWidget):
                 self.backlight.set(self.settings.brightness)
                 self.backlight.settle(5.0)   # a monitor left at zero is the next person's mat
             self.asleep = False
+            self.put_the_pages_away(False)
             self.blanked = ()
         for timer in ("muezzin", "call_watch", "idle", "ring_timer", "pin_watch", "newer_timer", "newer_listen"):
             if hasattr(self, timer):
@@ -3265,6 +3294,16 @@ class MainWindow(QtWidgets.QWidget):
 
     def px(self, n: float) -> int:
         return max(1, int(n * self.s))
+
+    def redraw_the_pins(self) -> None:
+        """Every strip's map pin, in the theme's blue and at the size its own name is written."""
+        self.banner_pins = [p for p in getattr(self, "banner_pins", ()) if not sip_deleted(p)]
+        for pin in self.banner_pins:
+            self.draw_the_pin(pin, pin.tall)
+
+    def draw_the_pin(self, pin: QtWidgets.QLabel, tall: int) -> None:
+        pin.tall = tall
+        pin.setPixmap(trim_sides(map_pin(tall, QtGui.QColor(theme.place_blue()))))
 
     #: The 7in panel these sizes were drawn against: 600 x 1024, stood upright.
     SIDE_TALL = 1024
@@ -4543,7 +4582,8 @@ class MainWindow(QtWidgets.QWidget):
         # THE SPEAKER FIRST, where the reading starts. See volume_key_button for why it is a
         # button at all; what matters here is only that it comes before the pin, so the strip
         # reads speaker, place, times, and ends on the house.
-        row.addWidget(self.volume_key_button(), 0, Qt.AlignmentFlag.AlignVCenter)
+        banner.speaker = self.volume_key_button()
+        row.addWidget(banner.speaker, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addSpacing(self.px(28))
         # The pin, then the place, then the times. Its own widget rather than a picture inside
         # the rich text: no file to find, and it is drawn at whatever size the screen is.
@@ -4573,7 +4613,7 @@ class MainWindow(QtWidgets.QWidget):
         # carries the right one for each.
         # RED AGAIN SINCE 3.22, AND THIS REVERSES 2.50. Harry, 21 December 2026: "change the
         # location icon & text to red". One red, the same in all three themes.
-        pin.setPixmap(trim_sides(map_pin(self.px(30), QtGui.QColor(theme.place_blue()))))
+        self.draw_the_pin(pin, self.px(30))
         # KEPT, BECAUSE A PIXMAP DOES NOT FOLLOW A STYLESHEET. Every other coloured thing on
         # this strip is painted by the sheet and restyles itself when the theme changes; the
         # pin is a picture drawn once at the colour of the moment. While it was BRICK that
@@ -4591,9 +4631,9 @@ class MainWindow(QtWidgets.QWidget):
         self.banner_labels.append(label)
         row.addWidget(label)
         row.addStretch(1)
-        # The signs beside the battery: the battery puts itself before whatever follows the place.
+        # Ring, Bluetooth, Wi-Fi and then the battery (3.65), which is placed by hand in the seat kept for it.
         banner.place_label, banner.pin, banner.icons = label, pin, []
-        for kind in ("wifi", "bluetooth", "ring"):
+        for kind in ("ring", "bluetooth", "wifi"):
             sign = banner_icons.Icon(kind, self.px(76), self.px(battery_shown.Mark.TALL), self.px, theme.palette)
             if kind == "ring":
                 sign.setEnabled(False)
@@ -4601,7 +4641,12 @@ class MainWindow(QtWidgets.QWidget):
                 sign.clicked.connect(lambda _=False, which=kind: self.open_from_the_strip(which))
             banner.icons.append(sign)
             row.addWidget(sign, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addSpacing(self.px(12))
+        banner.seat = QtWidgets.QWidget()
+        banner.seat.setObjectName("batterySeat")
+        banner.seat.setFixedSize(self.px(battery_shown.Mark.SEAT), 1)
+        banner.seat.hide()                      # until there is a battery to sit in it
+        row.addWidget(banner.seat)
+        row.addSpacing(self.px(battery_shown.Mark.AFTER))
         if gear and self.needs_a_gear:
             # Red, the colour everything you press is in: Menu, Main screen, the leave buttons.
             cog = GearButton(self.px(52), QtGui.QColor(BRICK))
@@ -6283,19 +6328,34 @@ class MainWindow(QtWidgets.QWidget):
         # THE LEFT. Where, and what time it is. Light blue for the place: brighter on a dark strip, deeper on a
         # light one so that it can be read. The clock is white on a dark strip and in ink on a light one.
         label = banner.place_label
-        label.ensurePolished()
         where = self.settings.place or f"{self.settings.latitude:.2f}, {self.settings.longitude:.2f}"
         clock = now.strftime("%H:%M")
+        room = (across - middle.width()) // 2 - banner.speaker.sizeHint().width() - self.px(28) - self.px(30)
+        size, where = self.fit_the_town(label, where, clock, room)
+        if banner.pin.tall != (tall := round(size * 30 / 36)):
+            self.draw_the_pin(banner.pin, tall)
+        town = f'<span style="color:{theme.place_blue()}">{joined(where)}</span>'
+        time_ = f'<span style="color:{"white" if band.dark else band.ink}">{clock}</span>'
+        # The pin belongs to the town, so on a mirrored strip, where the pin is to the right, the town is written
+        # second. The marks keep a town in Arabic letters from turning the two round again.
+        first, second = (time_, town) if banner.layoutDirection() == Qt.LayoutDirection.RightToLeft else (town, time_)
+        label.setText(f'<span style="font-size:{size}px">&#8206;{first}&#8206;&nbsp;&nbsp;{second}&#8206;</span>')
+
+    def fit_the_town(self, label: QtWidgets.QLabel, where: str, clock: str, room: int) -> tuple:
+        """(size, name): the largest lettering at which the pin, the name and the clock go into [room], no larger
+        than the strip is tall enough for. A name too long even at the least is cut short."""
+        label.ensurePolished()
         font = QtGui.QFont(label.font())
-        font.setPixelSize(self.px(PLACE_TEXT_PX))
         font.setBold(True)
-        metrics = QtGui.QFontMetrics(font)
-        taken = (label.x() if banner.isVisible() and not self.pack.rtl and label.x() > 0
-                 else self.px(118 + 28 + 30))
-        room = (across - middle.width()) // 2 - taken - metrics.horizontalAdvance("  " + clock) - self.px(30)
-        where = metrics.elidedText(where, Qt.TextElideMode.ElideRight, max(room, self.px(200)))
-        label.setText(f'<span style="color:{theme.place_blue()}">{joined(where)}</span>&nbsp;&nbsp;'
-                      f'<span style="color:{"white" if band.dark else band.ink}">{clock}</span>')
+        least = self.px(PLACE_TEXT_LEAST)
+        largest = max(least, min(self.px(PLACE_TEXT_PX), int((self.banner_height() - self.px(BANNER_RULE)) * .70)))
+        for size in range(largest, least - 1, -1):
+            font.setPixelSize(size)
+            metrics = QtGui.QFontMetrics(font)
+            left = room - round(size * 30 / 36 * .8) - metrics.horizontalAdvance("  " + clock)
+            if metrics.horizontalAdvance(where) <= left:
+                return size, where
+        return least, metrics.elidedText(where, Qt.TextElideMode.ElideRight, max(left, self.px(100)))
 
     def light_the_signs(self, banner: QtWidgets.QWidget | None = None) -> None:
         """What is connected, onto the signs of [banner], or of every strip there is."""
@@ -7577,8 +7637,11 @@ class MainWindow(QtWidgets.QWidget):
         # is currently nothing below here for a waking press to fall into. Sabotaging the
         # return changes no test, which is how that was established rather than assumed. It
         # stays because the next screen wired into on_button would be the one it mattered for.
+        #
+        # NOT ON A MAT WITH A BUTTON OF ITS OWN (2 January 2027): see asleep.py. Bluetooth is off while it sleeps.
         if self.asleep:
-            self.wake()
+            if not self.button_wakes:
+                self.wake()
             return
         # A PRESS OF THE RING WHILE THE SLEEP WARNING IS UP IS SOMEBODY BEING THERE (3.01).
         if self.warning_of_sleep:
@@ -7793,13 +7856,16 @@ class MainWindow(QtWidgets.QWidget):
         range, must not wake the mat on its way out. And a ring that reconnects on its own in
         the night will light the mat up -- there is no telling that apart from somebody picking
         it up, and it costs a few minutes of screen before the idle clock puts it back to sleep.
+
+        ONLY ON A MAT WITH NO BUTTON, since 2 January 2027. Harry: "as we have a physical button, i think we
+        should lose this function of ring waking up pi to save battery". See asleep.py.
         """
         came = [n for n in names if n not in self.device_names]
         self.device_names = list(names)
         self.update_status()
         if hasattr(self, "devices_label"):
             self.devices_label.setText(self.devices_text())
-        if came and self.asleep:
+        if came and self.asleep and not self.button_wakes:
             self.wake()
         self.ring_came_back()
 

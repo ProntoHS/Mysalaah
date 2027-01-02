@@ -17,7 +17,8 @@ were compared here with two speech recognisers, which is not the same thing.
 
 NAMES THAT ARE NOT SAID: none.
 
-said.json says where each name is in said.mp3; null is a name that is not said. Both are made by
+said.json says where each name is in said.mp3 ("names", with the quiet it begins with; null is a name that is not said) and when its
+card opens in Story mode ("turns"). There is a second between one name and the next. Both are made by
 tools/story/build_names.py, which puts "name 41.mp3" in place of the one in its group when there is one.
 
 ink.png is which dots of 99-names.png are lettering, so that they can turn red: tools/story/names_ink.py, again whenever that picture changes.

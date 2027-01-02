@@ -8,8 +8,12 @@ THE LONG PICTURE HAS THE WHOLE SCREEN, at the size it always has: the banner and
 moves down by itself to keep the name that is being said near the middle. What has been said is red and stays red, which is
 how the words of every other story are lit; the gold frame is round the one being said, and its card is on the 7".
 
-IT GOES BY A CLOCK OF ITS OWN and not by the player, because most of it is silence: a name takes a second, and then there are
-four to say it in. The player only says what it is told to. With the sound off the clock runs all the same.
+THE NAMES ARE ONE RECORDING, PLAYED STRAIGHT THROUGH, a second between each and the next. Until 2 January 2027 each was played by
+itself, every five seconds, and the mat's loudspeakers, which fall quiet with the sound, woke too late for the first of it:
+Al-Malik was heard as "l-Malik". Harry: "the gap between names is too long, shorten it to 1 second gap".
+
+IT GOES BY A CLOCK OF ITS OWN and not by the player, so that with the sound off it runs all the same. said.json says when each
+name has its turn.
 
 Which dots are lettering is in ink.png, made by tools/story/names_ink.py; where each word of the saying stands, and when it is
 said, is in story.json. A language without a recording of the saying begins with the names.
@@ -18,6 +22,7 @@ from __future__ import annotations
 
 import json
 import time
+from bisect import bisect_right
 from pathlib import Path
 
 from . import audio, saver, theme
@@ -26,10 +31,9 @@ from .story import BRICK, LATE, TICK, Button, Story
 from .story_wide import SHOWN, STEP, Wide, soft
 
 NAMES = 99
-PACE = 5.               # seconds a name: to hear it, and to say it
 LEAD = 1.2              # seconds before the first word, while the picture grows
-BREATH = 1.2            # seconds after the saying
-SOUNDS = .35 + LATE       # seconds from a name's turn to its being heard: the silence it is recorded with, and the player's
+BREATH = .6             # seconds after the saying, and then the quiet the recording of the names begins with
+SOUNDS = .35 + LATE     # seconds from a name's turn to its turning red: its card opens a little before it, and the player is late
 STAY = 2.5              # seconds the last name is left up
 GROW = .8               # seconds for the picture to take the screen, and to give it back
 GLIDE = 1.4             # seconds to move to the next row
@@ -47,7 +51,7 @@ def load(assets: Path) -> dict | None:
 
 class NamesStory(Story):
     """The Story that TopicScreen has while the 99 names are open."""
-    own_clock = True        # the ring's middle button holds the story itself: most of the time there is no voice to hold
+    own_clock = True        # the ring's middle button holds the story itself, sound or no sound
 
     def __init__(self, screen):
         super().__init__(screen)
@@ -58,6 +62,7 @@ class NamesStory(Story):
         self.said = (0, 0)          # words of the saying, and names, that are red
         self.showing = 0            # the name whose turn it is
         self.speaking = ""          # what the player was last told to say
+        self.cue = 0.               # where in the recording of the names it begins
 
     # ---- what the topic screen says to it ----
 
@@ -73,6 +78,8 @@ class NamesStory(Story):
         lang = self.screen.lang()
         self.names = [self.data[part].get(lang) or self.data[part]["en"] for part in ("start", "pause", "go_on")]
         opening = self.data.get("opening", {}).get(lang)
+        from .topics import names_said          # that module has this one in it
+        self.file, self.places, self.turns = names_said(self.win.assets) or (None, [], [n * 2. for n in range(NAMES)])
         self.opening = opening if opening and (self.data["folder"] / opening["audio"]).is_file() else None
         self.say_what_it_does()
         self.button.show()
@@ -134,7 +141,9 @@ class NamesStory(Story):
             self.wide.vanish()
         self.wide = Reading(self)
         self.wide.grow()
-        self.began = time.monotonic() - (self.first + (name - 1) * PACE - LEAD if name else 0.)     # not before the page is drawn
+        place = self.places[name - 1] if name and self.places else None
+        self.cue = place[0] if place else self.turns[name - 1] if name else 0.
+        self.began = time.monotonic() - (self.first + self.cue - LEAD if name else 0.)     # not before the page is drawn
         self.timer.start()
 
     def where(self) -> float:
@@ -146,7 +155,7 @@ class NamesStory(Story):
         if self.held:
             return
         now, first = self.where(), self.first
-        if now >= first + NAMES * PACE - PACE + SOUNDS + STAY:
+        if now >= first + self.turns[-1] + SOUNDS + STAY:
             return self.the_end()
         words = len(self.opening["words"]) if self.opening else 0
         if self.opening and now < first:
@@ -155,14 +164,24 @@ class NamesStory(Story):
                 if self.aloud:
                     self.win.recitation.play(self.data["folder"] / self.opening["audio"], audio.Span(0., self.opening["to"]))
             words = sum(1 for word in self.opening["words"] if LEAD + word[4] + LATE <= now)
-        name = min(NAMES, int((now - first) // PACE) + 1) if now >= first else 0
+        at = now - first            # how far into the recording of the names
+        if self.speaking != "names" and at >= self.cue:
+            self.speaking = "names"
+            self.say_the_names(at)
+        name = bisect_right(self.turns, at)
         if name > self.showing:
             self.showing = self.screen.viewing = name
-            self.speaking = "name"
             self.screen.tell_a_tile(name)
+            if not self.win.recitation.playing:     # the sound was off, or something else has had the player
+                self.say_the_names(at)
         # It is red from when it is heard, and not from when its card opens.
-        red = name - 1 if name and now - first - (name - 1) * PACE < SOUNDS else name
+        red = bisect_right(self.turns, at - SOUNDS)
         self.said = (max(words, self.said[0]), max(red, self.said[1]))
+
+    def say_the_names(self, at: float) -> None:
+        """All of them, from [at] in the recording."""
+        if self.aloud:
+            self.win.recitation.play(self.file, audio.Span(at, next(p[1] for p in reversed(self.places) if p)))
 
     @property
     def aloud(self) -> bool:

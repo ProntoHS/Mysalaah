@@ -7,6 +7,10 @@ have, "1-20.mp3", "21-40.mp3" ..., with a silence after each name; and "name 41.
 takes the place of the one in its group. LEAVE_OUT are the numbers of names that are not to be said for now: their cards
 open in silence. It writes said.mp3 and said.json.
 
+ONE RECORDING FROM THE FIRST NAME TO THE LAST, which Story mode plays straight through, so that the sound never stops and starts
+between two names. said.json has the place of each name for a tap ("names": some quiet, and then the name) and when each has its turn
+in Story mode ("turns": the moment its card opens).
+
 "opening en.mp3" is the saying that Story mode begins with, in English: it is made as loud as the names and written beside them
 as opening-en.mp3, not a moment longer or shorter, because story.json says when each of its words is said.
 """
@@ -19,8 +23,12 @@ from pathlib import Path
 import numpy as np
 
 RATE, NAMES = 44100, 99
-BEFORE, AFTER = .35, .25        # seconds kept round a name: the card is seen before it is heard, and the end is not clipped
-APART = .6                      # silence between names, so that a player that is a little out finds nothing
+LEAD, TAIL = .06, .16           # seconds of the recording itself kept before a name and after it
+GAP = 1.                        # seconds from the end of one name to the beginning of the next. Harry, 1 January 2027: "1 second gap"
+BEFORE = .75                    # seconds of that quiet a name said by itself begins with. A SCREEN'S LOUDSPEAKERS TAKE A MOMENT TO WAKE,
+                                # and with .35 they missed the first sound: Al-Malik was heard as "l-Malik"
+CARD = .35                      # seconds before a name that its card opens
+UNSAID = 1.5                    # seconds a card has that opens in silence
 LOUD = -19.                     # dB of the voiced part of every name
 
 
@@ -52,14 +60,15 @@ def cut(x, gap=.25):
 
 
 def one(x, a, b):
-    """A name by itself, level with the others, with silence round it."""
-    lead, tail = round(.06 * RATE), round(.16 * RATE)
-    s, t = max(0, a * RATE // 100 - lead), min(len(x), b * RATE // 100 + tail)
+    """A name by itself, level with the others."""
+    lead, tail = round(LEAD * RATE), round(TAIL * RATE)
+    x = np.concatenate([np.zeros(lead, np.float32), x, np.zeros(tail, np.float32)])     # so that there is always that much of it
+    s, t = a * RATE // 100, b * RATE // 100 + lead + tail
     y, e = x[s:t].copy(), level(x[s:t])
     y *= 10 ** ((LOUD - 10 * np.log10(np.mean(10 ** (e[e > e.max() - 20] / 10)))) / 20)
     y[:lead // 2] *= np.linspace(0, 1, lead // 2)
     y[-tail // 2:] *= np.linspace(1, 0, len(y[-tail // 2:]))
-    return np.concatenate([np.zeros(round(BEFORE * RATE), np.float32), y.astype(np.float32), np.zeros(round(AFTER * RATE), np.float32)])
+    return y.astype(np.float32)
 
 
 def write(path, x):
@@ -87,17 +96,21 @@ def main(folder, target, *out):
     missing = set(range(1, NAMES + 1)) - set(said) - silent
     if missing:
         sys.exit(f"nothing for {sorted(missing)}")
-    pieces, places, t = [], [], 0
+    quiet = np.zeros(round((GAP - LEAD - TAIL) * RATE), np.float32)
+    pieces, places, turns, t = [np.zeros(round(BEFORE * RATE), np.float32)], [], [], round(BEFORE * RATE)
     for n in range(1, NAMES + 1):
+        turns.append(round(t / RATE + LEAD - CARD, 3))
         if n in silent:
             places.append(None)
-            continue
-        places.append([round(t / RATE, 3), round((t + len(said[n])) / RATE, 3)])
-        pieces += [said[n], np.zeros(round(APART * RATE), np.float32)]
-        t += len(said[n]) + len(pieces[-1])
+            new = [np.zeros(round(UNSAID * RATE), np.float32)]
+        else:
+            places.append([round(t / RATE - BEFORE, 3), round((t + len(said[n])) / RATE + .02, 3)])
+            new = [said[n], quiet]
+        pieces += new
+        t += sum(map(len, new))
     write(f"{target}.mp3", np.concatenate(pieces))
-    Path(f"{target}.json").write_text(json.dumps({"schema": 1, "audio": target.name + ".mp3", "names": places}) + "\n")
-    print(f"{t / RATE:.0f} s, {len(pieces) // 2} names, silent: {sorted(silent) or 'none'}")
+    Path(f"{target}.json").write_text(json.dumps({"schema": 1, "audio": target.name + ".mp3", "names": places, "turns": turns}) + "\n")
+    print(f"{t / RATE:.0f} s, {NAMES - len(silent)} names, silent: {sorted(silent) or 'none'}")
 
 
 if __name__ == "__main__":

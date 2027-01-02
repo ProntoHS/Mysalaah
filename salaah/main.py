@@ -192,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
                             button=battery.buttons_beside(WAKE_PIN) if board is not None else None)
         if power.start():
             print(f"sleep switch: watching {power.where}", file=sys.stderr)
+            win.button_wakes = win.sleep_log.able = True
+            win.radios.start()
             if power.why:                 # one pin took, the other did not; say which and why
                 print(f"sleep switch: {power.why}", file=sys.stderr)
         else:

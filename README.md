@@ -587,6 +587,20 @@ give you. Take one reading awake and one asleep; the difference is what the slee
 correction comes from the RPi5-power project's measurements against a meter, so treat the answer
 as a good estimate rather than a reading — an inline USB meter is how to check it.
 
+### Asleep on the battery
+
+`salaah/asleep.py`, since January 2027, when a night took the battery from 100% to 30%:
+
+- **Nothing is drawn.** Both screens' pages are hidden under the black sheet, not only covered, so their films stop. They had gone on
+  turning all night. Anything new that moves must stop when it is hidden (`hideEvent`); `tests/test_asleep.py` looks for what does not.
+- **Wi-Fi and Bluetooth go off** half a minute into a sleep and come back with the screens; a speaker that was connected is connected
+  again. Only on the battery: with the charger in they stay on, and the mat can be reached over SSH. If a speaker was in use, Bluetooth
+  is back a minute and a half before a call to prayer. What was switched off is in `~/.config/salaah/radios-off.json` until it is back on, so that
+  a mat that lost its power asleep has its Wi-Fi again when the app starts.
+- **The ring no longer wakes the mat.** The button does, and so does the call to prayer. On a mat with no button the ring still wakes it,
+  and nothing is switched off.
+- **`~/.config/salaah/sleep-log.txt`** has a line for every sleep on the battery, with the watts. Hold one night against another with it.
+
 ## Updating over the internet
 
 Settings has **Check for updates**. It says either "up to date" or offers the newer version by
@@ -1202,7 +1216,7 @@ letters are a little smaller: marks no longer run off the foot of the screen, an
 
 For a Waveshare UPS HAT (E). A mat without one shows nothing and is as it was.
 
-- **The level** is in the top strip beside the red key, inside a battery standing up: red at 20% and under,
+- **The level** is in the top strip, after the ring, Bluetooth and Wi-Fi signs (mirrored in Arabic and Urdu), inside a battery standing up: red at 20% and under,
   green on the charger. **A bolt beside it means the charger is in**; a dark bolt means the mat is using more
   than the charger gives. A finger on it opens the battery page (3.60);
   in a prayer, a game or a story it says how long is left instead.
@@ -1260,7 +1274,7 @@ The settings file is now written whole or not at all, so the power going cannot 
 
 A Knowledge topic told aloud: a button on the picture, then the pages turn by themselves, the pictures move
 slowly and melt into each other, and the words light on the 7" as they are said. **Ramadan, Angels, the six
-articles of faith, the five pillars, Friday, Hajj and Umrah have it so far, in English,** and so have the 99 names (below). The code is `salaah/story.py`.
+articles of faith, the five pillars, Friday, Hajj, Umrah and Eid al-Fitr have it so far, in English,** and so have the 99 names (below). The code is `salaah/story.py`.
 
 - **The picture has the whole of the big screen while it is told** (`salaah/story_wide.py`): it grows out of its frame, glides
   from side to side so that nothing past the edges is lost, and goes back when the story ends. A touch brings Pause and
@@ -1270,7 +1284,7 @@ articles of faith, the five pillars, Friday, Hajj and Umrah have it so far, in E
 - **A topic that opens on a picture to be touched** (`"menu": true`) shows it whole, with its names, in the middle of the bare
   page. `"follow"` in the story's json turns its film by the voice: each scroll glows as it is named. `"cards"` in the plan makes it.
   On the last page of Friday the six badges light one after another, which is `"stages"`; `"glide"` is the way that page moves, so
-  that each badge is in view as it is named. The three roads on page 3 of Hajj and the six steps on page 10 of Umrah do the same.
+  that each badge is in view as it is named. The three roads on page 3 of Hajj, the six steps on page 10 of Umrah and the two roads on page 7 of Eid al-Fitr do the same.
   `"there"` is when such a page has got across by, if there is more to read after the last of them. `"after"` plays a recording when a page has been read: the kalima, in the pillars, and the Talbiyah, in Umrah.
 - **It is played by the mat's own player** (`win.recitation`), so the ring holds it, the volume moves it, and the
   call to prayer, Home, Back and the 7" stop it. The arrows take it to another page. With the sound off it is
@@ -1391,8 +1405,11 @@ mind heat much sooner than a Pi. The enclosure needs a sensor beside the cells b
 
 A tap on a name, or an arrow, says it in Arabic; it is the same recording in every language. The tour that starts by itself is
 quiet. **Story mode** (`salaah/story_names.py`) reads the page out: the banner and the title give way to the long picture, the
-saying at the top is read, and then the names, five seconds each, each turning red as it is heard, with its card on the 7". It
-runs on a clock of its own, because most of it is silence, so the ring's middle button holds the story and not the player.
+saying at the top is read, and then the names, a second between each and the next, each turning red as it is heard, with its card on
+the 7". It runs on a clock of its own, sound or no sound, so the ring's middle button holds the story and not the player. **The names
+are one recording played straight through.** Played one at a time, the mat's loudspeakers woke too late for the first sound and
+Al-Malik was heard as "l-Malik". For the same reason a name that is tapped begins with three quarters of a second of quiet. The gap and
+that quiet are `GAP` and `BEFORE` in `tools/story/build_names.py`.
 
 The saying is recorded in English only, and another language begins with the names: add `"fr": {...}` under `"opening"` in
 `assets/content/topics/names/story.json` and a picture in that language. `ink.png` says which dots of the picture are lettering;
@@ -1412,6 +1429,15 @@ The Latin face has some of Urdu's letters and not others, and a word drawn from 
 the story keys, the Knowledge pages' titles and the prayer times along the top are now given the face that joins them
 (`render.joined`, and `Fonts.for_panel` where the words are painted). Arabic takes the same face in those places.
 **Other titles elsewhere on the mat have not been gone through.**
+
+## 3.65: the town fits itself, and the times sit on the Kaaba
+
+- **The town, its pin and the clock** are up to twice their old size. A long name is written smaller until it all
+  goes in, and is cut only past the least size (`fit_the_town` in `ui.py`). On a mirrored strip the town is written
+  after the clock, so that the pin stays beside the town.
+- **The five times** on the home page are placed so that Isha's figures stand on the line of the Kaaba's foot.
+  `KAABA_FOOT` is measured on the drawings in `assets/welcome`: a new drawing means measuring it again
+  (`tests/test_edits_365.py` does, and fails if it is wrong).
 
 ## The six kalima on both screens, and told one after another
 

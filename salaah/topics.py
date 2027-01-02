@@ -917,15 +917,15 @@ def menu_taps(assets: Path, topic: str, lang: str) -> tuple[list[tuple], list[tu
 _names_said: dict[Path, tuple | None] = {}
 
 
-def names_said(assets: Path) -> tuple[Path, list] | None:
-    """The recording of the 99 names and where each is in it, or None: assets/content/topics/names/said.json, made by
-    tools/story/build_names.py. A name without a place (null) is not to be said for now."""
+def names_said(assets: Path) -> tuple[Path, list, list] | None:
+    """The recording of the 99 names, where each is in it, and when each has its turn in Story mode; or None.
+    assets/content/topics/names/said.json, made by tools/story/build_names.py. A name without a place (null) is not to be said for now."""
     folder = Path(assets) / "content" / "topics" / "names"
     if folder not in _names_said:
         try:
             data = json.loads((folder / "said.json").read_text(encoding="utf-8"))
-            file, places = folder / data["audio"], data["names"]
-            _names_said[folder] = (file, places) if file.is_file() and len(places) == NAMES else None
+            file, places, turns = folder / data["audio"], data["names"], data["turns"]
+            _names_said[folder] = (file, places, turns) if file.is_file() and len(places) == len(turns) == NAMES else None
         except (OSError, ValueError, KeyError, TypeError):
             _names_said[folder] = None
     return _names_said[folder]
@@ -1427,11 +1427,11 @@ class TopicScreen(QtWidgets.QWidget):
                     and win.settings.volume and not win.calling and not (radio is not None and radio.saying))
 
     def say_the_name(self, n: int) -> None:
-        """Name [n], as its card opens: for a tap, for the arrows, and in Story mode."""
+        """Name [n], as its card opens: for a tap and for the arrows. Story mode plays the recording straight through."""
         if not self.names_aloud:
             return
         self.hush_the_name()
-        file, places = names_said(self.win.assets)
+        file, places, _ = names_said(self.win.assets)
         where = places[n - 1]
         if where is not None and self.win.recitation.play(file, audio.Span(*where)):
             self.name_until = time.monotonic() + where[1] - where[0] + .5
@@ -1632,8 +1632,7 @@ class TopicScreen(QtWidgets.QWidget):
         self.setStyleSheet(f"QWidget#topicScreen {{ background:{self.tile_view.background()}; }}")
 
     def tell_a_tile(self, n: int) -> None:
-        """Name [n] in Story mode: said, and its card on the small screen. The long picture is under the story's own."""
-        self.say_the_name(n)
+        """Name [n] in Story mode: its card on the small screen. The long picture is under the story's own."""
         self.titled = False
         self.earlier.setEnabled(True)
         self.later.setEnabled(n < NAMES)

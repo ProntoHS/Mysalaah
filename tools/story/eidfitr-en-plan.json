@@ -1,0 +1,131 @@
+{
+ "start": "Story mode",
+ "pause": "Pause",
+ "go_on": "Carry on",
+ "sounds": {
+  "night": "assets/hajj-explorer/sounds/night.mp3",
+  "wind": "assets/kaaba-light/sounds/wind.mp3",
+  "birds": "assets/hajj-explorer/sounds/birds.mp3",
+  "steps": "assets/mosque-explorer/sounds/steps_stone.mp3",
+  "taps": "assets/umrah-explorer/sounds/taps.mp3"
+ },
+ "stages": {
+  "7": {
+   "dark": 6,
+   "lit": [
+    [
+     15,
+     11,
+     21
+    ],
+    [
+     22,
+     29,
+     39
+    ]
+   ],
+   "last": 65
+  }
+ },
+ "glide": {
+  "7": "right"
+ },
+ "pages": [
+  [
+   [
+    "night",
+    -38
+   ],
+   [
+    "wind",
+    -43
+   ]
+  ],
+  [
+   [
+    "wind",
+    -39
+   ],
+   [
+    "night",
+    -46
+   ]
+  ],
+  [
+   [
+    "birds",
+    -41,
+    "lowpass=f=4000"
+   ]
+  ],
+  [
+   [
+    "taps",
+    -43
+   ],
+   [
+    "birds",
+    -40
+   ]
+  ],
+  [
+   [
+    "birds",
+    -41,
+    "lowpass=f=3500"
+   ]
+  ],
+  [
+   [
+    "wind",
+    -40
+   ],
+   [
+    "steps",
+    -41
+   ]
+  ],
+  [
+   [
+    "steps",
+    -39
+   ],
+   [
+    "birds",
+    -42
+   ]
+  ],
+  [
+   [
+    "birds",
+    -37
+   ],
+   [
+    "wind",
+    -46
+   ]
+  ],
+  [
+   [
+    "taps",
+    -46,
+    "lowpass=f=3000"
+   ],
+   [
+    "birds",
+    -47,
+    "lowpass=f=2500"
+   ]
+  ],
+  [
+   [
+    "wind",
+    -39
+   ],
+   [
+    "birds",
+    -39
+   ]
+  ]
+ ]
+}

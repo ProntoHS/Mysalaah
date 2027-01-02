@@ -58,7 +58,7 @@ class TheFiles(unittest.TestCase):
             self.assertGreater((TOPICS / topic / "story" / d["audio"]).stat().st_size, 100_000)
 
     def test_which_topics_have_one(self):
-        self.assertEqual({("angels", "en"), ("fasting", "en"), ("friday", "en"), ("hajj", "en"), ("iman", "en"), ("pillars", "en"), ("umrah", "en")}, {(t, l) for t, l, _ in self.stories()}); self.assertIsNotNone(story.load(ASSETS, "angels", "en", 10))
+        self.assertEqual({("angels", "en"), ("eidfitr", "en"), ("fasting", "en"), ("friday", "en"), ("hajj", "en"), ("iman", "en"), ("pillars", "en"), ("umrah", "en")}, {(t, l) for t, l, _ in self.stories()}); self.assertIsNotNone(story.load(ASSETS, "angels", "en", 10))
 
     def test_a_story_for_other_pages_or_with_no_recording_is_not_offered(self):
         self.assertIsNotNone(story.load(ASSETS, "fasting", "en", 11)); self.assertIsNone(story.load(ASSETS, "fasting", "en", 10)); self.assertIsNone(story.load(ASSETS, "fasting", "ur", 11)); self.assertIsNone(story.load(ASSETS, "seerah", "en", 13))
@@ -203,6 +203,8 @@ class Told(unittest.TestCase):
     def test_each_of_the_three_ways_lights_its_road_as_it_is_named(self): self.lights("hajj", 2, (273, 638, 1003), 230, ("Tamattu'", "Qiran", "Ifrad"), 60)
 
     def test_each_step_of_umrah_lights_as_it_is_named(self): self.lights("umrah", 9, (199, 375, 551, 727, 903, 1079), 401, ("ihram,", "Talbiyah,", "tawaf,", "two", "sa'i,", "shaving"), 40)
+
+    def test_the_two_roads_of_eid_light_as_they_are_named(self): self.lights("eidfitr", 6, (300, 915), 401, ("one", "different"), 40)
 
     def test_a_word_goes_red_a_second_after_the_player_says_it_and_half_a_second_everywhere_else(self):
         self.assertEqual((.5, 1.), (audio.LATE, story.LATE)); w, s, st = self.mat(); st.press(); at = st.data["pages"][0]["head"][0][0]

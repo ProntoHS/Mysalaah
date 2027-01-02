@@ -52,7 +52,8 @@ class TheStrip(Case):
     def test_it_stands_by_the_speaker_in_light_blue_and_bigger(self):
         w = self.window()
         b = self.banner(w)
-        self.assertLess(b.place_label.geometry().right(), b.width() * .3)
+        self.assertLess(b.place_label.x(), b.width() * .15)
+        self.assertLess(b.place_label.geometry().right(), b.now_label.geometry().left())
         self.assertIn("#4FC3F7" if theme_is_dark() else "#0277BD", b.place_label.text())
         self.assertGreater(b.place_label.fontMetrics().height(), b.now_label.fontMetrics().height() * .99)
 
@@ -77,17 +78,17 @@ class TheStrip(Case):
                 b = self.banner(self.window(place="Llanfairpwllgwyngyllgogerychwyrndrobwll", lang=lang))
                 self.assertFalse(b.place_label.geometry().intersects(b.now_label.geometry()))
 
-    def test_the_icons_stand_after_the_battery_and_before_the_keys(self):
+    def test_the_icons_stand_before_the_battery_and_the_keys(self):
         w = self.window()
         b = self.banner(w)
         icons = self.icons(w)
         self.assertEqual({"wifi", "bluetooth", "ring"}, set(icons))
-        xs = [icons[k].x() for k in ("wifi", "bluetooth", "ring")]
+        xs = [icons[k].x() for k in ("ring", "bluetooth", "wifi")]      # 3.65
         self.assertEqual(sorted(xs), xs)
         self.assertGreater(xs[0], b.now_label.geometry().right())
         self.assertTrue(all(i.isVisible() for i in icons.values()))
 
-    def test_the_battery_stands_level_with_them_and_just_before_them(self):
+    def test_the_battery_stands_level_with_them_and_just_after_them(self):
         from salaah.battery import Reading
         w = self.window()
         w.battery.now = Reading(35, True, 870, 0, (3710,) * 4)
@@ -97,7 +98,7 @@ class TheStrip(Case):
         sign = self.icons(w)["wifi"]
         self.assertTrue(mark.isVisible())
         self.assertLessEqual(abs(mark.geometry().center().y() - sign.geometry().center().y()), 3)
-        self.assertLess(mark.geometry().right(), sign.x() + 1)
+        self.assertGreater(mark.x(), sign.geometry().right())
         self.assertGreater(mark.x(), b.now_label.geometry().right())
 
     def test_the_icons_light_with_what_is_connected(self):

@@ -42,16 +42,19 @@ class Mark(QtWidgets.QWidget):
     #: Between it and the key beside it. 16 until 3.60: Harry, "give some space between battery icon and the
     #: red button to its right".
     CLEAR = 36
+    #: The room kept for it in the strip's row, between the Wi-Fi sign and the keys: the bolt, the battery, and what
+    #: is left of CLEAR after the row's own AFTER (3.65).
+    AFTER = 12
+    SEAT = BOLT + GAP + WIDE + CLEAR - AFTER
 
     def __init__(self, banner, label, keeper):
         super().__init__(banner)
         self.setObjectName("batteryMark")
         self.banner, self.label, self.keeper = banner, label, keeper
-        self.beside = True          # whether there is room for the bolt beside it
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAccessibleName(keeper.win.t("battery.title"))
         self.hide()
-        for w in (banner, label):
+        for w in (banner, label, banner.seat):
             w.installEventFilter(self)
 
     def eventFilter(self, watched, event) -> bool:
@@ -65,25 +68,19 @@ class Mark(QtWidgets.QWidget):
         return self.keeper.now is not None and self.keeper.now.plugged and not self.keeper.lost
 
     def place(self) -> None:
-        """Between the times and the keys at the end of the strip, whichever end that is. The bolt's
-        place is kept when there is no bolt, so that nothing moves when the charger goes in. Where a long
-        town leaves no room for it, the bolt goes inside, where the % would be."""
-        if (self.keeper.now is None and not self.keeper.lost) or not self.label.width():
+        """In its seat: after the Wi-Fi sign and before the keys, or the mirror of that. The bolt's place is kept
+        when there is no bolt, so that nothing moves when the charger goes in."""
+        seat, words = self.banner.seat, self.label.geometry()
+        there = self.keeper.now is not None or self.keeper.lost
+        if seat.isHidden() == there:
+            seat.setVisible(there)              # its moving brings us back here
+        if not there or not words.width():
             return self.hide()
-        px, words = self.keeper.win.px, self.label.geometry()
-        row = self.banner.layout()
-        rest = [row.itemAt(i).widget() for i in range(row.count()) if row.itemAt(i).widget() is not None]
-        rest = [w for w in rest[rest.index(self.label) + 1:] if not w.isHidden()] if self.label in rest else []
-        if not rest:
-            return self.hide()
-        mirrored = rest[0].x() < words.x()
-        edge = max(w.geometry().right() for w in rest) + 1 if mirrored else min(w.x() for w in rest)
-        room = (words.left() - edge if mirrored else edge - words.right() - 1) - px(self.CLEAR)
+        px = self.keeper.win.px
         wide = px(self.WIDE) + px(self.GAP) + px(self.BOLT)
-        self.beside = room >= wide
-        if not self.beside:
-            wide = px(self.WIDE)
-        self.setGeometry(edge + px(self.CLEAR) if mirrored else edge - px(self.CLEAR) - wide, 0, wide, words.center().y() * 2 + 1)
+        mirrored = seat.x() < words.x()
+        x = seat.geometry().right() + 1 - wide if mirrored else seat.x()
+        self.setGeometry(x, 0, wide, words.center().y() * 2 + 1)
         self.show()
         self.update()
 
@@ -124,9 +121,8 @@ class Mark(QtWidgets.QWidget):
         q.drawRoundedRect(body, px(9), px(9))
         self.write(q, inside, None if lost else r.percent, colour if low else QtGui.QColor(band.ink))
         if self.bolted:
-            wide = px(self.BOLT) if self.beside else px(16)
-            c = QtCore.QPointF(self.width() - wide / 2 if mirrored else wide / 2, body.center().y()) if self.beside else \
-                QtCore.QPointF(body.center().x(), inside.y() + inside.height() * .78)
+            wide = px(self.BOLT)
+            c = QtCore.QPointF(self.width() - wide / 2 if mirrored else wide / 2, body.center().y())
             q.setPen(QtGui.QPen(colour, px(2), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             q.setBrush(colour)
             q.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(c.x() + dx * wide, c.y() + dy * wide) for dx, dy in
@@ -148,7 +144,7 @@ class Mark(QtWidgets.QWidget):
         q.setFont(font)
         middle = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         q.drawText(QtCore.QRectF(inside.x(), inside.y() + px(2), inside.width(), inside.height() * (1 if percent is None else .62)), middle, words)
-        if percent is None or (self.bolted and not self.beside):
+        if percent is None:
             return
         font.setPixelSize(max(9, px(22)))
         q.setFont(font)
@@ -273,6 +269,7 @@ class Keeper(QtCore.QObject):
             self.win.settings.battery_board = True
             self.win.persist()
         self.now = reading
+        self.win.sleep_log.hear(reading)
         self.win.saver.look_again()
         self.light.look()
         self.redraw()
