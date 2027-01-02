@@ -422,10 +422,9 @@ class UrduLetteringTest(unittest.TestCase):
 
     def test_the_prayer_times_strip_is_written_in_it_and_keeps_its_height(self):
         w, _, _ = self.mat("names", lang="ur")
-        label = next(x for x in w.banner_labels if x.isVisible())
+        label = next(x for x in w.banner_labels if x.isVisible()).parentWidget().now_label
         self.assertIn(f"font-family:'{Fonts.arabic('noto')}'", label.text())
-        self.assertLessEqual(label.sizeHint().height(), label.height())
-        self.assertLessEqual(label.sizeHint().width(), w.room_on_the_strip(label))
+        self.assertLessEqual(label.height(), label.parentWidget().height())
 
     def test_the_page_title_is_written_in_it(self):
         w, page, _ = self.mat("names", lang="ur")

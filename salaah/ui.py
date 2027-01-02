@@ -29,6 +29,7 @@ from .hijri import RAMADAN
 from .homelife import EVERY
 from .homeday import TOPIC, HomeDay, load_words as day_words, say_day, draw_day_line, DATE_SIZE, TIME_RED
 from .special import Special
+from . import banner_icons, battery_shown
 from .timetable import Mawaqit, Timetable, look_for_a_sheet
 from .pages import TextPage, build_pages
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
@@ -75,6 +76,7 @@ BANNER_BLUE = "#8FB1F0"
 #: The prayer times on the strip. Raised a tenth now the strip is taller than it was: a 16:10
 #: screen hands the banner its slack (see banner_height) and the words are what people read.
 BANNER_TEXT_PX = 31          # was 28
+PLACE_TEXT_PX = 36           # the place and the clock, a little bigger than the prayer (3.64)
 
 #: The hairline under the strip, at 1080p. 2.07 put the strip on the mat's own theme, which
 #: means it paints the same colour as the page below it -- black on black for a dark mat -- and
@@ -763,7 +765,7 @@ BUILT_IN_SINK = "Built-in Audio"
 #: The Knowledge menu's tiles, in the order of the sheet: Wu'du and the six kalima, then the five
 #: topics (2.83). Since 3.06 the prophets are not tiles here: ONE tile, Prophets, opens a menu of them. Each is a box in assets/knowledge-menu/menu.json.
 KNOWLEDGE_TILES = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                   "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer")
+                   "hajj", "friday", "angels", "eidfitr", "eidadha")
 
 NEXT_KEYS = {
     Qt.Key.Key_VolumeUp, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space, Qt.Key.Key_Right,
@@ -1453,6 +1455,8 @@ class FrontDoor(QtWidgets.QWidget):
         # else in the middle of a screen that means "go in", on the screen that gets touched
         # without being looked at to wake the mat. The full list is a tap away in Settings.
         self.thanks = ""
+        #: The five prayers, left of the Kaaba (3.64): (name, time, whether it is that prayer's time).
+        self.times_rows: list = []
         #: Ramadan and the Eids (3.47), when they have a page; and the date and time, every day (3.49).
         self.day = None
         self.date_said = ""
@@ -1684,6 +1688,7 @@ class FrontDoor(QtWidgets.QWidget):
             self.day.paint_life(p, self.field(), 0. if saver.still else self.lived.elapsed() / 1000)
             self.not_too_much(self.lived.nsecsElapsed() - began)
             self.day.paint_mark(p, self.field(), shown)
+            self.draw_the_times(p)
             self.see_to_the_living()
             return
         # The field first, in the colour it was drawn on, so a screen that is not the film's
@@ -1715,6 +1720,97 @@ class FrontDoor(QtWidgets.QWidget):
             turn_inside_out(p, self.rect())
         self.draw_thanks(p)
         self.draw_the_date(p)
+        self.draw_the_times(p)
+
+    def show_times(self, rows: list) -> None:
+        if rows != self.times_rows:
+            self.times_rows = rows
+            self.update()
+
+    def times_box(self) -> QtCore.QRectF:
+        """Where the five stand: far left, level with the middle of the picture. A special day's page has its big
+        words across the top and its painting below, so there they are one row between the two."""
+        field = self.field()
+        if self.special:
+            wide, tall = self.width() * .70, self.height() * .088
+            return QtCore.QRectF((self.width() - wide) / 2, field.top() + field.height() * .305, wide, tall)
+        wide, row = self.width() * .25, self.height() * .072
+        tall = row * max(len(self.times_rows), 1)
+        return QtCore.QRectF(self.width() * .045, field.center().y() - tall / 2, wide, tall)
+
+    def draw_the_times_across(self, p: QtGui.QPainter) -> None:
+        """The special day's row: each name over its time, on a card of the mat's own paper."""
+        paper = theme.palette()
+        box = self.times_box()
+        cell = box.width() / len(self.times_rows)
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        green = QtGui.QColor(paper.green)
+        p.save()
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        card = QtGui.QColor(paper.paper)
+        card.setAlphaF(.86)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(card)
+        p.drawRoundedRect(box, box.height() * .22, box.height() * .22)
+        for n, (name, at, now) in enumerate(self.times_rows):
+            where = len(self.times_rows) - 1 - n if rtl else n
+            one = QtCore.QRectF(box.x() + where * cell, box.y(), cell, box.height())
+            if now:
+                p.setPen(QtGui.QPen(green, max(2.0, self.height() * .003)))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRoundedRect(one.adjusted(cell * .06, box.height() * .07, -cell * .06, -box.height() * .07),
+                                  box.height() * .18, box.height() * .18)
+            p.setPen(green if now else QtGui.QColor(paper.ink))
+            for said, top, size in ((name, .06, .30), (at, .49, .36)):
+                font = QtGui.QFont(Fonts.for_panel(said))
+                font.setBold(True)
+                font.setPixelSize(max(12, int(box.height() * size)))
+                p.setFont(font)
+                p.drawText(QtCore.QRectF(one.x(), one.y() + box.height() * top, cell, box.height() * .45),
+                           int(Qt.AlignmentFlag.AlignCenter), said)
+        p.restore()
+
+    def draw_the_times(self, p: QtGui.QPainter) -> None:
+        """Two columns, names and times, the prayer whose time it is in a green box. After the inversion,
+        for the reason draw_thanks gives. In Arabic and Urdu the names are on the right."""
+        if not self.times_rows:
+            return
+        if self.special:
+            return self.draw_the_times_across(p)
+        paper = theme.palette()
+        ink = QtGui.QColor(paper.ink if paper.colour else "white" if paper.dark else "black")
+        box = self.times_box()
+        row = box.height() / len(self.times_rows)
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        left, right = Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignRight
+        p.save()
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        for n, (name, at, now) in enumerate(self.times_rows):
+            line = QtCore.QRectF(box.x(), box.y() + n * row, box.width(), row)
+            inner = line.adjusted(box.width() * .06, 0, -box.width() * .06, 0)
+            font = QtGui.QFont(Fonts.for_panel(name))
+            font.setBold(True)
+            font.setPixelSize(max(13, int(row * .48)))
+            metrics = QtGui.QFontMetricsF(font)
+            room = inner.width() * .66
+            if metrics.horizontalAdvance(name) > room:
+                font.setPixelSize(max(11, int(font.pixelSize() * room / metrics.horizontalAdvance(name))))
+            p.setFont(font)
+            green = QtGui.QColor(paper.green)
+            if now:
+                p.setPen(QtGui.QPen(green, max(2.0, self.height() * .003)))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRoundedRect(line.adjusted(0, row * .08, 0, -row * .08), row * .14, row * .14)
+            p.setPen(green if now else ink)
+            p.drawText(inner, int((right if rtl else left) | Qt.AlignmentFlag.AlignVCenter
+                                  | Qt.AlignmentFlag.AlignAbsolute), name)
+            figures = QtGui.QFont(Fonts.for_panel(at))
+            figures.setBold(True)
+            figures.setPixelSize(max(13, int(row * .48)))
+            p.setFont(figures)
+            p.drawText(inner, int((left if rtl else right) | Qt.AlignmentFlag.AlignVCenter
+                                  | Qt.AlignmentFlag.AlignAbsolute), at)
+        p.restore()
 
     def draw_the_date(self, p: QtGui.QPainter) -> None:
         """After the inversion, for the reason draw_thanks gives."""
@@ -1788,6 +1884,19 @@ class FrontDoor(QtWidgets.QWidget):
                 self.pressed.emit(what)
                 return
         self.chosen.emit("enter")
+
+
+class StripFitter(QtCore.QObject):
+    """Writes a strip again when it changes size: the middle is placed by hand, and a long town is cut to fit."""
+
+    def __init__(self, window, banner):
+        super().__init__(banner)
+        self.window_ = window
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QtCore.QEvent.Type.Resize, QtCore.QEvent.Type.Show):
+            self.window_.write_the_strip(obj)
+        return False
 
 
 class TopBar(QtWidgets.QWidget):
@@ -2497,9 +2606,9 @@ class MainWindow(QtWidgets.QWidget):
         exactly that, one list along.
         """
         self.banner_pins = [p for p in getattr(self, "banner_pins", ()) if not sip_deleted(p)]
-        red = QtGui.QColor(BRICK)
+        blue = QtGui.QColor(theme.place_blue())
         for pin in self.banner_pins:
-            pin.setPixmap(trim_sides(map_pin(self.px(30), red)))
+            pin.setPixmap(trim_sides(map_pin(self.px(30), blue)))
         # AND THE BRIGHTNESS SUN, for the same reason and with the same dropping of the dead.
         # It is drawn in the page's ink, which is the one colour that is certain to change
         # when the theme does -- white on the dark page, black on the light one -- so a sun
@@ -2956,6 +3065,10 @@ class MainWindow(QtWidgets.QWidget):
             self.fan.set(on)
         except Exception as problem:       # nor may a fan: the same promise, the same reason
             print(f"fan: {problem}", file=sys.stderr)
+        try:
+            self.battery.light.look()     # asleep with the charger in, the light blinks slowly
+        except Exception as problem:
+            print(f"status light: {problem}", file=sys.stderr)
 
     def sleep(self) -> None:
         """Screens off, and everything that was only drawing them stopped.
@@ -2972,6 +3085,7 @@ class MainWindow(QtWidgets.QWidget):
             box.slept = False                       # the power button got there first
             box.reject()
         self.put_the_newer_version_away(self.UPDATE_BUSY_RETRY)
+        self.battery.charger.put_away()
         self.asleep = True
         self.end_any_challenge("sleep")
         # THE LIGHT GOES OUT FIRST, before anything is darkened or powered down. Harry's brief
@@ -3550,6 +3664,9 @@ class MainWindow(QtWidgets.QWidget):
                                                      border:{px(3)}px solid {c.strong};
                                                      border-radius:{px(10)}px;
                                                      padding:{max(0, pill_pad - px(1))}px {px(30)}px; }}
+            /* Normal and Saver on the Battery page: square, and bigger lettered (3.64). */
+            QWidget#settingsRoot QPushButton#pill[square="true"] {{ font-size:{px(38)}px; padding:0px;
+                                                                    min-width:0px; }}
             QWidget#settingsRoot QPushButton#pill[paired="true"] {{ padding-left:{px(6)}px;
                                                                     padding-right:{px(6)}px; }}
             /* The juz button shares a line with a switch, so it is no taller than the switch
@@ -3913,6 +4030,8 @@ class MainWindow(QtWidgets.QWidget):
                                       font-size:{px(24)}px; font-weight:bold; padding:{px(10)}px {px(26)}px; }}
             QLabel#bannerText {{ background:{strip_paper}; color:{strip.ink};
                                  font-size:{px(BANNER_TEXT_PX)}px; font-weight:bold; }}
+            QLabel#bannerPlace {{ background:{strip_paper}; color:{strip.ink};
+                                  font-size:{px(PLACE_TEXT_PX)}px; font-weight:bold; }}
             /* The pin is drawn with its background left see-through, and it needs saying here
                or it is not: the blanket QWidget rule at the top of this sheet paints every
                widget in the paper colour, and a QLabel is a widget. So the pin's square came
@@ -4135,38 +4254,6 @@ class MainWindow(QtWidgets.QWidget):
         so the cog stays rather than walling Settings off altogether.
         """
         return self.side is None
-
-    @staticmethod
-    def room_on_the_strip(label: QtWidgets.QLabel) -> int:
-        """How much width the times really have on the strip [label] sits in.
-
-        Worked out from the strip rather than asked of the label, because a label's own width
-        is last layout's answer: set longer text on it and width() still reports what it was
-        given before, so "does this fit" compares the new text against the old room and says
-        no every time. That is what walked the spacing down to one space however much room
-        there was.
-
-        Everything else on the strip keeps its width whatever the times say -- the pin, the
-        slider, the buttons are all fixed -- so what is left over is the room, and it can be
-        added up without laying anything out.
-        """
-        strip = label.parentWidget()
-        row = strip.layout() if strip is not None else None
-        if row is None:
-            return 0
-        edges = row.contentsMargins()
-        taken = edges.left() + edges.right() + row.spacing() * max(0, row.count() - 1)
-        for i in range(row.count()):
-            item = row.itemAt(i)
-            if item.widget() is label:
-                continue
-            if item.widget() is not None:
-                taken += item.widget().sizeHint().width()
-            elif item.layout() is not None:
-                taken += item.layout().sizeHint().width()
-            elif item.spacerItem() is not None and item.spacerItem().sizeHint().width() > 0:
-                taken += item.spacerItem().sizeHint().width()
-        return max(0, strip.width() - taken)
 
     def way_home_button(self) -> QtWidgets.QPushButton:
         """The house. Last in the row, square, hard against the right edge of the strip.
@@ -4397,10 +4484,12 @@ class MainWindow(QtWidgets.QWidget):
         return between if between.width() > 0 else None
 
     def make_banner(self, gear: bool = True, home: bool = False) -> QtWidgets.QWidget:
-        """The strip across the top: how loud the mat is, where you are, and the five prayer
-        times with the current one in green.
+        """The strip across the top: how loud the mat is, where you are and what time it is, the
+        prayer whose time it is dead in the middle, and what is connected beside the battery.
 
-        IN THAT ORDER SINCE 2.50, and the volume is a button now rather than a slider laid out
+        THE FIVE TIMES LEFT THE STRIP AT 3.64, for the home page: see FrontDoor.show_times.
+
+        THE VOLUME IS A BUTTON SINCE 2.50, and the volume is a button now rather than a slider laid out
         along the strip. See volume_key_button for what that bought and why it was needed.
 
         Built here rather than written out on each screen, so the Qur'an gets exactly the same
@@ -4484,7 +4573,7 @@ class MainWindow(QtWidgets.QWidget):
         # carries the right one for each.
         # RED AGAIN SINCE 3.22, AND THIS REVERSES 2.50. Harry, 21 December 2026: "change the
         # location icon & text to red". One red, the same in all three themes.
-        pin.setPixmap(trim_sides(map_pin(self.px(30), QtGui.QColor(BRICK))))
+        pin.setPixmap(trim_sides(map_pin(self.px(30), QtGui.QColor(theme.place_blue()))))
         # KEPT, BECAUSE A PIXMAP DOES NOT FOLLOW A STYLESHEET. Every other coloured thing on
         # this strip is painted by the sheet and restyles itself when the theme changes; the
         # pin is a picture drawn once at the colour of the moment. While it was BRICK that
@@ -4492,32 +4581,27 @@ class MainWindow(QtWidgets.QWidget):
         # theme has to be redrawn when the theme does, or the pin keeps the old theme's blue.
         self.banner_pins = getattr(self, "banner_pins", [])
         self.banner_pins.append(pin)
-        # THE SECOND STRETCH, added at 2.56. There was one, after the times, and it was what
-        # the place name grew into. With a stretch on each side the block floats in the
-        # middle instead and the place name grows into both of them equally, which is what
-        # keeps it centred as the name changes length. The 28px above stays as the least the
-        # pin may come to the speaker if the name ever grows enough to squeeze the stretches
-        # flat -- a stretch can go to nothing, a spacing cannot.
-        row.addStretch(1)
         row.addWidget(pin, 0, Qt.AlignmentFlag.AlignVCenter)
         # TIGHT TO THE PIN. Harry: "in top banner, narrow the gap between location icon and
         # location text". The pin and the place name are one thing being read, not two.
         row.addSpacing(self.px(PIN_GAP))
         label = QtWidgets.QLabel()
-        label.setObjectName("bannerText")
+        label.setObjectName("bannerPlace")
         label.setTextFormat(Qt.TextFormat.RichText)
         self.banner_labels.append(label)
         row.addWidget(label)
-        # ONE STRETCH, WHERE THERE WERE TWO. They used to sit either side of the slider and
-        # centre it by arithmetic -- Harry, 2.09: "centre volume slider equally between the end
-        # of isha time and beginning of Main screen button". With the slider behind the speaker
-        # there is nothing left in the middle to centre, so the slack simply goes here, between
-        # the last prayer time and the cog.
-        #
-        # AND THE SLACK IS THE POINT OF THE WHOLE CHANGE. It is what the place name grows into:
-        # the strip gave up 384px of slider for a 118px square, and every pixel of the 266
-        # arrives here, where a longer place name can take it.
         row.addStretch(1)
+        # The signs beside the battery: the battery puts itself before whatever follows the place.
+        banner.place_label, banner.pin, banner.icons = label, pin, []
+        for kind in ("wifi", "bluetooth", "ring"):
+            sign = banner_icons.Icon(kind, self.px(76), self.px(battery_shown.Mark.TALL), self.px, theme.palette)
+            if kind == "ring":
+                sign.setEnabled(False)
+            else:
+                sign.clicked.connect(lambda _=False, which=kind: self.open_from_the_strip(which))
+            banner.icons.append(sign)
+            row.addWidget(sign, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addSpacing(self.px(12))
         if gear and self.needs_a_gear:
             # Red, the colour everything you press is in: Menu, Main screen, the leave buttons.
             cog = GearButton(self.px(52), QtGui.QColor(BRICK))
@@ -4550,87 +4634,19 @@ class MainWindow(QtWidgets.QWidget):
         else:
             # Only the front door is built without a way home, and the power key takes its place.
             row.addWidget(self.power_button(), 0, Qt.AlignmentFlag.AlignVCenter)
-        # THE PIN AND THE TIMES IN THE MIDDLE OF THE STRIP, SINCE 2.56.
-        #
-        # Harry, 26 November 2026: "can everything from the location icon to the end of isha
-        # text sit in the centre of the banner, equal distance on either side, entering
-        # another location still keeps everything in centre and distance on either side gets
-        # amended."
-        #
-        # Two equal stretches would NOT do it, and this is the whole of the problem. The ends
-        # of the strip are not the same weight: the speaker is one 70px square, and the other
-        # end carries a cog AND a house -- 144px with the gap between them. Equal stretches
-        # centre the block between its two NEIGHBOURS, which leaves it 37px right of the
-        # middle of the strip. Close enough to look like a mistake rather than a choice.
-        #
-        # So the lighter end is padded by the difference, and then two equal stretches put the
-        # block in the true centre: the gap from the left edge of the strip to the pin equals
-        # the gap from the end of Isha to the right edge. Measured off the widgets actually in
-        # this row, because which of them are there changes from screen to screen -- the main
-        # screen has a cog and no house, the corners have both.
-        #
-        # It mirrors by itself. In Arabic and Urdu the row is laid out the other way round,
-        # and "the lighter end" is still whichever end this arithmetic says it is: the
-        # arithmetic is in layout order and the mirroring flips the whole row together.
-        self.balance_the_strip(row, around=(pin, label))
+        # NOT IN THE ROW: the middle of the strip is the middle of the screen, whatever stands at either end.
+        banner.now_label = QtWidgets.QLabel(banner)
+        banner.now_label.setObjectName("bannerText")
+        banner.now_label.setTextFormat(Qt.TextFormat.RichText)
+        banner.fitter = StripFitter(self, banner)
+        banner.installEventFilter(banner.fitter)
+        self.light_the_signs(banner)
         self.battery.mark(banner, label)
         # Filled in now rather than at the next tick: see write_the_times. A strip built
         # between ticks -- which is every strip but the mosque's -- would otherwise come up
         # blank, and on a prayer's units that is a new one every time an arch is touched.
         self.write_the_times()
         return banner
-
-    @staticmethod
-    def balance_the_strip(row: QtWidgets.QHBoxLayout, around) -> None:
-        """Pad the lighter end of [row] so that [around] ends up centred in the whole width.
-
-        [around] is the run of widgets that should finish in the middle -- here the pin and
-        the times. Everything before the first of them is one end, everything after the last
-        is the other, and the two stretches already in the row share whatever is left. Equal
-        stretches with unequal ends centre the block between the ends and not in the strip,
-        so the shorter end is given the difference as fixed space first.
-        """
-        first, last = around[0], around[-1]
-        start = end = None
-        for index in range(row.count()):
-            if row.itemAt(index).widget() is first:
-                start = index
-            if row.itemAt(index).widget() is last:
-                end = index
-        if start is None or end is None:
-            return
-
-        def weigh(lo, hi):
-            total = 0
-            for index in range(lo, hi):
-                item = row.itemAt(index)
-                if item.widget() is not None:
-                    total += item.widget().sizeHint().expandedTo(
-                        item.widget().minimumSize()).width()
-                elif item.spacerItem() is not None and item.spacerItem().sizeHint().width() > 0:
-                    total += item.spacerItem().sizeHint().width()
-            return total + max(0, hi - lo - 1) * row.spacing()
-
-        before, after = weigh(0, start), weigh(end + 1, row.count())
-        if before == after:
-            return
-
-        # IT GIVES WAY BEFORE THE PLACE NAME DOES. insertSpacing makes a spacer that cannot
-        # shrink, and the first version of this used one: 74 fixed pixels taken out of the
-        # room the strip has for a long name. The suite caught it at once -- Arabic came down
-        # to 10px of slack against a floor of 40, with a place name people actually live at.
-        #
-        # So it is a Maximum spacer: 74 pixels when there is 74 to spare, less when there is
-        # not, nothing at all when the name needs all of it. The strip is then not quite
-        # centred, which is the right thing to lose. A centred strip with the end of Islamabad
-        # cut off it is worse than a strip a few pixels off centre, and the only person who
-        # could tell you that is the one whose town it is.
-        pad = QtWidgets.QSpacerItem(abs(after - before), 0,
-                                    QtWidgets.QSizePolicy.Policy.Maximum,
-                                    QtWidgets.QSizePolicy.Policy.Minimum)
-        row.insertItem(start if before < after else end + 1, pad)
-
-    # The Knowledge Corner
 
     def build_corner(self) -> QtWidgets.QWidget:
         """What the big screen shows when something is chosen on the 7": the list of surahs,
@@ -4713,6 +4729,7 @@ class MainWindow(QtWidgets.QWidget):
         if self.kalima_picture.ready:
             self.kalima_picture.chose.connect(self.chose_a_kalima)
             self.kalima_picture.back.connect(self.open_the_knowledge_menu)
+            self.kalima_picture.give_it_a_key(self.section_readers["kalima"].story)
             stack.addWidget(self.kalima_picture)
         else:
             self.kalima_picture.deleteLater()
@@ -4794,6 +4811,8 @@ class MainWindow(QtWidgets.QWidget):
         # UMRAH AND HAJJ EXPLORER, moved here from Knowledge at 3.46. Harry, 27 December 2026:
         # "it is better suited here, there is plenty of tiles available."
         tiles += ("umrahexplorer", "hajjexplorer")
+        # And Mosque Explorer after them, at 3.64: "move mosque explorer in knowledge section to children section".
+        tiles.append("explorer")
 
         self.children_menu = DuaMenu(self, names=tuple(tiles), folder="children",
                                      across=6, paged=True)
@@ -5104,6 +5123,8 @@ class MainWindow(QtWidgets.QWidget):
         for reader in getattr(self, "section_readers", {}).values():
             if reader.saying:
                 reader.stop_saying()
+            if getattr(reader, "story", None) is not None:
+                reader.story.stop()
         for board in self.boards():
             if board.saying:
                 board.stop_saying()
@@ -5129,6 +5150,7 @@ class MainWindow(QtWidgets.QWidget):
         """
         radio = getattr(self, "radio_screen", None)
         return (any(r.saying for r in getattr(self, "section_readers", {}).values())
+                or self.kalima_story() is not None
                 or any(b.saying for b in self.boards())
                 or (getattr(self, "topic_screen", None) is not None and self.topic_screen.story.telling)
                 or self.rooms.saying_a_dua
@@ -5217,8 +5239,6 @@ class MainWindow(QtWidgets.QWidget):
             return self.open_section("kalima")
         if name == "prophets":
             return self.open_the_prophets_menu()
-        if name == "explorer":
-            return self.open_a_walk(name)
         if name in TOPICS:
             return self.open_topic(name)
 
@@ -5726,6 +5746,7 @@ class MainWindow(QtWidgets.QWidget):
             box = Notice(self, self.px, self.t("call.title"))
             box.finish(self.t(f"prayer.{prayer}"), self.t("call.stop").upper())
         box.finished.connect(self.end_the_call)
+        self.battery.charger.put_away()
         self.call_box = box
         self.rooms.azaan(True)
         box.show()
@@ -5926,8 +5947,16 @@ class MainWindow(QtWidgets.QWidget):
         story = self.topic_story()      # a story told with the sound off holds without the player
         return bool(getattr(getattr(self, "recitation", None), "held", False) or (story and story.held))
 
+    def kalima_story(self):
+        """The six kalima's Story mode while it is being told, or None."""
+        reader = getattr(self, "section_readers", {}).get("kalima")
+        story = None if reader is None or sip_deleted(reader) else reader.story
+        return story if story is not None and story.telling else None
+
     def topic_story(self):
-        """The Knowledge topic's Story mode, or None before there is a topic screen."""
+        """The Knowledge topic's Story mode, or the six kalima's while that is told, or None before there is a topic screen."""
+        if self.kalima_story() is not None:
+            return self.kalima_story()
         screen = getattr(self, "topic_screen", None)
         return None if screen is None or sip_deleted(screen) else screen.story
 
@@ -6151,6 +6180,7 @@ class MainWindow(QtWidgets.QWidget):
     def tick(self) -> None:
         self.apply_theme()
         self.look_at_the_day()
+        self.look_for_the_radios()
         # A 3D mosque whose graphics are lost keeps its last picture, and the banner its clock.
         if not hasattr(self, "mosque") or not (self.mosque.ready
                                                or isinstance(self.mosque, Arches)):
@@ -6201,103 +6231,112 @@ class MainWindow(QtWidgets.QWidget):
         self.banner_labels = alive
 
     def write_the_times(self, now: datetime | None = None, times: dict | None = None) -> None:
-        """The place and the five times onto every strip the window owns.
+        """The place and the clock, and the prayer whose time it is, onto every strip; the five times
+        onto the home page.
 
         Its own method rather than part of the clock because a banner can be built between
         ticks -- the front door's, a prayer's units, every corner screen -- and a label nobody
-        has written to yet is blank. That is the sky's fault over again: touch a prayer and
-        the strip above it has no place and no times on it until the ten-second clock comes
-        round. So make_banner calls this as soon as it has made one.
+        has written to yet is blank. So make_banner calls this as soon as it has made one.
         """
         now = now or datetime.now()
         times = self.prayer_times(now) if times is None else times
         self.forget_the_strips_that_have_gone()
-        # The prayer whose time it is stands out in green; the rest are in the banner's own
-        # colour. Written as rich text, since a QLabel takes its colours that way.
-        now_praying = current_prayer(now, times)
+        self.strip_said = (now, times)
+        for label in self.banner_labels:
+            self.write_the_strip(label.parentWidget())
+        door = getattr(self, "welcome", None)
+        if door is not None and not sip_deleted(door):
+            praying = current_prayer(now, times)
+            door.show_times([(self.t(f"prayer.{name}"), times[name].strftime("%H:%M"), name == praying)
+                             for name in PRAYERS if times.get(name) is not None])
+
+    def write_the_strip(self, banner: QtWidgets.QWidget) -> None:
+        """One strip, from what was last said: also when it changes size, which is when a new page is first shown."""
+        said = getattr(self, "strip_said", None)
+        if said is None or banner is None or getattr(banner, "now_label", None) is None:
+            return
+        now, times = said
         band = theme.palette()       # the strip is the mat's own theme: see stylesheet()
+        # A strip not yet shown has no size of its own, so it is worked out for the window's.
+        across = banner.width() if banner.isVisible() else self.width()
+        for sign in banner.icons:    # the battery's height, or the strip's on a screen where that is less
+            sign.setFixedHeight(min(self.px(battery_shown.Mark.TALL), self.banner_height() - self.px(BANNER_RULE)))
+
+        # THE MIDDLE. The prayer whose time it is, in a green box; between sunrise and Dhuhr, which is no
+        # prayer's time, the one that comes next, with no box. A one-row table: see the note on borders --
+        # Qt's rich text draws one round a table cell and not round a span.
+        praying = current_prayer(now, times)
+        name = praying or next_prayer(now, times)
+        middle = banner.now_label
+        if name is None or times.get(name) is None:
+            middle.setText("")
+        else:
+            words = f'{joined(self.t(f"prayer.{name}"))} {times[name].strftime("%H:%M")}'
+            box = f"color:{band.green}; border:{self.px(3)}px solid {band.green};" if praying else ""
+            middle.setText(f'<table cellspacing="0" cellpadding="{self.px(2)}"><tr>'
+                           f'<td style="{box}">&nbsp;{words}&nbsp;</td></tr></table>')
+        middle.adjustSize()
+        middle.move((across - middle.width()) // 2,
+                    (banner.height() - self.px(BANNER_RULE) - middle.height()) // 2)
+        middle.raise_()
+
+        # THE LEFT. Where, and what time it is. Light blue for the place: brighter on a dark strip, deeper on a
+        # light one so that it can be read. The clock is white on a dark strip and in ink on a light one.
+        label = banner.place_label
+        label.ensurePolished()
         where = self.settings.place or f"{self.settings.latitude:.2f}, {self.settings.longitude:.2f}"
+        clock = now.strftime("%H:%M")
+        font = QtGui.QFont(label.font())
+        font.setPixelSize(self.px(PLACE_TEXT_PX))
+        font.setBold(True)
+        metrics = QtGui.QFontMetrics(font)
+        taken = (label.x() if banner.isVisible() and not self.pack.rtl and label.x() > 0
+                 else self.px(118 + 28 + 30))
+        room = (across - middle.width()) // 2 - taken - metrics.horizontalAdvance("  " + clock) - self.px(30)
+        where = metrics.elidedText(where, Qt.TextElideMode.ElideRight, max(room, self.px(200)))
+        label.setText(f'<span style="color:{theme.place_blue()}">{joined(where)}</span>&nbsp;&nbsp;'
+                      f'<span style="color:{"white" if band.dark else band.ink}">{clock}</span>')
 
-        def strip(spaces: int) -> str:
-            """The place and the five times, with [spaces] between each.
+    def light_the_signs(self, banner: QtWidgets.QWidget | None = None) -> None:
+        """What is connected, onto the signs of [banner], or of every strip there is."""
+        wifi = getattr(self, "wifi_is", banner_icons.OFF)
+        ring = bool(self.ring_names()) if hasattr(self, "device_names") else False
+        blue = bool(getattr(self, "speaker_is_on", False) or getattr(self, "device_names", None))
+        states = {"wifi": wifi, "bluetooth": banner_icons.ON if blue else banner_icons.OFF,
+                  "ring": banner_icons.ON if ring else banner_icons.OFF}
+        strips = [banner] if banner is not None else getattr(self, "banners", [])
+        for strip in strips:
+            if sip_deleted(strip):
+                continue
+            for sign in getattr(strip, "icons", []):
+                sign.set_state(states[sign.kind])
 
-            A ONE-ROW TABLE, not a line of spans, because the prayer whose time it is now wants
-            a box drawn round it and Qt's rich text will not draw a border on an inline span.
-            That is measured, not assumed: a span with border:3px renders pixel for pixel the
-            same as one without, while a table cell draws it. An inline table is no good either
-            -- dropped mid-sentence it takes the whole row onto a line of its own, 34px to 124
-            -- but a table that IS the whole label has nothing beside it to break away from.
-            """
-            gap = self.px(spaces * 8)    # what the old &nbsp; run was worth, in pixels
-            edge = self.px(3)
-            # THE SPACING IS INSIDE THE CELLS, NOT cellspacing, and that is the whole reason
-            # the pin now sits against the place name. cellspacing puts its gap around the
-            # OUTSIDE of the table as well as between the cells, so the first cell carried a
-            # full gap to the left of "Bury" that no layout spacing could reach: measured at
-            # 45px, against the 2px of PIN_GAP that was supposed to be setting it. Harry asked
-            # twice for that gap to come in; the first time I moved the only number that
-            # looked like it was in charge, and it was not.
-            #
-            # padding-left on every cell but the first does the same job between the times and
-            # nothing at all before the place.
-            # WHICH SIDE THE GAP IS PUT ON DEPENDS ON THE BORDER, and getting that wrong cost
-            # one of the five gaps. Padding on a cell that HAS a border is drawn inside it, so
-            # the boxed prayer's own padding-left bought no space at all between it and the
-            # time before it: measured at 9px where the other four gaps were 34 to 37.
-            #
-            # So the gap in front of the box is paid for by the cell BEFORE it, which has no
-            # border to swallow it, and the box asks for nothing on its left. Every other gap
-            # is the following cell's padding-left as before.
-            shown = [name for name in PRAYERS if times.get(name) is not None]
-            boxed = now_praying if now_praying in shown else None
-            # And if the boxed prayer is the FIRST one -- which it is every day at fajr -- the
-            # cell before it is the place name, so the place pays for that gap instead.
-            first = f"padding-right:{gap}px;" if shown[:1] == [boxed] else ""
-            # THE BOX'S TOP LINE PUSHES ITS WORDS DOWN BY ITS OWN THICKNESS, so every cell
-            # without one is pushed down by the same (3.29). Harry: "the text drops down
-            # slightly compared to the rest of the prayer names. it shouldn't".
-            level = f"padding-top:{self.px(2) + edge}px;" if boxed else ""
-            cells = [f'<td style="{first}{level}color:{BRICK}">{joined(where)}</td>']
-            for n, name in enumerate(shown):
-                said = f'{joined(self.t(f"prayer.{name}"))} {times[name].strftime("%H:%M")}'
-                after = shown[n + 1] if n + 1 < len(shown) else None
-                style = "" if name == boxed else f"{level}padding-left:{gap}px;"
-                if after == boxed:
-                    style += f"padding-right:{gap}px;"
-                if name == boxed:
-                    cells.append(f'<td style="{style}color:{band.green}; '
-                                 f'border:{edge}px solid {band.green};">&nbsp;{said}&nbsp;</td>')
-                else:
-                    cells.append(f'<td style="{style}">{said}</td>')
-            return (f'<table cellspacing="0" cellpadding="{self.px(2)}"><tr>'
-                    + "".join(cells) + "</tr></table>")
+    def look_for_the_radios(self) -> None:
+        """Keep the signs on the strip true. Every third tick: asking takes a moment, off the screen's thread."""
+        self.ticks_since_asked = getattr(self, "ticks_since_asked", 2) + 1
+        if self.ticks_since_asked < 3 or self.playing or self.asleep or not self.isVisible():
+            return
+        self.ticks_since_asked = 0
+        self.ask_the_radio()
+        self.ask_the_speaker()
 
-        # What is coming next used to be named at the end of the row. It has gone: the five
-        # times are already there with the current one in green, so the next one is the one
-        # after it, and the words were the widest thing in a banner that had to hold more.
-        #
-        # FOUR spaces, and the room for them comes from the slider rather than from the gaps.
-        #
-        # The version before this tightened the spacing whenever the strip was short, which
-        # looked exactly as bad as it sounds -- "no adequate spacing and distance between the
-        # prayers, looks like one long sentence" -- and it did it on every screen at once.
-        # Two things were wrong. The squeeze was the wrong answer to begin with: the shortfall
-        # was 54 pixels in the worst language and the slider beside it was 320 wide, so there
-        # was room to be had without touching the words. And it measured every banner the
-        # window owns, including the three sitting on pages that have never been shown, whose
-        # width is a default Qt has not laid out yet -- 640 against a real 1021. Those
-        # measurements dragged every strip down to one space, including the one on screen.
-        #
-        # So: one spacing, always, and a net that only reads the banner a person is actually
-        # looking at. A hidden page cannot vote.
-        room = min([self.room_on_the_strip(x) for x in self.banner_labels
-                    if x.isVisible() and x.width() > 1] or [0])
-        for spaces in (4, 3, 2, 1):
-            said = strip(spaces)
-            for label in self.banner_labels:
-                label.setText(said)
-            if room < 1 or self.banner_labels[0].sizeHint().width() <= room:
-                break
+    def open_from_the_strip(self, which: str) -> None:
+        """The Wi-Fi or Bluetooth sign was pressed. Back from there goes to wherever this was."""
+        here = self.stack.currentWidget()
+        if here not in (getattr(self, "wifi_page", None), getattr(self, "bt_page", None)):
+            self.radio_came_from = here
+        (self.open_wifi if which == "wifi" else self.open_bluetooth)()
+
+    def leave_the_radio_page(self) -> None:
+        back = getattr(self, "radio_came_from", None)
+        self.radio_came_from = None
+        if back is None:
+            self.open_settings()
+        elif not sip_deleted(back) and self.stack.indexOf(back) >= 0:
+            self.stir()
+            self.stack.setCurrentWidget(back)
+        else:
+            self.go_home()
 
     # Light and dark
 
@@ -6976,6 +7015,7 @@ class MainWindow(QtWidgets.QWidget):
         return w
 
     def start(self, prayer: str, entry: UnitEntry) -> None:
+        self.battery.charger.put_away()
         unit = self.content.units[entry.unit_id]
         session = PrayerSession(unit, self.content, self.school.step_overrides)
         self.session = session
@@ -8019,6 +8059,7 @@ class MainWindow(QtWidgets.QWidget):
         if dot is not None:
             dot.set_color(MINT if any_button else BRICK)
             dot.setToolTip(said)
+        self.light_the_signs()
         ring = getattr(self, "ring_dot", None)
         if ring is not None:
             ring.set_color(MINT if ring_here else BRICK)
@@ -8105,7 +8146,8 @@ class MainWindow(QtWidgets.QWidget):
         if not self.in_front_of_the_kalima():
             return False
         if self.debouncer.accept(time.monotonic()):
-            self.section_readers["kalima"].toggle_saying()
+            (self.kalima_story().press if self.kalima_story() is not None
+             else self.section_readers["kalima"].toggle_saying)()
         return True
 
     def in_front_of_the_kalima(self) -> bool:
@@ -8292,7 +8334,7 @@ class MainWindow(QtWidgets.QWidget):
         if getattr(self, "wifi_screen", None) is None:
             from .wifiscreen import WifiScreen
             screen = WifiScreen(self)
-            screen.leave.clicked.connect(self.open_settings)
+            screen.leave.clicked.connect(self.leave_the_radio_page)
             self.wifi_screen = screen
             # The same strip as every other screen. Where you are, what is next, how loud it is
             # and the way home belong in the same place wherever you have got to -- a screen
@@ -8323,7 +8365,7 @@ class MainWindow(QtWidgets.QWidget):
         if getattr(self, "bt_screen", None) is None:
             from .btscreen import BluetoothScreen
             screen = BluetoothScreen(self)
-            screen.leave.clicked.connect(self.open_settings)
+            screen.leave.clicked.connect(self.leave_the_radio_page)
             # Connecting a speaker on that screen is the one thing that changes the circle on
             # this one, so it says so rather than leaving Settings to find out next time it
             # happens to be opened.
@@ -8348,6 +8390,8 @@ class MainWindow(QtWidgets.QWidget):
             page.drawn.update()
 
     def telling_a_story(self) -> bool:
+        if self.kalima_story() is not None:
+            return True
         screen = getattr(self, "topic_screen", None)
         return screen is not None and not sip_deleted(screen) and screen.story.telling
 
@@ -8477,6 +8521,7 @@ class MainWindow(QtWidgets.QWidget):
         self.stack.setCurrentWidget(page)
 
     def open_settings(self) -> None:
+        self.radio_came_from = None          # the Wi-Fi and Bluetooth rows come back here
         self.rooms.stop_moving()
         self.refresh_attached()
         self.ask_the_radio()
@@ -8510,7 +8555,7 @@ class MainWindow(QtWidgets.QWidget):
         the answer arrives. Only one errand is out at a time: opening Settings twice quickly
         should not start two.
         """
-        if getattr(self, "wifi_dot", None) is None or getattr(self, "wifi_errand", None):
+        if getattr(self, "wifi_errand", None):
             return
         from .network import Wifi
         from .wifiscreen import Errand
@@ -8551,6 +8596,8 @@ class MainWindow(QtWidgets.QWidget):
         built around: the mat sat associated to the router all evening and could not fetch a
         thing, and a green circle would have said everything was fine.
         """
+        self.wifi_is = (banner_icons.OFF if not name else banner_icons.ON if online else banner_icons.HALF)
+        self.light_the_signs()
         if getattr(self, "wifi_dot", None) is None:
             return
         if name is None:
@@ -8582,7 +8629,7 @@ class MainWindow(QtWidgets.QWidget):
         and a Settings screen that froze while it opened would be its own bug. One errand at a
         time -- opening Settings twice quickly should not start two.
         """
-        if getattr(self, "bt_dot", None) is None or getattr(self, "bt_errand", None):
+        if getattr(self, "bt_errand", None):
             return
         from .bluetooth import Sound
         from .wifiscreen import Errand
@@ -8636,6 +8683,10 @@ class MainWindow(QtWidgets.QWidget):
         together: (speaker, sink) is what the errand sends now, and a Speaker or None on its
         own still means what it always did.
         """
+        # A Bluetooth speaker is connected: a pair or a bare answer, and neither "none" nor "no adapter".
+        found = speaker[0] if isinstance(speaker, tuple) else speaker
+        self.speaker_is_on = found is not None and found is not False
+        self.light_the_signs()
         if getattr(self, "bt_dot", None) is None:
             return
         sink = ""

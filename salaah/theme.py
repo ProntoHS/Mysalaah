@@ -196,3 +196,9 @@ def _auto_is_dark(now: datetime, times: dict) -> bool:
 
 def _time(value):
     return value.time() if isinstance(value, datetime) else value
+
+
+def place_blue() -> str:
+    """The place name and its pin on the top strip (3.64): a bright light blue on a dark strip, and on a light one a
+    deeper blue, because light blue on the parchment cannot be read."""
+    return "#4FC3F7" if palette().dark else "#0277BD"

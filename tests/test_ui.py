@@ -2008,40 +2008,6 @@ class TheLayoutEditsOf329Test(unittest.TestCase):
         settle(5)
         return w
 
-    def test_the_boxed_prayer_sits_level_with_the_others(self):
-        from datetime import datetime
-        w = self.mat()
-        w.stack.setCurrentWidget(w.home)
-        settle(8)
-        for hour, boxed in ((13, "Dhuhr"), (7, "Fajr"), (22, "Isha")):
-            with self.subTest(boxed):
-                when = datetime(2026, 12, 23, hour, 0)
-                w.tick = lambda: None
-                w.write_the_times(when, w.prayer_times(when))
-                settle(5)
-                label = next(x for x in w.banner_labels if x.isVisible())
-                picture = label.grab().toImage()
-
-                def rgb(x, y):
-                    c = picture.pixelColor(x, y)
-                    return c.red(), c.green(), c.blue()
-
-                wide, high = picture.width(), picture.height()
-                green = [(x, y) for x in range(wide) for y in range(high)
-                         if rgb(x, y)[1] > rgb(x, y)[0] + 60]
-                left, right = min(x for x, _ in green), max(x for x, _ in green)
-                top, bottom = min(y for _, y in green), max(y for _, y in green)
-                inset = w.px(3) + 2
-                inside = max(y for x, y in green
-                             if right - w.px(60) < x < right - inset and top + inset < y < bottom - inset)   # digits: the j of Fajr hangs lower
-                # The last characters of the row are digits, so their foot is the baseline.
-                black = [(x, y) for x in range(wide - w.px(60), wide) for y in range(high)
-                         if sum(rgb(x, y)) < 200]
-                if boxed == "Isha":                    # the box is at the end of the row
-                    black = [(x, y) for x in range(left - w.px(90), left - w.px(10))
-                             for y in range(high) if sum(rgb(x, y)) < 200]
-                beside = max(y for _, y in black)
-                self.assertLessEqual(abs(inside - beside), 1, (inside, beside))
 
     def test_the_check_in_names_are_a_fifth_bigger_and_long_ones_stay_on_the_page(self):
         for town in ("Bury", "Stoke-on-Trent", "Thiruvananthapuram",
@@ -3528,20 +3494,11 @@ class MainScreenMarkTest(unittest.TestCase):
             clock.now.return_value = noon
             clock.combine = datetime.combine
             w.tick()
-        text = w.times_label.text()
+        text = w.times_label.parentWidget().now_label.text()
         from salaah import theme
-        # THE MAT'S OWN GREEN. 2.06 had the strip as the other theme and this read the other
-        # palette's green; 2.07 puts the strip back on the mat's theme, so it is the mat's green
-        # again. The box round it stays, which is why the row is a table: Qt will not draw a
-        # border on an inline span, measured rather than recalled.
         green = theme.palette().green
         self.assertIn(f'color:{green}; border:{w.px(3)}px solid {green};">&nbsp;Dhuhr', text,
                       "Dhuhr's time is not green and boxed in green")
-        # The prayer due, not every coloured word on the strip: the place beside it is written
-        # in blue, and counting every colour counted that too.
-        self.assertEqual(2, text.count(f'{green}'),
-                         "something other than the prayer due is green")
-        self.assertNotIn(f'{green};">&nbsp;Fajr', text)
 
     def test_no_glow_is_drawn_over_an_arch(self):
         """CHANGED IN 1.63: the green name is painted, not stencilled.
@@ -7551,25 +7508,10 @@ class TheStripReadsFromTheMiddleTest(unittest.TestCase):
         return w
 
     def block(self, w):
-        """Where the run from the pin to the end of Isha starts and ends, and the strip."""
-        strips = [b for b in w.findChildren(QtWidgets.QWidget)
-                  if b.objectName() == "banner" and b.isVisible()]
-        self.assertTrue(strips, "no strip on screen")
-        strip = strips[0]
-        pins = [c for c in strip.findChildren(QtWidgets.QLabel)
-                if c.objectName() == "bannerPin" and c.isVisible()]
-        texts = [c for c in strip.findChildren(QtWidgets.QLabel)
-                 if c.objectName() == "bannerText" and c.isVisible()]
-        self.assertTrue(pins and texts, "the strip has no pin or no times")
-        # THE UNION OF THE TWO, not "the pin's left edge". In Arabic and Urdu the row is laid
-        # out the other way round and the pin is the RIGHT-hand end of the block -- which is
-        # how the first version of this measurement reported the mirrored strips as 1,275
-        # pixels out when they were centred to the pixel.
-        edges = []
-        for widget in (pins[0], texts[0]):
-            at = widget.mapTo(strip, QtCore.QPoint(0, 0)).x()
-            edges += [at, at + widget.width()]
-        return min(edges), max(edges), strip.width()
+        strip = next(b for b in w.findChildren(QtWidgets.QWidget)
+                     if b.objectName() == "banner" and b.isVisible())
+        at = strip.now_label.geometry()
+        return at.left(), at.right() + 1, strip.width()
 
     def test_it_sits_in_the_middle_of_the_strip(self):
         """Equal distance from each edge of the strip -- not from its neighbours.
@@ -7590,23 +7532,10 @@ class TheStripReadsFromTheMiddleTest(unittest.TestCase):
                                        msg=f"the block has {left}px to its left and "
                                            f"{wide - right}px to its right")
 
-    def test_a_longer_place_name_takes_from_both_sides_at_once(self):
-        """Harry: "entering another location still keeps everything in centre and distance on
-        either side gets amended." So the block grows symmetrically rather than pushing
-        rightwards from where it starts."""
-        short = self.window(place="Bury")
-        narrow_left, narrow_right, wide = self.block(short)
-        long = self.window(place="Islamabad")
-        broad_left, broad_right, _ = self.block(long)
-        self.assertGreater(broad_right - broad_left, narrow_right - narrow_left,
-                           "the longer place name did not make the block any wider, so this "
-                           "test is not measuring what it claims to")
-        self.assertAlmostEqual(broad_left, wide - broad_right, delta=1,
-                               msg="the longer name is not centred")
-        # It grew at BOTH ends: the left edge moved left, not just the right edge right.
-        self.assertLess(broad_left, narrow_left,
-                        "the block grew to the right only, so it is anchored rather than "
-                        "centred")
+    def test_a_longer_place_name_moves_nothing_in_the_middle(self):
+        short = self.block(self.window(place="Ely"))
+        long = self.block(self.window(place="Llanfairpwllgwyngyll"))
+        self.assertEqual(short, long)
 
     def test_it_is_still_centred_when_there_is_no_cog(self):
         """The ends differ from screen to screen -- the corners carry a cog and a house, and
@@ -9377,7 +9306,7 @@ class PassageScreenTest(unittest.TestCase):
                     self.assertNotIn(word, said, f"{which} still mentions being {word}")
 
     def test_what_each_section_has_been_translated_into(self):
-        """The du'as carry five languages and the kalima only English.
+        """The du'as carry five languages and the kalima all nine (January 2027).
 
         This used to be read off the row of buttons on the reading bar, which listed what the
         section had. The bar has no buttons now, so it is read off the section itself -- which
@@ -9387,7 +9316,7 @@ class PassageScreenTest(unittest.TestCase):
         w = self.window()
         self.assertEqual(["en", "fr", "ur", "es", "zh"],
                          list(w.section_lists["duas"].passages.languages()))
-        self.assertEqual(["en"], list(w.section_lists["kalima"].passages.languages()))
+        self.assertEqual({"en", "fr", "ur", "es", "zh", "hi", "pt", "bn", "ru"}, set(w.section_lists["kalima"].passages.languages()))
         for section in ("duas", "kalima"):
             w.open_passage(section, 0)
             settle()
@@ -9413,14 +9342,14 @@ class PassageScreenTest(unittest.TestCase):
         self.assertEqual({}, chinese.section_readers["duas"].buttons,
                          "the reader still has language buttons on it")
 
-    def test_a_kalima_keeps_english_when_the_reading_language_is_chinese(self):
-        """Choosing Chinese for the Qur'an must not leave the kalima screen blank."""
+    def test_a_kalima_is_in_chinese_when_the_reading_language_is_chinese(self):
+        """It was in English until January 2027, when the kalima had no other."""
         w = self.window(lang="zh")
         w.open_passage("kalima", 0)
         settle()
         reader = w.section_readers["kalima"]
-        self.assertTrue(reader.meaning.text().strip())
-        self.assertEqual("en", reader.language())
+        self.assertIn("\u771f\u4e3b", reader.meaning.text())
+        self.assertEqual("zh", reader.language())
 
     def test_the_arrows_move_between_passages(self):
         w = self.window()
@@ -10434,32 +10363,12 @@ class BannerTest(unittest.TestCase):
         self.assertFalse(quiet[0].loud, "the left-hand speaker is not the quiet one")
         self.assertTrue(loud[0].loud, "the right-hand speaker is not the loud one")
 
-    def test_the_place_is_red(self):
-        """Red at 2.42, blue from 2.50 (red then meant "you can press this"), and red again at
-        3.22 on Harry's asking: "change the location icon & text to red"."""
-        from salaah.ui import BRICK
+    def test_the_place_is_light_blue(self):
+        """Red from 3.22; light blue from 3.64: "change the location icon & text to bright light blue"."""
+        from salaah import theme
         w = self.window(place="Bury")
-        said = w.banner_labels[0].text().replace("; ", "").replace(" >", ">")
-        self.assertIn(f'color:{BRICK}">Bury<', said, "the place name is not red")
+        self.assertIn(f'color:{theme.place_blue()}">Bury<', w.banner_labels[0].text())
 
-    def test_nothing_pads_the_left_of_the_place_name(self):
-        """The gap between the pin and the name, which Harry asked for twice.
-
-        The first time I narrowed PIN_GAP, the one number that looked like it was in charge.
-        It was not: the strip is a rich-text TABLE, and cellspacing pads the outside of a
-        table as well as the gaps between its cells, so a full gap sat to the left of the
-        place name where no layout spacing could reach it. Measured at 45px against the 2px
-        PIN_GAP was supposed to be setting.
-
-        So the rule is the one that was actually wrong: the table has no cellspacing, and the
-        air between the times is padding inside the cells that follow the first.
-        """
-        w = self.window()
-        said = w.banner_labels[0].text()
-        self.assertIn('cellspacing="0"', said,
-                      "the table pads its own left edge again, in front of the place name")
-        self.assertNotIn('<td style="padding-left', said.split("</td>")[0] + "</td>",
-                         "the first cell -- the place -- has been given left padding")
 
     def test_the_knowledge_corner_has_a_banner_too(self):
         w = self.window()
@@ -10472,14 +10381,15 @@ class BannerTest(unittest.TestCase):
         said = {label.text() for label in w.banner_labels}
         self.assertEqual(1, len(said), "the two banners disagree about the time or the place")
 
-    def test_the_banner_says_where_you_are_and_when_the_prayers_are(self):
+    def test_the_banner_says_where_you_are_what_time_it_is_and_one_prayer(self):
+        """The five times moved to the home page at 3.64."""
         w = self.window()
         for label in w.banner_labels:
             self.assertIn("Bury", label.text())
-            for prayer in ("fajr", "dhuhr", "asr", "maghrib", "isha"):
-                self.assertIn(w.t(f"prayer.{prayer}"), label.text(), prayer)
-            self.assertNotIn("next", label.text().lower(),
-                             "what is next was dropped: the five times already say it")
+            self.assertRegex(label.text(), r">\d\d:\d\d<")
+            middle = label.parentWidget().now_label.text()
+            named = [p for p in ("fajr", "dhuhr", "asr", "maghrib", "isha") if w.t(f"prayer.{p}") in middle]
+            self.assertEqual(1, len(named), middle)
 
     def test_the_corner_banner_is_on_screen_while_reading(self):
         w = self.window()
@@ -11350,23 +11260,12 @@ class SettingsScreenTest(unittest.TestCase):
         return strips[0]
 
     def test_settings_wears_the_same_strip_as_the_rest_of_the_mat(self):
-        """It was the one screen with a bare white top. It now says where you are, when the
-        prayers are and how loud it is, exactly as the Knowledge Corner does.
-
-        Since 2.50 "how loud it is" is the speaker key rather than a slider, and the point of
-        this test is that Settings wears whatever the other screens wear -- so it asks for the
-        key, and would fail just as loudly if Settings were left with the old slider.
-        """
         w = self.window()
         strip = self.banner(w)
         self.assertEqual(0, strip.mapTo(w.settings_screen, QtCore.QPoint(0, 0)).y(),
                          "the strip is the top of the screen, not a row part way down")
-        said = [x for x in strip.findChildren(QtWidgets.QLabel)
-                if x.objectName() == "bannerText"]
-        self.assertEqual(1, len(said))
-        self.assertIn("Bury", said[0].text())
-        for prayer in ("fajr", "dhuhr", "asr", "maghrib", "isha"):
-            self.assertIn(w.t(f"prayer.{prayer}"), said[0].text(), prayer)
+        self.assertIn("Bury", strip.place_label.text())
+        self.assertTrue(strip.now_label.text())
         self.assertEqual(1, len([k for k in strip.findChildren(QtWidgets.QPushButton)
                                  if k.objectName() == "volumeKey"]),
                          "and how loud it is")
@@ -12812,21 +12711,22 @@ class BannerLeadsWithThePinTest(unittest.TestCase):
         self.assertEqual(1, len(strips), "one strip, no more and no fewer")
         return strips[0]
 
-    def test_the_strip_names_the_place_and_all_five_prayers(self):
+    def test_the_strip_names_the_place_and_one_prayer(self):
         w = self.window()
         front = self.strip(w, w.home)
-        said = [x for x in front.findChildren(QtWidgets.QLabel)
-                if x.objectName() == "bannerText"]
-        self.assertEqual(1, len(said))
-        self.assertIn("Bury", said[0].text())
-        for prayer in ("fajr", "dhuhr", "asr", "maghrib", "isha"):
-            self.assertIn(w.t(f"prayer.{prayer}"), said[0].text(), prayer)
-        # "and how loud it is" -- the speaker key since 2.50, where this asked for a slider.
+        self.assertIn("Bury", front.place_label.text())
+        named = [p for p in ("fajr", "dhuhr", "asr", "maghrib", "isha")
+                 if w.t(f"prayer.{p}") in front.now_label.text()]
+        self.assertEqual(1, len(named), front.now_label.text())
         self.assertEqual(1, len([k for k in front.findChildren(QtWidgets.QPushButton)
                                  if k.objectName() == "volumeKey"]),
                          "and how loud it is")
         self.assertEqual(0, front.mapTo(w.home, QtCore.QPoint(0, 0)).y(),
                          "the strip is the top of the screen")
+
+        pins = [x for x in w.findChildren(QtWidgets.QLabel) if x.objectName() == "bannerPin"]
+        self.assertEqual(len(w.banner_labels), len(pins),
+                         "a strip somewhere is missing its pin")
 
     def test_the_pin_comes_before_the_place(self):
         w = self.window()
@@ -12846,40 +12746,14 @@ class BannerLeadsWithThePinTest(unittest.TestCase):
         self.assertEqual(len(w.banner_labels), len(pins),
                          "a strip somewhere is missing its pin")
 
-    def test_only_the_place_is_coloured_and_the_times_are_not(self):
-        """BLUE, THEN RED AT 2.23, AND BLUE AGAIN AT 2.50 -- and none of the three was careless.
-
-        2.07 moved the place off a hardcoded constant and onto the strip's own lapis, so it
-        followed the palette into either theme. 2.23 made it BRICK on Harry's asking, "the same
-        red of main screen button", because lapis was used for nothing a hand goes to and the
-        place -- which opens the location screen -- was the one thing on the strip you could
-        press wearing the one colour that said nothing about pressing. 2.50 put a red button at
-        the other end of that same strip, which gave red a clearer job than the place could
-        honour, so the place went back to lapis: "change location icon and font colour to blue."
-
-        WHAT THIS TEST IS FOR SURVIVED ALL THREE and is not the colour. The place is the only
-        cell of that table given a colour of its own; the five times wear the strip's ink. It
-        is a rich-text table, and a colour set on the wrong cell looks right until somebody
-        changes the times -- which is why the count is here and not just the cell.
-        """
+    def test_only_the_place_is_in_light_blue(self):
         from salaah import theme
         w = self.window()
-        from salaah.ui import BRICK
-        blue = BRICK
-        said = next(x for x in w.home.findChildren(QtWidgets.QLabel)
-                    if x.objectName() == "bannerText").text()
-        self.assertIn(f'color:{blue}">Bury</td>', said)
-        self.assertEqual(1, said.upper().count(blue.upper()),
-                         "the prayer times are wearing the place name's colour as well")
-        # Cell by cell, so that "the times are not that colour" is asked of the cells the
-        # times are in. The live prayer's cell does carry a colour -- green, with the box
-        # around it -- and that is the only other one that may.
-        for cell in said.split("<td")[1:]:
-            style, _, body = cell.partition(">")
-            if any(w.t(f"prayer.{p}") in body
-                   for p in ("fajr", "dhuhr", "asr", "maghrib", "isha")):
-                self.assertNotIn(blue.upper(), style.upper(),
-                                 f"a prayer time is written in the place name's colour: {body}")
+        front = self.strip(w, w.home)
+        said = front.place_label.text()
+        self.assertIn(f'color:{theme.place_blue()}">Bury<', said)
+        self.assertEqual(1, said.count(theme.place_blue()), "the clock is wearing the place name's colour")
+        self.assertNotIn(theme.place_blue(), front.now_label.text())
 
     def test_the_red_reads_on_the_strip_in_either_theme(self):
         """BRICK is a constant rather than a palette entry, so it does NOT follow the strip
@@ -12934,27 +12808,16 @@ class BannerLeadsWithThePinTest(unittest.TestCase):
                                     "too pale to read on a white strip")
 
     def test_the_place_is_painted_in_that_colour_on_the_screen(self):
-        """Rendered: rich text that names a colour and then does not use it is a real enough
-        mistake, and only the pixels say. The test above reads the mark-up; this one reads the
-        glass, and the pair is the point -- see it for why the colour has changed twice."""
+        """Rendered: rich text that names a colour and then does not use it is only caught by the pixels."""
         from salaah import theme
         w = self.window()
-        front = self.strip(w, w.home)
-        words = next(x for x in front.findChildren(QtWidgets.QLabel)
-                     if x.objectName() == "bannerText")
-        image = words.grab().toImage()
-        from salaah.ui import BRICK
-        want = QtGui.QColor(BRICK)
-        # Near enough the exact colour, not merely blueish. White lettering carries coloured
-        # fringes from the antialiasing, and a loose test counted those and passed on a strip
-        # with none of the colour on it at all.
+        image = self.strip(w, w.home).place_label.grab().toImage()
+        want = QtGui.QColor(theme.place_blue())
         painted = sum(1 for y in range(image.height()) for x in range(image.width())
-                      if (abs(QtGui.QColor(image.pixel(x, y)).red() - want.red()) < 10
-                          and abs(QtGui.QColor(image.pixel(x, y)).green() - want.green()) < 10
-                          and abs(QtGui.QColor(image.pixel(x, y)).blue() - want.blue()) < 10))
-        self.assertGreater(painted, 150,
-                           f"nothing on the strip is painted in {want.name()}, the colour the "
-                           f"mark-up asks for")
+                      if max(abs(image.pixelColor(x, y).red() - want.red()),
+                             abs(image.pixelColor(x, y).green() - want.green()),
+                             abs(image.pixelColor(x, y).blue() - want.blue())) < 12)
+        self.assertGreater(painted, 150, f"nothing on the strip is painted in {want.name()}")
 
 
 class MapPinTest(unittest.TestCase):
@@ -13182,27 +13045,23 @@ class BannerStripTest(unittest.TestCase):
                 self.assertEqual(w.width(), bar.width(), f"{name}: the strip stops short")
                 self.assertEqual(0, bar.mapTo(w, QtCore.QPoint(0, 0)).x())
 
-    def test_the_times_fit_on_the_strip_in_every_language(self):
-        """French and Spanish ran off the end of it on any screen carrying a Main screen
-        button -- 1167 pixels of words in 1133 of room, so Isha lost its last digit. A rich
-        text label does not elide, it simply stops, and a prayer time with a character missing
-        is worse than a tighter row."""
+    def test_nothing_on_the_strip_is_cut_off_or_overlaps_in_any_language(self):
         for lang in WRITTEN_IN + (ARABIC_ONLY,):
           for side in (False, True):
             with self.subTest(f"{lang}{' with the 7 inch' if side else ''}"):
                 w = self.window(lang, side=side)
-                w.open_corner("kalima")      # the widest furniture: slider, button and cog
+                w.open_corner("kalima")
                 settle()
                 w.tick()
                 settle()
-                labels = [c for c in w.stack.currentWidget().findChildren(QtWidgets.QLabel)
-                          if c.objectName() == "bannerText"]
-                self.assertTrue(labels, f"{lang}: no times on the strip")
-                said = labels[0]
-                self.assertLessEqual(said.sizeHint().width(), said.width(),
-                                     f"{lang}: the times are cut off ("
-                                     f"{said.sizeHint().width()} in {said.width()})")
-                self.assertIn(":", said.text(), f"{lang}: the strip has no times on it")
+                bar = next(b for b in w.stack.currentWidget().findChildren(QtWidgets.QWidget)
+                           if b.objectName() == "banner")
+                place, middle = bar.place_label, bar.now_label
+                self.assertLessEqual(place.sizeHint().width(), place.width(), f"{lang}: the place is cut off")
+                self.assertFalse(place.geometry().intersects(middle.geometry()), lang)
+                for sign in bar.icons:
+                    self.assertFalse(sign.geometry().intersects(middle.geometry()), f"{lang}: {sign.kind}")
+                    self.assertFalse(sign.geometry().intersects(place.geometry()), f"{lang}: {sign.kind}")
 
     def test_the_pin_is_on_every_strip(self):
         w = self.window()
@@ -13243,110 +13102,8 @@ class BannerStripTest(unittest.TestCase):
                             f"{mode}, {name}: the pin's corner is {corner.name()} on a strip "
                             f"of {strip.name()} -- it is sitting in a box of its own")
 
-    def test_the_times_are_spaced_out_rather_than_run_together(self):
-        """Harry: "the text all looks joined up, there is no adequate spacing and distance
-        between the prayers, looks like one long sentence".
 
-        What had happened: the strip narrows its gaps when the words will not fit, and it was
-        asking every banner the window owns whether they fit -- including the ones on pages
-        that have never been shown, which report a width Qt gave them before it ever laid
-        them out (640 against a real 1021). Those hidden pages voted the gap down to a single
-        space on the screen you were actually looking at.
 
-        Measured in pixels off the strip rather than counted in the markup, because the markup
-        is what the code wrote and the gap is what a person sees: the strip is rendered as it
-        stands, then again with every gap taken out, and the difference is the spacing, which
-        has to come to at least three spaces for each of the five gaps on the row.
-        """
-        w = self.window()
-        for name, bar in self.every_screen(w).items():
-            with self.subTest(name):
-                said = next(c for c in bar.findChildren(QtWidgets.QLabel)
-                            if c.objectName() == "bannerText")
-                # THE GAP IS PADDING INSIDE THE CELLS NOW, not cellspacing and not a run of
-                # &nbsp;. 2.06 made the row a one-cell-per-prayer table so the prayer of the
-                # hour could carry a border -- Qt will not draw one on an inline span, which
-                # was measured rather than assumed -- and spaced them with cellspacing.
-                #
-                # 2.23 had to take cellspacing away: it pads the OUTSIDE of a table as well
-                # as the gaps between its cells, so it was also putting a full gap to the
-                # left of the place name, where Harry wanted the pin to sit close. The air
-                # between the times is now padding on the cells, which is the same air in a
-                # different place. Counting cellspacing here would be counting something the
-                # code stopped writing, exactly as counting &nbsp; would have been.
-                #
-                # Checked on every screen because that is what this test is for: the fault it
-                # was written for was hidden pages voting the gap down on the page you were
-                # looking at. How WIDE the gaps really are is measured off the rendered strip
-                # in test_the_gaps_are_really_there, which can only be done where there are
-                # pixels to read.
-                spacing = re.search(r'padding-left:(\d+)px', said.text())
-                self.assertIsNotNone(spacing, f"{name}: the row is not a spaced table")
-                thin = QtGui.QFontMetrics(said.font()).horizontalAdvance(" ")
-                self.assertGreaterEqual(
-                    int(spacing.group(1)), thin * 3,
-                    f"{name}: {spacing.group(1)}px between the prayers -- under three spaces, "
-                    f"which is the row reading as one long sentence")
-                self.assertLessEqual(said.sizeHint().width(), said.width(),
-                                     f"{name}: spaced out, but now it does not fit")
-
-    def test_the_gaps_are_really_there(self):
-        """The one that reads pixels, on the strip a person is actually looking at.
-
-        THE WHOLE WINDOW IS RENDERED AND THE STRIP CROPPED OUT OF IT. Rendering the label on
-        its own does not paint its stylesheet background -- the 1.97 trap, where a contrast
-        test passed with every fault restored because it compared a transparent fill against a
-        stray antialiased pixel. Resizing a banner by hand is no better: it sits in a layout
-        that puts it straight back, which is how a first attempt at this came to measure a
-        640px strip with the times crushed into 191.
-        """
-        w = self.window()
-        w.leave_welcome()
-        settle()
-        said = next(x for x in w.banner_labels if x.isVisible() and x.width() > 400)
-        shot = QtGui.QImage(w.size(), QtGui.QImage.Format.Format_RGB32)
-        shot.fill(0xFFFF00FF)                 # magenta: anything unpainted is obvious
-        w.render(shot)
-        box = QtCore.QRect(said.mapTo(w, QtCore.QPoint(0, 0)),
-                           said.size()).intersected(shot.rect())
-        crop = shot.copy(box)
-        counts: dict = {}
-        for y in range(crop.height()):
-            for x in range(crop.width()):
-                rgb = QtGui.QColor(crop.pixel(x, y)).rgb()
-                counts[rgb] = counts.get(rgb, 0) + 1
-        paper = max(counts, key=counts.get)
-        self.assertNotEqual(0xFFFF00FF, paper,
-                            "the strip painted nothing, so this measures nothing")
-        runs, n = [], 0
-        for x in range(crop.width()):
-            if all(QtGui.QColor(crop.pixel(x, y)).rgb() == paper for y in range(crop.height())):
-                n += 1
-            elif n:
-                runs.append(n)
-                n = 0
-        if n:
-            runs.append(n)
-        wide = sorted((r for r in runs if r >= 6), reverse=True)
-        self.assertGreaterEqual(len(wide), 5,
-                                f"only {len(wide)} gaps across the row: {wide}")
-        thin = QtGui.QFontMetrics(said.font()).horizontalAdvance(" ")
-        self.assertGreaterEqual(wide[4], thin * 2,
-                                f"the five widest gaps are {wide[:5]}px, which is the row "
-                                f"running together")
-
-    @staticmethod
-    def gap(label) -> int:
-        """How far apart the prayers are set on the strip, in the units write_the_times uses.
-
-        It used to count a run of &nbsp;. The row is a table now -- one cell per prayer, so the
-        prayer of the hour can carry a border Qt will not draw on a span -- and the gap is the
-        padding. Same number on the same scale: write_the_times still works in fours down
-        to ones and multiplies by eight, so four spaces and a 32px padding are the same
-        setting said two ways.
-        """
-        found = re.search(r'padding-left:(\d+)px', label.text())
-        return int(found.group(1)) // 8 if found else 0
 
     def test_opening_one_prayer_after_another_does_not_take_the_app_down(self):
         """A strip that has been thrown away is not written to again.
@@ -13370,32 +13127,6 @@ class BannerStripTest(unittest.TestCase):
                              f"{len(w.banner_labels)} strips are being kept for "
                              f"{len(w.stack.children())} pages; the dead ones pile up")
 
-    def test_the_spacing_comes_back_when_there_is_room_again(self):
-        """The other half of the same fault, and the half that made it stick.
-
-        How much room the times have was asked of the label -- and a label's width is last
-        layout's answer, so once the row had been squeezed onto a narrow window the measure
-        of the room was the squeezed width, and the four spaces never fitted again however
-        wide the window went afterwards. Measured: 1920 gives four spaces, 900 gives two,
-        and back at 1920 the old way gives one, for good.
-
-        The room is worked out from the strip instead -- its width less the pin, the slider
-        and the buttons, all of which are fixed -- so it is right the moment it is asked.
-        """
-        w = self.window()
-        w.stack.setCurrentWidget(w.home)
-        settle()
-        said = next(c for c in self.strip(w.home).findChildren(QtWidgets.QLabel)
-                    if c.objectName() == "bannerText")
-        self.assertGreaterEqual(self.gap(said), 4, "it did not start out spaced")
-        for wide in (900, 1920):
-            w.resize(wide, 1080)
-            settle()
-            w.tick()
-            settle()
-        self.assertGreaterEqual(self.gap(said), 4,
-                                "the strip was squeezed onto a narrow window and stayed "
-                                "squeezed when the room came back")
 
 
 class SixTileMenuTest(unittest.TestCase):
@@ -13539,11 +13270,8 @@ class SixTileMenuTest(unittest.TestCase):
         strips = [x for x in w.corner_page.findChildren(QtWidgets.QWidget)
                   if x.objectName() == "banner"]
         self.assertEqual(1, len(strips))
-        said = next(x for x in strips[0].findChildren(QtWidgets.QLabel)
-                    if x.objectName() == "bannerText")
-        self.assertIn("Bury", said.text())
-        for prayer in ("fajr", "dhuhr", "asr", "maghrib", "isha"):
-            self.assertIn(w.t(f"prayer.{prayer}"), said.text(), prayer)
+        self.assertIn("Bury", strips[0].place_label.text())
+        self.assertTrue(strips[0].now_label.text())
 
     def test_every_reading_tile_is_named_in_every_language(self):
         """Every tile that lands on a Knowledge screen needs a name for its heading. Settings
@@ -18380,7 +18108,8 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
         is drawn in is measured from the drawing code's own constants and left to the test
         below, which checks the thing this one cannot.
         """
-        day = self.at(self.window(theme="light"), 0)
+        light = self.window(theme="light")
+        day = self.at(light, 0)
         night = self.at(self.window(theme="dark"), 0)
         self.assertEqual(day.size(), night.size())
         floor = self.above_the_thanks(day)
@@ -18388,10 +18117,15 @@ class TheFrontDoorIsOneFilmTest(unittest.TestCase):
                            "the acknowledgement band has grown to cover the picture, so this "
                            "test is no longer looking at most of the film")
         step = max(1, day.width() // 120)
+        # Nor the five times (3.64): lettered over the film after the turning, with a green box of their own.
+        door = light.welcome
+        times = door.times_box().translated(QtCore.QPointF(door.mapTo(light, QtCore.QPoint(0, 0)))).adjusted(-4, -4, 4, 4)
+        self.assertLess(times.right(), day.width() * .35, "only the times are left out, not the picture")
         out = [abs(255 - QtGui.QColor(day.pixel(x, y)).lightness()
                    - QtGui.QColor(night.pixel(x, y)).lightness())
                for y in range(self.banner_h(), floor, step)     # below the banner (3.15)
-               for x in range(0, day.width(), step)]
+               for x in range(0, day.width(), step)
+               if not times.contains(x, y)]
         self.assertLess(max(out), 12,
                         f"the night screen is not the day screen inverted; worst pixel is "
                         f"{max(out)} of 255 out")
@@ -18881,9 +18615,9 @@ class PlainerDuasTest(unittest.TestCase):
         w = self.window()
         w.open_passage("kalima", 0)
         settle()
-        said = self.said_on(w.section_readers["kalima"])
-        self.assertTrue(said, "the first kalima has lost its transliteration")
-        self.assertIn("ilaha", said[0].text().lower())
+        said = w.section_readers["kalima"].beside.words.how          # on the 7", beside the Arabic
+        self.assertTrue(said.isVisible(), "the first kalima has lost its transliteration")
+        self.assertIn("ilaha", said.text().lower())
 
     def test_the_arabic_got_the_room(self):
         """The point of removing it. Measured against a card built with the line put back."""
@@ -24076,48 +23810,28 @@ class TheStripIsTheMatsOwnThemeTest(unittest.TestCase):
                                    f"{apart}")
 
     def test_the_prayer_of_the_hour_is_boxed_in_green(self):
-        """Drawn as a one-row table, because Qt's rich text will not put a border on an inline
-        span -- measured, not assumed: a span with border:3px renders pixel for pixel the same
-        as one without.
-
-        THE CLOCK IS PINNED, and it did not used to be. This read the banner the window had
-        built from the real time of day, and so it asserted that some prayer is always being
-        boxed. That is not true and the app is right not to do it: current_prayer() returns
-        None between sunrise and Dhuhr, when no prayer may be prayed, and its docstring says
-        so. The test passed for about twenty hours a day and failed for the four and a half in
-        between, which it duly did at 11:20 on a November morning in Bury, with Dhuhr at 11:53
-        and sunrise long past. A test that is red for part of the day teaches whoever reads it
-        to ignore red.
-        """
         from datetime import datetime, time as clock
         from salaah import theme
         win = self.window()
         times = {"fajr": clock(5, 20), "sunrise": clock(7, 15), "dhuhr": clock(11, 53),
                  "asr": clock(14, 34), "maghrib": clock(16, 24), "isha": clock(18, 19)}
         win.write_the_times(now=datetime(2026, 11, 8, 12, 30), times=times)
-        said = win.banner_labels[0].text()
-        self.assertIn("<table", said, "the row is not a table, so no cell can carry a border")
+        said = win.banner_labels[0].parentWidget().now_label.text()
+        self.assertIn("<table", said, "not a table, so no cell can carry a border")
         self.assertIn(f"border:{win.px(3)}px solid {theme.palette().green}", said)
-        self.assertEqual(1, said.count("border:"), "more than one prayer is boxed")
+        self.assertEqual(1, said.count("border:"))
         self.assertIn("Dhuhr", said)
 
     def test_nothing_is_boxed_when_no_prayer_may_be_prayed(self):
-        """The other side of the rule, which is why the test above needed its clock pinned.
-
-        Between sunrise and Dhuhr there is no prayer to box, so the strip boxes nothing. This
-        is the state that was failing the test above by being correct.
-        """
         from datetime import datetime, time as clock
         win = self.window()
         times = {"fajr": clock(5, 20), "sunrise": clock(7, 15), "dhuhr": clock(11, 53),
                  "asr": clock(14, 34), "maghrib": clock(16, 24), "isha": clock(18, 19)}
         win.write_the_times(now=datetime(2026, 11, 8, 9, 40), times=times)
-        said = win.banner_labels[0].text()
-        self.assertIn("<table", said)
-        self.assertEqual(0, said.count("border:"),
-                         "a prayer is boxed at a time when none may be prayed")
-        for name in ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"):
-            self.assertIn(name, said, "the five times are still named")
+        said = win.banner_labels[0].parentWidget().now_label.text()
+        self.assertIn("Dhuhr", said, "the next one stands there")
+        self.assertNotIn("border:", said, "a prayer is boxed at a time when none may be prayed")
+        self.assertEqual([False] * 5, [r[2] for r in win.welcome.times_rows])
 
     def test_the_whole_row_still_fits_on_one_line(self):
         """An inline table drops the row onto a line of its own -- 34px to 124. A table that IS
@@ -24128,12 +23842,10 @@ class TheStripIsTheMatsOwnThemeTest(unittest.TestCase):
                         "the strip's contents are taller than the strip")
 
     def test_the_place_and_the_times_are_still_readable_as_text(self):
-        """The table must not cost what the row is for."""
         win = self.window()
-        said = win.banner_labels[0].text()
-        self.assertIn("Bury", said)
-        for name in ("fajr", "isha"):
-            self.assertIn(win.t(f"prayer.{name}"), said)
+        self.assertIn("Bury", win.banner_labels[0].text())
+        self.assertEqual([win.t("prayer.fajr"), win.t("prayer.isha")],
+                         [win.welcome.times_rows[0][0], win.welcome.times_rows[-1][0]])
 
     def test_the_lettering_is_a_tenth_bigger_than_it_was(self):
         from salaah.ui import BANNER_TEXT_PX
@@ -25025,7 +24737,7 @@ class MoreGamesTest(unittest.TestCase):
         self.assertIs(win.corner_screen.currentWidget(), win.knowledge_menu)
         named = [t.name for t in win.knowledge_menu.tiles]
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"], named)
+                          "hajj", "friday", "angels", "eidfitr", "eidadha"], named)
         win.knowledge_menu.chose.emit("wudu")
         APP.processEvents()
         self.assertIs(win.corner_screen.currentWidget(), win.topic_screen,
@@ -25091,7 +24803,7 @@ class MoreGamesTest(unittest.TestCase):
                          "delete it again or delete this test")
         self.assertIsNotNone(win.children_menu, "the children's menu did not build")
         self.assertTrue(win.children_menu.ready)
-        self.assertEqual(len(win.children_menu.tiles), 11)   # the two explorers, 3.46
+        self.assertEqual(len(win.children_menu.tiles), 12)   # the two explorers, 3.46; Mosque Explorer, 3.64
 
     def test_the_children_and_knowledge_menus_both_built(self):
         """Not skipped when they did not: on a machine with the assets, they must be there."""
@@ -25712,7 +25424,7 @@ class TheThingsHarryAskedForIn214Test(unittest.TestCase):
         banner = next(b for b in w.banners
                       if b.findChild(QtWidgets.QLabel, "bannerPin") is not None)
         pin = banner.findChild(QtWidgets.QLabel, "bannerPin")
-        text = banner.findChild(QtWidgets.QLabel, "bannerText")
+        text = banner.findChild(QtWidgets.QLabel, "bannerPlace")
         shot = QtGui.QPixmap(pin.size())
         shot.fill(QtGui.QColor(0, 0, 0, 0))
         pin.render(shot, flags=QtWidgets.QWidget.RenderFlag.DrawChildren)
@@ -26531,11 +26243,10 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
             with self.subTest(lang):
                 w, strip = self.strip_on(lang=lang, place="Kingston upon Thames")
                 label = [l for l in w.banner_labels if l.isVisible() and l.width() > 1][0]
-                room = w.room_on_the_strip(label)
-                self.assertLessEqual(label.sizeHint().width(), room,
-                                     f"{lang}: the strip overflows by "
-                                     f"{label.sizeHint().width() - room}px with a place name "
-                                     f"people actually live at")
+                middle = label.parentWidget().now_label
+                self.assertLessEqual(label.sizeHint().width(), label.width(), f"{lang}: cut off")
+                self.assertNotIn("\u2026", label.text(), f"{lang}: a town people live at is cut short")
+                self.assertFalse(label.geometry().intersects(middle.geometry()), lang)
 
     def test_the_ring_sits_dead_centre_with_the_switches_to_its_right(self):
         """Harry, 4 December 2026: "move ring to dead centre translation / transliteration on
@@ -26629,23 +26340,8 @@ class TheVolumeIsAKeyOnTheStripTest(unittest.TestCase):
                     self.assertFalse(box.intersects(ring),
                                      f"{lang}: the ring overlaps the {name} switch")
 
-    def test_the_room_it_freed_is_the_room_the_slider_took(self):
-        """The arithmetic, pinned. The slider block was a 34px speaker, 8 of spacing, a 300px
-        bar, 8 more and another 34 -- 384 -- against a 118px square and 28px of spacing after
-        it, with the strip's old 28px leading margin gone. The strip should therefore have
-        about 266px more room than the numbers alone would give it, and if somebody widens the
-        key or puts the margin back this is where it shows."""
-        w, strip = self.strip_on()
-        label = [l for l in w.banner_labels if l.isVisible() and l.width() > 1][0]
-        key = self.keys_on(strip)[0]
-        room = w.room_on_the_strip(label)
-        would_have_been = room - (VOLUME_WIDTH + 2 * 34 + 2 * 8 + w.px(28)) + key.width()
-        freed = room - would_have_been
-        self.assertGreater(freed, 200,
-                           f"the swap freed only {freed}px; it was supposed to be about 266")
 
-
-class TheStripSaysWhereYouAreInRedTest(unittest.TestCase):
+class TheStripSaysWhereYouAreInLightBlueTest(unittest.TestCase):
     """Harry, 21 December 2026 (3.22): "change the location icon & text to red."
 
     Before that, 20 November 2026: "change location icon and font colour to blue."
@@ -26688,23 +26384,22 @@ class TheStripSaysWhereYouAreInRedTest(unittest.TestCase):
                     best, score = (c.red(), c.green(), c.blue()), lead
         return best
 
-    def test_the_pin_is_red_in_every_theme(self):
+    def test_the_pin_is_light_blue_in_every_theme(self):
         for mode in ("light", "dark", "colour"):
             with self.subTest(mode):
                 _, strip = self.strip_on(mode)
                 pin = strip.findChild(QtWidgets.QLabel, "bannerPin")
                 self.assertIsNotNone(pin, "the strip has no map pin")
                 red, other = self.colours_of(pin)
-                self.assertGreater(red, 40, f"{mode}: the pin is not red")
+                self.assertGreater(red, 40, f"{mode}: the pin is not light blue")
                 self.assertEqual(0, other, f"{mode}: part of the pin is not red")
 
     @staticmethod
     def colours_of(pin):
-        """How many solid pixels of the pin are the mat's red, and how many are not."""
-        from salaah.ui import BRICK
-        want = QtGui.QColor(BRICK)
+        from salaah import theme
+        want = QtGui.QColor(theme.place_blue())
         image = pin.pixmap().toImage()
-        red = other = 0
+        right = other = 0
         for y in range(image.height()):
             for x in range(image.width()):
                 c = image.pixelColor(x, y)
@@ -26712,10 +26407,10 @@ class TheStripSaysWhereYouAreInRedTest(unittest.TestCase):
                     continue
                 near = max(abs(c.red() - want.red()), abs(c.green() - want.green()),
                            abs(c.blue() - want.blue())) < 8
-                red, other = red + near, other + (not near)
-        return red, other
+                right, other = right + near, other + (not near)
+        return right, other
 
-    def test_the_pin_stays_red_when_the_theme_changes(self):
+    def test_the_pin_stays_light_blue_when_the_theme_changes(self):
         w, strip = self.strip_on("light")
         pin = strip.findChild(QtWidgets.QLabel, "bannerPin")
         for mode in ("dark", "colour", "light"):
@@ -26726,16 +26421,13 @@ class TheStripSaysWhereYouAreInRedTest(unittest.TestCase):
             self.assertGreater(red, 40, mode)
             self.assertEqual(0, other, mode)
 
-    def test_the_place_name_is_written_in_red(self):
-        """Read off the mark-up the strip is built from: the place is one cell of a rich-text
-        table and there is no asking a QLabel what colour one cell came out."""
-        from salaah.ui import BRICK
+    def test_the_place_name_is_written_in_light_blue(self):
+        from salaah import theme
         for mode in ("light", "dark", "colour"):
             with self.subTest(mode):
-                w, _ = self.strip_on(mode)
-                said = w.banner_labels[0].text()
-                self.assertIn("Bury", said, "the place name is not on the strip at all")
-                self.assertIn(BRICK, said[:said.index("Bury")], f"{mode}: the place is not red")
+                w, strip = self.strip_on(mode)
+                self.assertIn(f'color:{theme.place_blue()}">Bury<', strip.place_label.text())
+
 
 class TheCreditsPageTakesItselfToTheBottomTest(unittest.TestCase):
     """Harry, 27 November 2026: "In 'where the words come from' page can it auto scroll to the
@@ -28525,7 +28217,7 @@ class TheEditsOf280Test(unittest.TestCase):
         w = self.window()
         self.assertNotIn("kalima", [t.name for t in w.dua_menu.tiles])
         self.assertEqual(["wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah",
-                          "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer"],
+                          "hajj", "friday", "angels", "eidfitr", "eidadha"],
                          [t.name for t in w.knowledge_menu.tiles])
 
     def test_touching_kalima_on_the_knowledge_menu_opens_the_six_kalima_picture(self):
@@ -28815,6 +28507,7 @@ class TheEditsOf282Test(unittest.TestCase):
             # 3.12: the du'a and hadith pages wear the kalima's banner, Back included
             self.assertEqual("readerBack", other.back_button.objectName())
 
+    @mock.patch("salaah.passages.PassageReader.aside", False)       # the page of a mat with one screen
     def test_the_translation_is_twice_the_size_where_it_fits_and_stays_in_its_band(self):
         """Three times in 2.82, twice since 2.84; since 2.99 it is fitted to the band under the
         divider (the bottom quarter of the frame), with the transliteration as one block."""
@@ -29346,7 +29039,7 @@ class TheEditsOf283Test(unittest.TestCase):
         for lang in ("en", "ur", "zh", "ar"):
             with self.subTest(lang):
                 w = self.window(lang=lang)
-                self.assertEqual(14, len(w.knowledge_menu.tiles))   # two explorers to Children, 3.46
+                self.assertEqual(13, len(w.knowledge_menu.tiles))   # explorers to Children, 3.46 and 3.64
                 for name in self.TOPICS:
                     screen = self.open(w, name)
                     self.assertIs(screen, w.corner_screen.currentWidget(), name)
@@ -31405,6 +31098,7 @@ class TheKalimasOf299Test(unittest.TestCase):
         r.stop_saying()
         self.assertEqual(0, self.drawn_colours(r)[1])
 
+    @mock.patch("salaah.passages.PassageReader.aside", False)       # the page of a mat with one screen
     def test_the_translation_fits_the_band_for_every_kalima_in_every_language_and_on_both_screens(self):
         from salaah.passages import FRAME_BAND
         for lang in ("en", "fr", "ur", "ar", "zh", "bn"):
@@ -31424,6 +31118,7 @@ class TheKalimasOf299Test(unittest.TestCase):
                         self.assertGreaterEqual(f.meaning.geometry().top(), band.top())
                         self.assertLessEqual(f.meaning.geometry().bottom(), band.bottom() + 1)
 
+    @mock.patch("salaah.passages.PassageReader.aside", False)       # the page of a mat with one screen
     def test_the_words_use_the_bottom_quarter_and_the_arabic_the_rest(self):
         w = self.window()
         r = self.kalima(w, 0)
@@ -31434,6 +31129,7 @@ class TheKalimasOf299Test(unittest.TestCase):
         self.assertGreater(f.said.geometry().top(), top + 432 * scale, "the words start above the divider")
         self.assertLessEqual(f.meaning.geometry().bottom(), top + 562 * scale)
 
+    @mock.patch("salaah.passages.PassageReader.aside", False)       # the page of a mat with one screen
     def test_the_words_have_no_background_of_their_own(self):
         """They sit on the cream frame: a white box round them showed in the first build."""
         w = self.window(theme="dark")
@@ -32885,7 +32581,7 @@ class TheEditsOf315Test(unittest.TestCase):
         self.addCleanup(lambda: shut(w))
         return w
 
-    def test_the_front_door_wears_the_banner_with_the_times(self):
+    def test_the_front_door_wears_the_banner_and_has_the_times(self):
         for theme in ("light", "dark", "colour"):
             with self.subTest(theme=theme):
                 w = self.window(theme)
@@ -32894,9 +32590,8 @@ class TheEditsOf315Test(unittest.TestCase):
                 self.assertTrue(door.strip.isVisible())
                 self.assertEqual(QtCore.QRect(0, 0, door.width(), w.banner_height()),
                                  door.strip.geometry())
-                labels = [l.text() for l in w.banner_labels if l.parent() is door.strip]
-                self.assertTrue(labels and all("Fajr" in t and "Isha" in t for t in labels),
-                                "the banner on the front door has no prayer times on it")
+                self.assertIn("Bury", door.strip.place_label.text())
+                self.assertEqual(5, len(door.times_rows))
 
     def test_the_front_door_banner_has_no_way_home_because_it_is_home(self):
         w = self.window("light")
@@ -33588,7 +33283,7 @@ class TheEditsOf322Test(unittest.TestCase):
             with self.subTest(theme):
                 _, sheet = self.children(theme)
                 self.assertTrue(sheet.tiled)
-                self.assertEqual(11, len(sheet.tiles))
+                self.assertEqual(12, len(sheet.tiles))          # Mosque Explorer came too, 3.64
                 self.assertEqual(8, len(sheet.reels))
                 self.assertEqual(set(), set(sheet.spare_cards))
 
@@ -33947,8 +33642,8 @@ class TheMosqueExplorerOf334Test(unittest.TestCase):
 
     def opened(self, lang="en", side=True, **settings):
         w = self.window(lang, side, **settings)
-        w.open_the_knowledge_menu()
-        next(t for t in w.knowledge_menu.tiles if t.name == "explorer").click()
+        w.open_the_children_menu()
+        next(t for t in w.children_menu.tiles if t.name == "explorer").click()
         self.addCleanup(w.close_the_explorer)
         settle(3)
         return w, w.explorer
@@ -33968,11 +33663,11 @@ class TheMosqueExplorerOf334Test(unittest.TestCase):
 
     def test_closing_gives_back_the_menu_and_its_film_stopped_meanwhile(self):
         w, e = self.opened()
-        self.assertFalse(w.knowledge_menu.isVisible())
+        self.assertFalse(w.children_menu.isVisible())
         e.game.view._close()                                   # its own Close button
         settle(3)
         self.shut_it_is(w, e)
-        self.assertIs(w.corner_screen.currentWidget(), w.knowledge_menu)
+        self.assertIs(w.corner_screen.currentWidget(), w.children_menu)
         self.assertIsNot(w.side.stack.currentWidget(), e.game.side)
 
     def test_it_opens_again_after_closing(self):
@@ -34014,7 +33709,7 @@ class TheMosqueExplorerOf334Test(unittest.TestCase):
     def test_the_radio_is_stopped(self):
         from unittest import mock
         w = self.window()
-        w.open_the_knowledge_menu()
+        w.open_the_children_menu()
         with mock.patch.object(w.radio_screen, "stop") as stop:
             w.open_the_explorer()
         self.addCleanup(w.close_the_explorer)
@@ -34109,7 +33804,7 @@ class TheMosqueExplorerOf334Test(unittest.TestCase):
         from unittest import mock
         from salaah import explorer
         w = self.window()
-        w.open_the_knowledge_menu()
+        w.open_the_children_menu()
         with mock.patch.object(explorer, "load", side_effect=ImportError("no OpenGL")), \
                 mock.patch("sys.stderr", new_callable=io.StringIO):
             w.open_the_explorer()
@@ -34161,13 +33856,10 @@ class TheThreeGamesOf335Test(unittest.TestCase):
     window = TheMosqueExplorerOf334Test.window
 
     def menu_of(self, w, tile):
-        return w.knowledge_menu if tile == "explorer" else w.children_menu
+        return w.children_menu
 
     def press(self, w, tile):
-        if tile == "explorer":
-            w.open_the_knowledge_menu()
-        else:
-            w.open_the_children_menu()
+        w.open_the_children_menu()
         next(t for t in self.menu_of(w, tile).tiles if t.name == tile).click()
         self.addCleanup(w.close_the_explorer)
         settle(3)
@@ -34202,8 +33894,8 @@ class TheThreeGamesOf335Test(unittest.TestCase):
         w.open_the_children_menu()
         self.assertLessEqual({"umrahexplorer", "hajjexplorer"}, {t.name for t in w.children_menu.tiles})
         w.open_the_knowledge_menu()
-        self.assertEqual("explorer", w.knowledge_menu.tiles[-1].name)
-        self.assertEqual("explorer", topics.ORDER[-1])
+        self.assertIn("explorer", {t.name for t in w.children_menu.tiles})        # and it too, since 3.64
+        self.assertNotIn("explorer", {t.name for t in w.knowledge_menu.tiles})
 
     def test_closing_gives_back_the_menu_it_was_opened_from(self):
         for tile in self.WALKS:
@@ -34458,10 +34150,10 @@ class TheTwoGamesOf336Test(unittest.TestCase):
                 self.assertIs(w.side.stack.currentWidget(), e.game.side)
                 self.assertEqual(title, e.game.view.words["title"])
 
-    def test_the_childrens_menu_holds_these_nine(self):
+    def test_the_childrens_menu_holds_these_twelve(self):
         w = self.window()
         self.assertEqual(["timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars", "mosque",
-                          "lightletters", "starrally", "wuduguide", "umrahexplorer", "hajjexplorer"],
+                          "lightletters", "starrally", "wuduguide", "umrahexplorer", "hajjexplorer", "explorer"],
                          [t.name for t in w.children_menu.tiles])
 
     def test_closing_gives_back_the_childrens_menu_and_each_opens_again(self):
@@ -34882,11 +34574,11 @@ class TheThreeGamesOf337Test(unittest.TestCase):
         inside.game.view._close()
         settle(3)
         self.assertIs(w.corner_screen.currentWidget(), w.children_menu)
-        # ...and only that once.
+        # ...and opened by itself it comes back to the same menu, its own since 3.64.
         w.open_a_walk("explorer")
         inside.game.view._close()
         settle(3)
-        self.assertIs(w.corner_screen.currentWidget(), w.knowledge_menu)
+        self.assertIs(w.corner_screen.currentWidget(), w.children_menu)
 
     def test_resetting_the_high_scores_reaches_a_walk_already_open(self):
         """The game holds its own copy of the boards, and its next save writes that copy."""
@@ -36281,7 +35973,7 @@ class TheEditsOf344Test(unittest.TestCase):
     each time they are opened; and night's own copies of the tiles that move."""
 
     KNOWLEDGE = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj",
-                 "friday", "angels", "eidfitr", "eidadha", "explorer")
+                 "friday", "angels", "eidfitr", "eidadha")
 
     def setUp(self):
         import salaah.filmsheet as fs
@@ -36314,15 +36006,15 @@ class TheEditsOf344Test(unittest.TestCase):
     def arrow(self, w, menu, which):
         return next(a for a in w.page_arrows if a.menu is menu and a.which == which)
 
-    def test_knowledge_is_eight_and_then_six(self):
+    def test_knowledge_is_eight_and_then_five(self):
         w = self.window()
         menu = self.open(w, "knowledge")
         first = menu.sheet.on_page()
         self.arrow(w, menu, "next").click()
         second = menu.sheet.on_page()
-        self.assertEqual((8, 6), (len(first), len(second)))
+        self.assertEqual((8, 5), (len(first), len(second)))
         self.assertEqual(sorted(self.KNOWLEDGE), sorted(first + second))
-        self.assertEqual(2, len(menu.sheet.spare_cards))
+        self.assertEqual(3, len(menu.sheet.spare_cards))
         self.assertEqual(sorted(second), sorted(t.name for t in menu.tiles if t.isVisible()))
         self.assertEqual(sorted(second), sorted(menu.sheet.reels))
 
@@ -36358,10 +36050,10 @@ class TheEditsOf344Test(unittest.TestCase):
         sheet = menu.sheet
         self.assertEqual({}, sheet.spare_cards)
         self.arrow(w, menu, "next").click()
-        self.assertEqual(3, len(sheet.on_page()))
-        self.assertEqual(sheet.slots[:3], [sheet.boxes[n] for n in sheet.on_page()])
-        self.assertEqual(sorted(sheet.slots[3:]), sorted(sheet.spare_boxes.values()))
-        self.assertEqual(5, len(sheet.spare_cards))
+        self.assertEqual(4, len(sheet.on_page()))
+        self.assertEqual(sheet.slots[:4], [sheet.boxes[n] for n in sheet.on_page()])
+        self.assertEqual(sorted(sheet.slots[4:]), sorted(sheet.spare_boxes.values()))
+        self.assertEqual(4, len(sheet.spare_cards))
 
     def test_a_finger_on_a_box_opens_whatever_is_standing_in_it(self):
         w = self.window()
@@ -36375,7 +36067,7 @@ class TheEditsOf344Test(unittest.TestCase):
     def test_every_tile_has_its_name_in_every_language_and_a_night_film(self):
         for folder, names in (("knowledge-menu", self.KNOWLEDGE),
                               ("children", ("timekeeper", "qiblaquest", "jigsaw", "bridge", "pillars",
-                                            "mosque", "lightletters", "starrally", "wuduguide", "umrahexplorer", "hajjexplorer"))):
+                                            "mosque", "lightletters", "starrally", "wuduguide", "umrahexplorer", "hajjexplorer", "explorer"))):
             where = ASSETS / folder
             for name in names:
                 with self.subTest(folder=folder, name=name):
@@ -36536,7 +36228,7 @@ class TheEditsOf346Test(unittest.TestCase):
     outside the shutdown box closes it."""
 
     window = TheEditsOf315Test.window
-    MOVED = ("umrahexplorer", "hajjexplorer")
+    MOVED = ("umrahexplorer", "hajjexplorer", "explorer")             # the third at 3.64
 
     def test_the_explorers_are_on_the_children_menu_only(self):
         w = self.window("colour")

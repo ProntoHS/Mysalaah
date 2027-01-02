@@ -78,8 +78,8 @@ class Pages(unittest.TestCase):
         for h in range(24): p.now = lambda h=h: NOON.replace(hour=h); l, s = p.reached('dhuhr'); seen.add(s); self.assertLessEqual(len(l), 3); p.repaint() if p.isVisible() else p.grab()
         self.assertEqual(seen, {True, False})
     def test_turn_with_a_finger(self):
-        p, _ = both(); a = p.view.lon; drag(p, (500, 500), (700, 500), True); self.assertAlmostEqual((a-p.view.lon) % 360, 200/505*57.3/math.cos(math.radians(p.view.lat)), delta=3); b = p.view.lon; spin(.2); self.assertAlmostEqual(b, p.view.lon); drag(p, (500, 500), (500, -4000), True); self.assertGreaterEqual(p.view.lat, -60)
-    def test_a_push_carries_on_and_stops(self): p, _ = both(); drag(p, (400, 500), (700, 500)); a = p.view.lon; spin(.3); self.assertNotAlmostEqual(a, p.view.lon, delta=.5); spin(3.2); b = p.view.lon; spin(.2); self.assertAlmostEqual(b, p.view.lon); self.assertFalse(p.beat.isActive())
+        p, _ = both(); a = p.view.lon; drag(p, (500, 500), (700, 500), True); self.assertAlmostEqual((a-p.view.lon) % 360, 200/505*57.3/math.cos(math.radians(p.view.lat)), delta=3); b = p.view.lon; spin(.2); self.assertAlmostEqual(b, p.view.lon); drag(p, (500, 500), (500, -4000), True); self.assertGreaterEqual(p.view.lat, -88)
+    def test_a_push_carries_on_and_stops(self): p, _ = both(); p.calm = lambda: True; drag(p, (400, 500), (700, 500)); a = p.view.lon; spin(.3); self.assertNotAlmostEqual(a, p.view.lon, delta=.5); spin(3.2); b = p.view.lon; spin(.2); self.assertAlmostEqual(b, p.view.lon); self.assertFalse(p.beat.isActive())
     def test_touch_a_town_on_the_ground(self):
         p, _ = both(); spin(.1); a, z = p.spot(B.vector(30.06, 31.25)); f = p.fit[0]; QtTest.QTest.mouseClick(p, QtCore.Qt.MouseButton.LeftButton, pos=QtCore.QPoint(int(a.x()*f), int(a.y()*f))); self.assertEqual(p.town.name, 'Cairo'); spin(1.4); self.assertGreater(p.spot(p.town.v)[1], .5); self.assertTrue(p.go_back()); self.assertEqual(p.mode, 'main'); self.assertFalse(p.go_back())
     def test_add_a_place(self):

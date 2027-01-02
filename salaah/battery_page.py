@@ -96,7 +96,36 @@ class Page(QtWidgets.QWidget):
                                keeper.win.saver.choose)
         row.setContentsMargins(0, 0, 0, 0)
         self.modes.setLayout(row)
+        self.square_the_keys()
         self.see_which_is_on()
+
+    def square_the_keys(self) -> None:
+        """Normal and Saver as two squares with bigger lettering (3.64). A square is as wide as the longer word
+        needs, so the two are the same size in every language."""
+        px = self.keeper.win.px
+        self.keys = keys = self.modes.findChildren(QtWidgets.QPushButton)
+        for key in keys:
+            key.setProperty("square", "true")
+            key.style().unpolish(key)
+            key.ensurePolished()
+        side = max([px(150)] + [key.fontMetrics().horizontalAdvance(key.text()) + px(28) for key in keys])
+        for key in keys:
+            key.setFixedSize(side, side)
+
+    def outlines(self) -> list:
+        """The colour each battery on the page is drawn in, the big one first: the battery on the top strip's own
+        colours (3.64), except that a cell that is not well keeps its warning."""
+        r, p = self.keeper.now, theme.palette()
+        brick = p.highlight if p.dark else BRICK
+        low = r.draining and r.percent <= battery.LOW
+        plain = p.green if not r.draining else p.ink
+        how = matched(self.keeper.win.t, r)[1]
+        drawn = [brick if low else plain]
+        for mv in r.cells:
+            worst = mv == min(r.cells) and how in ("amber", "brick")
+            drawn.append(brick if mv <= battery.CELL_EMPTY or (worst and how == "brick")
+                         else (AMBER if not p.dark else "#E3A94F") if worst else plain)
+        return [QtGui.QColor(c) for c in drawn]
 
     def see_which_is_on(self) -> None:
         """Normal or Saver, which can change by itself while the page is open."""
@@ -107,6 +136,7 @@ class Page(QtWidgets.QWidget):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         u = min(self.width() / 1920, self.height() / 900)
+        self.square_the_keys()          # here, where the page is in the window and wears the mat's own styles
         tall, wide = self.modes.sizeHint().height(), round(700 * u)
         left = 1920 * u - 54 * u - wide if self.keeper.win.pack.rtl else 54 * u
         self.modes.setGeometry(round((self.width() - 1920 * u) / 2 + left), round(694 * u), wide, tall)
@@ -196,12 +226,13 @@ class Page(QtWidgets.QWidget):
         self.text(q, R(54 * u, 18 * u, 900 * u, 60 * u), t("battery.page.title"), 42 * u, p.ink, True)
 
         def standing(box, share, colour):
-            """A battery standing up, as in the strip, filled from the bottom. Its inside is given back."""
+            """A battery standing up, drawn as the one on the top strip is: outline, cap and a pale fill all in
+            [colour]. Its inside is given back."""
             pen = 6 * u if box.width() > 240 * u else 5 * u
             nub = QtCore.QRectF(box.center().x() - box.width() * .2, box.y(), box.width() * .4, box.width() * .08)
             body = QtCore.QRectF(box.x(), nub.bottom() + 5 * u, box.width(), box.bottom() - nub.bottom() - 5 * u)
-            q.setPen(Qt.PenStyle.NoPen); q.setBrush(QtGui.QColor(p.ink)); q.drawRoundedRect(nub, 6 * u, 6 * u)
-            q.setPen(QtGui.QPen(QtGui.QColor(p.ink), pen)); q.setBrush(Qt.BrushStyle.NoBrush)
+            q.setPen(Qt.PenStyle.NoPen); q.setBrush(colour); q.drawRoundedRect(nub, 6 * u, 6 * u)
+            q.setPen(QtGui.QPen(colour, pen)); q.setBrush(Qt.BrushStyle.NoBrush)
             q.drawRoundedRect(body, box.width() * .13, box.width() * .13)
             inside = body.adjusted(pen * 2, pen * 2, -pen * 2, -pen * 2)
             path = QtGui.QPainterPath(); path.addRoundedRect(inside, box.width() * .08, box.width() * .08)
@@ -211,8 +242,8 @@ class Page(QtWidgets.QWidget):
             return inside
 
         # How full it is
-        low = r.draining and r.percent <= battery.LOW
-        inside = standing(R(54 * u, 104 * u, 290 * u, 400 * u), r.percent / 100, tint["brick"] if low else tint["green"])
+        drawn = self.outlines()
+        inside = standing(R(54 * u, 104 * u, 290 * u, 400 * u), r.percent / 100, drawn[0])
         self.text(q, inside, keep(f"{r.percent}%"), 104 * u, p.ink, True, centre)
         self.text(q, R(54 * u, 526 * u, 660 * u, 50 * u), state(t, r), 34 * u, p.ink, True)
         left = (t("battery.page.left", time=span(t, r.minutes)) if r.draining and r.minutes else
@@ -229,9 +260,9 @@ class Page(QtWidgets.QWidget):
         said, how = matched(t, r)
         for i, mv in enumerate(r.cells):
             worst = mv == min(r.cells) and how in ("amber", "brick")
-            colour = tint["brick"] if mv <= battery.CELL_EMPTY else tint[how] if worst else tint["green"]
+            colour = tint["brick"] if mv <= battery.CELL_EMPTY else tint[how] if worst else tint["soft"]
             box = R((810 + i * 288) * u, 104 * u, 190 * u, 270 * u)
-            inside = standing(box, min(max((mv - 3000) / 1200, .04), 1), colour)
+            inside = standing(box, min(max((mv - 3000) / 1200, .04), 1), drawn[i + 1])
             self.text(q, inside.adjusted(0, 0, 0, -inside.height() * .22), f"{mv / 1000:.2f}", 60 * u, p.ink, True, centre)
             self.text(q, inside.adjusted(0, inside.height() * .5, 0, 0), "V", 34 * u, p.ink, True, centre)
             self.text(q, QtCore.QRectF(box.x(), box.bottom() + 8 * u, box.width(), 44 * u), str(i + 1), 30 * u, colour if worst else p.soft, True, centre)

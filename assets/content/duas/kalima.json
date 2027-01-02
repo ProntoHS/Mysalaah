@@ -1,696 +1,1126 @@
 {
- "about": "The six kalima, with a recording of each and per-word times so the words go red as they are said. The Arabic was written out from knowledge rather than copied from a checked source, and Harry has read it -- which is why 'reviewed' is true and the screen no longer says it is pending. Correcting anything here needs no change to the app: it is read off the disk each time. The word times are ESTIMATED, not measured: see tools/build_kalima_times.py.",
+ "about": "The six kalima, with a recording of each and per-word times so the words go red as they are said. The Arabic was written out from knowledge rather than copied from a checked source, and Harry has read it -- which is why 'reviewed' is true and the screen no longer says it is pending. Correcting anything here needs no change to the app: it is read off the disk each time. The recordings were made again in January 2027, and where each word begins was found in them by a speech recogniser. \"fact\" and \"set\" are what the 7-inch screen says beside them. Those, and \"titles\", \"refs\" and \"text\" in every language but English, are DRAFTS: no scholar and no native speaker has read them yet, so 'reviewed' is not about them. Arabic has no \"text\", because it would only say the kalima again.",
  "reviewed": true,
+ "set": {
+  "en": "These six were put together by scholars in South Asia, to help children learn what Muslims believe. They are not found as a set in any one hadith.",
+  "fr": "Ces six kalima ont été réunies par des savants d'Asie du Sud, pour aider les enfants à apprendre ce que croient les musulmans. On ne les trouve réunies dans aucun hadith.",
+  "es": "Estos seis fueron reunidos por eruditos del sur de Asia, para ayudar a los niños a aprender lo que creen los musulmanes. No se encuentran juntos en ningún hadiz.",
+  "pt": "Estes seis foram reunidos por estudiosos do sul da Ásia, para ajudar as crianças a aprender aquilo em que os muçulmanos creem. Não se encontram juntos em nenhum hadith.",
+  "ru": "Эти шесть калим собрали вместе учёные Южной Азии, чтобы помочь детям узнать, во что верят мусульмане. Все вместе они не встречаются ни в одном хадисе.",
+  "ur": "یہ چھ کلمے جنوبی ایشیا کے علماء نے جمع کیے، تاکہ بچوں کو یہ سیکھنے میں مدد ملے کہ مسلمان کیا مانتے ہیں۔ یہ سب ایک ساتھ کسی ایک حدیث میں نہیں ملتے۔",
+  "hi": "ये छह कलिमे दक्षिण एशिया के उलमा ने जमा किए, ताकि बच्चों को यह सीखने में मदद मिले कि मुसलमान क्या मानते हैं। ये सब एक साथ किसी एक हदीस में नहीं मिलते।",
+  "bn": "এই ছয়টি কালিমা দক্ষিণ এশিয়ার আলেমরা একত্র করেছেন, যাতে শিশুরা শিখতে পারে মুসলমানরা কী বিশ্বাস করে। এগুলো সব একসঙ্গে কোনো একটি হাদিসে পাওয়া যায় না।",
+  "zh": "这六段证言由南亚的学者汇集，帮助孩子学习穆斯林的信仰。没有哪一段圣训把它们全部放在一起。",
+  "ar": "جمع هذه الكلمات الستّ علماء من جنوب آسيا، ليتعلّم الأطفال ما يؤمن به المسلمون. ولا توجد مجتمعةً في حديث واحد."
+ },
  "items": [
   {
    "key": "tayyibah",
    "title": "First Kalima · Tayyibah",
+   "titles": {
+    "fr": [
+     "Première kalima",
+     "Tayyibah"
+    ],
+    "es": [
+     "Primer kalima",
+     "Tayyibah"
+    ],
+    "pt": [
+     "Primeiro kalima",
+     "Tayyibah"
+    ],
+    "ru": [
+     "Первая калима",
+     "Таййиба"
+    ],
+    "ur": [
+     "پہلا کلمہ",
+     "طیبہ"
+    ],
+    "hi": [
+     "पहला कलिमा",
+     "तैयबा"
+    ],
+    "bn": [
+     "প্রথম কালিমা",
+     "তাইয়্যিবা"
+    ],
+    "zh": [
+     "第一证言",
+     "清真言"
+    ],
+    "ar": [
+     "الكلمة الأولى",
+     "الطيّبة"
+    ]
+   },
    "ref": "The Word of Purity",
+   "refs": {
+    "fr": "La parole de la pureté",
+    "es": "La palabra de la pureza",
+    "pt": "A palavra da pureza",
+    "ru": "Слово чистоты",
+    "ur": "پاکیزگی کا کلمہ",
+    "hi": "पवित्रता का कलिमा",
+    "bn": "পবিত্রতার কালিমা",
+    "zh": "纯洁之言",
+    "ar": "كلمة النقاء"
+   },
    "arabic": "لَا إِلَٰهَ إِلَّا اللهُ مُحَمَّدٌ رَسُولُ اللهِ",
+   "lines": [
+    4,
+    3
+   ],
    "said": "La ilaha illallahu, Muhammadur Rasulullah",
    "text": {
-    "en": "There is no god but Allah; Muhammad is the Messenger of Allah."
+    "en": "There is no god but Allah; Muhammad is the Messenger of Allah.",
+    "fr": "Il n'y a de dieu qu'Allah ; Muhammad est le Messager d'Allah.",
+    "es": "No hay más dios que Allah; Muhammad es el Mensajero de Allah.",
+    "pt": "Não há deus senão Allah; Muhammad é o Mensageiro de Allah.",
+    "ru": "Нет бога, кроме Аллаха; Мухаммад — Посланник Аллаха.",
+    "ur": "اللہ کے سوا کوئی معبود نہیں، محمد اللہ کے رسول ہیں۔",
+    "hi": "अल्लाह के सिवा कोई माबूद नहीं; मुहम्मद अल्लाह के रसूल हैं।",
+    "bn": "আল্লাহ ছাড়া কোনো ইলাহ নেই; মুহাম্মদ আল্লাহর রাসূল।",
+    "zh": "除真主外，没有应受崇拜的；穆罕默德是真主的使者。"
    },
    "audio": "kalima/1.mp3",
-   "seconds": 4.127,
+   "seconds": 4.702,
    "times": [
     [
-     0,
-     318
+     190,
+     680
     ],
     [
-     318,
-     796
+     680,
+     1300
     ],
     [
-     796,
-     1274
+     1300,
+     1620
     ],
     [
-     1274,
-     1911
+     1620,
+     2560
     ],
     [
-     1911,
-     2547
+     2560,
+     3340
     ],
     [
-     2547,
-     3184
+     3340,
+     3840
     ],
     [
-     3184,
-     3821
+     3840,
+     4390
     ]
    ],
-   "estimated": true
+   "estimated": false,
+   "fact": {
+    "en": "Both halves are in the Qur'an: “There is no god but Allah” in 47:19, and “Muhammad is the Messenger of Allah” in 48:29.",
+    "fr": "Ses deux moitiés sont dans le Coran : « Il n'y a de dieu qu'Allah » en 47:19 et « Muhammad est le Messager d'Allah » en 48:29.",
+    "es": "Sus dos mitades están en el Corán: «No hay más dios que Allah» en 47:19 y «Muhammad es el Mensajero de Allah» en 48:29.",
+    "pt": "As duas metades estão no Alcorão: «Não há deus senão Allah» em 47:19 e «Muhammad é o Mensageiro de Allah» em 48:29.",
+    "ru": "Обе её половины есть в Коране: «Нет бога, кроме Аллаха» — в 47:19, а «Мухаммад — Посланник Аллаха» — в 48:29.",
+    "ur": "اس کے دونوں حصے قرآن میں ہیں: ”اللہ کے سوا کوئی معبود نہیں“ سورۂ محمد کی آیت 19 میں، اور ”محمد اللہ کے رسول ہیں“ سورۂ فتح کی آیت 29 میں۔",
+    "hi": "इसके दोनों हिस्से क़ुरआन में हैं: “अल्लाह के सिवा कोई माबूद नहीं” 47:19 में, और “मुहम्मद अल्लाह के रसूल हैं” 48:29 में।",
+    "bn": "এর দুটি অংশই কুরআনে আছে: “আল্লাহ ছাড়া কোনো ইলাহ নেই” 47:19-এ, আর “মুহাম্মদ আল্লাহর রাসূল” 48:29-এ।",
+    "zh": "这两半都在《古兰经》里：“除真主外，没有应受崇拜的”在47:19，“穆罕默德是真主的使者”在48:29。",
+    "ar": "شطراها في القرآن الكريم: «لا إله إلا الله» في سورة محمد، الآية 19، و«محمد رسول الله» في سورة الفتح، الآية 29."
+   }
   },
   {
    "key": "shahadah",
    "title": "Second Kalima · Shahadah",
+   "titles": {
+    "fr": [
+     "Deuxième kalima",
+     "Shahadah"
+    ],
+    "es": [
+     "Segundo kalima",
+     "Shahadah"
+    ],
+    "pt": [
+     "Segundo kalima",
+     "Shahadah"
+    ],
+    "ru": [
+     "Вторая калима",
+     "Шахадат"
+    ],
+    "ur": [
+     "دوسرا کلمہ",
+     "شہادت"
+    ],
+    "hi": [
+     "दूसरा कलिमा",
+     "शहादत"
+    ],
+    "bn": [
+     "দ্বিতীয় কালিমা",
+     "শাহাদাত"
+    ],
+    "zh": [
+     "第二证言",
+     "作证言"
+    ],
+    "ar": [
+     "الكلمة الثانية",
+     "الشهادة"
+    ]
+   },
    "ref": "The Word of Testimony",
+   "refs": {
+    "fr": "La parole du témoignage",
+    "es": "La palabra del testimonio",
+    "pt": "A palavra do testemunho",
+    "ru": "Слово свидетельства",
+    "ur": "گواہی کا کلمہ",
+    "hi": "गवाही का कलिमा",
+    "bn": "সাক্ষ্যের কালিমা",
+    "zh": "见证之言",
+    "ar": "كلمة الإقرار"
+   },
    "arabic": "أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ",
    "said": "Ash-hadu an la ilaha illallahu wahdahu la sharika lahu, wa ash-hadu anna Muhammadan abduhu wa rasuluh",
    "text": {
-    "en": "I bear witness that there is no god but Allah, alone, with no partner; and I bear witness that Muhammad is His servant and His Messenger."
+    "en": "I bear witness that there is no god but Allah, alone, with no partner; and I bear witness that Muhammad is His servant and His Messenger.",
+    "fr": "J'atteste qu'il n'y a de dieu qu'Allah, Seul, sans associé ; et j'atteste que Muhammad est Son serviteur et Son Messager.",
+    "es": "Doy testimonio de que no hay más dios que Allah, Único, sin socio; y doy testimonio de que Muhammad es Su siervo y Su Mensajero.",
+    "pt": "Testemunho que não há deus senão Allah, Único, sem sócio; e testemunho que Muhammad é Seu servo e Seu Mensageiro.",
+    "ru": "Свидетельствую, что нет бога, кроме Аллаха, Единственного, у Которого нет сотоварища; и свидетельствую, что Мухаммад — Его раб и Его Посланник.",
+    "ur": "میں گواہی دیتا ہوں کہ اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اور میں گواہی دیتا ہوں کہ محمد اس کے بندے اور اس کے رسول ہیں۔",
+    "hi": "मैं गवाही देता हूँ कि अल्लाह के सिवा कोई माबूद नहीं, वह अकेला है, उसका कोई साझी नहीं; और मैं गवाही देता हूँ कि मुहम्मद उसके बंदे और उसके रसूल हैं।",
+    "bn": "আমি সাক্ষ্য দিই যে আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক, তাঁর কোনো শরিক নেই; এবং আমি সাক্ষ্য দিই যে মুহাম্মদ তাঁর বান্দা ও তাঁর রাসূল।",
+    "zh": "我作证：除真主外，没有应受崇拜的，祂独一，没有伙伴；我又作证：穆罕默德是祂的仆人和使者。"
    },
    "audio": "kalima/2.mp3",
-   "seconds": 7.889,
+   "seconds": 10.371,
    "times": [
     [
-     0,
-     607
+     160,
+     780
     ],
     [
-     607,
-     910
+     780,
+     1000
     ],
     [
-     910,
-     1214
+     1000,
+     1660
     ],
     [
-     1214,
-     1669
+     1660,
+     2260
     ],
     [
-     1669,
-     2124
+     2260,
+     2600
     ],
     [
-     2124,
-     2731
+     2600,
+     3310
     ],
     [
-     2731,
-     3338
+     3860,
+     4710
     ],
     [
-     3338,
-     3641
+     4710,
+     5050
     ],
     [
-     3641,
-     4248
+     5050,
+     5610
     ],
     [
-     4248,
-     4551
+     5610,
+     5890
     ],
     [
-     4551,
-     5310
+     6440,
+     7170
     ],
     [
-     5310,
-     5613
+     7170,
+     7590
     ],
     [
-     5613,
-     6372
+     7590,
+     8670
     ],
     [
-     6372,
-     6979
+     8670,
+     9370
     ],
     [
-     6979,
-     7889
+     9370,
+     10220
     ]
    ],
-   "estimated": true
+   "estimated": false,
+   "fact": {
+    "en": "You say words very like these in every prayer, sitting, in the tashahhud.",
+    "fr": "Dans chaque prière, on dit des paroles très semblables, assis, dans le tashahhud.",
+    "es": "En cada oración se dicen palabras muy parecidas, al sentarse, en el tashahhud.",
+    "pt": "Em cada oração dizem-se palavras muito parecidas, ao sentar, no tashahhud.",
+    "ru": "Очень похожие слова произносят в каждой молитве сидя, в ташаххуде.",
+    "ur": "اس سے بہت ملتے جلتے الفاظ ہر نماز میں بیٹھ کر، تشہد میں پڑھے جاتے ہیں۔",
+    "hi": "इससे बहुत मिलते-जुलते शब्द हर नमाज़ में बैठकर, तशह्हुद में पढ़े जाते हैं।",
+    "bn": "প্রতি নামাজে বসে, তাশাহহুদে, এর খুব কাছাকাছি কথা বলা হয়।",
+    "zh": "每次礼拜坐着念作证词时，都会念到很相近的话。",
+    "ar": "يُقال ما يشبهها كثيرًا في كل صلاة، عند الجلوس للتشهّد."
+   }
   },
   {
    "key": "tamjeed",
    "title": "Third Kalima · Tamjeed",
+   "titles": {
+    "fr": [
+     "Troisième kalima",
+     "Tamjeed"
+    ],
+    "es": [
+     "Tercer kalima",
+     "Tamjeed"
+    ],
+    "pt": [
+     "Terceiro kalima",
+     "Tamjeed"
+    ],
+    "ru": [
+     "Третья калима",
+     "Тамджид"
+    ],
+    "ur": [
+     "تیسرا کلمہ",
+     "تمجید"
+    ],
+    "hi": [
+     "तीसरा कलिमा",
+     "तमजीद"
+    ],
+    "bn": [
+     "তৃতীয় কালিমা",
+     "তামজীদ"
+    ],
+    "zh": [
+     "第三证言",
+     "赞颂言"
+    ],
+    "ar": [
+     "الكلمة الثالثة",
+     "التمجيد"
+    ]
+   },
    "ref": "The Word of Glorification",
+   "refs": {
+    "fr": "La parole de la glorification",
+    "es": "La palabra de la glorificación",
+    "pt": "A palavra da glorificação",
+    "ru": "Слово прославления",
+    "ur": "حمد و ثنا کا کلمہ",
+    "hi": "महिमागान का कलिमा",
+    "bn": "মহিমা কীর্তনের কালিমা",
+    "zh": "颂扬之言",
+    "ar": "كلمة التسبيح والحمد"
+   },
    "arabic": "سُبْحَانَ اللهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَٰهَ إِلَّا اللهُ وَاللهُ أَكْبَرُ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ الْعَلِيِّ الْعَظِيمِ",
    "said": "Subhanallahi walhamdu lillahi, wa la ilaha illallahu wallahu akbar, wa la hawla wa la quwwata illa billahil-aliyyil-azim",
    "text": {
-    "en": "Glory be to Allah, and praise be to Allah, and there is no god but Allah, and Allah is the Greatest; and there is no power nor strength except with Allah, the Most High, the Most Great."
+    "en": "Glory be to Allah, and praise be to Allah, and there is no god but Allah, and Allah is the Greatest; and there is no power nor strength except with Allah, the Most High, the Most Great.",
+    "fr": "Gloire à Allah, et louange à Allah, et il n'y a de dieu qu'Allah, et Allah est le plus grand ; et il n'y a de puissance ni de force qu'en Allah, le Très-Haut, le Très-Grand.",
+    "es": "Gloria a Allah, y alabado sea Allah, y no hay más dios que Allah, y Allah es el más grande; y no hay poder ni fuerza sino en Allah, el Altísimo, el Grandioso.",
+    "pt": "Glória a Allah, e louvado seja Allah, e não há deus senão Allah, e Allah é o maior; e não há poder nem força senão em Allah, o Altíssimo, o Magnífico.",
+    "ru": "Слава Аллаху, и хвала Аллаху, и нет бога, кроме Аллаха, и Аллах превыше всего; и нет ни силы, ни мощи, кроме как от Аллаха, Всевышнего, Великого.",
+    "ur": "اللہ پاک ہے، اور سب تعریف اللہ کے لیے ہے، اور اللہ کے سوا کوئی معبود نہیں، اور اللہ سب سے بڑا ہے، اور نہ کوئی طاقت ہے نہ کوئی قوت مگر اللہ کی طرف سے، جو سب سے بلند، عظمت والا ہے۔",
+    "hi": "अल्लाह पाक है, और सारी तारीफ़ अल्लाह के लिए है, और अल्लाह के सिवा कोई माबूद नहीं, और अल्लाह सबसे बड़ा है; और न कोई ताक़त है न कोई क़ुव्वत, मगर अल्लाह की तरफ़ से, जो सबसे बुलंद, सबसे महान है।",
+    "bn": "আল্লাহ পবিত্র, এবং সমস্ত প্রশংসা আল্লাহর, এবং আল্লাহ ছাড়া কোনো ইলাহ নেই, এবং আল্লাহ সবচেয়ে মহান; আর আল্লাহ ছাড়া কোনো শক্তি ও সামর্থ্য নেই, যিনি সর্বোচ্চ, মহান।",
+    "zh": "赞颂真主，一切赞美归于真主，除真主外没有应受崇拜的，真主至大；没有力量，也没有能力，除非凭着至高、至大的真主。"
    },
    "audio": "kalima/3.mp3",
-   "seconds": 8.202,
+   "seconds": 13.61,
    "times": [
     [
-     0,
-     578
+     190,
+     1020
     ],
     [
-     578,
-     1040
+     1020,
+     1750
     ],
     [
-     1040,
-     1733
+     2300,
+     3070
     ],
     [
-     1733,
-     2079
+     3070,
+     3790
     ],
     [
-     2079,
-     2426
+     4340,
+     5170
     ],
     [
-     2426,
-     2773
+     5170,
+     5770
     ],
     [
-     2773,
-     3119
+     5770,
+     6070
     ],
     [
-     3119,
-     3581
+     6070,
+     6700
     ],
     [
-     3581,
-     4159
+     7250,
+     8040
     ],
     [
-     4159,
-     4621
+     8040,
+     8620
     ],
     [
-     4621,
-     4968
+     9170,
+     9620
     ],
     [
-     4968,
-     5314
+     9620,
+     10080
     ],
     [
-     5314,
-     5661
+     10080,
+     10460
     ],
     [
-     5661,
-     6007
+     10460,
+     11060
     ],
     [
-     6007,
-     6354
+     11060,
+     11500
     ],
     [
-     6354,
-     6932
+     11500,
+     12080
     ],
     [
-     6932,
-     7509
+     12080,
+     12640
     ],
     [
-     7509,
-     8202
+     12640,
+     13460
     ]
    ],
-   "estimated": true
+   "estimated": false,
+   "fact": {
+    "en": "Its first four phrases are in Sahih Muslim 2695, where the Prophet, peace be upon him, says how dear they are to him.",
+    "fr": "Ses quatre premières phrases sont dans Sahih Muslim 2695, où le Prophète, paix sur lui, dit combien elles lui sont chères.",
+    "es": "Sus cuatro primeras frases están en Sahih Muslim 2695, donde el Profeta, la paz sea con él, dice cuánto las aprecia.",
+    "pt": "As quatro primeiras frases estão em Sahih Muslim 2695, onde o Profeta, a paz esteja com ele, diz como lhe são queridas.",
+    "ru": "Её первые четыре фразы есть в «Сахих Муслим» 2695, где Пророк, мир ему, говорит, как они ему дороги.",
+    "ur": "اس کے پہلے چار جملے صحیح مسلم 2695 میں ہیں، جہاں نبی صلی اللہ علیہ وسلم فرماتے ہیں کہ یہ انہیں کتنے پیارے ہیں۔",
+    "hi": "इसके पहले चार जुमले सहीह मुस्लिम 2695 में हैं, जहाँ नबी सल्लल्लाहु अलैहि व सल्लम फ़रमाते हैं कि ये उन्हें कितने प्यारे हैं।",
+    "bn": "এর প্রথম চারটি বাক্য সহিহ মুসলিম 2695-এ আছে, যেখানে নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম বলেন, এগুলো তাঁর কাছে কত প্রিয়।",
+    "zh": "前四句在《穆斯林圣训实录》2695，先知（愿主赐他平安）在那里说，这些话对他多么可贵。",
+    "ar": "عباراتها الأربع الأولى في صحيح مسلم 2695، وفيه يبيّن النبي صلى الله عليه وسلم كم هي حبيبة إليه."
+   }
   },
   {
    "key": "tawheed",
    "title": "Fourth Kalima · Tawheed",
+   "titles": {
+    "fr": [
+     "Quatrième kalima",
+     "Tawheed"
+    ],
+    "es": [
+     "Cuarto kalima",
+     "Tawheed"
+    ],
+    "pt": [
+     "Quarto kalima",
+     "Tawheed"
+    ],
+    "ru": [
+     "Четвёртая калима",
+     "Таухид"
+    ],
+    "ur": [
+     "چوتھا کلمہ",
+     "توحید"
+    ],
+    "hi": [
+     "चौथा कलिमा",
+     "तौहीद"
+    ],
+    "bn": [
+     "চতুর্থ কালিমা",
+     "তাওহীদ"
+    ],
+    "zh": [
+     "第四证言",
+     "认一言"
+    ],
+    "ar": [
+     "الكلمة الرابعة",
+     "التوحيد"
+    ]
+   },
    "ref": "The Word of Oneness",
+   "refs": {
+    "fr": "La parole de l'unicité",
+    "es": "La palabra de la unicidad",
+    "pt": "A palavra da unicidade",
+    "ru": "Слово единобожия",
+    "ur": "وحدانیت کا کلمہ",
+    "hi": "एकेश्वरवाद का कलिमा",
+    "bn": "একত্ববাদের কালিমা",
+    "zh": "独一之言",
+    "ar": "كلمة الوحدانية"
+   },
    "arabic": "لَا إِلَٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ يُحْيِي وَيُمِيتُ وَهُوَ حَيٌّ لَا يَمُوتُ أَبَدًا أَبَدًا ذُو الْجَلَالِ وَالْإِكْرَامِ بِيَدِهِ الْخَيْرُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
    "said": "La ilaha illallahu wahdahu la sharika lahu, lahul-mulku wa lahul-hamdu, yuhyi wa yumitu wa huwa hayyun la yamutu abadan abada, dhul-jalali wal-ikram, biyadihil-khayr, wa huwa ala kulli shay'in qadir",
    "text": {
-    "en": "There is no god but Allah, alone, with no partner. His is the dominion and His is the praise. He gives life and causes death, and He is living and will never die. Owner of majesty and honour; in His hand is all good, and He has power over all things."
+    "en": "There is no god but Allah, alone, with no partner. His is the dominion and His is the praise. He gives life and causes death, and He is living and will never die. Owner of majesty and honour; in His hand is all good, and He has power over all things.",
+    "fr": "Il n'y a de dieu qu'Allah, Seul, sans associé. À Lui la royauté et à Lui la louange. Il donne la vie et donne la mort, et Il est Vivant et ne mourra jamais. Détenteur de la majesté et de l'honneur ; tout le bien est dans Sa main, et Il a pouvoir sur toute chose.",
+    "es": "No hay más dios que Allah, Único, sin socio. Suyo es el dominio y Suya es la alabanza. Él da la vida y da la muerte, y Él está vivo y no morirá jamás. Dueño de la majestad y del honor; en Su mano está todo el bien, y Él tiene poder sobre todas las cosas.",
+    "pt": "Não há deus senão Allah, Único, sem sócio. Seu é o domínio e Seu é o louvor. Ele dá a vida e dá a morte, e Ele é Vivo e jamais morrerá. Dono da majestade e da honra; em Sua mão está todo o bem, e Ele tem poder sobre todas as coisas.",
+    "ru": "Нет бога, кроме Аллаха, Единственного, у Которого нет сотоварища. Ему принадлежит власть, и Ему — хвала. Он даёт жизнь и посылает смерть, и Он — Живой и никогда не умрёт. Обладатель величия и почёта; в Его руке всё благо, и Он властен над всякой вещью.",
+    "ur": "اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں۔ اسی کی بادشاہی ہے اور اسی کے لیے تعریف ہے۔ وہی زندگی دیتا ہے اور وہی موت دیتا ہے، اور وہ زندہ ہے، کبھی نہیں مرے گا۔ وہ جلال اور عزت والا ہے، ساری بھلائی اسی کے ہاتھ میں ہے، اور وہ ہر چیز پر قادر ہے۔",
+    "hi": "अल्लाह के सिवा कोई माबूद नहीं, वह अकेला है, उसका कोई साझी नहीं। उसी की बादशाही है और उसी के लिए तारीफ़ है। वही ज़िंदगी देता है और वही मौत देता है, और वह ज़िंदा है, कभी नहीं मरेगा। वह जलाल और इज़्ज़त वाला है; सारी भलाई उसी के हाथ में है, और वह हर चीज़ पर क़ादिर है।",
+    "bn": "আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক, তাঁর কোনো শরিক নেই। রাজত্ব তাঁরই এবং প্রশংসা তাঁরই। তিনি জীবন দেন ও মৃত্যু দেন, আর তিনি চিরঞ্জীব, কখনো মরবেন না। তিনি মহিমা ও সম্মানের অধিকারী; সমস্ত কল্যাণ তাঁরই হাতে, এবং তিনি সবকিছুর উপর ক্ষমতাবান।",
+    "zh": "除真主外，没有应受崇拜的，祂独一，没有伙伴。权柄归祂，赞美归祂。祂赐生命，也使人死亡；祂是永生的，永不死亡。祂具有尊严和荣耀；一切美好都在祂手中，祂对万事是全能的。"
    },
    "audio": "kalima/4.mp3",
-   "seconds": 10.998,
+   "seconds": 21.447,
    "times": [
     [
-     0,
-     200
+     160,
+     760
     ],
     [
-     200,
-     501
+     760,
+     1400
     ],
     [
-     501,
-     802
+     1400,
+     1780
     ],
     [
-     802,
-     1203
+     1780,
+     2400
     ],
     [
-     1203,
-     1603
+     2400,
+     3200
     ],
     [
-     1603,
-     1804
+     3200,
+     3500
     ],
     [
-     1804,
-     2205
+     3500,
+     4060
     ],
     [
-     2205,
-     2405
+     4060,
+     4400
     ],
     [
-     2405,
-     2605
+     4950,
+     5320
     ],
     [
-     2605,
-     3107
+     5320,
+     6040
     ],
     [
-     3107,
-     3407
+     6040,
+     6420
     ],
     [
-     3407,
-     3908
+     6420,
+     7070
     ],
     [
-     3908,
-     4309
+     7620,
+     8450
     ],
     [
-     4309,
-     4810
+     8450,
+     9290
     ],
     [
-     4810,
-     5111
+     9840,
+     10350
     ],
     [
-     5111,
-     5311
+     10350,
+     10970
     ],
     [
-     5311,
-     5512
+     10970,
+     11310
     ],
     [
-     5512,
-     5912
+     11310,
+     12070
     ],
     [
-     5912,
-     6313
+     12070,
+     12810
     ],
     [
-     6313,
-     6714
+     12810,
+     13400
     ],
     [
-     6714,
-     6915
+     13950,
+     14180
     ],
     [
-     6915,
-     7516
+     14180,
+     15020
     ],
     [
-     7516,
-     8318
+     15020,
+     15940
     ],
     [
-     8318,
-     8718
+     16490,
+     17160
     ],
     [
-     8718,
-     9219
+     17160,
+     17850
     ],
     [
-     9219,
-     9520
+     18400,
+     18950
     ],
     [
-     9520,
-     9821
+     18950,
+     19430
     ],
     [
-     9821,
-     10021
+     19430,
+     19890
     ],
     [
-     10021,
-     10322
+     19890,
+     20530
     ],
     [
-     10322,
-     10723
+     20530,
+     21300
     ]
    ],
-   "estimated": true
+   "estimated": false,
+   "fact": {
+    "en": "Tawheed means that Allah is One. You say part of this kalima after the prayer beads, when a prayer is over.",
+    "fr": "Tawheed veut dire qu'Allah est Un. On dit une partie de cette kalima après le tasbih, une fois la prière terminée.",
+    "es": "Tawheed significa que Allah es Uno. Una parte de este kalima se dice después del tasbih, al terminar la oración.",
+    "pt": "Tawheed significa que Allah é Único. Uma parte deste kalima é dita depois do tasbih, quando a oração termina.",
+    "ru": "Таухид означает, что Аллах Един. Часть этой калимы произносят после тасбиха, когда молитва окончена.",
+    "ur": "توحید کا مطلب ہے کہ اللہ ایک ہے۔ اس کلمے کا کچھ حصہ نماز کے بعد، تسبیح پوری کر کے پڑھا جاتا ہے۔",
+    "hi": "तौहीद का मतलब है कि अल्लाह एक है। इस कलिमे का कुछ हिस्सा नमाज़ के बाद, तस्बीह पूरी करके पढ़ा जाता है।",
+    "bn": "তাওহীদ মানে আল্লাহ এক। নামাজ শেষে, তাসবিহ পড়ার পর, এই কালিমার কিছু অংশ বলা হয়।",
+    "zh": "“认一”的意思是真主是独一的。礼拜结束、念完赞词以后，会念这段证言的一部分。",
+    "ar": "التوحيد يعني أن الله واحد. ويُقال جزء من هذه الكلمة بعد التسبيح، إذا انتهت الصلاة."
+   }
   },
   {
    "key": "istighfar",
    "title": "Fifth Kalima · Istighfar",
+   "titles": {
+    "fr": [
+     "Cinquième kalima",
+     "Istighfar"
+    ],
+    "es": [
+     "Quinto kalima",
+     "Istighfar"
+    ],
+    "pt": [
+     "Quinto kalima",
+     "Istighfar"
+    ],
+    "ru": [
+     "Пятая калима",
+     "Истигфар"
+    ],
+    "ur": [
+     "پانچواں کلمہ",
+     "استغفار"
+    ],
+    "hi": [
+     "पाँचवाँ कलिमा",
+     "इस्तिग़फ़ार"
+    ],
+    "bn": [
+     "পঞ্চম কালিমা",
+     "ইস্তিগফার"
+    ],
+    "zh": [
+     "第五证言",
+     "求恕言"
+    ],
+    "ar": [
+     "الكلمة الخامسة",
+     "الاستغفار"
+    ]
+   },
    "ref": "The Word of Seeking Forgiveness",
+   "refs": {
+    "fr": "La parole de la demande de pardon",
+    "es": "La palabra de la petición de perdón",
+    "pt": "A palavra do pedido de perdão",
+    "ru": "Слово просьбы о прощении",
+    "ur": "بخشش مانگنے کا کلمہ",
+    "hi": "क्षमायाचना का कलिमा",
+    "bn": "ক্ষমা প্রার্থনার কালিমা",
+    "zh": "求恕之言",
+    "ar": "كلمة طلب المغفرة"
+   },
    "arabic": "أَسْتَغْفِرُ اللهَ رَبِّي مِنْ كُلِّ ذَنْبٍ أَذْنَبْتُهُ عَمْدًا أَوْ خَطَأً سِرًّا أَوْ عَلَانِيَةً وَأَتُوبُ إِلَيْهِ مِنَ الذَّنْبِ الَّذِي أَعْلَمُ وَمِنَ الذَّنْبِ الَّذِي لَا أَعْلَمُ إِنَّكَ أَنْتَ عَلَّامُ الْغُيُوبِ وَسَتَّارُ الْعُيُوبِ وَغَفَّارُ الذُّنُوبِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ الْعَلِيِّ الْعَظِيمِ",
    "said": "Astaghfirullaha rabbi min kulli dhambin adhnabtuhu amdan aw khata'an sirran aw alaniyatan, wa atubu ilayhi minadh-dhambil-ladhi a'lamu wa minadh-dhambil-ladhi la a'lamu, innaka anta allamul-ghuyubi wa sattarul-uyubi wa ghaffarudh-dhunubi, wa la hawla wa la quwwata illa billahil-aliyyil-azim",
    "text": {
-    "en": "I seek forgiveness from Allah, my Lord, for every sin I have committed, deliberately or by mistake, secretly or openly. And I turn to Him from the sin I know of and the sin I do not know of. Indeed You are the Knower of all that is hidden, the Concealer of faults and the Forgiver of sins; and there is no power nor strength except with Allah, the Most High, the Most Great."
+    "en": "I seek forgiveness from Allah, my Lord, for every sin I have committed, deliberately or by mistake, secretly or openly. And I turn to Him from the sin I know of and the sin I do not know of. Indeed You are the Knower of all that is hidden, the Concealer of faults and the Forgiver of sins; and there is no power nor strength except with Allah, the Most High, the Most Great.",
+    "fr": "Je demande pardon à Allah, mon Seigneur, pour tout péché que j'ai commis, volontairement ou par erreur, en secret ou ouvertement. Et je me repens à Lui du péché que je connais et du péché que je ne connais pas. En vérité, Tu es Celui qui connaît tout ce qui est caché, Celui qui couvre les défauts et Celui qui pardonne les péchés ; et il n'y a de puissance ni de force qu'en Allah, le Très-Haut, le Très-Grand.",
+    "es": "Pido perdón a Allah, mi Señor, por todo pecado que he cometido, a propósito o por error, en secreto o abiertamente. Y me vuelvo a Él arrepentido del pecado que conozco y del pecado que no conozco. En verdad, Tú eres Quien conoce todo lo oculto, Quien cubre los defectos y Quien perdona los pecados; y no hay poder ni fuerza sino en Allah, el Altísimo, el Grandioso.",
+    "pt": "Peço perdão a Allah, meu Senhor, por todo pecado que cometi, de propósito ou por engano, em segredo ou abertamente. E volto-me para Ele, arrependido do pecado que conheço e do pecado que não conheço. Em verdade, Tu és Quem conhece tudo o que é oculto, Quem encobre os defeitos e Quem perdoa os pecados; e não há poder nem força senão em Allah, o Altíssimo, o Magnífico.",
+    "ru": "Прошу прощения у Аллаха, моего Господа, за каждый мой грех, совершённый намеренно или по ошибке, тайно или открыто. И каюсь перед Ним в грехе, о котором знаю, и в грехе, о котором не знаю. Поистине, Ты — Знающий всё сокровенное, Скрывающий недостатки и Прощающий грехи; и нет ни силы, ни мощи, кроме как от Аллаха, Всевышнего, Великого.",
+    "ur": "میں اپنے رب اللہ سے ہر اس گناہ کی معافی مانگتا ہوں جو میں نے کیا، جان بوجھ کر یا غلطی سے، چھپ کر یا کھلم کھلا۔ اور میں اس کے حضور توبہ کرتا ہوں اس گناہ سے جسے میں جانتا ہوں اور اس گناہ سے جسے میں نہیں جانتا۔ بے شک تو ہی چھپی باتوں کا جاننے والا، عیبوں کو چھپانے والا اور گناہوں کو بخشنے والا ہے، اور نہ کوئی طاقت ہے نہ کوئی قوت مگر اللہ کی طرف سے، جو سب سے بلند، عظمت والا ہے۔",
+    "hi": "मैं अपने रब अल्लाह से हर उस गुनाह की माफ़ी माँगता हूँ जो मैंने किया, जान-बूझकर या ग़लती से, छिपकर या खुलेआम। और मैं उसके सामने तौबा करता हूँ उस गुनाह से जिसे मैं जानता हूँ और उस गुनाह से जिसे मैं नहीं जानता। बेशक तू ही छिपी बातों का जानने वाला, ऐबों को छिपाने वाला और गुनाहों को माफ़ करने वाला है; और न कोई ताक़त है न कोई क़ुव्वत, मगर अल्लाह की तरफ़ से, जो सबसे बुलंद, सबसे महान है।",
+    "bn": "আমি আমার রব আল্লাহর কাছে প্রতিটি গুনাহের জন্য ক্ষমা চাই, যা আমি করেছি, ইচ্ছায় বা ভুলে, গোপনে বা প্রকাশ্যে। আর আমি তাঁর কাছে তওবা করি সেই গুনাহ থেকে যা আমি জানি এবং সেই গুনাহ থেকে যা আমি জানি না। নিশ্চয়ই আপনি সব গোপন বিষয় জানেন, দোষ ঢেকে রাখেন এবং গুনাহ ক্ষমা করেন; আর আল্লাহ ছাড়া কোনো শক্তি ও সামর্থ্য নেই, যিনি সর্বোচ্চ, মহান।",
+    "zh": "我向真主，我的主，求饶恕我所犯的一切罪过，无论是故意的还是无意的，暗中的还是公开的。我向祂悔改我知道的罪过，和我不知道的罪过。你确是知道一切隐秘的，遮盖缺点的，饶恕罪过的；没有力量，也没有能力，除非凭着至高、至大的真主。"
    },
    "audio": "kalima/5.mp3",
-   "seconds": 18.051,
+   "seconds": 27.716,
    "times": [
     [
-     0,
-     690
+     140,
+     1000
     ],
     [
-     690,
-     1150
+     1000,
+     1600
     ],
     [
-     1150,
-     1495
+     1600,
+     2200
     ],
     [
-     1495,
-     1725
+     2200,
+     2520
     ],
     [
-     1725,
-     1955
+     2520,
+     3000
     ],
     [
-     1955,
-     2299
+     3000,
+     3620
     ],
     [
-     2299,
-     2989
+     3620,
+     4460
     ],
     [
-     2989,
-     3449
+     5010,
+     6020
     ],
     [
-     3449,
-     3679
+     6020,
+     6240
     ],
     [
-     3679,
-     4024
+     6240,
+     7240
     ],
     [
-     4024,
-     4369
+     7240,
+     8020
     ],
     [
-     4369,
-     4599
+     8020,
+     8200
     ],
     [
-     4599,
-     5289
+     8200,
+     8870
     ],
     [
-     5289,
-     5864
+     9420,
+     10150
     ],
     [
-     5864,
-     6323
+     10150,
+     10650
     ],
     [
-     6323,
-     6553
+     10650,
+     10850
     ],
     [
-     6553,
-     7128
+     10850,
+     11370
     ],
     [
-     7128,
-     7588
+     11370,
+     11890
     ],
     [
-     7588,
-     8048
+     11890,
+     12430
     ],
     [
-     8048,
-     8393
+     12980,
+     13350
     ],
     [
-     8393,
-     8968
+     13350,
+     13870
     ],
     [
-     8968,
-     9428
+     13870,
+     14410
     ],
     [
-     9428,
-     9658
+     14410,
+     14690
     ],
     [
-     9658,
-     10118
+     14690,
+     15150
     ],
     [
-     10118,
-     10462
+     15700,
+     16370
     ],
     [
-     10462,
-     10807
+     16370,
+     16850
     ],
     [
-     10807,
-     11267
+     16850,
+     17510
     ],
     [
-     11267,
-     11957
+     17510,
+     18160
     ],
     [
-     11957,
-     12532
+     18710,
+     19560
     ],
     [
-     12532,
-     13222
+     19560,
+     20240
     ],
     [
-     13222,
-     13797
+     20790,
+     21660
     ],
     [
-     13797,
-     14486
+     21660,
+     22300
     ],
     [
-     14486,
-     14831
+     22850,
+     23340
     ],
     [
-     14831,
-     15176
+     23340,
+     23860
     ],
     [
-     15176,
-     15521
+     23860,
+     24260
     ],
     [
-     15521,
-     15866
+     24260,
+     24960
     ],
     [
-     15866,
-     16211
+     24960,
+     25440
     ],
     [
-     16211,
-     16786
+     25440,
+     26100
     ],
     [
-     16786,
-     17361
+     26100,
+     26740
     ],
     [
-     17361,
-     18051
+     26740,
+     27570
     ]
    ],
-   "estimated": true
+   "estimated": false,
+   "fact": {
+    "en": "Istighfar means asking Allah to forgive you. Its last line is the same as the last line of the third kalima.",
+    "fr": "Istighfar veut dire demander pardon à Allah. Sa dernière ligne est la même que la dernière ligne de la troisième kalima.",
+    "es": "Istighfar significa pedir perdón a Allah. Su última línea es la misma que la última línea del tercer kalima.",
+    "pt": "Istighfar significa pedir perdão a Allah. A última linha é igual à última linha do terceiro kalima.",
+    "ru": "Истигфар — это просьба к Аллаху о прощении. Последняя строка здесь та же, что и последняя строка третьей калимы.",
+    "ur": "استغفار کا مطلب ہے اللہ سے معافی مانگنا۔ اس کی آخری سطر وہی ہے جو تیسرے کلمے کی آخری سطر ہے۔",
+    "hi": "इस्तिग़फ़ार का मतलब है अल्लाह से माफ़ी माँगना। इसकी आख़िरी पंक्ति वही है जो तीसरे कलिमे की आख़िरी पंक्ति है।",
+    "bn": "ইস্তিগফার মানে আল্লাহর কাছে ক্ষমা চাওয়া। এর শেষ লাইনটি তৃতীয় কালিমার শেষ লাইনের মতোই।",
+    "zh": "“求恕”就是求真主饶恕。它的最后一句和第三证言的最后一句相同。",
+    "ar": "الاستغفار هو طلب المغفرة من الله. وسطرها الأخير هو نفسه السطر الأخير من الكلمة الثالثة."
+   }
   },
   {
    "key": "radd_e_kufr",
    "title": "Sixth Kalima · Radd-e-Kufr",
+   "titles": {
+    "fr": [
+     "Sixième kalima",
+     "Radd-e-Kufr"
+    ],
+    "es": [
+     "Sexto kalima",
+     "Radd-e-Kufr"
+    ],
+    "pt": [
+     "Sexto kalima",
+     "Radd-e-Kufr"
+    ],
+    "ru": [
+     "Шестая калима",
+     "Радд-э-куфр"
+    ],
+    "ur": [
+     "چھٹا کلمہ",
+     "ردِ کفر"
+    ],
+    "hi": [
+     "छठा कलिमा",
+     "रद्दे कुफ़्र"
+    ],
+    "bn": [
+     "ষষ্ঠ কালিমা",
+     "রদ্দে কুফর"
+    ],
+    "zh": [
+     "第六证言",
+     "弃不信言"
+    ],
+    "ar": [
+     "الكلمة السادسة",
+     "ردّ الكفر"
+    ]
+   },
    "ref": "The Word of Rejecting Disbelief",
+   "refs": {
+    "fr": "La parole du rejet du kufr",
+    "es": "La palabra del rechazo del kufr",
+    "pt": "A palavra da rejeição do kufr",
+    "ru": "Слово отказа от куфра",
+    "ur": "کفر سے بیزاری کا کلمہ",
+    "hi": "कुफ़्र के त्याग का कलिमा",
+    "bn": "কুফর প্রত্যাখ্যানের কালিমা",
+    "zh": "拒绝不信之言",
+    "ar": "كلمة البراءة من الكفر"
+   },
    "arabic": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ أَنْ أُشْرِكَ بِكَ شَيْئًا وَأَنَا أَعْلَمُ بِهِ وَأَسْتَغْفِرُكَ لِمَا لَا أَعْلَمُ بِهِ تُبْتُ عَنْهُ وَتَبَرَّأْتُ مِنَ الْكُفْرِ وَالشِّرْكِ وَالْكِذْبِ وَالْغِيبَةِ وَالْبِدْعَةِ وَالنَّمِيمَةِ وَالْفَوَاحِشِ وَالْبُهْتَانِ وَالْمَعَاصِي كُلِّهَا وَأَسْلَمْتُ وَأَقُولُ لَا إِلَٰهَ إِلَّا اللهُ مُحَمَّدٌ رَسُولُ اللهِ",
    "said": "Allahumma inni a'udhu bika min an ushrika bika shay'an wa ana a'lamu bihi, wa astaghfiruka lima la a'lamu bihi, tubtu anhu wa tabarra'tu minal-kufri wash-shirki wal-kidhbi wal-ghibati wal-bid'ati wan-namimati wal-fawahishi wal-buhtani wal-ma'asi kulliha, wa aslamtu wa aqulu: la ilaha illallahu Muhammadur Rasulullah",
    "text": {
-    "en": "O Allah, I seek refuge in You from knowingly associating anything with You, and I seek Your forgiveness for what I do not know of. I repent of it, and I renounce disbelief, idolatry, lying, backbiting, innovation, slander, indecency, false accusation and all acts of disobedience. I submit, and I say: there is no god but Allah, Muhammad is the Messenger of Allah."
+    "en": "O Allah, I seek refuge in You from knowingly associating anything with You, and I seek Your forgiveness for what I do not know of. I repent of it, and I renounce disbelief, idolatry, lying, backbiting, innovation, slander, indecency, false accusation and all acts of disobedience. I submit, and I say: there is no god but Allah, Muhammad is the Messenger of Allah.",
+    "fr": "Ô Allah, je cherche refuge auprès de Toi contre le fait de T'associer sciemment quoi que ce soit, et je Te demande pardon pour ce que j'ignore. Je m'en repens, et je renie la mécréance, l'idolâtrie, le mensonge, la médisance, l'innovation, le colportage, l'indécence, la calomnie et toute désobéissance. Je me soumets, et je dis : il n'y a de dieu qu'Allah, Muhammad est le Messager d'Allah.",
+    "es": "Oh Allah, me refugio en Ti de asociar algo contigo a sabiendas, y Te pido perdón por lo que no sé. Me arrepiento de ello y rechazo la incredulidad, la idolatría, la mentira, la maledicencia, la innovación, el chismorreo, la indecencia, la calumnia y toda desobediencia. Me someto y digo: no hay más dios que Allah, Muhammad es el Mensajero de Allah.",
+    "pt": "Ó Allah, busco refúgio em Ti contra associar algo a Ti conscientemente, e peço-Te perdão pelo que não sei. Arrependo-me disso e rejeito a descrença, a idolatria, a mentira, a maledicência, a inovação, o mexerico, a indecência, a calúnia e toda desobediência. Submeto-me e digo: não há deus senão Allah, Muhammad é o Mensageiro de Allah.",
+    "ru": "О Аллах, прибегаю к Твоей защите от того, чтобы сознательно придать Тебе сотоварища, и прошу у Тебя прощения за то, о чём не знаю. Каюсь в этом и отрекаюсь от неверия, идолопоклонства, лжи, злословия, нововведений, сплетен, непристойности, клеветы и всякого ослушания. Покоряюсь и говорю: нет бога, кроме Аллаха, Мухаммад — Посланник Аллаха.",
+    "ur": "اے اللہ! میں تیری پناہ مانگتا ہوں کہ جان بوجھ کر کسی چیز کو تیرا شریک ٹھہراؤں، اور تجھ سے اس کی معافی مانگتا ہوں جسے میں نہیں جانتا۔ میں اس سے توبہ کرتا ہوں، اور میں کفر، شرک، جھوٹ، غیبت، بدعت، چغلی، بے حیائی، بہتان اور ہر طرح کی نافرمانی سے بیزار ہوں۔ میں فرماں بردار ہوا، اور میں کہتا ہوں: اللہ کے سوا کوئی معبود نہیں، محمد اللہ کے رسول ہیں۔",
+    "hi": "ऐ अल्लाह, मैं तेरी पनाह माँगता हूँ कि जान-बूझकर किसी चीज़ को तेरा साझी ठहराऊँ, और तुझसे उसकी माफ़ी माँगता हूँ जिसे मैं नहीं जानता। मैं उससे तौबा करता हूँ, और मैं कुफ़्र, शिर्क, झूठ, ग़ीबत, बिदअत, चुग़ली, बेहयाई, बोहतान और हर तरह की नाफ़रमानी को छोड़ता हूँ। मैं फ़रमाँबरदार हुआ, और मैं कहता हूँ: अल्लाह के सिवा कोई माबूद नहीं, मुहम्मद अल्लाह के रसूल हैं।",
+    "bn": "হে আল্লাহ, জেনেশুনে কোনো কিছুকে আপনার শরিক করা থেকে আমি আপনার আশ্রয় চাই, এবং যা আমি জানি না তার জন্য আপনার কাছে ক্ষমা চাই। আমি তা থেকে তওবা করি, এবং কুফর, শিরক, মিথ্যা, গিবত, বিদআত, চোগলখুরি, অশ্লীলতা, অপবাদ ও সব রকম অবাধ্যতা ত্যাগ করি। আমি আত্মসমর্পণ করি এবং বলি: আল্লাহ ছাড়া কোনো ইলাহ নেই, মুহাম্মদ আল্লাহর রাসূল।",
+    "zh": "真主啊，我求你保护，使我不明知故犯地以任何东西配你；我为我所不知道的向你求饶恕。我为此悔改，我弃绝不信、崇拜偶像、说谎、背后议论人、异端、传闲话、下流的事、诬陷，和一切违抗。我顺从，我说：除真主外，没有应受崇拜的，穆罕默德是真主的使者。"
    },
    "audio": "kalima/6.mp3",
-   "seconds": 30.511,
+   "seconds": 29.858,
    "times": [
     [
-     0,
-     882
+     130,
+     1000
     ],
     [
-     882,
-     1411
+     1000,
+     1480
     ],
     [
-     1411,
-     2116
+     1480,
+     1980
     ],
     [
-     2116,
-     2469
+     1980,
+     2300
     ],
     [
-     2469,
-     2822
+     2300,
+     2560
     ],
     [
-     2822,
-     3175
+     2560,
+     2820
     ],
     [
-     3175,
-     3880
+     2820,
+     3360
     ],
     [
-     3880,
-     4233
+     3360,
+     3680
     ],
     [
-     4233,
-     4938
+     3680,
+     4520
     ],
     [
-     4938,
-     5644
+     4520,
+     5140
     ],
     [
-     5644,
-     6349
+     5140,
+     5660
     ],
     [
-     6349,
-     6702
+     5660,
+     5970
     ],
     [
-     6702,
-     8113
+     6520,
+     7650
     ],
     [
-     8113,
-     8642
+     7650,
+     8110
     ],
     [
-     8642,
-     8995
+     8110,
+     8470
     ],
     [
-     8995,
-     9700
+     8470,
+     8950
     ],
     [
-     9700,
-     10053
+     8950,
+     9260
     ],
     [
-     10053,
-     10582
+     9810,
+     10280
     ],
     [
-     10582,
-     11111
+     10280,
+     10770
     ],
     [
-     11111,
-     12169
+     11320,
+     12210
     ],
     [
-     12169,
-     12522
+     12210,
+     12410
     ],
     [
-     12522,
-     13404
+     12410,
+     13010
     ],
     [
-     13404,
-     14462
+     13010,
+     13670
     ],
     [
-     14462,
-     15520
+     14220,
+     15030
     ],
     [
-     15520,
-     16755
+     15030,
+     15740
     ],
     [
-     16755,
-     17989
+     16290,
+     17140
     ],
     [
-     17989,
-     19400
+     17140,
+     17940
     ],
     [
-     19400,
-     20811
+     18490,
+     19480
     ],
     [
-     20811,
-     22222
+     19480,
+     20360
     ],
     [
-     22222,
-     23633
+     20910,
+     22000
     ],
     [
-     23633,
-     24338
+     22000,
+     22650
     ],
     [
-     24338,
-     25396
+     23200,
+     24030
     ],
     [
-     25396,
-     26278
+     24030,
+     24770
     ],
     [
-     26278,
-     26631
+     25320,
+     26010
     ],
     [
-     26631,
-     27160
+     26010,
+     26630
     ],
     [
-     27160,
-     27689
+     26630,
+     26990
     ],
     [
-     27689,
-     28395
+     26990,
+     27790
     ],
     [
-     28395,
-     29100
+     27790,
+     28570
     ],
     [
-     29100,
-     29806
+     28570,
+     29070
     ],
     [
-     29806,
-     30511
+     29070,
+     29710
     ]
    ],
-   "estimated": true
+   "estimated": false,
+   "fact": {
+    "en": "It begins very like a du'a in Al-Adab Al-Mufrad 716, and it ends with the whole of the first kalima.",
+    "fr": "Elle commence presque comme une invocation d'Al-Adab Al-Mufrad 716, et elle se termine par la première kalima tout entière.",
+    "es": "Empieza de forma muy parecida a una súplica de Al-Adab Al-Mufrad 716, y termina con el primer kalima completo.",
+    "pt": "Começa de modo muito parecido com uma súplica de Al-Adab Al-Mufrad 716, e termina com o primeiro kalima inteiro.",
+    "ru": "Она начинается почти как дуа из «Аль-Адаб аль-Муфрад» 716, а заканчивается всей первой калимой.",
+    "ur": "اس کی ابتدا الادب المفرد 716 کی ایک دعا سے بہت ملتی ہے، اور اس کے آخر میں پورا پہلا کلمہ ہے۔",
+    "hi": "इसकी शुरुआत अल-अदब अल-मुफ़रद 716 की एक दुआ से बहुत मिलती है, और इसके आख़िर में पूरा पहला कलिमा है।",
+    "bn": "এর শুরুটা আল-আদাব আল-মুফরাদ 716-এর একটি দোয়ার খুব কাছাকাছি, আর এর শেষে আছে পুরো প্রথম কালিমা।",
+    "zh": "它的开头和《礼节单行本》716中的一段祈祷词很相近，结尾是完整的第一证言。",
+    "ar": "أوّلها قريب جدًّا من دعاء في الأدب المفرد 716، وآخرها الكلمة الأولى كاملة."
+   }
   }
  ]
 }

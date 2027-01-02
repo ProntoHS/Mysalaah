@@ -63,6 +63,10 @@ COUNTED = 10.0      # seconds between the readings that count towards turning of
 FINE, IS_LOW, IS_VERY_LOW, IS_EMPTY, AT_THE_FLOOR = range(5)
 
 
+#: A charger giving less than this, in millivolts, is the wrong one (3.64). The pack is four cells, about 15 V. Harry's
+#: right charger reads 15.2 V and the wrong one 4.6 V: this catches every charger that only gives USB's 5 V.
+WEAK_CHARGER = 8000
+
 @dataclass(frozen=True)
 class Reading:
     percent: int
@@ -76,6 +80,11 @@ class Reading:
     to_full: int = 0            # minutes, or 0
     status: int = 0             # register 0x02 as it stands
     charger: tuple[int, int, int] = (0, 0, 0)      # millivolts, milliamps and milliwatts coming in
+
+    @property
+    def weak_charger(self) -> bool:
+        """Something is plugged in that gives too little (3.64). No figure at all is not the same as a low one."""
+        return self.plugged and 0 < self.charger[0] < WEAK_CHARGER
 
     @property
     def stage(self) -> int:
@@ -282,13 +291,14 @@ class Watch(threading.Thread):
         self.board, self.tell, self.every = board, tell, every
         self.over = threading.Event()
         self.closely = False        # a whole reading every time, while the page in Settings is open
+        self.wary = False           # and while the charger in is too weak (3.64)
         self.last = None            # the last reading passed on
         self.read_at = 0.           # when that was
         self.answered = time.monotonic()
         self.lost = False
 
     def ask(self, now: float) -> None:
-        whole = self.last is None or self.closely or self.lost or now - self.read_at >= FULL - self.every / 2
+        whole = self.last is None or self.closely or self.wary or self.lost or now - self.read_at >= FULL - self.every / 2
         if not whole:
             status = self.board.status()
             if status is not None:
@@ -298,6 +308,7 @@ class Watch(threading.Thread):
             reading = self.board.look()
             if reading is not None:
                 self.last, self.read_at, self.answered, self.lost = reading, now, now, False
+                self.wary = reading.weak_charger
                 self.tell(reading)
         if not self.lost and now - self.answered >= SILENT:
             self.lost = True

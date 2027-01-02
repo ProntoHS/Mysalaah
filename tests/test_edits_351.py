@@ -19,14 +19,15 @@ def reds(a, b):
     return found
 
 
-class TheTimeIsRed(OnTheMat):
+class TheDateLineAfterTheTimeLeftIt(OnTheMat):
+    """The red was for the time alone. The time moved to the top strip at 3.64, so no red is left on the line."""
     def test_it_is_the_buttons_red(self):
         self.assertEqual(ui.BRICK, homeday.TIME_RED)
 
     def test_the_text_is_a_fifth_bigger(self):
         self.assertAlmostEqual(0.031 * 1.2, homeday.DATE_SIZE, delta=0.001)
 
-    def test_only_the_time_on_the_home_page(self):
+    def test_nothing_on_the_home_pages_line_is_red(self):
         for theme, lang in (("colour", "en"), ("night", "en"), ("colour", "ur"), ("colour", "bn")):
             with self.subTest(theme=theme, lang=lang):
                 w = self.mat(on(2026, 12, 28, 13, 5), theme=theme, lang=lang)
@@ -36,10 +37,9 @@ class TheTimeIsRed(OnTheMat):
                 bare = door.grab().toImage()
                 door.date_said = said
                 x = reds(bare, door.grab().toImage())
-                self.assertTrue(x, "no red at all")
-                self.assertLess(max(x) - min(x), door.width() * 0.09, "more than the time is red")
+                self.assertEqual([], x)
 
-    def test_only_the_time_on_a_special_days_page(self):
+    def test_nothing_on_a_special_days_line_is_red(self):
         for when in (on(2027, 2, 19, 11, 0), on(2027, 5, 9, 10, 0)):
             with self.subTest(when=when):
                 w = self.mat(when)
@@ -51,8 +51,7 @@ class TheTimeIsRed(OnTheMat):
                 before = w.welcome.grab().toImage()
                 homeday.TIME_RED = real
                 x = reds(before, after)
-                self.assertTrue(x, "no red at all")
-                self.assertLess(max(x) - min(x), w.welcome.width() * 0.09)
+                self.assertEqual([], x)
 
 
 if __name__ == "__main__":

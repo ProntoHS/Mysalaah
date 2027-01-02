@@ -146,6 +146,14 @@ class KalimaFrame(QtWidgets.QWidget):
         self.meaning_px = 0
         self.said_px = 0
         self.shown = (0, 0)
+        #: The Arabic has the whole frame, and what it means is on the 7" (kalima_story.py).
+        self.alone = False
+
+    def have_it_alone(self, alone: bool) -> None:
+        if alone != self.alone:
+            self.alone = self.arabic.centred = alone
+            self.lay_out()
+            self.update()
 
     def follow_theme(self) -> None:
         """Day to night or back: the other frame, and the ink that shows on it."""
@@ -177,6 +185,12 @@ class KalimaFrame(QtWidgets.QWidget):
                             max(1, round(w * scale)), max(1, round(h * scale)))
 
     def paintEvent(self, _):
+        if self.alone and self.number:
+            from .kalima_story import draw_frame
+            p = QtGui.QPainter(self)
+            draw_frame(p, QtCore.QRectF(self.rect()), self.number, self.width() / FRAME_SIZE[0], frame_colours()[0])
+            p.end()
+            return
         left, top, scale = self.placement()
         wide, high = FRAME_SIZE
         where = QtCore.QRectF(left, top, wide * scale, high * scale)
@@ -198,6 +212,10 @@ class KalimaFrame(QtWidgets.QWidget):
 
     def lay_out(self) -> None:
         """Put the Arabic and the block of words where the frame has room for them."""
+        if self.alone:                  # clear of the number above and of the Story mode key below
+            self.arabic.setGeometry(round(self.width() * .07), round(self.height() * .07),
+                                    max(1, round(self.width() * .86)), max(1, round(self.height() * .77)))
+            return
         self.arabic.setGeometry(self.region(FRAME_ARABIC))
         band = self.region(FRAME_BAND)
         self.fit_the_words(band)
@@ -263,6 +281,10 @@ class Passage:
     audio: str = ""        # a file under assets/audio, if there is a recording
     times: tuple = ()      # (start_ms, end_ms) per word of the Arabic
     estimated: bool = True  # whether those times were measured or worked out
+    fact: dict = field(default_factory=dict)      # language -> one thing to know about it, for the 7"
+    titles: dict = field(default_factory=dict)    # language -> which one it is, and its name
+    refs: dict = field(default_factory=dict)      # language -> what it is called in that language
+    lines: tuple[int, ...] = ()                   # how many words each line has in Story mode, where the break matters
 
     def word_at(self, seconds: float) -> int | None:
         """Which word is sounding, or None between words and after the last."""
@@ -272,10 +294,16 @@ class Passage:
                 return i
         return None
 
+    def called(self, lang: str) -> tuple[str, str, str]:
+        """Which one it is, its name and what it is called, in that language: "Fourth Kalima", "Tawheed", "The Word of Oneness".
+        English where the file has no other. A du'a has a title alone."""
+        which, _, name = self.title.partition(" · ")
+        return (*self.titles.get(lang, (which, name)), self.refs.get(lang) or self.ref)
+
     def meaning(self, lang: str) -> str:
         """The meaning in that language, or in English if that is all there is.
 
-        The kalima only have English. Showing English to somebody who chose French is not
+        The du'as have five languages. Showing English to somebody who chose Hindi is not
         ideal, but it beats an empty half of the screen with no explanation.
         """
         got = self.text.get(lang, "")
@@ -343,6 +371,10 @@ class Passages:
                             for pair in (row.get("times") or [])
                             )[:len(str(row["arabic"]).split())],
                 estimated=bool(row.get("estimated", True)),
+                fact={k: str(v) for k, v in (row.get("fact") or {}).items()},
+                titles={k: tuple(str(x) for x in v) for k, v in (row.get("titles") or {}).items() if len(v) == 2},
+                refs={k: str(v) for k, v in (row.get("refs") or {}).items()},
+                lines=tuple(int(n) for n in row.get("lines") or ()),
             ))
         self.lay_mine_over_it()
         return self._items
@@ -622,9 +654,34 @@ class PassageReader(QtWidgets.QWidget):
         self.follow.setInterval(50)
         self.follow.timeout.connect(self.tick)
 
+        #: The kalima's alone: Story mode, and the 7" beside the page. See kalima_story.py.
+        self.story = self.beside = None
+        if self.large:
+            from .kalima_story import KalimaStory, MenuWords
+            self.beside = MenuWords(window)
+            self.story = KalimaStory(self)
+
         outer.addSpacing(self.win.px(4))
         if self.banner:
             self.draw_say_mark()
+
+    @property
+    def aside(self) -> bool:
+        """Whether the Arabic has this screen to itself, and what goes with it is on the 7"."""
+        return self.large and getattr(self.win, "side", None) is not None
+
+    def tell_the_small_screen(self) -> None:
+        item = self.passages.at(self.at)
+        if self.beside is None or item is None or not self.isVisible():
+            return
+        if not self.aside:
+            return self.beside.give_back()
+        lang = self.language()
+        name, fact = item.called(lang or "ar")[1], item.fact.get(lang or "ar") or item.fact.get("en", "")
+        if not lang:                    # Arabic only: its name and the thing to know, in Arabic, and no meaning
+            self.beside.lend(name, "", fact, "", True)
+        else:
+            self.beside.lend(name, item.said, item.meaning(lang), fact, lang in RTL)
 
     # The kalima's bar is the Qur'an reader's, in size
 
@@ -671,12 +728,17 @@ class PassageReader(QtWidgets.QWidget):
             self.match_buttons()
             QtCore.QTimer.singleShot(0, self.match_buttons)
             self.fit_the_meaning()
+        if self.story is not None:
+            self.tell_the_small_screen()
+            self.story.look()
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
         if self.banner:
             self.match_buttons()
             self.fit_the_meaning()
+        if self.story is not None:
+            QtCore.QTimer.singleShot(0, self.story.place)
 
     def fit_the_meaning(self) -> None:
         """The words in the band under the Arabic, as large as the band lets them be: measured,
@@ -758,6 +820,9 @@ class PassageReader(QtWidgets.QWidget):
         super().hideEvent(ev)
         if getattr(self, "saying", False):
             self.stop_saying()
+        if getattr(self, "story", None) is not None:
+            self.story.stop()
+            self.beside.give_back()
 
     def start_saying(self) -> None:
         item = self.passages.at(self.at)
@@ -846,7 +911,9 @@ class PassageReader(QtWidgets.QWidget):
         lang = self.language()
         if self.large:
             self.frame.show_page(self.at + 1)
-        self.title.setText(f"{item.title} · {item.ref}" if item.ref else item.title)
+        # Its name is the heading on the 7" when the words are there, so it is not said twice.
+        which, name, ref = item.called(lang or "ar")
+        self.title.setText(" · ".join(part for part in (which, "" if self.aside else name, ref) if part))
         # The sayings show no Arabic at all. Harry asked for the translation and the play
         # button and nothing else, and a reader that still opened on the Arabic would be the
         # one screen in the section that disagreed with the board in front of it. The Arabic
@@ -866,12 +933,20 @@ class PassageReader(QtWidgets.QWidget):
         self.said.setVisible(self.passages.section not in ("duas", "hadith"))
         self.meaning.setText(item.meaning(lang) if lang else "")
         self.meaning.setVisible(bool(lang))
+        if self.large:
+            self.frame.have_it_alone(self.aside)
+            if self.aside:
+                self.said.hide()
+                self.meaning.hide()
         self.fit_the_meaning()
         rtl = lang in RTL
         self.meaning.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.meaning.setLayoutDirection(Qt.LayoutDirection.RightToLeft if rtl
                                         else Qt.LayoutDirection.LeftToRight)
         self.say_where()
+        if self.story is not None:
+            self.tell_the_small_screen()
+            self.story.look()
 
     def turn(self, forward: bool) -> bool:
         """The next or previous passage. The ring button turns these as it turns pages."""
@@ -880,6 +955,8 @@ class PassageReader(QtWidgets.QWidget):
             return False
         self.at = wanted
         self.reload()
+        if self.story is not None:
+            self.story.turned()
         return True
 
     def say_where(self) -> None:

@@ -15,15 +15,15 @@ class OnTheMat(unittest.TestCase):
 
 
 class TheDateLine(OnTheMat):
-    def test_the_islamic_date_then_the_time_then_the_western_date(self):
+    def test_the_islamic_date_then_the_western_date(self):        # the time went to the top strip at 3.64
         w = self.mat(on(2026, 12, 27, 14, 5))
-        self.assertEqual("18 Rajab 1448 - 14:05 - 27/12/2026", w.welcome.date_said)
+        self.assertEqual("18 Rajab 1448 - 27/12/2026", w.welcome.date_said)
 
-    def test_the_time_moves_on(self):
-        w = self.mat(on(2026, 12, 27, 9, 59))
-        R.Clock.at = on(2026, 12, 27, 10, 0)
+    def test_the_date_moves_on(self):
+        w = self.mat(on(2026, 12, 27, 23, 59))
+        R.Clock.at = on(2026, 12, 28, 0, 0)
         w.tick()
-        self.assertEqual("18 Rajab 1448 - 10:00 - 27/12/2026", w.welcome.date_said)
+        self.assertTrue(w.welcome.date_said.endswith("28/12/2026"), w.welcome.date_said)
 
     def drawn_on_the_page(self, w):
         said = []
@@ -39,7 +39,7 @@ class TheDateLine(OnTheMat):
         w = self.mat(on(2027, 2, 19, 11, 7))
         self.assertTrue(w.welcome.special)
         line = self.drawn_on_the_page(w)[0]
-        self.assertTrue(line.endswith(" - 11:07 - 19/02/2027"), line)
+        self.assertTrue(line.endswith("1448 - 19/02/2027"), line)
         self.assertIn("Ramadan 1448", line)
 
     def test_a_special_days_page_is_drawn_again_each_minute(self):

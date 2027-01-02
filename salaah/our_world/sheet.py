@@ -1,5 +1,5 @@
 """What is written on the cards: the one beside the globe, and the 7". The same things in both, laid out to the room there is."""
-import datetime, json, math, os, re
+import datetime, json, math, os, re, sys
 from .qt import ASSETS, Qt, QtCore, QtGui
 QRectF, QPointF, QColor, QPen = QtCore.QRectF, QtCore.QPointF, QtGui.QColor, QtGui.QPen
 AL = Qt.AlignmentFlag; MID = AL.AlignCenter; LEFT = AL.AlignLeft
@@ -19,6 +19,21 @@ def load_words(lang):
     try: o = en if lang == 'en' else read(lang)
     except (OSError, ValueError): return en
     return {k: {**v, **o.get(k, {})} if isinstance(v, dict) else o.get(k, v) for k, v in en.items()}
+
+def load_places(lang):
+    """The places to visit, in this language, or in English where a line has no other. None: the page does without them."""
+    from .globe import vector
+    try:
+        with open(os.path.join(ASSETS, 'places', 'places.json'), encoding='utf-8') as f: l = json.load(f)['places']
+        say = lambda d: d.get(lang) or d['en']
+        return [dict(key=p['key'], lat=float(p['lat']), lon=float(p['lon']), zoom=float(p.get('zoom', 2.)), tz=p['tz'], v=vector(float(p['lat']), float(p['lon'])), name=say(p['name']), town=say(p['town']), country=say(p['country']), words=say(p['words'])) for p in l]
+    except (OSError, ValueError, KeyError, TypeError) as why: print(f'our world: no places to visit, {why!r}', file=sys.stderr); return []
+_PICTURES = {}
+def picture(key):
+    """The painting of a place, or None until there is one."""
+    if key not in _PICTURES:
+        _PICTURES.clear(); im = QtGui.QPixmap(os.path.join(ASSETS, 'places', key+'.webp')); _PICTURES[key] = None if im.isNull() else im
+    return _PICTURES[key]
 
 _WIDE = re.compile('[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]')
 class Pen:
@@ -50,6 +65,12 @@ def badge_kaaba(q, c, r):
     def face(col, *p): q.setBrush(QColor(col)); q.drawPolygon(QtGui.QPolygonF([at(*x) for x in p]))
     t, b = -s*.52, s*.52; face('#3a3a38', (0, t-h), (a, t), (0, t+h), (-a, t)); face('#141414', (-a, t), (0, t+h), (0, b+h), (-a, b)); face('#232322', (a, t), (0, t+h), (0, b+h), (a, b))
     u, v = .24, .40; y = lambda k: t+(b-t)*k; face('#d9a63a', (-a, y(u)), (0, y(u)+h), (0, y(v)+h), (-a, y(v))); face('#e8bb55', (a, y(u)), (0, y(u)+h), (0, y(v)+h), (a, y(v))); e = lambda k: h*(1-k); face('#e8bb55', (a*.34, y(.55)+e(.34)), (a*.68, y(.55)+e(.68)), (a*.68, y(1)+e(.68)), (a*.34, y(1)+e(.34)))
+
+def badge_mosque(q, c, r, d, on=False):
+    """A dome between two minarets, small, on a round paper. d: the colours."""
+    back, ink = (d['go'], d['goon']) if on else (d['plate'], d['on_plate']); q.setPen(QPen(QColor(ink), r*.14)); q.setBrush(QColor(back)); q.drawEllipse(c, r, r); q.setPen(Qt.PenStyle.NoPen); q.setBrush(QColor(ink)); u = r*.1; x, y = c.x(), c.y()
+    q.drawRect(QRectF(x-3.6*u, y+.9*u, 7.2*u, 3.7*u)); d_ = QtGui.QPainterPath(); d_.moveTo(x-2.5*u, y+.5*u); d_.cubicTo(x-3.3*u, y-2.4*u, x-.5*u, y-3.*u, x, y-4.8*u); d_.cubicTo(x+.5*u, y-3.*u, x+3.3*u, y-2.4*u, x+2.5*u, y+.5*u); q.drawPath(d_)
+    for s in (-1, 1): q.drawRect(QRectF(x+s*4.9*u-.65*u, y-2.6*u, 1.3*u, 7.2*u)); q.drawPolygon(QtGui.QPolygonF([QPointF(x+s*4.9*u-.65*u, y-3.*u), QPointF(x+s*4.9*u+.65*u, y-3.*u), QPointF(x+s*4.9*u, y-4.8*u)]))
 
 class Sheet:
     """Writes on a sheet W wide, and notes what may be touched, and where."""
@@ -86,7 +107,7 @@ class Sheet:
         else: self.p.line(r, text, min(w*.62, h*.6), c['ink'], rtl=False)
     # ---- the whole card ----
     def big(self):
-        m = self.m; {'main': self.main, 'town': self.town, 'who': self.who, 'find': self.find, 'makkah': self.makkah}[m.mode](34, self.W-68, 22, 1010)
+        m = self.m; {'main': self.main, 'town': self.town, 'who': self.who, 'find': self.find, 'makkah': self.makkah, 'places': self.visits, 'place': self.visit}[m.mode](34, self.W-68, 22, 1010)
     def slim(self, end):
         """Beside the large earth, when the 7" has everything else: the towns that the prayer has just reached."""
         m, c, t, w = self.m, self.c, self.w, self.W-4; x = 2; l, soon = m.reached()
@@ -108,7 +129,8 @@ class Sheet:
         run = m.running is not None; self.button(x, v+6, w, 62, t['stop'] if run else t['watch'], ('watch',), 29, back=c['way'] if run and m.theme in ('colour', 'night') else None, ink='#ffffff' if run and m.theme in ('colour', 'night') else None); v += 92
         self.line(x, v, w, 40, t['family'], 31); v += 48; k = (w-12)/2
         for i in range(4): self.tile(x+(i % 2)*(k+12), v+(i//2)*92, k, 82, i)
-        v += 2*92+12; on = m.all_ways; self.button(x, v, w, 72, t['everyone'], ('everyone',), 31, back=c['go'] if on else c['pale'], ink=c['goon'] if on else c['ink'], edge=c['go']); v += 86
+        v += 2*92+4; on = m.all_ways; self.button(x, v, w, 62, t['everyone'], ('everyone',), 30, back=c['go'] if on else c['pale'], ink=c['goon'] if on else c['ink'], edge=c['go']); v += 70
+        if m.places: self.near(x, v, w, 62, t['places'], ('places',)); v += 68
         if m.count > 1: self.line(x, v, w, 32, t['mats'].format(n=f'{m.count:,}'), 24, 'soft', to=1); v += 34
         self.line(x, end-42, w, 32, t['rough'], 23, 'faint', to=1, bold=False)
     def town(self, x, w, y, end, small=False):
@@ -128,8 +150,30 @@ class Sheet:
             elif len(m.family) < 4: self.button(x, y, w, 66, t['keep'], ('keep',), 30, back=c['go'], ink=c['goon'], edge=c['go'])
             else: self.text(x, y, w, 66, t['full'], 26, 'soft', to=1)
         if not small: self.line(x, end-122, w, 32, t['rough'] if not me else '', 23, 'faint', to=1, bold=False); self.quiet(x, end-78, w, 68, t['back'], ('home',), 30)
+    def near(self, x, y, w, h, text, what):
+        """- something +: further away, and nearer."""
+        z = self.m.zoom; k = h*1.25; self.sign(x, y, k, h, '-', ('far',), z > 1.02); self.quiet(x+k+12, y, w-2*k-24, h, text, what, 30); self.sign(x+w-k, y, k, h, '+', ('near',), z < 2.98)
+    def sign(self, x, y, w, h, s, what, live):
+        self.button(x, y, w, h, '', what if live else None, back=self.c['paper'], live=live); r = self.mir(QRectF(x, y, w, h)); o = r.center(); n = QPen(QColor(self.c['ink'] if live else self.c['faint']), 5); n.setCapStyle(Qt.PenCapStyle.RoundCap); self.q.setPen(n); a = h*.2; self.q.drawLine(QPointF(o.x()-a, o.y()), QPointF(o.x()+a, o.y())); self.q.drawLine(QPointF(o.x(), o.y()-a), QPointF(o.x(), o.y()+a)) if s == '+' else None
+    def painting(self, x, y, w, h, key):
+        """The picture of a place, as wide as there is room for, and where it ends. Until it has one, a little mosque."""
+        im = picture(key); r = self.mir(QRectF(x, y, w, h)); q = self.q
+        if im is None: badge_kaaba(q, QPointF(self.W/2, y+h*.44), h*.33) if key == 'makkah' else badge_mosque(q, QPointF(self.W/2, y+h*.44), h*.33, self.c); return y+h
+        k = min(w/im.width(), h/im.height()); a, b = im.width()*k, im.height()*k; r = QRectF(self.W/2-a/2, y, a, b); d = q.deviceTransform().m11(); way = QtGui.QPainterPath(); way.addRoundedRect(r, 16, 16); q.save(); q.setClipPath(way); q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform); s = im.scaled(max(1, round(a*d)), max(1, round(b*d)), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation); q.drawPixmap(r, s, QRectF(s.rect())); q.restore()
+        if self.m.theme == 'night': q.fillPath(way, QColor(0, 0, 0, 70))
+        q.setPen(QPen(QColor(self.c['line']), 3)); q.setBrush(Qt.BrushStyle.NoBrush); q.drawRoundedRect(r, 16, 16); return y+b
+    def visits(self, x, w, y, end, small=False):
+        """The places to visit, in a list."""
+        m, c, t = self.m, self.c, self.w; self.line(x, y, w, 52, t['places'], 38, to=1); y += 62; last = end-(0 if small else 92); g = min(82, (last-y)/max(1, len(m.places)))
+        for p in m.places: self.box(x, y, w, g-8, c['paper'], c['line'], ('place', p['key'])); self.line(x+18, y+1, w*.60, g-10, p['name'], 27); self.line(x+w*.62+8, y+1, w*.38-26, g-10, p['country'] or p['town'], 22, 'soft', to=2); y += g
+        if not small: self.quiet(x, end-78, w, 68, t['back'], ('home',), 30)
+    def visit(self, x, w, y, end, small=False):
+        """One of them: its painting, and something worth telling somebody."""
+        m, t, p = self.m, self.w, self.m.place; last = end-(0 if small else 92); self.line(x, y, w, 54, p['name'], 42, to=1); where = p['town']+(', ' if m.lang not in ('ur', 'zh') else '، ' if m.lang == 'ur' else '，')+p['country'] if p['country'] else p['town']; self.line(x, y+54, w, 38, where, 27, 'soft', to=1); y += 104; y = self.painting(x, y, w, min(w*.75, (last-y)*.56), p['key'])+14
+        self.line(x, last-52, w, 44, t['there'].format(t=m.clock_at(p)), 28, 'soft', to=1); self.text(x, y, w, last-58-y, p['words'], 36, to=1)
+        if not small: self.quiet(x, end-78, w, 68, t['back'], ('back',), 30)
     def makkah(self, x, w, y, end, small=False):
-        c, t = self.c, self.w; self.line(x, y, w, 64, t['makkah'], 50); badge_kaaba(self.q, QPointF(self.W/2, y+(190 if small else 230)), 110 if small else 130); y += 330 if small else 400; self.text(x, y, w, 120, t['here'], 34, to=1); y += 140; self.button(x, y, w, 76, t['everyone'], ('everyone',), 31, back=c['pale'], ink=c['ink'], edge=c['go'])
+        c, t = self.c, self.w; p = next((p for p in self.m.places if p['key'] == 'makkah'), None); self.line(x, y, w, 64, t['makkah'], 46, to=1); y += 72; last = end-(0 if small else 92); y = self.painting(x, y, w, min(w*.75, (last-y)*.56), 'makkah')+12; self.text(x, y, w, last-94-y, p['words'] if p else t['here'], 34, to=1); y = last-84; self.button(x, y, w, 76, t['everyone'], ('everyone',), 31, back=c['pale'], ink=c['ink'], edge=c['go'])
         if not small: self.quiet(x, end-78, w, 68, t['back'], ('home',), 30)
     def find(self, x, w, y, end, small=False):
         m, c, t = self.m, self.c, self.w; self.line(x, y, w, 52, t['find'], 40); y += 62; self.box(x, y, w, 70, c['paper'], c['line'], n=4); self.line(x+20, y, w-40, 70, m.typed.title() or t['type'], 34, 'ink' if m.typed else 'faint', rtl=False if m.typed else None, bold=bool(m.typed)); y += 82; z = 300 if small else 330; g = min(76, (end-z-(0 if small else 92)-8-y)/5)

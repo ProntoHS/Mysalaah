@@ -34,6 +34,10 @@ produced: tajwid is exactly what a synthetic voice gets subtly wrong in ways a n
 cannot hear, and this is a teaching tool for a child. Nothing here has been reviewed by anyone
 qualified.
 
+**The six kalima were made again on 1 January 2027**, in the same voice, on ElevenLabs' **v4** model. The plan they were made on, and
+so the commercial licence, is **to be confirmed**. They were checked word by word against the page with two speech recognisers; the
+old fourth had left out eleven of its thirty words. That says the words are there. It does not say they are pronounced well.
+
 These are named by path below because the guard matches on the path. Their file names are
 bare numbers, so a rule that looked for the NAME alone would be satisfied by any text
 containing a digit — which is no check at all.

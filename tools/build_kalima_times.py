@@ -3,6 +3,9 @@
 
     python3 tools/build_kalima_times.py
 
+NOT NEEDED SINCE JANUARY 2027. The recordings in the app now have times that were measured, and this would write estimates over
+them, so it stops when it finds them. It is kept for a new recording that nobody has timed: take "estimated": false out first.
+
 Be clear about what this is. The Qur'an's timings were measured, word by word, by somebody who
 built a forced aligner and checked it against an independent one. These are ESTIMATED: there is
 no aligner here and no published timings for these recordings, because they are Harry's own.
@@ -106,6 +109,9 @@ def main() -> int:
         print(f"No kalima at {KALIMA}.", file=sys.stderr)
         return 1
     book = json.loads(KALIMA.read_text(encoding="utf-8"))
+    if any(item.get("estimated") is False for item in book["items"]):
+        print("These times were measured, and are better than this can work out. Nothing written.", file=sys.stderr)
+        return 1
     items = book.get("items", [])
     missing = [i for i in range(1, len(items) + 1) if not (AUDIO / f"{i}.mp3").is_file()]
     if missing:

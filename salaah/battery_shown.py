@@ -18,7 +18,8 @@ from __future__ import annotations
 import sys
 import time
 
-from . import battery, battery_page, theme
+from . import battery, battery_page, charger, theme
+from .charging_light import ChargingLight
 from .qt import QtCore, QtGui, QtWidgets, Qt, Signal
 
 BRICK = "#B4443A"
@@ -82,7 +83,7 @@ class Mark(QtWidgets.QWidget):
         self.beside = room >= wide
         if not self.beside:
             wide = px(self.WIDE)
-        self.setGeometry(edge + px(self.CLEAR) if mirrored else edge - px(self.CLEAR) - wide, 0, wide, rest[0].height())
+        self.setGeometry(edge + px(self.CLEAR) if mirrored else edge - px(self.CLEAR) - wide, 0, wide, words.center().y() * 2 + 1)
         self.show()
         self.update()
 
@@ -185,6 +186,8 @@ class Keeper(QtCore.QObject):
         self.tick.setInterval(1000)
         self.tick.timeout.connect(self.count)
         self.heard.connect(self.hear)
+        self.light = ChargingLight(window)      # the light on the front, while the mat sleeps on its charger
+        self.charger = charger.Warning(self)    # the wrong charger (3.64)
 
     def start(self, board) -> None:
         self.board = board
@@ -193,6 +196,7 @@ class Keeper(QtCore.QObject):
 
     def stop(self) -> None:
         self.tick.stop()
+        self.light.stop()
         if self.watch is not None:
             self.watch.stop()
 
@@ -261,6 +265,8 @@ class Keeper(QtCore.QObject):
         if reading is None:
             self.lost = self.now is not None or self.win.settings.battery_board
             self.win.saver.look_again()
+            self.light.look()
+            self.charger.hear(None)
             return self.redraw()
         self.lost = False
         if not self.win.settings.battery_board:
@@ -268,7 +274,9 @@ class Keeper(QtCore.QObject):
             self.win.persist()
         self.now = reading
         self.win.saver.look_again()
+        self.light.look()
         self.redraw()
+        self.charger.hear(reading)
         # THE BOARD IS READ EVERY FEW SECONDS so that the bolt keeps up with the charger, but a short dip must
         # not count as empty any sooner for that: only a reading every COUNTED seconds goes to the judge.
         now = time.monotonic()
@@ -300,6 +308,7 @@ class Keeper(QtCore.QObject):
         win = self.win
         if win.asleep or win.updating or win.playing or win.calling:
             return False
+        self.charger.put_away()          # the battery running out matters more than which charger it is
         if win.notice is not None and not self.showing():
             return False                 # one question at a time; the next reading asks again
         if level >= battery.IS_VERY_LOW:

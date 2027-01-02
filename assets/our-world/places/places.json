@@ -1,0 +1,515 @@
+{
+ "about": "Ten places to visit on the globe, and what the 7-inch screen says of each. DRAFTS: the English is for a scholar to read, the first three above all, because they name hadith, and every other language for somebody who speaks it. The painting of each is <key>.webp beside this file; until there is one, a small mosque stands in for it.",
+ "places": [
+  {
+   "key": "makkah",
+   "lat": 21.4225,
+   "lon": 39.8262,
+   "tz": "Asia/Riyadh",
+   "zoom": 1.0,
+   "name": {
+    "en": "Masjid al-Haram",
+    "fr": "Masjid al-Haram",
+    "es": "Masjid al-Haram",
+    "pt": "Masjid al-Haram",
+    "ru": "Масджид аль-Харам",
+    "ur": "مسجد الحرام",
+    "hi": "मस्जिद अल-हराम",
+    "bn": "মসজিদুল হারাম",
+    "zh": "禁寺"
+   },
+   "town": {
+    "en": "Makkah",
+    "fr": "La Mecque",
+    "es": "La Meca",
+    "pt": "Meca",
+    "ru": "Мекка",
+    "ur": "مکہ",
+    "hi": "मक्का",
+    "bn": "মক্কা",
+    "zh": "麦加"
+   },
+   "country": {
+    "en": "Saudi Arabia",
+    "fr": "Arabie saoudite",
+    "es": "Arabia Saudí",
+    "pt": "Arábia Saudita",
+    "ru": "Саудовская Аравия",
+    "ur": "سعودی عرب",
+    "hi": "सऊदी अरब",
+    "bn": "সৌদি আরব",
+    "zh": "沙特阿拉伯"
+   },
+   "words": {
+    "en": "This was the very first mosque on earth (Sahih al-Bukhari 3366). Wherever we are in the world, we all turn to the Ka'bah here to pray.",
+    "fr": "C'est la toute première mosquée sur la terre (Sahih al-Bukhari 3366). Où que l'on soit dans le monde, on se tourne vers la Kaaba, ici, pour prier.",
+    "es": "Fue la primera mezquita de la tierra (Sahih al-Bukhari 3366). Estemos donde estemos en el mundo, todos nos volvemos hacia la Kaaba, aquí, para rezar.",
+    "pt": "Foi a primeira mesquita da terra (Sahih al-Bukhari 3366). Onde quer que estejamos no mundo, todos nos voltamos para a Caaba, aqui, para rezar.",
+    "ru": "Это самая первая мечеть на земле (Сахих аль-Бухари 3366). Где бы мы ни были, на молитве мы все поворачиваемся сюда, к Каабе.",
+    "ur": "یہ زمین پر سب سے پہلی مسجد ہے (صحیح بخاری 3366)۔ ہم دنیا میں کہیں بھی ہوں، نماز کے لیے سب یہیں کعبہ کی طرف رخ کرتے ہیں۔",
+    "hi": "यह ज़मीन पर सबसे पहली मस्जिद है (सहीह बुख़ारी 3366)। हम दुनिया में कहीं भी हों, नमाज़ के लिए सब यहीं काबा की तरफ़ रुख़ करते हैं।",
+    "bn": "এটি পৃথিবীর প্রথম মসজিদ (সহিহ বুখারি 3366)। আমরা পৃথিবীর যেখানেই থাকি, নামাজের জন্য সবাই এখানকার কাবার দিকে মুখ করি।",
+    "zh": "这是大地上的第一座清真寺（《布哈里圣训实录》3366）。无论在世界哪里，我们礼拜时都朝向这里的天房。"
+   }
+  },
+  {
+   "key": "madinah",
+   "lat": 24.4672,
+   "lon": 39.6111,
+   "tz": "Asia/Riyadh",
+   "zoom": 2.4,
+   "name": {
+    "en": "Masjid an-Nabawi",
+    "fr": "Masjid an-Nabawi",
+    "es": "Masjid an-Nabawi",
+    "pt": "Masjid an-Nabawi",
+    "ru": "Масджид ан-Набави",
+    "ur": "مسجدِ نبوی",
+    "hi": "मस्जिद-ए-नबवी",
+    "bn": "মসজিদে নববী",
+    "zh": "先知寺"
+   },
+   "town": {
+    "en": "Madinah",
+    "fr": "Médine",
+    "es": "Medina",
+    "pt": "Medina",
+    "ru": "Медина",
+    "ur": "مدینہ",
+    "hi": "मदीना",
+    "bn": "মদিনা",
+    "zh": "麦地那"
+   },
+   "country": {
+    "en": "Saudi Arabia",
+    "fr": "Arabie saoudite",
+    "es": "Arabia Saudí",
+    "pt": "Arábia Saudita",
+    "ru": "Саудовская Аравия",
+    "ur": "سعودی عرب",
+    "hi": "सऊदी अरब",
+    "bn": "সৌদি আরব",
+    "zh": "沙特阿拉伯"
+   },
+   "words": {
+    "en": "This is the mosque of the Prophet, peace be upon him. When it was first built, palm trunks made the wall on the side of the qibla (Sahih al-Bukhari 428).",
+    "fr": "C'est la mosquée du Prophète, paix sur lui. Quand elle a été construite pour la première fois, le mur du côté de la qibla était fait de troncs de palmier (Sahih al-Bukhari 428).",
+    "es": "Es la mezquita del Profeta, la paz sea con él. Cuando se construyó por primera vez, el muro del lado de la qibla era de troncos de palmera (Sahih al-Bukhari 428).",
+    "pt": "É a mesquita do Profeta, a paz esteja com ele. Quando foi construída pela primeira vez, a parede do lado da qibla era de troncos de palmeira (Sahih al-Bukhari 428).",
+    "ru": "Это мечеть Пророка, мир ему. Когда её построили впервые, стена со стороны киблы была из стволов пальм (Сахих аль-Бухари 428).",
+    "ur": "یہ نبی صلی اللہ علیہ وسلم کی مسجد ہے۔ جب یہ پہلی بار بنی تو قبلے کی طرف کی دیوار کھجور کے تنوں کی تھی (صحیح بخاری 428)۔",
+    "hi": "यह नबी सल्लल्लाहु अलैहि व सल्लम की मस्जिद है। जब यह पहली बार बनी, तो क़िबले की तरफ़ की दीवार खजूर के तनों की थी (सहीह बुख़ारी 428)।",
+    "bn": "এটি নবী সাল্লাল্লাহু আলাইহি ওয়া সাল্লামের মসজিদ। প্রথম যখন এটি তৈরি হয়, কিবলার দিকের দেয়াল ছিল খেজুর গাছের কাণ্ডের (সহিহ বুখারি 428)।",
+    "zh": "这是先知（愿主赐他平安）的清真寺。最初建造时，朝向那一面的墙是用枣椰树干做的（《布哈里圣训实录》428）。"
+   }
+  },
+  {
+   "key": "aqsa",
+   "lat": 31.7761,
+   "lon": 35.2358,
+   "tz": "Asia/Jerusalem",
+   "zoom": 2.0,
+   "name": {
+    "en": "Masjid Al-Aqsa",
+    "fr": "Masjid Al-Aqsa",
+    "es": "Masjid Al-Aqsa",
+    "pt": "Masjid Al-Aqsa",
+    "ru": "Масджид аль-Акса",
+    "ur": "مسجدِ اقصیٰ",
+    "hi": "मस्जिद अल-अक़्सा",
+    "bn": "মসজিদুল আকসা",
+    "zh": "远寺"
+   },
+   "town": {
+    "en": "Al-Quds",
+    "fr": "Al-Quds",
+    "es": "Al-Quds",
+    "pt": "Al-Quds",
+    "ru": "Аль-Кудс",
+    "ur": "القدس",
+    "hi": "अल-क़ुद्स",
+    "bn": "আল-কুদস",
+    "zh": "圣城"
+   },
+   "country": {
+    "en": "",
+    "fr": "",
+    "es": "",
+    "pt": "",
+    "ru": "",
+    "ur": "",
+    "hi": "",
+    "bn": "",
+    "zh": ""
+   },
+   "words": {
+    "en": "This was the second mosque on earth (Sahih al-Bukhari 3366). Muslims prayed facing this way for sixteen or seventeen months, before turning to the Ka'bah (Sahih al-Bukhari 399).",
+    "fr": "C'est la deuxième mosquée sur la terre (Sahih al-Bukhari 3366). Les musulmans ont prié dans cette direction pendant seize ou dix-sept mois, avant de se tourner vers la Kaaba (Sahih al-Bukhari 399).",
+    "es": "Fue la segunda mezquita de la tierra (Sahih al-Bukhari 3366). Los musulmanes rezaron en esta dirección durante dieciséis o diecisiete meses, antes de volverse hacia la Kaaba (Sahih al-Bukhari 399).",
+    "pt": "Foi a segunda mesquita da terra (Sahih al-Bukhari 3366). Os muçulmanos rezaram nesta direção durante dezasseis ou dezassete meses, antes de se voltarem para a Caaba (Sahih al-Bukhari 399).",
+    "ru": "Это вторая мечеть на земле (Сахих аль-Бухари 3366). Шестнадцать или семнадцать месяцев мусульмане молились в эту сторону, прежде чем повернуться к Каабе (Сахих аль-Бухари 399).",
+    "ur": "یہ زمین پر دوسری مسجد ہے (صحیح بخاری 3366)۔ کعبہ کی طرف رخ کرنے سے پہلے مسلمانوں نے سولہ یا سترہ مہینے اس طرف رخ کر کے نماز پڑھی (صحیح بخاری 399)۔",
+    "hi": "यह ज़मीन पर दूसरी मस्जिद है (सहीह बुख़ारी 3366)। काबा की तरफ़ रुख़ करने से पहले मुसलमानों ने सोलह या सत्रह महीने इस तरफ़ रुख़ करके नमाज़ पढ़ी (सहीह बुख़ारी 399)।",
+    "bn": "এটি পৃথিবীর দ্বিতীয় মসজিদ (সহিহ বুখারি 3366)। কাবার দিকে মুখ করার আগে মুসলমানরা ষোলো বা সতেরো মাস এই দিকে মুখ করে নামাজ পড়েছেন (সহিহ বুখারি 399)।",
+    "zh": "这是大地上的第二座清真寺（《布哈里圣训实录》3366）。在转向天房以前，穆斯林曾朝着这里礼拜十六或十七个月（《布哈里圣训实录》399）。"
+   }
+  },
+  {
+   "key": "djenne",
+   "lat": 13.90528,
+   "lon": -4.55556,
+   "tz": "Africa/Bamako",
+   "zoom": 1.8,
+   "name": {
+    "en": "Great Mosque of Djenné",
+    "fr": "Grande Mosquée de Djenné",
+    "es": "Gran Mezquita de Djenné",
+    "pt": "Grande Mesquita de Djenné",
+    "ru": "Великая мечеть Дженне",
+    "ur": "جینے کی عظیم مسجد",
+    "hi": "जेन्ने की बड़ी मस्जिद",
+    "bn": "জেনে মহামসজিদ",
+    "zh": "杰内大清真寺"
+   },
+   "town": {
+    "en": "Djenné",
+    "fr": "Djenné",
+    "es": "Djenné",
+    "pt": "Djenné",
+    "ru": "Дженне",
+    "ur": "جینے",
+    "hi": "जेन्ने",
+    "bn": "জেনে",
+    "zh": "杰内"
+   },
+   "country": {
+    "en": "Mali",
+    "fr": "Mali",
+    "es": "Malí",
+    "pt": "Mali",
+    "ru": "Мали",
+    "ur": "مالی",
+    "hi": "माली",
+    "bn": "মালি",
+    "zh": "马里"
+   },
+   "words": {
+    "en": "This is the biggest building in the world made of mud. Every year the whole town comes out to give it a new coat.",
+    "fr": "C'est le plus grand bâtiment du monde fait de terre. Chaque année, toute la ville vient lui donner une nouvelle couche.",
+    "es": "Es el edificio de barro más grande del mundo. Cada año, todo el pueblo sale a darle una nueva capa.",
+    "pt": "É o maior edifício de barro do mundo. Todos os anos, a cidade inteira vem dar-lhe uma nova camada.",
+    "ru": "Это самое большое в мире здание из глины. Каждый год весь город выходит, чтобы покрыть его новым слоем.",
+    "ur": "یہ مٹی سے بنی دنیا کی سب سے بڑی عمارت ہے۔ ہر سال پورا شہر مل کر اس پر مٹی کی نئی تہہ چڑھاتا ہے۔",
+    "hi": "यह मिट्टी से बनी दुनिया की सबसे बड़ी इमारत है। हर साल पूरा शहर मिलकर इस पर मिट्टी की नई परत चढ़ाता है।",
+    "bn": "এটি মাটির তৈরি পৃথিবীর সবচেয়ে বড় ভবন। প্রতি বছর পুরো শহর মিলে এর গায়ে মাটির নতুন প্রলেপ দেয়।",
+    "zh": "这是世界上最大的泥土建筑。每年全城的人都会出来，给它抹上一层新泥。"
+   }
+  },
+  {
+   "key": "istanbul",
+   "lat": 41.01611,
+   "lon": 28.96389,
+   "tz": "Europe/Istanbul",
+   "zoom": 2.2,
+   "name": {
+    "en": "Süleymaniye Mosque",
+    "fr": "Mosquée Süleymaniye",
+    "es": "Mezquita Süleymaniye",
+    "pt": "Mesquita Süleymaniye",
+    "ru": "Мечеть Сулеймание",
+    "ur": "مسجدِ سلیمانیہ",
+    "hi": "सुलेमानिये मस्जिद",
+    "bn": "সুলেমানিয়ে মসজিদ",
+    "zh": "苏莱曼尼耶清真寺"
+   },
+   "town": {
+    "en": "Istanbul",
+    "fr": "Istanbul",
+    "es": "Estambul",
+    "pt": "Istambul",
+    "ru": "Стамбул",
+    "ur": "استنبول",
+    "hi": "इस्तांबुल",
+    "bn": "ইস্তাম্বুল",
+    "zh": "伊斯坦布尔"
+   },
+   "country": {
+    "en": "Turkey",
+    "fr": "Turquie",
+    "es": "Turquía",
+    "pt": "Turquia",
+    "ru": "Турция",
+    "ur": "ترکیہ",
+    "hi": "तुर्किये",
+    "bn": "তুরস্ক",
+    "zh": "土耳其"
+   },
+   "words": {
+    "en": "At night it was lit by hundreds of oil lamps. The air was led so that the soot all went into one room, and people made ink from it.",
+    "fr": "La nuit, des centaines de lampes à huile l'éclairaient. L'air était guidé pour que toute la suie aille dans une seule pièce, et on en faisait de l'encre.",
+    "es": "De noche la iluminaban cientos de lámparas de aceite. El aire se guiaba para que todo el hollín fuera a una sola sala, y con él se hacía tinta.",
+    "pt": "À noite, centenas de lâmpadas de azeite iluminavam-na. O ar era guiado para que toda a fuligem fosse para uma só sala, e com ela fazia-se tinta.",
+    "ru": "Ночью её освещали сотни масляных ламп. Воздух направляли так, чтобы вся копоть шла в одну комнату, и из неё делали чернила.",
+    "ur": "رات کو یہاں تیل کے سینکڑوں چراغ جلتے تھے۔ ہوا کا راستہ ایسا بنایا گیا کہ سارا دھواں اور کالک ایک کمرے میں جمع ہو، اور لوگ اس سے سیاہی بناتے تھے۔",
+    "hi": "रात को यहाँ तेल के सैकड़ों चिराग़ जलते थे। हवा का रास्ता ऐसा बनाया गया कि सारी कालिख एक कमरे में जमा हो, और लोग उससे स्याही बनाते थे।",
+    "bn": "রাতে এখানে শত শত তেলের প্রদীপ জ্বলত। বাতাস এমনভাবে চালানো হতো যে সব কালি এক ঘরে জমা হতো, আর মানুষ তা দিয়ে লেখার কালি বানাত।",
+    "zh": "夜里，几百盏油灯把它照亮。气流把灯烟引到同一间屋子，人们用收集的烟灰做墨水。"
+   }
+  },
+  {
+   "key": "lahore",
+   "lat": 31.58806,
+   "lon": 74.30944,
+   "tz": "Asia/Karachi",
+   "zoom": 1.9,
+   "name": {
+    "en": "Badshahi Mosque",
+    "fr": "Mosquée Badshahi",
+    "es": "Mezquita Badshahi",
+    "pt": "Mesquita Badshahi",
+    "ru": "Мечеть Бадшахи",
+    "ur": "بادشاہی مسجد",
+    "hi": "बादशाही मस्जिद",
+    "bn": "বাদশাহি মসজিদ",
+    "zh": "巴德沙希清真寺"
+   },
+   "town": {
+    "en": "Lahore",
+    "fr": "Lahore",
+    "es": "Lahore",
+    "pt": "Lahore",
+    "ru": "Лахор",
+    "ur": "لاہور",
+    "hi": "लाहौर",
+    "bn": "লাহোর",
+    "zh": "拉合尔"
+   },
+   "country": {
+    "en": "Pakistan",
+    "fr": "Pakistan",
+    "es": "Pakistán",
+    "pt": "Paquistão",
+    "ru": "Пакистан",
+    "ur": "پاکستان",
+    "hi": "पाकिस्तान",
+    "bn": "পাকিস্তান",
+    "zh": "巴基斯坦"
+   },
+   "words": {
+    "en": "The Mughal emperor Aurangzeb had it built in about two years, and it opened in 1673. Its courtyard is bigger than three football pitches.",
+    "fr": "L'empereur moghol Aurangzeb l'a fait bâtir en deux ans environ, et elle a ouvert en 1673. Sa cour est plus grande que trois terrains de football.",
+    "es": "El emperador mogol Aurangzeb la hizo construir en unos dos años, y se abrió en 1673. Su patio es más grande que tres campos de fútbol.",
+    "pt": "O imperador mogol Aurangzeb mandou construí-la em cerca de dois anos, e abriu em 1673. O seu pátio é maior do que três campos de futebol.",
+    "ru": "Император Великих Моголов Аурангзеб велел построить её, и примерно через два года, в 1673 году, она открылась. Её двор больше трёх футбольных полей.",
+    "ur": "مغل بادشاہ اورنگزیب نے اسے تقریباً دو سال میں بنوایا، اور یہ 1673 میں کھلی۔ اس کا صحن فٹ بال کے تین میدانوں سے بھی بڑا ہے۔",
+    "hi": "मुग़ल बादशाह औरंगज़ेब ने इसे क़रीब दो साल में बनवाया, और यह 1673 में खुली। इसका सहन फ़ुटबॉल के तीन मैदानों से भी बड़ा है।",
+    "bn": "মুঘল বাদশাহ আওরঙ্গজেব প্রায় দুই বছরে এটি তৈরি করান, আর 1673 সালে এটি খোলা হয়। এর উঠান তিনটি ফুটবল মাঠের চেয়েও বড়।",
+    "zh": "莫卧儿皇帝奥朗则布用了大约两年建成它，1673年开放。它的院子比三个足球场还大。"
+   }
+  },
+  {
+   "key": "xian",
+   "lat": 34.26333,
+   "lon": 108.93639,
+   "tz": "Asia/Shanghai",
+   "zoom": 1.8,
+   "name": {
+    "en": "Great Mosque of Xi'an",
+    "fr": "Grande Mosquée de Xi'an",
+    "es": "Gran Mezquita de Xi'an",
+    "pt": "Grande Mesquita de Xi'an",
+    "ru": "Великая мечеть Сианя",
+    "ur": "شی آن کی عظیم مسجد",
+    "hi": "शीआन की बड़ी मस्जिद",
+    "bn": "শিয়ান মহামসজিদ",
+    "zh": "西安大清真寺"
+   },
+   "town": {
+    "en": "Xi'an",
+    "fr": "Xi'an",
+    "es": "Xi'an",
+    "pt": "Xi'an",
+    "ru": "Сиань",
+    "ur": "شی آن",
+    "hi": "शीआन",
+    "bn": "শিয়ান",
+    "zh": "西安"
+   },
+   "country": {
+    "en": "China",
+    "fr": "Chine",
+    "es": "China",
+    "pt": "China",
+    "ru": "Китай",
+    "ur": "چین",
+    "hi": "चीन",
+    "bn": "চীন",
+    "zh": "中国"
+   },
+   "words": {
+    "en": "It is built like a Chinese palace, with gardens and no dome. Most of it is about 600 years old. The call to prayer is said to have been made from the tower.",
+    "fr": "Elle est bâtie comme un palais chinois, avec des jardins et sans coupole. Presque tout a environ 600 ans. On dit que l'appel à la prière se faisait depuis la tour.",
+    "es": "Está construida como un palacio chino, con jardines y sin cúpula. Casi todo tiene unos 600 años. Se dice que la llamada a la oración se hacía desde la torre.",
+    "pt": "É construída como um palácio chinês, com jardins e sem cúpula. Quase tudo tem cerca de 600 anos. Diz-se que o chamado à oração era feito da torre.",
+    "ru": "Она построена как китайский дворец: с садами и без купола. Большей её части около 600 лет. Говорят, что с башни звали на молитву.",
+    "ur": "یہ ایک چینی محل کی طرح بنی ہے، باغوں کے ساتھ اور بغیر گنبد کے۔ اس کا زیادہ تر حصہ تقریباً 600 سال پرانا ہے۔ کہا جاتا ہے کہ اذان اس کے مینار سے دی جاتی تھی۔",
+    "hi": "यह एक चीनी महल की तरह बनी है, बाग़ों के साथ और बिना गुंबद के। इसका ज़्यादातर हिस्सा क़रीब 600 साल पुराना है। कहा जाता है कि अज़ान इसके मीनार से दी जाती थी।",
+    "bn": "এটি চীনা প্রাসাদের মতো তৈরি, বাগান আছে কিন্তু গম্বুজ নেই। এর বেশির ভাগ প্রায় 600 বছরের পুরোনো। বলা হয়, এর মিনার থেকে আজান দেওয়া হতো।",
+    "zh": "它建得像一座中国宫殿，有花园，没有圆顶。大部分建筑约有600年历史。据说从前在楼上宣礼。"
+   }
+  },
+  {
+   "key": "jakarta",
+   "lat": -6.169804,
+   "lon": 106.830921,
+   "tz": "Asia/Jakarta",
+   "zoom": 1.9,
+   "name": {
+    "en": "Istiqlal Mosque",
+    "fr": "Mosquée Istiqlal",
+    "es": "Mezquita Istiqlal",
+    "pt": "Mesquita Istiqlal",
+    "ru": "Мечеть Истикляль",
+    "ur": "مسجدِ استقلال",
+    "hi": "इस्तिक़लाल मस्जिद",
+    "bn": "ইস্তিকলাল মসজিদ",
+    "zh": "伊斯蒂赫拉尔清真寺"
+   },
+   "town": {
+    "en": "Jakarta",
+    "fr": "Jakarta",
+    "es": "Yakarta",
+    "pt": "Jacarta",
+    "ru": "Джакарта",
+    "ur": "جکارتہ",
+    "hi": "जकार्ता",
+    "bn": "জাকার্তা",
+    "zh": "雅加达"
+   },
+   "country": {
+    "en": "Indonesia",
+    "fr": "Indonésie",
+    "es": "Indonesia",
+    "pt": "Indonésia",
+    "ru": "Индонезия",
+    "ur": "انڈونیشیا",
+    "hi": "इंडोनेशिया",
+    "bn": "ইন্দোনেশিয়া",
+    "zh": "印度尼西亚"
+   },
+   "words": {
+    "en": "This is the biggest mosque in South-East Asia. Its name means independence, and it was built to give thanks when Indonesia became free.",
+    "fr": "C'est la plus grande mosquée d'Asie du Sud-Est. Son nom veut dire indépendance. Elle a été bâtie pour remercier Allah quand l'Indonésie est devenue libre.",
+    "es": "Es la mezquita más grande del sudeste de Asia. Su nombre significa independencia. Se construyó para dar gracias a Allah cuando Indonesia fue libre.",
+    "pt": "É a maior mesquita do Sudeste Asiático. O seu nome significa independência. Foi construída para dar graças a Allah quando a Indonésia ficou livre.",
+    "ru": "Это самая большая мечеть в Юго-Восточной Азии. Её название значит «независимость». Её построили в благодарность Аллаху, когда Индонезия стала свободной.",
+    "ur": "یہ جنوب مشرقی ایشیا کی سب سے بڑی مسجد ہے۔ اس کے نام کا مطلب آزادی ہے۔ جب انڈونیشیا آزاد ہوا تو اللہ کا شکر ادا کرنے کے لیے اسے بنایا گیا۔",
+    "hi": "यह दक्षिण-पूर्व एशिया की सबसे बड़ी मस्जिद है। इसके नाम का मतलब आज़ादी है। जब इंडोनेशिया आज़ाद हुआ, तो अल्लाह का शुक्र अदा करने के लिए इसे बनाया गया।",
+    "bn": "এটি দক্ষিণ-পূর্ব এশিয়ার সবচেয়ে বড় মসজিদ। এর নামের অর্থ স্বাধীনতা। ইন্দোনেশিয়া স্বাধীন হলে আল্লাহর শুকরিয়া জানাতে এটি তৈরি হয়।",
+    "zh": "这是东南亚最大的清真寺。它的名字是“独立”的意思。印度尼西亚自由以后，人们为感谢真主而建造了它。"
+   }
+  },
+  {
+   "key": "woking",
+   "lat": 51.3227,
+   "lon": -0.5446,
+   "tz": "Europe/London",
+   "zoom": 2.8,
+   "name": {
+    "en": "Shah Jahan Mosque",
+    "fr": "Mosquée Shah Jahan",
+    "es": "Mezquita Shah Jahan",
+    "pt": "Mesquita Shah Jahan",
+    "ru": "Мечеть Шах-Джахан",
+    "ur": "شاہ جہاں مسجد",
+    "hi": "शाहजहाँ मस्जिद",
+    "bn": "শাহজাহান মসজিদ",
+    "zh": "沙贾汗清真寺"
+   },
+   "town": {
+    "en": "Woking",
+    "fr": "Woking",
+    "es": "Woking",
+    "pt": "Woking",
+    "ru": "Уокинг",
+    "ur": "ووکنگ",
+    "hi": "वोकिंग",
+    "bn": "ওকিং",
+    "zh": "沃金"
+   },
+   "country": {
+    "en": "United Kingdom",
+    "fr": "Royaume-Uni",
+    "es": "Reino Unido",
+    "pt": "Reino Unido",
+    "ru": "Великобритания",
+    "ur": "برطانیہ",
+    "hi": "ब्रिटेन",
+    "bn": "যুক্তরাজ্য",
+    "zh": "英国"
+   },
+   "words": {
+    "en": "This was the first mosque in Britain that was built to be a mosque. It opened in 1889. A queen in India, Shah Jahan Begum of Bhopal, helped to pay for it, and it is named after her.",
+    "fr": "C'est la première mosquée de Grande-Bretagne bâtie pour être une mosquée. Elle a ouvert en 1889. Shah Jahan Begum, une reine de Bhopal, en Inde, a aidé à la payer, et la mosquée porte son nom.",
+    "es": "Fue la primera mezquita de Gran Bretaña construida para ser mezquita. Se abrió en 1889. Shah Jahan Begum, una reina de Bhopal, en la India, ayudó a pagarla, y la mezquita lleva su nombre.",
+    "pt": "Foi a primeira mesquita da Grã-Bretanha construída para ser mesquita. Abriu em 1889. Shah Jahan Begum, uma rainha de Bhopal, na Índia, ajudou a pagá-la, e a mesquita tem o seu nome.",
+    "ru": "Это первая мечеть в Великобритании, которую сразу строили как мечеть. Она открылась в 1889 году. Заплатить за неё помогла Шах-Джахан Бегум, правительница Бхопала в Индии, и мечеть названа в её честь.",
+    "ur": "یہ برطانیہ کی پہلی عمارت ہے جو مسجد ہی کے لیے بنائی گئی۔ یہ 1889 میں کھلی۔ ہندوستان کی ریاست بھوپال کی حکمران شاہ جہاں بیگم نے اس کے لیے رقم دی، اور اس کا نام انہی کے نام پر ہے۔",
+    "hi": "यह ब्रिटेन की पहली इमारत है जो मस्जिद के लिए ही बनाई गई। यह 1889 में खुली। भारत के भोपाल की रानी शाहजहाँ बेगम ने इसके लिए पैसे दिए, और इसका नाम उन्हीं के नाम पर है।",
+    "bn": "এটি যুক্তরাজ্যের প্রথম ভবন যা মসজিদ হিসেবেই তৈরি। এটি 1889 সালে খোলে। ভারতের ভোপালের শাসক শাহজাহান বেগম এর খরচে সাহায্য করেন, আর তাঁর নামেই এর নাম।",
+    "zh": "这是英国第一座专门建造的清真寺，1889年开放。印度博帕尔的女王沙贾汗·贝古姆出钱帮助建造，清真寺就以她的名字命名。"
+   }
+  },
+  {
+   "key": "inuvik",
+   "lat": 68.3684,
+   "lon": -133.7375,
+   "tz": "America/Inuvik",
+   "zoom": 1.8,
+   "name": {
+    "en": "Midnight Sun Mosque",
+    "fr": "Mosquée du Soleil de minuit",
+    "es": "Mezquita del Sol de Medianoche",
+    "pt": "Mesquita do Sol da Meia-Noite",
+    "ru": "Мечеть Полуночного солнца",
+    "ur": "آدھی رات کے سورج کی مسجد",
+    "hi": "आधी रात के सूरज की मस्जिद",
+    "bn": "মধ্যরাতের সূর্য মসজিদ",
+    "zh": "午夜阳光清真寺"
+   },
+   "town": {
+    "en": "Inuvik",
+    "fr": "Inuvik",
+    "es": "Inuvik",
+    "pt": "Inuvik",
+    "ru": "Инувик",
+    "ur": "اِنووِک",
+    "hi": "इनुविक",
+    "bn": "ইনুভিক",
+    "zh": "伊努维克"
+   },
+   "country": {
+    "en": "Canada",
+    "fr": "Canada",
+    "es": "Canadá",
+    "pt": "Canadá",
+    "ru": "Канада",
+    "ur": "کینیڈا",
+    "hi": "कनाडा",
+    "bn": "কানাডা",
+    "zh": "加拿大"
+   },
+   "words": {
+    "en": "This mosque travelled more than 4,000 kilometres to get here, by lorry and by river barge. In the middle of summer the sun never goes down here.",
+    "fr": "Cette mosquée a voyagé plus de 4 000 kilomètres pour venir ici, en camion puis en barge sur la rivière. Au milieu de l'été, le soleil ne se couche jamais ici.",
+    "es": "Esta mezquita viajó más de 4.000 kilómetros para llegar aquí, en camión y en barcaza por el río. En pleno verano, aquí el sol no se pone nunca.",
+    "pt": "Esta mesquita viajou mais de 4.000 quilómetros para chegar aqui, de camião e de barcaça pelo rio. No meio do verão, aqui o sol nunca se põe.",
+    "ru": "Эта мечеть проехала сюда больше 4000 километров: на грузовике, а потом на барже по реке. В середине лета солнце здесь совсем не заходит.",
+    "ur": "یہ مسجد یہاں پہنچنے کے لیے 4000 کلومیٹر سے زیادہ سفر کر کے آئی، پہلے ٹرک پر اور پھر دریا میں کشتی پر۔ گرمیوں کے بیچ میں یہاں سورج کبھی نہیں ڈوبتا۔",
+    "hi": "यह मस्जिद यहाँ पहुँचने के लिए 4000 किलोमीटर से ज़्यादा सफ़र करके आई, पहले ट्रक पर और फिर नदी में नाव पर। गर्मियों के बीच में यहाँ सूरज कभी नहीं डूबता।",
+    "bn": "এই মসজিদ এখানে আসতে 4000 কিলোমিটারের বেশি পথ পাড়ি দিয়েছে, প্রথমে ট্রাকে, তারপর নদীপথে বজরায়। গ্রীষ্মের মাঝামাঝি এখানে সূর্য কখনো ডোবে না।",
+    "zh": "这座清真寺走了4000多公里才来到这里，先坐卡车，再坐河上的驳船。盛夏时，这里的太阳整天不落。"
+   }
+  }
+ ]
+}

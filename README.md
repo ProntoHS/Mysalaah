@@ -1412,3 +1412,51 @@ The Latin face has some of Urdu's letters and not others, and a word drawn from 
 the story keys, the Knowledge pages' titles and the prayer times along the top are now given the face that joins them
 (`render.joined`, and `Fonts.for_panel` where the words are painted). Arabic takes the same face in those places.
 **Other titles elsewhere on the mat have not been gone through.**
+
+## The six kalima on both screens, and told one after another
+
+- **Each page**: the Arabic has the big screen to itself. Its name, how it is said, what it means and one fact about it are on the 7"
+  (`KalimaWords`). Under the picture of the six, the 7" says where the set comes from. A mat with one screen keeps the page it had.
+- **Story mode** (`salaah/kalima_story.py`): all six, one after another, over the whole of the big screen, each word turning red as it
+  is said and staying red. From the picture it begins with the first; from a page, with that one. Pause, Close, the ring, Home, the
+  call to prayer and sleep do what they do in the other stories.
+- `"lines"` in the file says how many words go on each line in Story mode, where the break matters: the first kalima breaks between its two halves.
+- **The facts** are `"fact"` and `"set"` in `assets/content/duas/kalima.json`. The names, the meanings and
+  the facts are there in all ten languages. **All of it but the English meanings is a draft**: no scholar has read the facts, and no
+  native speaker has read the other languages. A mat set to Arabic only shows the name and the fact in Arabic, and no meaning.
+- **Names**: Tayyibah and Shahadah on the picture, as on the pages. The label pictures keep their file names.
+- **The times** in that file were measured in the recordings of 1 January 2027. `tools/build_kalima_times.py` is not needed for them.
+
+## The globe: two fingers, and ten places to visit
+
+- **Two fingers** (`_touch`, `_two`, `_pinched` in `salaah/our_world/page.py`): a pinch brings the earth nearer, up to three times
+  (`CLOSEST`), and what is between the fingers stays there. A twist past 12 degrees (`LEVEL`) tilts it, and north comes back to the top when
+  they let go. One finger does what it did, now as far as the poles. `-` and `+` on the 7" do the same as a pinch, and so does a wheel. Where
+  touches come in a way that is not understood, one finger works as before and the log says `our world: one finger only`.
+- **A good push** keeps it turning gently (`CRUISE`) until it is touched. Not in Saver (`calm`). A minute with nobody touching it and it goes
+  back to you and Makkah (`REST`), unless a place, a town or a prayer was chosen.
+- **More towns** are named the nearer it is (`STEPS`), from the same `cities.json`. They are chosen a few at a time after the page opens.
+- **Places to visit**: `assets/our-world/places/places.json`, and a painting beside it for each, `<key>.webp`, 4:3. To add one, add it to the
+  list with its `lat`, `lon`, `tz`, `zoom` and words, and put its painting there. No code. The list holds ten on the 7"; more are smaller.
+  A place that would lie on another mark is not drawn until the earth is near enough, and is always in the list.
+- **All the words are drafts.** Makkah, Madinah and Al-Aqsa name hadith by number and are for a scholar first.
+- The earth's picture is 3,072 dots wide. Past three times it is soft, and nearer than that needs a larger one. The Pi's graphics take at most
+  4,096 in one piece, so a larger one would have to be cut up.
+- Tests: `tests/test_globe.py`. They want `GALLIUM_DRIVER=llvmpipe` where there is no graphics chip: softpipe is too slow for the ones that wait.
+
+## The light on the front
+
+| The light | The mat |
+|---|---|
+| Steady | Starting, or awake |
+| A slow blink (one second in four) | Asleep and charging |
+| Dark | Asleep and full, asleep on the battery, or switched off |
+
+**From the first seconds after power.** Once on each mat, from the app's folder, with the password:
+`sudo python3 salaah/early_light.py on`, then a restart. It adds `gpio=27=op,dh` to the Pi's own start-up file
+(`/boot/firmware/config.txt`, a copy of which is kept beside it), which is read before Linux is. `look` says how it is,
+`undo` takes it away. Until then the light waits for the app, as it did. `install.sh` does it on a new mat.
+
+**The blink** (`salaah/charging_light.py`) needs the battery board, and a `pinctrl` that runs without sudo: through sudo every
+blink would be a line in the system's log, so there the light stays dark as before. With the Pi shut down nothing of
+ours is running, so the light cannot show charging then. The board has a small light of its own for that.

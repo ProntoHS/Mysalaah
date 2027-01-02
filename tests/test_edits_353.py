@@ -5,7 +5,7 @@ sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.
 from test_two_screens import Mat, settle
 from salaah import pager
 from salaah.qt import QtCore, QtGui
-from salaah.our_world.page import OurWorld
+from salaah.our_world.page import STRIP, OurWorld
 from salaah.theme import palette
 from salaah.ui import MainWindow
 import salaah.ui as ui
@@ -59,7 +59,7 @@ class NeverToSleep(Mat):
 class TheEarth(unittest.TestCase):
     def test_a_touch_smaller_beside_the_small_screen_and_only_there(self):
         for w, h in ((1980, 1080), (900, 1080)):      # limited by the height, then by the width
-            box = QtCore.QRectF(0, 0, w, h); at = lambda beside: OurWorld.ball_at.fget(types.SimpleNamespace(beside=beside, globe_box=box))[1]
+            box = QtCore.QRectF(0, 0, w, h); at = lambda beside: OurWorld.ball_at.fget(types.SimpleNamespace(beside=beside, globe_box=box, zoom=1., fit=(1., w + 2 * STRIP if beside else w, h)))[1]
             self.assertAlmostEqual(min(w / 2 / 1.07, h * .56) * .95, at(True)); self.assertAlmostEqual(min((w - 56) / 2, (h - 52) / 2, 505.), at(False))
 
 

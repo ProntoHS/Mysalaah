@@ -134,8 +134,8 @@ class Explorer(QtCore.QObject):
             game.view.set_times(times)
 
     def menu(self):
-        """The menu it was opened from, to go back to."""
-        return self.win.knowledge_menu
+        """The menu it was opened from, to go back to: the children's since 3.64."""
+        return self.win.children_menu
 
     def arabic_face(self, pack, family: str) -> None:
         pack.view.ARABIC_FONT = pack.side.ARABIC_FONT = family

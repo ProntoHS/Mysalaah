@@ -54,10 +54,11 @@ def say_date(words: dict, hijri: tuple[int, int, int]) -> str:
 
 
 def say_day(words: dict, hijri: tuple[int, int, int], when: datetime) -> str:
-    """The home page's line (3.49): the Islamic date - the time - the western date."""
+    """The home page's line: the Islamic date and the western date. The time between them (3.49) moved up
+    beside the place on the top strip at 3.64."""
     year, month, day = hijri
     said = words["hdate"].format(d=day, month=words["months"][month - 1], y=year)
-    return rightly(f"{said} - {when:%H:%M} - {when:%d/%m/%Y}")
+    return rightly(f"{said} - {when:%d/%m/%Y}")
 
 
 def draw_day_line(p, box, text: str, font, ink, red=None) -> None:

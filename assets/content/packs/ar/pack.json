@@ -13,6 +13,9 @@
  "ui": {
   "corner.back": "رجوع",
   "battery.title": "البطارية",
+  "battery.charger_title": "الشاحن",
+  "battery.charger_wrong": "الشاحن الموصول غير مناسب. يرجى توصيل الشاحن الصحيح.",
+  "battery.charger_dismiss": "إغلاق",
   "battery.left": "يتبقى {percent}%.",
   "battery.time": "يتبقى {percent}%. حوالي {hours} س {minutes} د.",
   "battery.charging": "{percent}%. جارٍ الشحن.",
@@ -60,6 +63,7 @@
   "heat.warm": "بدأت السجادة تسخن كثيرًا. أبعدها عن الشمس ولا تغطِّها بشيء. وضع التوفير يعمل حتى تبرد.",
   "heat.off": "السجادة ساخنة جدًا وستنطفئ خلال {seconds} ثانية. افصل الشاحن، ودعها تبرد قبل تشغيلها من جديد.",
   "corner.local": "محلي",
+  "corner.kalima": "الكلمات الست",
   "dua.evening": "المساء",
   "dua.family": "الأسرة",
   "dua.food": "الطعام والشراب",

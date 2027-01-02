@@ -46,7 +46,7 @@ PROPHETS = ("adam", "nuh", "ibrahim", "yusuf", "ayub", "musa", "dawud", "yunus",
 #: are not topic screens but they are in the menu, and a < that stops at the pillars when the
 #: menu has two tiles before them is a < that skips them.
 # Wu'du is a topic since 2.95 but still comes first, with the six kalima second.
-ORDER = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha", "explorer")
+ORDER = ("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday", "angels", "eidfitr", "eidadha")
 NAMES = 99
 ACROSS = 5
 RTL = ("ur",)
@@ -471,7 +471,44 @@ class KalimaPicture(QtWidgets.QWidget):
         self.film = TapFilm()
         self.film.tapped.connect(self.chose.emit)
         lay.addWidget(self.film, 1)
+        self.key = None             # Story mode, for the six of them: put there by give_it_a_key
+        self.beside = None          # what the 7" says meanwhile
         self.show_it()
+
+    def give_it_a_key(self, story) -> None:
+        """Story mode under the picture, and the 7" beside it: kalima_story.py. Where there is a 7"."""
+        from .kalima_story import Key, MenuWords
+        self.beside = MenuWords(self.win)
+        self.key = Key(story, self)
+        self.look()
+
+    def look(self) -> None:
+        """The key and the 7", for the language as it is now."""
+        if self.key is None:
+            return
+        from .kalima_story import about
+        story = self.key.story
+        story.names = story.words()
+        there = bool(story.names) and story.ready and getattr(self.win, "side", None) is not None
+        self.key.setVisible(there)
+        if there:
+            self.key.says(story.names[0], "play")
+            self.key.place()
+            self.key.raise_()
+            QtCore.QTimer.singleShot(0, self.key.place)
+        if self.isVisible():
+            lang = self.lang()
+            self.beside.lend(self.win.t("corner.kalima"), "", about(self.win.assets, lang), "", lang in (*RTL, "ar"))
+
+    def hideEvent(self, ev):
+        if self.beside is not None:
+            self.beside.give_back()
+        super().hideEvent(ev)
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        if self.key is not None:
+            QtCore.QTimer.singleShot(0, self.key.place)
 
     def lang(self) -> str:
         return self.win.settings.lang or "en"
@@ -495,6 +532,7 @@ class KalimaPicture(QtWidgets.QWidget):
     def showEvent(self, ev):
         super().showEvent(ev)
         self.show_it()
+        self.look()
 
 
 def picture_for(assets: Path, data: dict, theme: str, lang: str) -> Path | None:
@@ -910,6 +948,8 @@ class SideWords(QtWidgets.QWidget):
     LEAST_PX = (60, 56, 52, 48, 44, 40, 36, 32, 30)
     TOP_PX = 170
     FLOOR_PX = 30
+    REF_PX = 40             # the last line: where the words are from
+    ref_look = ""           # anything more to say of how that line looks
 
     def __init__(self, window):
         super().__init__()
@@ -935,7 +975,7 @@ class SideWords(QtWidgets.QWidget):
         self.words.setObjectName("kalimaMeaning")
         self.ref = QtWidgets.QLabel()
         self.ref.setObjectName("topicRef")
-        self.ref.setStyleSheet(f"font-size:{px(40)}px;")
+        self.ref.setStyleSheet(f"font-size:{px(self.REF_PX)}px;")
         for label in (self.head, self.how, self.words, self.ref):
             label.setWordWrap(True)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -986,7 +1026,7 @@ class SideWords(QtWidgets.QWidget):
             self.column.setSpacing(px(gap))
         # Re-measured with the panel each time: the reference, and the Arabic's scale, were set
         # when this was built, and the panel may since have been given its real size.
-        sheet = f"font-size:{px(40)}px;"
+        sheet = f"font-size:{px(self.REF_PX)}px;{self.ref_look}"
         if self.ref.styleSheet() != sheet:
             self.ref.setStyleSheet(sheet)
         self.arabic.scale = self.win.side_s or self.win.s
@@ -1015,7 +1055,7 @@ class SideWords(QtWidgets.QWidget):
         width = max(1, self.width() - margins.left() - margins.right())
         room = self.height()
         ref = 0 if self.ref.isHidden() else self.height_of(
-            self.ref, self.ref.text(), px(40), width)
+            self.ref, self.ref.text(), px(self.REF_PX), width)
         has_arabic, has_how = not self.arabic.isHidden(), not self.how.isHidden()
         has_head = not self.head.isHidden()
         top, floor = px(self.TOP_PX), px(self.FLOOR_PX)

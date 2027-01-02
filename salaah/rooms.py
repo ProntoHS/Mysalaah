@@ -14,7 +14,7 @@ import sys
 import time
 from datetime import datetime
 
-from . import theme
+from . import saver, theme
 from .buttons import BACK, NEXT
 from .prayer_times import day_fraction
 from .duamenu import SAYINGS
@@ -534,6 +534,7 @@ class Rooms(QtCore.QObject):
             world = OurWorld(Towns(content / "cities.json"), lang, theme=door_theme,
                              font=self.face(), shadow=self._shadow(), ask=self._ask_first,
                              side=win.side is not None)
+            world.calm = lambda: saver.still
             if world.ready and world.towns.all:
                 world.restore(win.settings.our_world)
                 world.changed.connect(self._keep_the_family)

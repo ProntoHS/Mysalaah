@@ -56,4 +56,7 @@ cp ~/.config/autostart/salaah.desktop ~/.local/share/applications/salaah.desktop
 # Restarts the app, or the Pi, when the mat has frozen. See salaah/mat_watch.py.
 sudo python3 "$DIR/salaah/mat_watch.py" --install || echo "!! The freeze watcher is not on; run: sudo python3 salaah/mat_watch.py --install"
 
+# The light on the front comes on with the power, not when the app arrives. See salaah/early_light.py.
+sudo python3 "$DIR/salaah/early_light.py" on || echo "!! The light waits for the app; run: sudo python3 salaah/early_light.py on"
+
 echo "== Done. Start it now with ./run.sh, or reboot and it starts by itself."

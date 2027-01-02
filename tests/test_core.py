@@ -5439,12 +5439,11 @@ class KalimaContentTest(unittest.TestCase):
             self.assertLessEqual(finish, item["seconds"] + 0.01,
                                  f"{item['key']} runs past the end of its recording")
 
-    def test_the_times_are_marked_as_estimated_because_they_are(self):
-        """There is no aligner for these recordings and no published timings for them. The
-        first and last moments are measured; the joins between words are worked out from how
-        many letters each word has. Anything that reads these must be able to tell."""
+    def test_the_times_are_marked_as_measured_because_they_are(self):
+        """Until January 2027 the joins between words were worked out from how many letters each word has, and every entry said so.
+        Now each word was found in its recording by a speech recogniser. Evenly spread times would mean the old tool had been run."""
         for item in self.kalima()["items"]:
-            self.assertTrue(item["estimated"], item["key"])
+            self.assertFalse(item["estimated"], item["key"])
 
     def test_the_arabic_is_arabic(self):
         """Catches a Latin letter or stray punctuation that wandered into the script -- the
@@ -5519,15 +5518,15 @@ class PassagesTest(unittest.TestCase):
             self.assertEqual(2, len(item.times), "four times for two words should be cut down")
 
     def test_a_section_only_offers_languages_it_actually_has(self):
-        """The kalima are English only. Offering French and then showing English would be
+        """The du'as have five. Offering Hindi and then showing English would be
         worse than not offering it."""
         self.assertEqual(("en", "fr", "ur", "es", "zh"), self.loader("duas").languages())
-        self.assertEqual(("en",), self.loader("kalima").languages())
+        self.assertEqual({"en", "fr", "ur", "es", "zh", "hi", "pt", "bn", "ru"}, set(self.loader("kalima").languages()))
 
     def test_a_missing_meaning_falls_back_to_english_rather_than_to_nothing(self):
-        item = self.loader("kalima").at(0)
-        self.assertEqual(item.text["en"], item.meaning("fr"))
-        self.assertEqual(item.text["en"], item.meaning("zh"))
+        item = self.loader("duas").at(0)
+        self.assertEqual(item.text["en"], item.meaning("hi"))
+        self.assertEqual(item.text["en"], item.meaning("ru"))
 
     def test_a_chosen_language_that_exists_is_used(self):
         item = self.loader("duas").at(0)
@@ -12860,7 +12859,7 @@ class TheProphetsMenuOf306Test(unittest.TestCase):
     def test_the_knowledge_menu_has_one_prophets_tile_and_no_prophet_tiles(self):
         from salaah.ui import KNOWLEDGE_TILES
         self.assertEqual(("wudu", "kalima", "pillars", "iman", "fasting", "prophets", "names", "umrah", "hajj", "friday",
-                          "angels", "eidfitr", "eidadha", "explorer"), KNOWLEDGE_TILES)
+                          "angels", "eidfitr", "eidadha"), KNOWLEDGE_TILES)
         meta = json.loads((ASSETS / "knowledge-menu" / "menu.json").read_text(encoding="utf-8"))
         for name in self.ORDER:
             self.assertNotIn(name, meta["tiles"])
